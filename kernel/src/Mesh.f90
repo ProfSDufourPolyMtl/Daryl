@@ -1,0 +1,3730 @@
+      module MeshMod
+! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
+      use IOStreamMod
+      use ConstantMod
+      use ErrorMod
+      use BlasAddonsMod
+      use EdgeGraphMod
+      use ElementMod
+      use QuadratureMod
+      use FaceGraphMod
+      use TransformMod
+      use UserDefineMod
+      use NodalInterpolationMod
+      use VectorialInterpolationMod
+      use ServiceFunctionMod
+
+      implicit none 
+!----------------------------------------------------------------------!
+!                 VARIABLES, CONSTANTES ET STRUCTURES                  !
+!----------------------------------------------------------------------!
+
+
+!======================================================================!
+! CONSTANTES PROPRE AU MODULE                                          !
+!======================================================================!
+      integer, parameter, private               :: MAXTAG       = 16
+      integer, parameter, private               :: MAXDEBIT     = 16
+      integer, parameter, private               :: MAXOPTIONAL  = 64
+
+!======================================================================!
+! STRUCTURES DE DONNEES                                                !
+!======================================================================!
+      type, private :: MeshVar
+      character(len=8)                          :: name        = ''
+      integer                                   :: nbDOF       = 0
+      integer, dimension(:), pointer            :: numbr       => NULL()
+      integer, dimension(:), pointer            :: Offset      => NULL()
+      integer                                   :: nbUnknown   = 0
+!       logical                                   :: disc        = .false.
+      logical                                   :: vect        = .false.
+      end type MeshVar           
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      type :: MeshData
+      private
+! ELEMENT DE REFERENCE
+      type(ElementData), pointer                :: ED           =>NULL()
+      
+! QUADRATURE
+      type(QuadratureData), pointer             :: QD           =>NULL()      
+      
+! LA RENUMEROTATION
+      integer, dimension(:), pointer            :: renum
+      logical                                   :: isRenum      =.false.
+
+! LES NOEUDS
+      integer                                   :: nbNode       = 0
+      integer                                   :: nbGeoNode    = 0
+      integer                                   :: nbEdgeNode   = 0
+      integer                                   :: nbFaceNode   = 0
+      integer                                   :: nbIntNode    = 0      
+      integer                                   :: nbVect       = 0
+      integer                                   :: nbEdgeVect   = 0
+      integer                                   :: nbFaceVect   = 0
+      
+      double precision, dimension(:,:), pointer :: coord        =>NULL()
+      
+      integer, dimension(:,:), pointer          :: nodeTag      =>NULL()
+      integer, dimension(:,:), pointer          :: edgeTag      =>NULL()
+      integer, dimension(:,:), pointer          :: faceTag      =>NULL()
+      integer,dimension(:), pointer             :: nbNodeTag    =>NULL()
+      integer, dimension(:), pointer            :: nbEdgeTag    =>NULL()
+      integer, dimension(:), pointer            :: nbFaceTag    =>NULL()
+
+! LES ELEMENT
+      integer                                   :: nbElement    = 0
+      integer, dimension(:,:), pointer          :: connect      =>NULL()
+      logical, dimension(:), pointer            :: elChecked    =>NULL() 
+
+! LES ELEMENTS DE SURFACES
+      integer                                   :: nbSurfEL     = 0
+      integer, dimension(:,:), pointer          :: SurfElTag    =>NULL()
+
+! LES DEGRES DE LIBERTE
+      type(MeshVar), dimension(MAXELVAR)        :: Var     
+      integer                                   :: nbVar
+      character(len=4), dimension(MAXELVAR)     :: VarName
+      
+! POUR LES ELEMENTS D'ARRETE (NEDELEC)
+      integer                                   :: nbEdge
+      integer, dimension(:,:), pointer          :: EdgeVert     =>NULL()
+      
+! POUR LES ELEMENTS DE FACE  (RAVIART-THOMAS)  
+      integer                                   :: nbFace
+      integer, dimension(:,:), pointer          :: FaceVert     =>NULL()
+
+! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE
+!       integer                                   :: DebitNbDOF   = 0
+!       integer, dimension(:), pointer            :: Debitnumbr   =>NULL()
+!       integer                                   :: DebitnbData     = 0
+!       logical                                   :: isDebit     =.false.
+!       integer, dimension(:), pointer            :: DebitData   =>NULL()
+!       integer                                   :: DebitNbUnknown = 0
+
+! NOMBRE DE DEGRES DE LIBERTE
+      integer                                   :: nbDOF        = 0
+
+! LE GRAPHE DU MAILLAGE
+      type(EdgeGraph), pointer                  :: EdgeGraph
+
+! LE GRAPHE D'ADJACENCE
+      type(FaceGraph), pointer                  :: FaceGraph
+
+! TABLEAU NOEUD-ELEMENT
+      integer, dimension(:), pointer            :: nodePtr      =>NULL()
+      integer, dimension(:), pointer            :: elementList  =>NULL()
+
+! TABLEAU DES VOISINS
+      integer, dimension(:,:,:), pointer        :: neighbor     =>NULL()
+
+! LES INCONNUS
+      integer                                   :: nbUnknown    = 0
+      
+! VARIABLES OPTIONELLES DU SYSTEME
+      character(len=32), dimension(MAXOPTIONAL) :: OptName        = ''
+      integer                                   :: nbOptDOF       = 0
+      integer                                   :: nbOpt          = 0 
+
+! GESTION DE L'INITIALISATION
+      logical                                   :: INITIALIZED  =.false.
+      end type MeshData
+!======================================================================!
+! FONCTIONS PRIVEES                                                    !
+!======================================================================!
+      private                             :: ReadDim
+      private                             :: ReadConnect
+      private                             :: ReadNode
+
+      private                             :: addTag
+      private                             :: tagAll
+
+      private                             :: AllocNumbrTbl
+      private                             :: BuildNumbr
+      private                             :: BuildEdgeGraph
+      private                             :: BuildFaceGraph
+
+      private                             :: getNodeFlag
+      private                             :: getNodeSOL
+      private                             :: getNbGeoNodeFromFile
+      
+      private                             :: getVectFlag
+      private                             :: getVectSOL      
+
+
+      private                             :: BuildSurfaceElement
+
+      private                             :: SomeSetup
+
+      private                             :: ConnectAnalyse
+      private                             :: ConnectRenum
+
+      private                             :: JacobianVerify
+
+      private                             :: qsortTbl1_Tbl2
+
+      contains
+!----------------------------------------------------------------------!
+!                          IMPLEMENTATION                              !
+!----------------------------------------------------------------------!
+
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MeshVarInitialize(MD, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)                :: MD
+      integer, intent(out)                         :: err
+      
+! VARIABLES
+      integer                                      :: i 
+      integer                                      :: ID
+
+! MISE A ZERO DE TOUTES LES VARIABLES
+      do i = 1, MAXELVAR
+         MD%Var(i)%name       = ''
+         MD%Var(i)%nbDOF      = 0
+         MD%Var(i)%numbr      => NULL()
+         MD%Var(i)%Offset     => NULL()
+         MD%Var(i)%nbUnknown  = 0
+         MD%Var(i)%vect       = .false.
+      enddo      
+      
+! ACQUISIITON DES VARIABLES ACTIVES 
+      call GetActiveVar(MD%ED,MD%VarName,MD%nbVar,err)
+      WRITE(*,*) MD%VarName,MD%nbVar
+      
+! INITIALISATION DES VARIABLES ACTIVES
+      do i = 1, MD%nbVar
+         ID = getVarID(trim(MD%VarName(i)),err)
+         
+         MD%Var(ID)%name = trim(MD%VarName(i))
+         MD%Var(ID)%vect = isVectorialVar(MD%ED,trim(MD%VarName(i)),err)
+      enddo
+      
+      err = OK()
+      return 
+      end subroutine MeshVarInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!      
+      subroutine MeshVarFinalize(MD, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)                :: MD
+      integer, intent(out)                         :: err
+      
+! VARIABLES
+      integer                                      :: i 
+      integer                                      :: ID
+      
+! INITIALISATION DES VARIABLES ACTIVES
+      do i = 1, MD%nbVar
+         ID = getVarID(trim(MD%VarName(i)),err)
+         
+         MD%Var(ID)%name       = ''
+         MD%Var(ID)%nbDOF      = 0
+         deallocate(MD%Var(ID)%numbr)
+         deallocate(MD%Var(ID)%Offset)
+         nullify(MD%Var(ID)%numbr)
+         nullify(MD%Var(ID)%Offset)        
+         MD%Var(ID)%nbUnknown  = 0         
+         MD%Var(ID)%vect = .false.
+      enddo
+      
+      err = OK()
+      return 
+      end subroutine MeshVarFinalize    
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MeshInitialize(MD, ED, QD, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)                :: MD
+      type(ElementData), intent(inout), pointer    :: ED
+      type(QuadratureData), intent(inout), pointer :: QD
+      integer, intent(out)                         :: err
+
+! VARIABLE(S)
+      integer                                   :: i          = 0
+      integer                                   :: elNbNode   = 0
+      integer                                   :: elNbFace   = 0
+      character(len=8)                          :: elType     = ''
+      logical                                   :: message
+      
+      character(len=CST_BUFFLEN)                :: from
+      
+! INITIALISATION
+      from = 'MeshInitialize'
+      
+! VERIFICATION
+      if(.not. isElementInitialized(ED))then
+         err = FAILURE()
+         call WriteErrMessage(err, 'meshInitialize')
+         return 
+      endif
+
+      if(MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'meshInitialize')
+         return 
+      endif
+      
+! CONNECTION A L'ELEMENT DE REFERENCE
+      if(associated(ED))then 
+         if(isElementInitialized(ED))then 
+            MD%ED => ED
+         else
+            err = FAILURE()
+            call WriteErrMessage(err, from, 'Element non initialise')
+         endif
+      else
+         err = FAILURE()
+         call WriteErrMessage(err, from, 'Element => NULL()')
+      endif  
+      
+! INITIALISATION DES VARIABLES
+      call MeshVarInitialize(MD, err)
+            
+! CONNECTION A LA QUADRATURE
+      if(associated(QD))then 
+         if(isQuadratureInitialized(QD))then 
+            MD%QD => QD
+         else
+            err = FAILURE()
+            call WriteErrMessage(err, from, 'Element non initialise')
+         endif
+      else
+         err = FAILURE()
+         call WriteErrMessage(err, from, 'Element => NULL()')
+      endif          
+
+! JE LE MET EN PREMIER, CAR ON DOIT APPELER DES FONCTION
+      MD%INITIALIZED =.true.
+
+! GESTION DE L'IMPRESSION DES MESSAGES D'ETATS
+      message = .false.
+
+! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
+      elNbNode = getVarElNbNode(MD%ED, '',err)
+      elNbFace = getElNbFace(MD%ED, err)
+      elType   = getElType(MD%ED, err)
+
+! ATTENTION : DANS CE QUI SUIS, L'ORDRE D'APPEL DES FONCTIONS
+! EST TRES IMPORTANT.  CHAQUE FONCTION PREPARE LES VARIABLES 
+! NECESSAIRE A AL SUIVANTE.
+
+! CHARGEMENT ET COMPLETION DES DONNEES DU MAILLAGE *.MESH
+      open(unit=IOS_MESH, file=IOS_MESHFILE, action='read')
+! VERIFICATION DE LA DIMENSION
+      if(ReadDim(err) /= 3)then
+         close(IOS_MESH)
+         err = DIMENSION_ERR()
+         call WriteErrMessage(err, 'meshInitialize')
+         return
+      endif
+
+! CHARGEMENT DE LA TABLE DE CONNECTIVITE GEOMETRIQUE
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Chargement de la connectivite geometrique         |"
+      call ReadConnect(MD, err)
+      if(err /= OK()) return
+
+! ANALYSE DU MAILLAGE (CONSTRUCTION D'UNE TABLE DE RENUMEROTATION)
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Analyse de la connectivite geometrique            |"
+      call ConnectAnalyse(MD, err)
+      if(err /= OK()) return
+
+! RENUMEROTATION DES NOEUD SI NECESSAIRE
+      if(MD%isRenum)then
+         if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Renumerotation de la connectivite geometrique     |"
+      endif
+      call ConnectRenum(MD, err)
+      if(err /= OK()) return
+      
+! CONSTRUCTION DES GRAPHES DU MAILLAGE
+      allocate(MD%EdgeGraph, stat=err)
+      if(err==0) allocate(MD%FaceGraph, stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'CFDInitialize')
+         return
+      endif
+
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction du graphe des arretes                |"
+      call BuildEdgeGraph(MD, err)
+      if(err /= 0) return
+
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction du graphe des faces                  |"
+      call BuildFaceGraph(MD, err)
+      if(err /= OK()) return
+
+! CONSTRUCTION DE LA LISTE DES ELEMENTS PARTAGEANT UN NOEUD DONNE
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction de la table noeud-elements           |"
+      call BuildNodeElement(MD, err)
+      if(err /= OK()) return
+
+! ALLOCATION DE LA LISTE DES VOISINS 
+      allocate(MD%neighbor(MD%nbElement, elNbFace, 2), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'meshInitialize')
+      endif
+
+! CONSTRUCTION DE LA LISTE DES VOISINS 
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction de la table des elements voisins     |"
+      call BuildNeighbor(MD%FaceGraph, MD%neighbor, err)
+      if(err /= OK()) return
+
+! ATTRIBUTION DU NOMBRE DE NOEUDS UTILISES PAR VARIABLE 
+! ICI, ON DEFINIT :
+!      LE NOMBRE DE NOEUDS SUR LES ARRETES
+!      LE NOMBRE DE NOEUDS SUR LES FACES
+!      LE NOMBRE DE NOEUDS INTERIEURS
+!      LE NOMBRE DE NOEUDS TOTAL
+!      LE NOMBRE DE NOEUDS UTILISES PAR CHAQUE VARIABLE
+      call SomeSetup(MD, err)
+      if(err /= OK()) return
+
+! CHARGEMENT DE LA TABLE DES COORDONNEES GEOMETRIQUES
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Chargement des coordonnees geometriques           |"
+      call ReadNode(MD, err)
+      if(err /= OK()) return
+
+! ON S'ARRANGE POUR QUE TOUS LES JACOBIENS SOIENT POSITIFS
+! CALCUL DES JACOBIENS ET COMMUTATION DE 2 NOEUDS SI NECESSAIRE
+! POUR EN ASSURER LA POSITIVITE.  IL EST IMPORTANT DE FAIRE 
+! CETTE OPERATION AVANT LA COMPLETION DE LA TABLE DE CONNECTIVITE ET 
+! DE LA TABLE DE CORRDONNEES.  SINON, ON VA SE RETROUVER AVEC DES 
+! NOEUDS MAL NUMEROTES SUR LES ARRETES.
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Verification de la non-nullite des jacobiens      |"
+      call JacobianVerify(MD, err)
+      if(err /= OK()) return
+
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction de la table des elements de surface  |"
+      call BuildSurfaceElement(MD,err)
+
+! COMPLETION DE LA TABLE DE CONNECTIVITE
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Completion de la table de connectivite            |"
+      call FillConnect(MD, err)
+      if(err /= OK()) return
+
+! COMPLETION DE LA TABLE DES COORDONNEES
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Completion de la table des coordonnees            |"
+      call FillCoord(MD, err)
+      if(err /= OK()) return
+
+! TAGAGE DES NOEUDS DE SURFACE
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Attribution des codes noeuds                      |"
+      call tagAll(MD, err)
+      if(err /= OK()) return
+
+! INITIALISATION DES CONDITIONS DIRECTIONNELLES
+!       if(message) write(IOS_STDOUT,'(a)') 
+!      &   "|       * Initialisation des conditions periodiques         |"
+!       call PerCndInitialize(MD, err)
+! 
+! ! INITIALISATION DES CONDITIONS DE DEBITS
+!       if(message) write(IOS_STDOUT,'(a)') 
+!      &   "|       * Initialisation des conditions de debits           |"
+!       call DebitInitialize(MD, err)
+
+! CONSTRUCTION DES TABLES NUMER
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Construction des tables de numerotation           |"
+      call AllocNumbrTbl(MD, err)
+      call buildNumbr(MD, err)
+      if(err /= OK()) return
+
+! DESTRUCTION DES GRAPHES, LEUR TRAVAIL EST TERMINE
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Destruction des graphes                           |"
+
+      call delEdgeGraph(MD%EdgeGraph, err)
+      if(err /= OK()) return 
+
+      call delFaceGraph(MD%FaceGraph, err)
+      if(err /= OK()) return
+
+! FIN DU CHARGEMENT ET COMPLETION DES DONNEES DU MAILLAGE (REVOIR CA)
+      close(IOS_MESH)
+      
+      MD%OptName        = ''
+      MD%nbOptDOF       = 0
+      MD%nbOpt          = 0
+
+      err = OK()
+      return
+      end subroutine MeshInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isMeshInitialized(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      isMeshInitialized = MD%INITIALIZED
+      return
+      end function isMeshInitialized
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MeshFinalize(MD, err)
+      implicit none ! SUR LA COMPOSANTE W
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then 
+         err = OK()
+         return
+      endif 
+
+! DESALLOCATION
+      if(associated(MD%SurfElTag)) then 
+         deallocate(MD%SurfElTag)
+         nullify(MD%SurfElTag)
+      endif 
+
+      if(associated(MD%connect)) then 
+         deallocate(MD%connect)
+         nullify(MD%connect)
+      endif 
+
+      if(associated(MD%elChecked)) then 
+         deallocate(MD%elChecked)
+         nullify(MD%elChecked)
+      endif
+ 
+      if(associated(MD%coord)) then 
+         deallocate(MD%coord)
+         nullify(MD%coord)
+      endif 
+      
+      if(associated(MD%nodeTag)) then 
+         deallocate(MD%nodeTag)
+         nullify(MD%nodeTag)
+      endif 
+ 
+      if(associated(MD%nbNodeTag)) then 
+         deallocate(MD%nbNodeTag)
+         nullify(MD%nbNodeTag)
+      endif 
+ 
+      if(associated(MD%EdgeTag)) then 
+         deallocate(MD%EdgeTag)
+         nullify(MD%EdgeTag)
+      endif 
+      
+      if(associated(MD%nbEdgeTag)) then 
+         deallocate(MD%nbEdgeTag)
+         nullify(MD%nbEdgeTag)
+      endif 
+      
+      if(associated(MD%FaceTag)) then 
+         deallocate(MD%FaceTag)
+         nullify(MD%FaceTag)
+      endif 
+ 
+      if(associated(MD%nbFaceTag)) then 
+         deallocate(MD%nbFaceTag)
+         nullify(MD%nbFaceTag)
+      endif 
+
+      if(associated(MD%renum)) then 
+         deallocate(MD%renum)
+         nullify(MD%renum)
+      endif 
+
+      call MeshVarFinalize(MD,err)
+
+      if(associated(MD%neighbor)) then 
+         deallocate(MD%neighbor)
+         nullify(MD%neighbor)
+      endif
+
+      if(associated(MD%nodePtr)) then 
+         deallocate(MD%nodePtr)
+         nullify(MD%nodePtr)
+      endif
+
+      if(associated(MD%elementList)) then 
+         deallocate(MD%elementList)
+         nullify(MD%elementList)
+      endif
+
+!       if(associated(MD%Debitnumbr)) then 
+!          deallocate(MD%Debitnumbr)
+!          nullify(MD%Debitnumbr)
+!       endif
+!       
+!       if(associated(MD%DebitData)) then 
+!          deallocate(MD%DebitData)
+!          nullify(MD%DebitData)
+!       endif
+      
+      if(associated(MD%EdgeVert)) then 
+         deallocate(MD%EdgeVert)
+         nullify(MD%EdgeVert)
+      endif
+      
+      if(associated(MD%FaceVert)) then 
+         deallocate(MD%FaceVert)
+         nullify(MD%FaceVert)
+      endif
+      
+!       call delEdgeGraph(MD%EdgeGraph, err)
+!       call delFaceGraph(MD%FaceGraph, err)
+      
+      if(associated(MD%EdgeGraph))then 
+         deallocate(MD%EdgeGraph)
+         nullify(MD%EdgeGraph)
+      endif
+      
+      if(associated(MD%FaceGraph))then 
+         deallocate(MD%FaceGraph)
+         nullify(MD%FaceGraph)
+      endif
+      
+      MD%OptName        = ''
+      MD%nbOptDOF       = 0
+      MD%nbOpt          = 0
+      
+      nullify(MD%ED)
+      nullify(MD%QD)
+
+      MD%INITIALIZED = .false.
+
+      err = OK()
+      return 
+      end subroutine MeshFinalize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshElNumbr(MD, e, elNumbr, err)
+      implicit none 
+! ARGUMENT(S)     
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: e
+      integer, dimension(:), intent(inout)      :: elNumbr
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: VarNBELDOF
+      integer, dimension(:), pointer            :: VarELDOFIND  =>NULL()
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer                                   :: m            = 0 
+      integer                                   :: n            = 0
+      integer                                   :: ID           = 0
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         elNumbr = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshElNumbr')
+         return 
+      endif
+
+! CORPS DE LA FONCTION 
+      k = 0
+      do n = 1, MD%nbVar
+         ID         = getVarID(MD%VarName(n),err)
+         VarNBELDOF = getVarNBELDOF(MD%ED,MD%VarName(n),err)        
+         call getVarELDOFIND(MD%ED,MD%VarName(n), VarELDOFIND,err)
+         
+         do i = 1, VarNBELDOF
+            k = k + 1
+            j = VarELDOFIND(i)
+            m = MD%connect(j,e) + MD%Var(ID)%Offset(i)
+            elNumbr(k) = MD%Var(ID)%numbr(m)
+         enddo
+      enddo 
+      nullify(VarELDOFIND)
+
+      err = OK()
+      return
+      end subroutine getMeshElNumbr
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DirichletUpdate(MD, SOL, t, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)                   :: MD
+      double precision, dimension(:), intent(inout)   :: SOL
+      double precision, intent(in)                    :: t
+      integer, intent(out)                            :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: k            = 0
+      integer                                   :: n            = 0 
+      integer                                   :: ID
+      integer                                   :: e1
+      integer                                   :: e2
+      double precision                          :: val          = 0.0d0
+      integer                                   :: nbQuad       = 0
+      double precision, dimension(:,:), pointer :: Quad        => NULL()
+      double precision, dimension(:), pointer   :: Weight      => NULL()
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         SOL = 0.0d0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'DirichletUpdate')
+         return
+      endif
+
+! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
+! DEGRE DE LIBERTE PAR NOEUDS PAR VARIABLE
+      nbQuad = getQuadNbPoint(MD%QD,1,err)
+      call getQuadPoint(MD%QD,1,Quad,err)
+      call getQuadWeight(MD%QD,1,Weight,err)
+
+! RECHERCHE DES DDL CONNUS
+      do n = MD%nbVar, 1, -1
+         ID = getVarID(MD%VarName(n),err)
+         
+         do i = 1, MD%Var(ID)%nbDOF
+            if(MD%Var(ID)%numbr(i)>MD%nbUnknown)then 
+               if(MD%Var(ID)%vect) then
+                  if(MD%nbEdgeTag(i)>0)then 
+                     e1  = MD%EdgeVert(1,i)
+                     e2  = MD%EdgeVert(2,i)
+                     
+                     val = getVectSOL
+     &               (
+     &               MD%Var(ID)%name, MD%EdgeTag(:,i), MD%nbEdgeTag(i), 
+     &               Quad, Weight, nbQuad, MD%coord(:,e1), 
+     &               MD%coord(:,e2), t
+     &               )
+                     SOL(MD%Var(ID)%numbr(i)) = val
+                  endif
+               else
+                  if(MD%nbNodeTag(i)>0)then     
+                  
+                     val = getNodeSOL
+     &               (
+     &               MD%Var(ID)%name, MD%NodeTag(:,i), MD%nbNodeTag(i), 
+     &               MD%coord(:,i), t
+     &               )
+                     SOL(MD%Var(ID)%numbr(i)) = val
+                  endif
+               endif
+            endif
+         enddo
+      enddo
+ 
+      nullify(Quad)
+      nullify(Weight)
+
+      err = OK()
+      return
+      end subroutine DirichletUpdate
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine SetInitialSolution(MD, SOL, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)                   :: MD
+      double precision, dimension(:), intent(inout)   :: SOL
+      integer, intent(out)                            :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer                                   :: e1
+      integer                                   :: e2
+      integer                                   :: m            = 0
+      integer                                   :: n 
+      integer                                   :: ID
+      
+      integer                                   :: nbQuad       = 0
+      double precision, dimension(:,:), pointer :: Quad        => NULL()
+      double precision, dimension(:), pointer   :: Weight      => NULL()
+      
+      double precision, dimension(3)            :: vect       = 0.0d0
+      double precision, dimension(3)            :: dtmp
+      double precision, dimension(3)            :: coord
+      double precision, dimension(3)            :: coord1
+      double precision, dimension(3)            :: coord2
+      double precision                          :: SolInit
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         SOL = 0.0d0
+         err = FAILURE()
+         call WriteErrMessage(err,'SetInitialSolution')
+         return
+      endif
+
+! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
+! DEGRE DE LIBERTE PAR NOEUDS PAR VARIABLE
+      nbQuad = getQuadNbPoint(MD%QD,1,err)
+      call getQuadPoint(MD%QD,1,Quad,err)
+      call getQuadWeight(MD%QD,1,Weight,err)
+
+! RECHERCHE DES DDL CONNUS
+      do n = MD%nbVar, 1, -1
+         ID =  getVarID(MD%VarName(n),err)
+         do i = 1, MD%Var(ID)%nbDOF
+            if(MD%Var(ID)%vect) then
+               if(MD%Var(ID)%numbr(i)<=MD%nbUnknown .or. 
+     &            MD%nbEdgeTag(i)==0)then  
+     
+                  e1 = MD%EdgeVert(1,i)
+                  e2 = MD%EdgeVert(2,i)
+                  
+                  coord1  = MD%coord(:,e1) 
+                  coord2  = MD%coord(:,e2) 
+                  vect    = coord2 - coord1
+                  
+                  SolInit = 0.0d0
+                  do k = 1, nbQuad
+                     coord = coord1 + Quad(1,k)*vect
+
+                     call InitialSolution
+     &               (
+     &               trim(MD%Var(ID)%name),coord,dtmp
+     &               )
+                     SolInit = SolInit 
+     &                       + (vect(1)*dtmp(1)
+     &                       +  vect(2)*dtmp(2)
+     &                       +  vect(3)*dtmp(3))*Weight(k)
+                  enddo
+                  SOL(MD%Var(ID)%numbr(i)) = SolInit
+               endif
+            else
+               if(MD%Var(ID)%numbr(i)<=MD%nbUnknown .or. 
+     &                MD%nbNodeTag(i)==0)then 
+
+                  call InitialSolution
+     &            (
+     &            trim(MD%Var(ID)%name), MD%coord(:,i), SolInit
+     &            )
+                  SOL(MD%Var(ID)%numbr(i)) = SolInit
+               endif
+            endif
+         enddo
+      enddo
+
+
+      err = OK()
+      return
+      end subroutine SetInitialSolution
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshElVertex(MD, e, vertex, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, intent(in)                             :: e
+      double precision, dimension(:,:), intent(inout) :: vertex
+      integer, intent(out)                            :: err
+
+! VARIABLE(S)
+      integer                                   :: nbElVert
+      integer                                   :: i
+      integer                                   :: n
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         vertex(:,:) = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshElVertex')
+         return
+      endif
+
+! INITIALISATION
+      nbElVert = getElNbVert(MD%ED, err)
+
+! PASSAGE DES COORDONNEES DES SOMMETS DE L'ELEMENT e
+      do i = 1, nbElVert
+         n = MD%connect(i,e)
+         vertex(:,i) = MD%coord(:,n)
+      enddo
+
+      err = OK()
+      return
+      end subroutine getMeshElVertex
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshElVertInd(MD, e, vertInd, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: e
+      integer, dimension(:), intent(inout)      :: vertInd
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: nbElVert
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         vertInd(:) = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshElVertInd')
+         return
+      endif
+
+! INITIALISATION
+      nbElVert = getElNbVert(MD%ED, err)
+
+! PASSAGE DES COORDONNEES DES SOMMETS DE L'ELEMENT e
+      do i = 1, nbElVert
+         vertInd(i) = MD%connect(i,e)
+      enddo
+
+      err = OK()
+      return
+      end subroutine getMeshElVertInd
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshConnect(MD, connect, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:,:), pointer, intent(inout) :: connect
+      integer, intent(out)                            :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(connect)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshConnect')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DE CONNECTIVITE
+      connect => MD%connect
+
+      err = OK()
+      return
+      end subroutine getMeshConnect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshNeighbor(MD, Neighbor, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                        :: MD
+      integer, dimension(:,:,:), pointer, intent(inout) :: Neighbor
+      integer, intent(out)                              :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(Neighbor)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNeighbor')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES VOISINS
+      Neighbor => MD%Neighbor
+
+      err = OK()
+      return
+      end subroutine getMeshNeighbor
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCoord(MD, coord, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                                :: MD
+      double precision, dimension(:,:), pointer, intent(inout)  :: coord
+      integer, intent(out)                                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(coord)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshCoord')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      coord => MD%coord
+
+      err = OK()
+      return
+      end subroutine getMeshCoord
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshEdgeVert(MD, EV, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:,:), pointer, intent(inout) :: EV
+      integer, intent(out)                            :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(EV)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshEdgeVert')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      EV => MD%EdgeVert
+
+      err = OK()
+      return
+      end subroutine getMeshEdgeVert
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshFaceVert(MD, FV, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                       :: MD
+      integer, dimension(:,:), pointer, intent(inout)  :: FV
+      integer, intent(out)                             :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(FV)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshFaceVert')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      FV => MD%FaceVert
+
+      err = OK()
+      return
+      end subroutine getMeshFaceVert      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshVarNumbr(MD, var, varNumbr, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), pointer, intent(inout)   :: varNumbr
+      integer, intent(out)                            :: err
+      
+! VARIABLES
+      integer                                         :: ID
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshVarNumbr')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DE NUMEROTATION DES DLL SELON LA VARIABLE
+      nullify(varNumbr)
+      err = OK()
+      
+      select case(trim(var))         
+      case('Q')
+!          varNumbr  => MD%Debitnumbr
+
+      case default               
+         ID = getVarID(var,err)
+         if(err == 0) varNumbr => MD%Var(ID)%numbr         
+      end select
+
+      return
+      end subroutine getMeshVarNumbr
+
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshVarNbDOF(MD, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      character(len=*), intent(in)                    :: var
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                         :: ID
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshVarNbDOF')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DE NUMEROTATION DES DLL SELON LA VARIABLE
+      getMeshVarNbDOF = 0
+      err = OK()
+      
+      select case(trim(var))
+      case('')
+         getMeshVarNbDOF = MD%nbDOF
+
+      case('Q')
+!          getMeshVarNbDOF = MD%DebitNbDOF
+
+      case default
+         ID = getVarID(var, err)
+         if(err == 0) getMeshVarNbDOF = MD%Var(ID)%nbDOF
+      end select
+
+      return
+      end function getMeshVarNbDOF
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshVarNbUnknown(MD, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                :: MD
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err 
+      
+! VARIABLES
+      integer                                   :: ID      
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshVarNbUnknown = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshVarNbUnknown')
+         return
+      endif
+
+! NOMBRE D'INCONNU SELON VARIABLE
+      getMeshVarNbUnknown = 0
+      err = OK()
+      
+      select case(trim(var))
+      case('')
+         getMeshVarNbUnknown = MD%nbUnknown
+
+      case('Q')
+!          getMeshVarNbUnknown = MD%DebitnbUnknown
+
+      case default
+         ID = getVarID(var, err)
+         if(err == 0) getMeshVarNbUnknown = MD%Var(ID)%nbUnknown
+         
+      end select
+
+      return
+      end function getMeshVarNbUnknown
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbElement(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbElement = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbElement')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DE CONNECTIVITE
+      getMeshNbElement = MD%nbElement
+
+      return
+      end function getMeshNbElement
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbNode(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbNode = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbNode')
+         stop
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbNode = MD%nbNode
+
+      return
+      end function getMeshNbNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbEdge(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbEdge = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbEdge')
+         stop
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbEdge = MD%nbEdge
+
+      return
+      end function getMeshNbEdge
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbFace(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbFace = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbFace')
+         stop
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbFace = MD%nbFace
+
+      return
+      end function getMeshNbFace
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbVect(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbVect = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMesNbVect')
+         stop
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbVect = MD%nbVect
+
+      return
+      end function getMeshNbVect      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshNodeElement(MD, nodePtr, elementList, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:), pointer, intent(out)     :: nodePtr
+      integer, dimension(:), pointer, intent(out)     :: elementList
+      integer, intent(out)                            :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(nodePtr)
+         nullify(elementList)
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNodeElement')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DE NOEUD-ELEMENTS
+      nodePtr     => MD%nodePtr
+      elementList => MD%elementList
+
+      err = OK()
+      return
+      end subroutine getMeshNodeElement
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbGeoNode(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbGeoNode = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbGeoNode')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbGeoNode = MD%nbGeoNode
+
+      return
+      end function getMeshNbGeoNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbEdgeNode(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbEdgeNode = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbEdgeNode')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbEdgeNode = MD%nbEdgeNode
+
+      return
+      end function getMeshNbEdgeNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbFaceNode(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbFaceNode = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbFaceNode')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbFaceNode = MD%nbFaceNode
+
+      return
+      end function getMeshNbFaceNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbIntNode(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbIntNode = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbIntNode')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbIntNode = MD%nbIntNode
+
+      return
+      end function getMeshnbIntNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbEdgeVect(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbEdgeVect = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbEdgeVect')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbEdgeVect = MD%nbEdgeVect
+
+      return
+      end function getMeshNbEdgeVect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbFaceVect(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbFaceVect = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbFaceVect')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbFaceVect = MD%nbFaceVect
+
+      return
+      end function getMeshNbFaceVect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbDOF(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(out)                      :: err
+
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         getMeshNbDOF = 0
+
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbDOF')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS
+      getMeshNbDOF = MD%nbDOF
+
+      return
+      end function getMeshNbDOF
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshVarRange(MD, var, LBND, UBND, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                :: MD
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: LBND
+      integer, intent(out)                      :: UBND
+      integer, intent(out)                      :: err
+      
+! VARIABLES
+      integer                                   :: i 
+      integer                                   :: ID
+
+! LBND = LOWER BOUND (LBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
+! UBND = UPPER BOUND (UBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
+
+! VERIFICATION
+      LBND = 0
+      UBND = 0
+      if(.not. MD%INITIALIZED) then
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshVarRange')
+         return
+      endif
+
+! EVALUATION 
+      err = OK()
+      select case(trim(var))
+      case('Q')      
+!          LBND = 0        
+!          do i = 1, MAXELVAR
+!             LBND = LBND + MD%Var(i)%nbUnknown
+!          enddo
+!          LBND = LBND + 1
+!          UBND = UBND + MD%DebitNbUnknown
+      
+      case default      
+         ID  = getVarID(var,err)
+         if(err == 0)then            
+            LBND = 0            
+            do i = 1, ID-1
+               LBND = LBND + MD%Var(i)%nbUnknown
+            enddo
+            LBND = LBND + 1
+            UBND = UBND + MD%Var(ID)%nbUnknown
+         endif
+      end select
+
+      return
+      end subroutine getMeshVarRange
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function ReadDim(err)
+      implicit none 
+! ARGUMENT(S)
+      integer, intent(out)                      :: err 
+
+! VARIABLE(S)
+      character(CST_BUFFLEN)                    :: buffer       = ''
+      integer                                   :: i            = 0
+
+! ACQUISITION DU NOBBRE DE NOEUDS GEOMETRIQUES DU MAILLAGE
+      rewind(IOS_MESH)
+      do i = 1, 3 
+         read(IOS_MESH,*) buffer
+         if(trim(buffer) == 'End') then
+            err = END_OF_FILE_ERR() 
+            call WriteErrMessage(err, 'ReadDim')
+            return
+         endif 
+      enddo 
+
+      if(trim(buffer) == 'Vertices')then
+         rewind(IOS_MESH)
+         read(IOS_MESH,*) buffer
+         read(IOS_MESH,*) buffer, ReadDim
+      else
+         rewind(IOS_MESH)
+         read(IOS_MESH,*) buffer
+         read(IOS_MESH,*) buffer
+         read(IOS_MESH,*) ReadDim
+      endif
+
+      err = OK()
+      return
+      end function ReadDim
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine ReadNode(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      character(CST_BUFFLEN)                    :: buffer       = ''
+
+      integer                                   :: i            = 0
+      integer                                   :: nbGeoNode    = 0
+      double precision, dimension(3)            :: coord        = 0.0d0
+
+! ATTENTION, IL FAUT CHARGER ET CORRIGER LA CONNECTIVITE
+! AINSI QU'EFFECTUER LA CONSTRUCTION DES GRAPHES AVANT.
+! ALLOCATION DE LA TABLE COORD     
+      allocate(MD%coord(3,MD%nbNode), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'ReadNode')
+         return
+      endif
+
+! ACQUISITION DU NOBBRE DE NOEUDS GEOMETRIQUES DU MAILLAGE
+      rewind(IOS_MESH)
+      read(IOS_MESH,*) buffer
+      do while(trim(buffer) /= 'Vertices')
+         if(trim(buffer) == 'End') then
+            err = END_OF_FILE_ERR()
+            call WriteErrMessage(err, 'ReadNode')
+            return
+         endif 
+         read(IOS_MESH,*) buffer
+      enddo
+
+      if(trim(buffer) == 'Vertices') then
+         read(IOS_MESH,*) nbGeoNode
+      endif
+
+! ACQUISIITON DE LA LISTE DES NOUEDS GEOMETRIQUES
+      do i=1, nbGeoNode
+         read(IOS_MESH,*) coord(:)
+         if(MD%renum(i) /= 0)then
+            MD%coord(:,MD%renum(i)) = coord(:)
+         endif
+      enddo
+
+      err = OK()
+      return
+      end subroutine ReadNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getNbGeoNodeFromFile(err)
+      implicit none 
+! ARGUMENT(S)
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      character(CST_BUFFLEN)                    :: buffer       = ''
+
+! ACQUISITION DU NOBBRE DE NOEUDS GEOMETRIQUES DU MAILLAGE
+      rewind(IOS_MESH)
+      read(IOS_MESH,*) buffer
+      do while(trim(buffer) /= 'Vertices')
+         if(trim(buffer) == 'End') then
+            getNbGeoNodeFromFile = 0
+            err = END_OF_FILE_ERR()
+            call WriteErrMessage(err, 'getNbGeoNodeFromFile')
+            return
+         endif 
+         read(IOS_MESH,*) buffer
+      enddo
+
+      if(trim(buffer) == 'Vertices') then
+         read(IOS_MESH,*) getNbGeoNodeFromFile
+      endif
+
+      return
+      end function getNbGeoNodeFromFile
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine ReadConnect(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      character(CST_BUFFLEN)                    :: buffer       = ''
+
+      integer                                   :: i            = 0 
+      integer                                   :: nbElNode     = 0
+      integer                                   :: nbElVect     = 0
+      integer                                   :: nbElVert     = 0
+
+! INITIALISATION
+! ON RECCUPERE LES CARACTERISTIQUES DE L'ELEMENT DE REFERENCE
+      nbElNode = GetVarElNbNode(MD%ED, '',err)
+      nbElVect = getVarElNbVect(MD%ED, '', err)
+      nbElVert = getElNbVert(MD%ED, err)
+
+! RECHERCHE ET ACQUISITION DE LA DIMENSION ET DU NOMBRE D'ELEMENT
+      rewind(IOS_MESH)
+      read(IOS_MESH,*) buffer
+      do while(trim(buffer) /= 'Tetrahedra')
+         if(trim(buffer) == 'End') then
+            err = END_OF_FILE_ERR()
+            call WriteErrMessage(err, 'ReadConnect')
+            return
+         endif 
+         read(IOS_MESH,*) buffer
+      enddo
+
+      if(trim(buffer) == 'Tetrahedra') then
+         read(IOS_MESH,*) MD%nbElement
+      endif
+
+! ALLOCATION DE LA TABLE CONNECT
+      allocate(MD%connect(nbElNode+nbElVect, MD%nbElement), stat = err)
+      if(err == 0) allocate(MD%elChecked(MD%nbElement), stat = err)
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'ReadConnect')
+         return 
+      endif
+
+! ACQUISITION DE LA CONECTIVITE DES Element
+      do i=1, MD%nbElement
+         read(IOS_MESH,*) MD%connect(1:nbElVert,i)
+      enddo
+
+      err = OK()
+      return
+      end subroutine ReadConnect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine ConnectAnalyse(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE()
+      integer                                   :: nbVert       = 0
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: newNum       = 0
+      integer                                   :: nbGeoNode    = 0
+
+! ACQUISITION DU NOMBRE DE NOEUDS GEOMETRIQUES
+      nbGeoNode = getNbGeoNodeFromFile(err)
+      if(err /= 0) return
+
+! ALLOCATION
+      allocate(MD%renum(nbGeoNode), stat = err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'ConnectAnalyse')
+      endif 
+
+      call IZEROS(nbGeoNode, MD%renum)
+
+! ANALYSE DU TABLEAU DE CONNECTIVITE, ELIMINATION DES NOEUDS
+! INUTILISES ET RENUMEROTATION DES NOEUDS RESTANT (SI NECESSAIRE)
+
+! ACQUISITION DU NOMBRE DE SOMMETS DE L'ELEMENT DE REFERENCE UTILISE
+      nbVert   = getElNbVert(MD%ED, err)
+
+! ANALYSE
+! VERIFICATION DES NOEUDS UTILISES
+      do i = 1, MD%nbElement
+         do j = 1, nbVert
+            MD%renum(MD%connect(j,i)) = 1
+         enddo
+      enddo 
+
+! VERIFICATION DE LA NUMEROTATION 
+      newNum = 0
+      do i =1, nbGeoNode
+         if(MD%renum(i) /= 0)then
+            newNum = newNum + 1
+            MD%renum(i) = newNum
+         else
+            MD%isRenum = .true.
+         endif
+      enddo
+
+! ATTRIBUTION DU NOMBRE DE NOEUD GEOMETRIQUE
+      if(MD%isRenum)then
+         MD%nbGeoNode = newNum
+      else
+         MD%nbGeoNode = nbGeoNode
+      endif
+
+      err = OK()
+      return
+      end subroutine ConnectAnalyse
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine ConnectRenum(MD, err)
+      implicit none
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE()
+      integer                                   :: nbVert       = 0
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+
+! ACQUISITION DU NOMBRE DE SOMMETS DE L'ELEMENT DE REFERENCE UTILISE
+      nbVert   = getElNbVert(MD%ED, err)
+
+! RENUMEROTATION DE LA CONNECTIVITE
+      if(MD%isRenum)then
+         do i = 1, MD%nbElement
+            do j = 1, nbVert
+               MD%connect(j,i) = MD%renum(MD%connect(j,i))
+            enddo
+         enddo
+      endif
+
+      err = OK()
+      return
+      end subroutine ConnectRenum
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine FillConnect(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer                                   :: m            = 0
+      integer                                   :: elNbVert     = 0
+
+      integer                                   :: elNbEdgeNode = 0 
+      integer                                   :: EdgeId       = 0
+      integer, dimension(:,:), pointer          :: elEdgeGraph  =>NULL()
+      integer                                   :: elNbEdge     = 0
+
+      integer                                   :: elNbFaceNode = 0
+      integer                                   :: FaceId       = 0
+      integer, dimension(:,:), pointer          :: elFaceGraph  =>NULL()
+      integer                                   :: elNbFace     = 0
+      integer                                   :: elNbFaceVert = 0
+
+      integer                                   :: elNbIntNode  = 0
+
+      integer                                   :: vert1        = 0
+      integer                                   :: vert2        = 0
+      integer, dimension(3)                     :: vert         = 0 
+      
+      integer                                   :: elNbEdgeVect = 0
+      integer                                   :: elNbFaceVect = 0
+
+      integer                                   :: EdgeNodeOffset = 0
+      integer                                   :: FaceNodeOffset = 0
+      integer                                   :: IntNodeOffset  = 0      
+      integer                                   :: EdgeVectOffset = 0
+      integer                                   :: FaceVectOffset = 0
+
+      integer                                   :: elEdgeNodeOffset = 0
+      integer                                   :: elFaceNodeOffset = 0
+      integer                                   :: elIntNodeOffset  = 0
+      integer                                   :: elEdgeVectOffset = 0
+      integer                                   :: elFaceVectOffset = 0      
+
+      integer                                   :: EdgeNodeId  = 0
+      integer                                   :: FaceNodeId  = 0
+      integer                                   :: intNodeNum   = 0
+      
+! ALLOCATION 
+      allocate(MD%EdgeVert(2, MD%nbEdge), stat=err)
+      if(err==0) allocate(MD%FaceVert(3,MD%nbFace), stat=err)
+      if(err/=0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'FillConnect')
+         return
+      endif 
+      MD%EdgeVert(1,:) = 0
+      MD%FaceVert(1,:) = 0
+
+! RECUPERATION D'INFORMATION SUR L'ELEMENT DE REFERENCE
+      elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
+      elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
+      elNbIntNode  = getElVarNbIntNode(MD%ED, '', err)
+      
+      elNbEdgeVect = getElVarNbEdgeVect(MD%ED, '', err)
+      elNbFaceVect = getElVarNbFaceVect(MD%ED, '', err)
+
+      elNbVert     = getElNbVert(MD%ED, err)
+      elNbFaceVert = getElNbFaceVert(MD%ED, err)
+
+      elNbEdge     = getElNbEdge(MD%ED, err)
+      elNbFace     = getElNbFace(MD%ED, err)
+
+      call getElEdgeGraph(MD%ED, elEdgeGraph,err)
+      call getElFaceGraph(MD%ED, elFaceGraph,err)
+
+! AJOUT DES NOEUDS A DANS CONNECT
+      EdgeNodeOffset   = MD%nbGeoNode
+      FaceNodeOffset   = EdgeNodeOffset + MD%nbEdgeNode
+      IntNodeOffset    = FaceNodeOffset + MD%nbFaceNode
+      
+      EdgeVectOffset   = IntNodeOffset  + MD%nbIntNode
+      FaceVectOffset   = EdgeVectOffset + MD%nbEdgeVect
+
+      elEdgeNodeOffset = elNbVert
+      elFaceNodeOffset = elEdgeNodeOffset + elNbEdgeNode*elNbEdge
+      elIntNodeOffset  = elFaceNodeOffset + elNbFaceNode*elNbFace
+      
+      elEdgeVectOffset = elIntNodeOffset  + elNbIntNode
+      elFaceVectOffset = elEdgeVectOffset + elNbEdgeVect*elNbEdge
+      
+      intNodeNum   = 0
+
+      do i=1, MD%nbElement
+! LES NOEUDS ET LES VECTEURS SUR LES ARRETES
+         if(elNbEdgeNode +elNbEdgeVect > 0)then
+            do j = 1, elNbEdge
+               vert1  = MD%connect(elEdgeGraph(1,j),i)
+               vert2  = MD%connect(elEdgeGraph(2,j),i)
+               EdgeId = getGraphEdgeId(MD%EdgeGraph, vert1, vert2, err)
+! LES NOEUDS
+               if(elNbEdgeNode > 0)then
+                  do k = 1, elNbEdgeNode
+                     m = elEdgeNodeOffset + (j-1)*elNbEdgeNode + k
+                     EdgeNodeId = EdgeNodeOffset
+     &                          + (EdgeId-1)*elNbEdgeNode+k
+                     MD%connect(m,i) = EdgeNodeId
+                  enddo
+               endif 
+! LES VECTEURS               
+               if(elNbEdgeVect > 0)then
+                  m = elEdgeVectOffset + j
+                  MD%connect(m,i) = EdgeId     
+                  if(MD%EdgeVert(1,EdgeId) == 0)then 
+                     MD%EdgeVert(:,EdgeId) = (/vert1,vert2/)
+                     if(vert1 > vert2)then
+                        MD%EdgeVert(:,EdgeId) = (/vert2,vert1/)
+                     endif
+                  endif
+               endif
+            enddo
+         endif
+
+! LES NOEUDS ET LES VECTEURS SUR LES FACES
+         if(elNbFaceNode + elNbFaceVect > 0 )then
+            do j = 1, elNbFace
+               vert(1:3) = MD%connect(elFaceGraph(1:3,j),i)            
+               FaceId = getGraphFaceId
+     &         (
+     &         MD%FaceGraph, vert(1:3), err
+     &         )
+! LES NOEUDS
+               if(elNbFaceNode > 0)then
+                  do k = 1, elNbFaceNode
+                     m = elFaceNodeOffset + (j-1)*elNbFaceNode + k
+                     FaceNodeId = FaceNodeOffset
+     &                          + (FaceId-1)*elNbFaceNode+k
+                     MD%connect(m,i) = FaceNodeId
+                  enddo
+               endif
+! LES VECTEURS
+               if(elNbFaceVect > 0)then
+                  m = elFaceVectOffset + j
+                  MD%connect(m,i) = FaceId
+                  if(MD%FaceVert(1,FaceId) == 0)then
+                     MD%FaceVert(:,FaceId) = 
+     &               MD%connect(elFaceGraph(:,j),i)
+                  endif
+               endif
+            enddo
+         endif
+
+! LES NOEUDS INTERIEURS
+         if(elNbIntNode > 0)then
+            do j = 1, elNbIntNode
+               m          = elIntNodeOffset + j
+               intNodeNum = intNodeNum + 1
+
+               MD%connect(m,i) = IntNodeOffset + intNodeNum
+            enddo
+         endif
+      enddo 
+
+      nullify(elEdgeGraph)
+      nullify(elFaceGraph)
+
+      err = OK()
+      return
+      end subroutine FillConnect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+! NOTE : EN THEORIE, LES COORDONNEES GEOMETRIQUES SONT SUFFISANTES.
+!        TOUTEFOIS, ICI, JE LES METS TOUTES. C'EST SEULEMENT POUR 
+!        DES RAISONS D'IMPRESSION. 
+      subroutine FillCoord(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer                                   :: m            = 0
+      integer                                   :: elNbVert     = 0
+      integer                                   :: elNbNode     = 0
+      
+      double precision, dimension(3,8)          :: elVert       = 0
+      double precision, dimension(:,:), pointer :: elCoord      =>NULL()
+
+      logical, dimension(:), pointer            :: toFill       =>NULL()
+
+! VERIFICATION
+      if(MD%nbGeoNode >= MD%nbNode)then
+         err = OK()
+         return
+      endif
+
+! ALLOCATION
+      allocate(toFill(MD%nbNode), stat = err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'FillCoord')
+      endif 
+
+! INITIALISATION
+      toFill(1:MD%nbGeoNode)           = .false.
+      toFill(MD%nbGeoNode+1:MD%nbNode) = .true.
+
+! RECUPERATION D'INFORMATION SUR L'ELEMENT DE REFERENCE
+      elNbVert = getElNbVert(MD%ED, err)
+      elNbNode = getVarElNbNode(MD%ED, '', err)
+
+      call getElCoord(MD%ED, elCoord,err)
+
+! AJOUT DES NOEUDS A DANS COORD
+      do i=1, MD%nbElement
+         do j = elNbVert+1, elNbNode
+            m = MD%connect(j,i)
+
+            do k = 1, elNbVert
+               elVert(1:3,k) = MD%coord(1:3,MD%connect(k,i))
+            enddo
+
+            if(toFill(m))then
+               call El2ElK
+     &         (
+     &         elCoord(:,j),elVert(1:3,1:elNbVert),MD%coord(:,m),err
+     &         )
+               toFill(m) = .false.
+            endif
+         enddo
+      enddo 
+
+      nullify(elCoord)
+
+! DESALLOCATION
+      deallocate(toFill)
+      nullify(toFill)
+
+      err = OK()
+      return
+      end subroutine FillCoord
+!======================================================================!
+!                                                                      !
+!======================================================================!
+!       subroutine DebitInitialize(MD, err)
+!       implicit none 
+! ! ARGUMENT
+!       type(MeshData), intent(inout)             :: MD
+!       integer, intent(out)                      :: err
+! 
+! ! VARIABLES
+!       integer                                   :: i
+!       double precision                          :: ddum
+! 
+!       integer, dimension(3)                     :: vert
+!       integer                                   :: tag
+!       integer                                   :: flag
+!       double precision, dimension(3)            :: N
+!       integer                                   :: el
+!       
+! 
+! ! COMPTEUR DU NOMBRE DE CONTRAINTES
+!       integer, dimension(MAXDEBIT)              :: Counter
+!       
+! ! ALLOCATION
+!       allocate(MD%DebitData(MD%nbSurfEL), stat=err)
+!       if(err /= 0) then 
+!          err = MEMORY_ERR()
+!          call WriteErrMessage(err, 'DebitInitialize')
+!          stop
+!       endif      
+! 
+! ! INITIALISATION
+!       Counter    = 0
+!       MD%DebitNbDOF = 0
+!       MD%DebitNbData = 0
+!       MD%isDebit = .false.
+! 
+!       flag = 0 
+!       N = (/0.0d0, 0.0d0, 0.0d0/)
+! 
+! 
+! ! CALCUL DU NOMBRE DE DONNEES
+!       do i = 1 , MD%nbSurfEL
+!          vert(1:3) = MD%SurfElTag(1:3,i)
+!          el        = MD%SurfElTag(4,i)
+!          tag       = MD%SurfElTag(5,i)
+!          ddum      = Debit(tag, 0.0d0, N, flag)
+! 
+! ! VERIFICATION
+!          if(flag > MAXDEBIT)then
+!             WRITE(IOS_STDOUT,'(A)') 
+!      &      'DEPASSEMENT DU MAXIMUM DE DEBITS!'
+!             WRITE(IOS_STDOUT,'(A)') 
+!      &      'IL FAUT CHANGER LA VALEUR MAXIMALE DANS LE MODULE MESH.'
+!             stop
+!          endif
+! 
+!          if(flag > 0)then
+!             MD%DebitNbDOF = MAX(MD%DebitNbDOF, flag)
+!             Counter(flag) = Counter(flag) + 1
+!             MD%DebitNbData    = MD%DebitNbData + 1
+!             MD%DebitData(MD%DebitNbData) = i
+!          endif
+!       enddo
+!       MD%isDebit = (MD%DebitNbDOF > 0)
+!       
+! ! TEST DE CONSISTENCE      
+!       do i = 1, MD%DebitNbDOF
+!          if(counter(i) == 0)then 
+!             err = FAILURE()
+!             write(IOS_STDOUT,'(a,1x,i0,1x,a)') 
+!      &      "Le flag", i, "n'est pas utilise."
+!             write(IOS_STDOUT,*) counter
+!             stop
+!          endif
+!       enddo       
+! 
+! ! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
+! ! LE MULTIPLICATEUR DE LAGRANGE D.
+! 
+!       err = OK()
+!       return
+!       end subroutine DebitInitialize
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       logical function isDebit(MD)
+!       implicit none 
+! ! ARGUMENT
+!       type(MeshData), intent(in)                :: MD
+! 
+!       isDebit = MD%isDebit
+!       return
+!       end function isDebit
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       integer function GetMeshDebitNbData(MD)
+!       implicit none 
+! ! ARGUMENT
+!       type(MeshData), intent(in)                :: MD
+! 
+!       GetMeshDebitNbData = MD%DebitNbData
+!       return
+!       end function GetMeshDebitNbData
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine getMeshDebitData(MD, DebitData, err)
+! ! ARGUMENTS
+!       type(MeshData), intent(in)                      :: MD
+!       integer, dimension(:), pointer, intent(out)     :: DebitData
+!       integer, intent(out)                            :: err
+!       
+! ! VERIFICATION
+!       if(.not. MD%INITIALIZED)then
+!          nullify(DebitData)
+!          err = FAILURE()
+!          call WriteErrMessage(err, 'getMeshDebitData')
+!          return 
+!       endif
+! 
+! ! PASSAGE DU TABLEAU PAR REFERENCE
+!       DebitData => MD%DebitData
+! 
+!       err = OK()
+!       return 
+!       end subroutine getMeshDebitData      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshSurfElTag(MD, SurfElTag, err)
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:,:), pointer, intent(out)   :: SurfElTag
+      integer, intent(out)                            :: err
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(SurfElTag)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshSurfElTag')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      SurfElTag => MD%SurfElTag
+
+      err = OK()
+      return 
+      end subroutine getMeshSurfElTag 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function MeshPointLocalize(MD, x, elNb, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)                   :: MD
+      double precision, dimension(:), intent(in)      :: x    
+      integer, intent(in)                             :: elNb 
+      integer, intent(out)                            :: err
+
+! RETOURNE 0 SI AUCUN ELEMENT NE CONTIENT LE POINT.
+! RETOURNE N LE NUMERO D'UN ELEMENT CONTENANT LE POINT.
+
+
+! VARIABLES
+      integer                                   :: j
+      integer                                   :: v
+      integer                                   :: e0
+      integer                                   :: e1
+      integer                                   :: f
+      integer                                   :: maxTry
+      integer                                   :: nbEl
+      integer                                   :: nbTry
+      integer                                   :: nbElFace
+      double precision                          :: drand
+      double precision, dimension(3)            :: xi
+      integer                                   :: nbElVert
+      double precision, dimension(3,8)         :: elVert
+
+! ALLOCALION
+! RECCUPERATION DU NOMBRE DE SOMMETS D'UN ELEMENT
+      nbElVert    = getElNbVert(MD%ED, err)
+      nbElFace    = getElnbFace(MD%ED,err)
+
+      MD%elChecked = .false.
+
+! NOMBRE MAXIMAL D'ESSAIS POUR TROUVER UNE FACE
+      maxTry = CEILING(LOG(0.01d0)/LOG(1.0d0*(nbElFace-1)/nbElFace))
+
+! INITIALISATION DU GENERATEUR DE NOMBRES ALEATOIRES
+      call INIT_RANDOM_SEED()
+
+! INITIALISATION DE L'ELEMENT DE DEPART
+      e0 = elNb
+      MD%elChecked(e0) = .true.
+
+! RECCUPERATION DES COORD DES SOMMETS DE L'ELEMENT COURANT 
+      do j = 1, nbElVert
+         v = MD%connect(j,e0)
+         elVert(:,j) = MD%coord(:,v)
+      enddo
+
+! ON ECRIT LE POINT A LOCALISER DANS LES COORD DE L'ELEMENT DE REFERENCE
+      call elK2el(x, elVert, xi, err)
+
+! ON REGARDE SI L'ELEMENT CONTIENT LE POINT (I.E. f==0) , SINON 
+! ON REGARDE DANS L'ELEMENT ADJASCENT A LA FACE f
+      f = getElFaceDirection(MD%ED, xi, err)
+
+! NOMBRE D'ELEMENTS VISITES
+      nbEl = 1
+
+      do while(f /= 0 .and. nbEl <= MD%nbElement)
+! NO. DE L'ELEMENT ADJASCENT A LA FACE f
+         e1 = MD%Neighbor(e0,f,1) 
+
+! S'IL N'Y A PAS DE VOISINS
+! LE CARACTERE ALEATOIRE EST CHOISI POUR EVITER LA BOUCLE INFINIE
+         nbTry = 0
+         do while(e1==0 .and. nbTry <= maxTry)
+            call RANDOM_NUMBER(drand)
+            f  = MOD(CEILING(drand*nbElFace),nbElFace) + 1
+            e1 = MD%Neighbor(e0,f,1)
+            nbTry = nbTry + 1
+         enddo
+
+! ON EST CERTAIN A 99% QU'ON A ESSAYE CHACUNE DES FACES ;-)
+         if(nbTry > maxTry) then 
+! CA NE DEVRAIT JAMAIS ARRIVER, CAR LE MAILLAGE EST CONNEXE.
+! EN SOMME, IL Y A AU MOINS UNE FACE QUI A UN ELEMENT ADJASCENT.
+            MeshPointLocalize = 0
+            return
+         endif
+
+! SI ON A DEJA VISITE CET ELEMENT ON TENTE DE PARTIR D'AILLEURS
+         if(MD%elChecked(e1)) e1 = 1
+         do while(MD%elChecked(e1) .and. e1 < MD%nbElement)
+            e1 = e1 + 1
+         enddo
+         if(.not. MD%elChecked(e1))then
+            MD%elChecked(e1) = .true.
+            nbEl = nbEl + 1
+         else
+            nbEl = MD%nbElement + 1
+         endif
+
+! ON RECOMMENCE
+! RECCUPERATION DES COORDS DES SOMMETS DE L'ELEMENT COURANT 
+         do j = 1, nbElVert
+            v = MD%connect(j,e1)
+            elVert(:,j) = MD%coord(:,v)
+         enddo
+
+! ON REGARDE SI L'ELEMENT CONTIENT LE POINT (I.E. f==0) , SINON 
+! ON REGARDE DANS L'ELEMENT ADJASCENT A LA FACE f
+         call elK2el(x, elVert, xi, err)
+
+         f  = getElFaceDirection(MD%ED, xi, err)
+         e0 = e1
+      enddo
+
+! DANS CE CAS CI, ON EST QUASI CERTAIN QUE LE POINT EST A L'EXTERIEUR
+      if(nbEl > MD%nbElement) then 
+         MeshPointLocalize = 0
+      else
+         MeshPointLocalize = e0
+      endif
+
+
+      err = OK()
+      return 
+      end function MeshPointLocalize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine BuildEdgeGraph(MD, err)
+      implicit none
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: vert1        = 0
+      integer                                   :: vert2        = 0
+      integer, dimension(:,:), pointer          :: elGraph      =>NULL()
+      integer                                   :: elNbEdge     = 0
+      integer                                   :: nbEdgeNode   = 0
+
+! NETOYAGE
+      if(.not. isEmptyEdgeGraph(MD%EdgeGraph))then
+         call delEdgeGraph(MD%EdgeGraph, err)
+      endif
+
+! NOTE IL SERAIT PLUS EFFICACE DE CREER UNE FCT GRAPHRENUM (A VOIR)
+
+! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
+      elNbEdge   = getElNbEdge(MD%ED, err)
+      nbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
+
+      call getElEdgeGraph(MD%ED, elGraph, err)
+
+! ALLOCATION
+      call newEdgeGraph(MD%EdgeGraph, MD%nbGeoNode, err)
+      if(err /= OK()) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'BuildEdgeGraph')
+         return 
+      endif
+
+! CONSTRUCTION DU GRAPHE GLOBALE EN SUIVANT LE GRAPHE 
+! DE L'ELEMENT DE REFERENCE
+      do i=1, MD%nbElement
+         do j =1, elNbEdge
+            vert1 = MD%connect(elGraph(1,j),i)
+            vert2 = MD%connect(elGraph(2,j),i)
+            call addEdge(MD%EdgeGraph, vert1, vert2, err)
+            if(err /= OK())then
+               err = FAILURE()
+               call WriteErrMessage(err, 'BuildEdgeGraph')
+               return 
+            endif
+         enddo
+      enddo
+
+      nullify(elGraph)
+
+      err = OK()
+      return
+      end subroutine BuildEdgeGraph
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine BuildFaceGraph(MD, err)
+      implicit none
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer, dimension(:,:), pointer          :: elFace       =>NULL()
+      integer                                   :: elNbFaceVert = 0
+      integer                                   :: elNbFace     = 0
+      integer, dimension(10)                    :: currFace     = 0
+
+! NETOYAGE
+      if(.not. isEmptyFaceGraph(MD%FaceGraph))then
+         call delFaceGraph(MD%FaceGraph, err)
+      endif
+
+! NOTE IL SERAIT PLUS EFFICACE DE CREER UNE FCT GRAPHRENUM (A VOIR)
+
+! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
+      elNbFaceVert = getElNbFaceVert(MD%ED, err)
+      elNbFace     = getElNbFace(MD%ED, err)
+      call getElFaceGraph(MD%ED, elFace,err)
+
+! ALLOCATION
+      call newFaceGraph(MD%FaceGraph, MD%nbGeoNode, elNbFaceVert, err)
+      if(err /= OK()) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'BuildFaceGraph')
+         return 
+      endif
+
+! CONSTRUCTION DU GRAPHE GLOBALE EN SUIVANT LE GRAPHE 
+! DE L'ELEMENT DE REFERENCE
+      do i=1, MD%nbElement
+         do j =1, elNbFace
+            do k = 1, elNbFaceVert
+               currFace(k) = MD%connect(elFace(k,j),i)
+            enddo 
+            
+            call addFace
+     &      (
+     &      MD%FaceGraph, currFace(1:elNbFaceVert), j, i, err
+     &      )
+         enddo
+      enddo
+
+      nullify(elFace)
+
+      err = OK()
+      return
+      end subroutine BuildFaceGraph
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine BuildNodeElement(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: currInd      = 0
+      integer                                   :: elNbVert     = 0
+      integer, dimension(:), pointer            :: itmp         =>NULL()
+
+! ALLOCATION
+      elNbVert = getElNbVert(MD%ED, err)
+
+      allocate(MD%elementList(MD%nbElement*elNbVert), stat=err)
+      if(err==0) allocate(MD%nodePtr(MD%nbGeoNode+1), stat=err)
+      if(err==0) allocate(itmp(MD%nbElement*elNbVert), stat=err)
+
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'BuildNodeElement')
+         return
+      endif
+
+! CONSTRUCTION DE LA LISTE DES ELEMENTS PARTAGEANT UN NOEUD
+      currInd = 0
+      do i = 1, MD%nbElement
+         do j = 1, elNbVert
+            currInd       = currInd + 1
+            itmp(currInd) = MD%connect(j,i)
+
+            MD%elementList(currInd) = i
+         enddo
+      enddo
+      call qsortTbl1_Tbl2(itmp, MD%elementList, 1,MD%nbElement*elNbVert)
+
+      currInd = 1
+      MD%nodePtr(1) = 1
+      do i = 1, MD%nbGeoNode
+         do while(i==itmp(currInd) .and. currInd<MD%nbElement*elNbVert)
+            currInd = currInd + 1
+         enddo
+         MD%nodePtr(i+1) = currInd
+      enddo
+      MD%nodePtr(MD%nbGeoNode+1) = MD%nbElement*elNbVert + 1
+
+      err = OK()
+      return
+      end subroutine BuildNodeElement
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine BuildSurfaceElement(MD,err)
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: e            = 0
+      integer                                   :: tag          = 0
+      integer, dimension(3)                     :: vert         = 0
+      character(CST_BUFFLEN)                    :: buffer       = '' 
+
+
+! RECHERCHE ET ACQUISITION DU NOBBRE D'Element DE SURFACE (INTERFACE)
+      rewind(IOS_MESH)
+      read(IOS_MESH,*) buffer
+      do while(trim(buffer) /= 'Triangles')
+         if(trim(buffer) == 'End') then
+            err = END_OF_FILE_ERR()
+            call WriteErrMessage(err, 'BuildSurfaceElement')
+            return
+         endif 
+         read(IOS_MESH,*) buffer
+      enddo
+
+      if(trim(buffer) == 'Triangles') then
+         read(IOS_MESH,*) MD%nbSurfEL
+      endif
+
+      allocate(MD%SurfElTag(5,MD%nbSurfEL), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'BuildSurfaceElement')
+      endif
+
+! CONSTRUCTION DES LA LISTE ELEMENT DE SURFACE ELEMENT TAG
+      do i = 1 , MD%nbSurfEL
+         read(IOS_MESH,*) vert, tag
+
+         if(MD%isRenum .and. tag /= 0)then
+            vert(1) = MD%renum(vert(1))
+            vert(2) = MD%renum(vert(2))
+            vert(3) = MD%renum(vert(3))
+         endif
+
+         e = getGraphFaceEl(MD%FaceGraph, vert, err)
+
+         MD%SurfElTag(1,i) = vert(1)
+         MD%SurfElTag(2,i) = vert(2)
+         MD%SurfElTag(3,i) = vert(3)
+         MD%SurfElTag(4,i) = e
+         MD%SurfElTag(5,i) = tag
+      enddo
+
+      end subroutine  BuildSurfaceElement
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine AllocNumbrTbl(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: n
+      integer                                   :: ID
+
+! ALLOCATION DES TABLES NUMER
+      err = OK()
+      
+      do n = 1, MD%nbVar
+         ID = getVarID(MD%VarName(n),err)
+         if(err == 0) then 
+            allocate(MD%Var(ID)%numbr(MD%Var(ID)%nbDOF), stat=err)
+         endif 
+         
+         if(err /= 0) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+      enddo
+
+! LES MULTIPLICATEUR DE LAGRANGE (POUR LE DEBIT)
+!       if(MD%isDebit)then
+!          allocate(MD%Debitnumbr(MD%DebitNbDOF+1), stat=err)
+!          if(err /= OK()) then 
+!             err = MEMORY_ERR()
+!             call WriteErrMessage(err, 'AllocNumbrTbl')
+!             return 
+!          endif
+!          MD%Debitnumbr = 0
+!       endif
+
+      err = OK()
+      return
+      end subroutine AllocNumbrTbl
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine buildNumbr(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: j            = 0
+      integer                                   :: k            = 0
+      integer                                   :: flag         = 0
+      integer                                   :: currDOF      = 0
+      integer                                   :: n            = 0
+      integer                                   :: ID           = 0
+
+      
+! CALCUL DU NOMBRE TOTAL DE DDL ATTRIBUABLES
+      MD%nbDOF = 0
+      do n = 1, MD%nbVar
+         ID = getVarID(MD%VarName(n), err)
+         MD%nbDOF = MD%nbDOF + MD%Var(ID)%nbDOF
+      enddo 
+      MD%nbDOF =  MD%nbDOF !+ MD%DebitNbDOF
+      
+      currDOF = MD%nbDOF
+
+! INITIALISATION ET RECHERCHE DES DDL CONNUS
+      do n = MD%nbVar, 1, -1
+         ID = getVarID(MD%VarName(n),err)
+         
+         call IZEROS(MD%Var(ID)%nbDOF, MD%Var(ID)%numbr(:))
+         do i = MD%Var(ID)%nbDOF, 1, -1
+            flag = 0
+            if(MD%Var(ID)%vect)then
+               if(MD%nbEdgeTag(i) /= 0) then
+                  flag = getVectFlag
+     &            (
+     &            MD%Var(ID)%Name,MD%EdgeTag(:,i),MD%nbEdgeTag(i),
+     &            (/0.0d0,0.0d0,0.0d0/)
+     &            )
+               endif              
+            else
+               if(MD%nbNodeTag(i) /= 0) then
+                  flag = getNodeFlag
+     &            (
+     &            MD%Var(ID)%Name,MD%NodeTag(:,i),MD%nbNodeTag(i),
+     &            MD%coord(:,i)
+     &            )
+               endif                 
+            endif
+            if(flag /= 0) then 
+               MD%Var(ID)%numbr(i) = currDOF
+               currDOF             = currDOF - 1
+            endif
+         enddo
+      enddo 
+      
+
+! NUMEROTATION DES DDL INCONNUS
+      MD%nbUnknown = 0
+      do n = 1, MD%nbVar
+         ID = getVarID(MD%VarName(n),err)
+         do j = 1, MD%Var(ID)%nbDOF
+            if(MD%Var(ID)%numbr(j) == 0) then
+               MD%nbUnknown         = MD%nbUnknown         + 1
+               MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
+               MD%Var(ID)%numbr(j)  = MD%nbUnknown
+            endif
+         enddo 
+      enddo
+
+! MULTIPLICATEURS DE LAGRANGE (POUR LE DEBIT)
+! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
+!          VARIABLES
+!       if(MD%isDebit) then
+! ! Q
+!          do i =1, MD%DebitNbDOF
+!             MD%nbUnknown      = MD%nbUnknown      + 1
+!             MD%DebitnbUnknown = MD%DebitnbUnknown + 1
+!             MD%Debitnumbr(i)  = MD%nbUnknown
+!          enddo
+!       endif
+
+      err = OK()
+      return
+      end subroutine buildNumbr
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine addTag(tag, tagList, nbTag, err)
+      implicit none 
+! ARGUMENT(S)
+      integer, intent(in)                       :: tag
+      integer, dimension(:), intent(inout)      :: tagList
+      integer, intent(inout)                    :: nbTag
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      logical                                   :: isTag        =.false.
+
+! VERIFICATION
+
+
+! AJOUT DU TAG A LA LISTE
+      if(nbTag == 0) then 
+         nbTag = nbTag + 1
+         tagList(nbTag) = tag
+      else
+         i = 1
+         isTag = .false.
+         do while((i <= nbTag) .and. (.not. isTag))
+            if(tagList(i) == tag) then 
+               isTag = .true.
+            else
+               i = i + 1
+            endif
+         enddo 
+
+         if( .not. isTag ) then 
+            if(size(tagList) <= nbTag) then
+               err = RANGE_ERR()
+               call WriteErrMessage(err, 'addTag')
+               return
+            endif 
+
+            nbTag = nbTag + 1
+            tagList(nbTag) = tag
+         endif 
+      endif
+
+      err = OK()
+      return 
+      end subroutine addTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getNodeFlag(var, tagList, nbNodeTag, coord)
+      implicit none 
+! ARGUMENT(S)
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), intent(in)               :: tagList
+      integer, intent(in)                             :: nbNodeTag
+      double precision, dimension(:), intent(in)      :: coord
+!       double precision, intent(in)                    :: t
+
+! VARIABLE(S)
+      integer                                   :: i
+      double precision                          :: ddum
+
+! RECHERCHE DU FLAG
+      i = 1
+      getNodeFlag = 0
+
+      do while(i <= nbNodeTag .and. getNodeFlag==0) 
+! DIRICHLET NODAL
+         call Dirichlet
+     &   (
+     &   trim(var), tagList(i), coord, 0.0d0, getNodeFlag, ddum
+     &   )      
+         i = i + 1
+      enddo
+
+      return 
+      end function getNodeFlag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getVectFlag(var, tagList, nbVectTag, coord)
+      implicit none 
+! ARGUMENT(S)
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), intent(in)               :: tagList
+      integer, intent(in)                             :: nbVectTag
+      double precision, dimension(:), intent(in)      :: coord
+!       double precision, intent(in)                    :: t
+
+! VARIABLE(S)
+      integer                                   :: i
+      double precision, dimension(3)            :: vdum
+
+! RECHERCHE DU FLAG
+      i = 1
+      getVectFlag = 0
+
+      do while(i <= nbVectTag .and. getVectFlag==0) 
+! DIRICHLET VECTORIEL
+         call Dirichlet
+     &   (
+     &   trim(var), tagList(i), coord, 0.0d0, getVectFlag, vdum
+     &   )
+         i = i + 1
+      enddo
+
+      return 
+      end function getVectFlag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function getNodeSOL(var,tagList,nbTag,coord,t)
+      implicit none 
+! ARGUMENT(S)
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), intent(in)               :: tagList
+      integer, intent(in)                             :: nbTag
+      double precision, dimension(:), intent(in)      :: coord
+      double precision, intent(in)                    :: t
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: flag0
+      integer                                   :: flag1
+      double precision                          :: dtmp      
+
+! RECHERCHE DU FLAG
+      i       = 1
+      flag0   = 0
+      flag1   = 0
+      getNodeSOL  = 0.0d0
+
+! DDL NODALE
+      do i = 1, nbTag 
+! DIRICHLET NODAL
+         call Dirichlet(trim(var), tagList(i), coord, t, flag1, dtmp)
+! PRIORITE AU FLAG LE PLUS ELEVE.
+! EN D'AUTRES TERMES UNE CONDITION MUNIE D'UN FLAG PLUS ELEVE
+! PRIME SUR LES AUTRES.
+         if(flag1 > flag0)then
+            getNodeSOL = dtmp
+            flag0      = flag1
+         endif
+      enddo
+
+      return 
+      end function getNodeSOL
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function getVectSOL
+     &   (
+     &   var, tagList, nbTag, Quad, Weight, nbQuad, coord1, coord2, t
+     &   )
+      implicit none 
+! ARGUMENT(S)
+      
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), intent(in)               :: tagList
+      integer, intent(in)                             :: nbTag
+      double precision, dimension(:,:), intent(in)    :: Quad
+      double precision, dimension(:), intent(in)      :: Weight
+      integer, intent(in)                             :: nbQuad
+      double precision, dimension(:), intent(in)      :: coord1
+      double precision, dimension(:), intent(in)      :: coord2
+      double precision, intent(in)                    :: t
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: k
+      integer                                   :: flag0
+      integer                                   :: flag1
+      integer                                   :: tag
+      double precision, dimension(3)            :: dtmp    
+      double precision, dimension(3)            :: vect
+      double precision, dimension(3)            :: coord
+
+! RECHERCHE DU FLAG
+      i       = 1
+      flag0   = 0
+      flag1   = 0
+      tag     = 0
+
+! DIRICHLET VECTORIEL
+      do i = 1, nbTag 
+         call Dirichlet(trim(var),tagList(i),coord1,t,flag1,dtmp)
+! PRIORITE AU FLAG LE PLUS ELEVE.
+! EN D'AUTRES TERMES UNE CONDITION MUNIE D'UN FLAG PLUS ELEVE
+! PRIME SUR LES AUTRES.
+         if(flag1 > flag0)then
+            flag0 = flag1
+            tag   = tagList(i)
+         endif
+      enddo
+
+! ON "PROJECTE" POUR OBTENIR LE COEFFICIENT
+      getVectSOL  = 0.0d0
+      if(flag0 > 0)then
+         vect = coord2 - coord1      
+         do k = 1, nbQuad
+            coord = coord1 + Quad(1,k)*vect     
+            call Dirichlet(trim(var), tag, coord, t, flag0, dtmp)
+            
+            getVectSOL = getVectSOL 
+     &                 + (vect(1)*dtmp(1)
+     &                 +  vect(2)*dtmp(2)
+     &                 +  vect(3)*dtmp(3))*Weight(k)
+         enddo
+      endif
+
+      return 
+      end function getVectSOL
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine tagAll(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i            = 0
+      integer                                   :: k            = 0 
+      integer                                   :: tag          = 0
+      integer                                   :: elNbEdgeNode = 0
+      integer                                   :: elNbFaceNode = 0
+      integer                                   :: EdgeNodeOffset = 0
+      integer                                   :: FaceNodeOffset = 0
+      
+      integer                                   :: elNbEdgeVect = 0
+      integer                                   :: elNbFaceVect = 0
+      integer                                   :: EdgeVectOffset = 0
+      integer                                   :: FaceVectOffset = 0
+      
+      integer                                   :: EdgeId       = 0
+      integer                                   :: FaceId       = 0
+      integer                                   :: nodeNum      = 0
+
+      integer, dimension(3)                     :: vert         = 0
+
+! ALLOCATION
+      allocate(MD%nodeTag(MAXTAG, MD%nbNode), stat=err)
+      if(err==0) allocate(MD%edgeTag(MAXTAG, MD%nbEdge), stat=err)
+      if(err==0) allocate(MD%faceTag(MAXTAG, MD%nbFace), stat=err)
+      if(err==0) allocate(MD%nbNodeTag(MD%nbNode), stat=err)
+      if(err==0) allocate(MD%nbEdgeTag(MD%nbEdge), stat=err)
+      if(err==0) allocate(MD%nbFaceTag(MD%nbFace), stat=err)
+
+      if(err /= OK()) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'tagAll')
+         return 
+      endif
+
+! INITIALISATION
+      call IZEROS(MD%nbNode, MD%nbNodeTag)
+
+! RECUPERATION D'INFORMATION SUR L'ELEMENT DE REFERENCE
+      elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
+      elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
+
+! TAGAGE DES NOEUDS
+      EdgeNodeOffset = MD%nbGeoNode
+      FaceNodeOffset = EdgeNodeOffset + MD%nbEdgeNode
+
+      do i = 1, MD%nbSurfEL
+         vert(1:3) = MD%SurfElTag(1:3,i)
+         tag       = MD%SurfElTag(5,i)
+
+! TAGAGE DES NOEUDS GEOMETRIQUES
+         if(tag /= 0) then
+            call addTag
+     &      (
+     &      tag,MD%nodeTag(:,vert(1)), MD%nbNodeTag(vert(1)), err
+     &      )
+            call addTag
+     &      (
+     &      tag,MD%nodeTag(:,vert(2)), MD%nbNodeTag(vert(2)), err
+     &      )
+            call addTag
+     &      (
+     &      tag,MD%nodeTag(:,vert(3)), MD%nbNodeTag(vert(3)), err
+     &      )
+         endif
+
+! TAGAGE DES NOEUDS SUR LES ARRETES
+         if(.not. isEmptyEdgeGraph(MD%EdgeGraph) .and. tag /= 0)then
+            EdgeId = getGraphEdgeId(MD%EdgeGraph, vert(1), vert(2), err)
+            do k = 1, elNbEdgeNode
+               nodeNum = EdgeNodeOffset + (EdgeId-1)*elNbEdgeNode + k
+               call addTag
+     &         (
+     &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
+     &         )
+            enddo
+            call addTag
+     &      (
+     &      tag, MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
+     &      )
+
+            EdgeId = getGraphEdgeId(MD%EdgeGraph, vert(2), vert(3), err)
+            do k = 1, elNbEdgeNode
+               nodeNum = EdgeNodeOffset + (EdgeId-1)*elNbEdgeNode + k
+               call addTag
+     &         (
+     &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
+     &         )
+            enddo            
+            call addTag
+     &      (
+     &      tag,MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
+     &      )
+
+            EdgeId = getGraphEdgeId(MD%EdgeGraph, vert(3), vert(1), err)
+            do k = 1, elNbEdgeNode
+               nodeNum = EdgeNodeOffset + (EdgeId-1)*elNbEdgeNode + k
+               call addTag
+     &         (
+     &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
+     &         )
+            enddo
+            call addTag
+     &      (
+     &      tag,MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
+     &      )
+         endif
+
+! TAGAGE DES NOEUDS SUR LES FACES
+         if(.not. isEmptyFaceGraph(MD%FaceGraph) .and. tag /= 0)then
+            FaceId = getGraphFaceId(MD%FaceGraph, vert, err)
+
+            do k = 1, elNbFaceNode
+               nodeNum = FaceNodeOffset + (FaceId-1)*elNbFaceNode + k
+               call addTag
+     &         (
+     &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
+     &         )
+           enddo
+           
+           call addTag
+     &      (
+     &      tag,MD%FaceTag(:,FaceId), MD%nbFaceTag(FaceID), err
+     &      )
+         endif
+      enddo
+      err = OK()
+      return
+      end subroutine tagAll
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine JacobianVerify(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i 
+      integer                                   :: j
+      integer                                   :: v
+      integer                                   :: nbElVert
+      double precision, dimension(3,8)          :: vertex
+      double precision                          :: jac
+
+! ALLOCALION
+! RECCUPERATION DU NOMBRE DE SOMMETS D'UN ELEMENT
+      nbElVert = getElNbVert(MD%ED, err)
+
+! VERIFICATION DE LA POSITIVITE DES JACOBIEN ET CORRECTION SI POSSIBLE
+      do i = 1, MD%nbElement
+         do j = 1, nbElVert
+            v = MD%connect(j,i)
+            vertex(1:3,j) = MD%coord(1:3,v)
+         enddo
+         jac = jacobian(vertex(1:3,1:4), err)
+
+! VERIFICATION
+! TETRA DEGENERE
+         if(abs(jac) <= epsilon(1.0d0)) then
+            err = DOMAIN_ERR()
+            call WriteErrMessage(err,'JacobianVerify')
+            return
+         endif 
+
+! REORIENTATION 
+! C'EST DANGEREUX, CAR CA CHANGE POTENTIELLEMENT L'ORDRE DES FACES.
+! BREF, IL NE FAUT PAS DECOMMENTER, SAUF SI VOUS SAVEZ EXACTEMENT 
+! CE QUE VOUS FAITES.
+!          if(jac < 0.0d0)then
+!             idum = MD%connect(1,i)
+!             MD%connect(1,i) = MD%connect(2,i)
+!             MD%connect(2,i) = idum
+!          endif
+      enddo 
+
+      err = OK()
+      return
+      end subroutine JacobianVerify
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine SomeSetup(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err 
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: c
+      integer                                   :: n            = 0
+      integer                                   :: idum
+      integer                                   :: ID           = 0
+      character(len=8)                          :: elType       = ''
+      integer                                   :: VarNBElDOF
+      integer                                   :: elNbVert
+      integer                                   :: elNbEdge
+      integer                                   :: elNbFace
+      integer                                   :: elNbVertNode
+      integer                                   :: elNbEdgeNode
+      integer                                   :: elNbFaceNode
+      integer                                   :: elNbIntNode
+
+      integer                                   :: elNbEdgeVect
+      integer                                   :: elNbFaceVect
+
+! RECUPERATION DES DONNEES NECESSAIRES DANS ELEMENT
+      elType = getElType(MD%ED, err)
+
+! NOMBRE DE NOEUDS PAR ELEMENT PAR VARIABLE
+      elNbVert   = getElNbVert(MD%ED, err)
+      elNbEdge   = getElNbEdge(MD%ED, err)
+      elNbFace   = getElNbFace(MD%ED, err)
+
+      elNbVertNode = getElVarNbVertNode(MD%ED, '', err)
+      elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
+      elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
+      elNbIntNode  = getElVarNbIntNode(MD%ED, '', err)
+
+! NOMBRE DE VECTEURS PAR ELEMENT PAR VARIABLES     
+      elNbEdgeVect = getElVarNbEdgeVect(MD%ED, '', err)
+      elNbFaceVect = getElVarNbFaceVect(MD%ED, '', err)
+
+! ON FIXE LE NOMBRE DE NOEUDS SUR LES ARRETES,SUR LES FACES ET INTERNES.
+      MD%nbEdge     = getGraphNbEdge(MD%EdgeGraph)
+      MD%nbFace     = getGraphNbFace(MD%FaceGraph)
+
+      MD%nbEdgeNode = elNbEdgeNode*MD%nbEdge
+      MD%nbFaceNode = elNbFaceNode*MD%nbFace
+      MD%nbIntNode  = elNbIntNode*MD%nbElement
+
+      MD%nbNode     = MD%nbGeoNode  + MD%nbEdgeNode 
+     &              + MD%nbFaceNode + MD%nbIntNode
+     
+! ON FIXE LE NOMBRE DE VECTEURS SUR LES ARRETES ET SUR LES FACES
+      MD%nbEdgeVect = elNbEdgeVect*MD%nbEdge
+      MD%nbFaceVect = elNbFaceVect*MD%nbFace
+      
+      MD%nbVect     = MD%nbEdgeVect + MD%nbFaceVect
+
+! ALLOCATION
+! CES PETITES TABLES PERMETTENT DE REDUIRE LA TAILLE DES
+! TABLES DE NUMEROTATION.
+      do n = 1, MD%nbVar
+         ID         = getVarID(MD%VarName(n),err) 
+         VarNBELDOF = getVarNBELDOF(MD%ED, MD%VarName(n),err)
+         
+         allocate(MD%Var(ID)%Offset(VarNBELDOF), stat=err)
+         if(err /= 0) then
+            err = MEMORY_ERR()
+            call WriteErrMessage(err,'SomeSetup')
+            return
+         endif
+         call IZEROS(VarNBELDOF, MD%Var(ID)%Offset)
+      enddo
+
+! ATTRIBUTION DU NOMBRE DE NOEUDS PAR VARIABLE ET PAR TYPE D'ELEMENT
+      do n = 1, MD%nbVar
+         ID         = getVarID(MD%VarName(n),err)
+         VarNBELDOF = getVarNBELDOF(MD%ED, MD%VarName(n),err)
+         
+         if(MD%Var(ID)%vect)then
+            c = 0
+            MD%Var(ID)%nbDOF = 0
+            
+            idum = getElVarNbEdgeVect(MD%ED,MD%Var(ID)%name,err)            
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbEdgeVect
+               c = c + idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbEdgeVect
+               enddo
+            endif
+            
+            idum = getElVarNbFaceVect(MD%ED,MD%Var(ID)%name,err)
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbFaceVect
+               c = c + idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbFaceVect
+               enddo
+            endif     
+         else
+            c = 0
+            MD%Var(ID)%nbDOF = 0
+            
+            idum = getElVarNbVertNode(MD%ED,MD%Var(ID)%name,err)
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbGeoNode
+               c = c + elNbVert*idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbGeoNode
+               enddo
+            endif 
+
+            idum = getElVarNbEdgeNode(MD%ED,MD%Var(ID)%name,err)
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbEdgeNode
+               c = c + elNbEdge*idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbEdgeNode
+               enddo 
+            endif
+
+            idum = getElVarNbFaceNode(MD%ED,MD%Var(ID)%name,err)
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbFaceNode
+               c = c + elNbFace*idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbFaceNode
+               enddo
+            endif
+
+            idum = getElVarNbIntNode(MD%ED,MD%Var(ID)%name,err)
+            if(idum > 0) then
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbIntNode
+               c = c + idum
+
+            elseif(c < VarNBELDOF) then
+               do i = c+1, VarNBELDOF
+                  MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
+     &                                 - MD%nbIntNode
+               enddo
+            endif
+         endif         
+      enddo
+     
+
+      err = OK()
+      return
+      end subroutine SomeSetup
+!======================================================================!
+!                                                                      !
+!======================================================================!     
+      subroutine AddMeshOptional(MD,name,err)
+! ARGUMENTS
+      type(MeshData), intent(inout)             :: MD
+      character(len=*), intent(in)              :: name 
+      integer, intent(out)                      :: err 
+      
+! VARIABLES
+      character(len=CST_BUFFLEN)                :: from
+      character(len=CST_BUFFLEN)                :: message
+      
+! INITIALISATION
+      from = 'AddMeshOptional'
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         message = 'module non initialise'
+         call WriteErrMessage(err, from, message)
+         return 
+      endif 
+      
+! LES VARIABLES AJOUTEES SONT OBLIGATOIREMENT INTERPOLEES AVEC P1DISC.
+! C'EST L'INTERPOLANT LE PLUS SOUPLE, CAR IL PERMET DE CONSTANT PAR
+! ELEMENT, LINEAIRE DISC PAR ELEMENT ET LINEAIRE CONTINU PAR ELEMENT.
+! BREF, C'EST LE "PLUS MEILLEUR" POUR CETTE TACHE...
+      
+! CORPS DE LA FONCTION 
+      if(MD%nbOpt < MAXOPTIONAL)then
+         MD%nbOpt = MD%nbOpt + 1
+         
+         MD%OptName(MD%nbOpt) = trim(name)
+         call ToUpper(MD%OptName(MD%nbOpt))
+         
+         MD%nbOptDOF = MD%nbOptDOF + 4*MD%nbElement
+         err = OK()
+      else
+         write(IOS_STDOUT,'(A)')
+     &   'Capacite des variables optionnelles depassee.'
+         write(IOS_STDOUT,'(A)')
+     &   'Augmenter la valeur de MAXOPTIONAL du module mesh.'
+         err = DOMAIN_ERR()
+      endif
+      return 
+      end subroutine AddMeshOptional
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine GetMeshOptName(MD,id,name,err)
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: id
+      character(len=*), intent(out)             :: name
+      integer, intent(out)                      :: err
+      
+! VARIABLES
+      character(len=CST_BUFFLEN)                :: from
+      character(len=CST_BUFFLEN)                :: message
+      
+! INITIALISATION
+      from = 'GetMeshOptional'
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         message = 'module non initialise'
+         call WriteErrMessage(err, from, message)
+         return 
+      endif
+
+      if(id > MD%nbOpt)then 
+         err = RANGE_ERR()
+         message = 'depassement de contenu de la file'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
+      
+! LES VARIABLES AJOUTEES SONT OBLIGATOIREMENT INTERPOLEES AVEC P1DISC.
+! C'EST L'INTERPOLANT LE PLUS SOUPLE, CAR IL PERMET DE CONSTANT PAR
+! ELEMENT, LINEAIRE DISC PAR ELEMENT ET LINEAIRE CONTINU PAR ELEMENT.
+! BREF, C'EST LE "PLUS MEILLEUR" POUR CETTE TACHE...      
+      
+! RETOUR DES INFOS
+      name = trim(MD%OptName(id))
+      
+      err = OK()      
+      return
+      end subroutine GetMeshOptName   
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbOptional(MD)
+! ARGUMENT
+      type(MeshData)                            :: MD
+
+! LES VARIABLES AJOUTEES SONT OBLIGATOIREMENT INTERPOLEES AVEC P1DISC.
+! C'EST L'INTERPOLANT LE PLUS SOUPLE, CAR IL PERMET DE CONSTANT PAR
+! ELEMENT, LINEAIRE DISC PAR ELEMENT ET LINEAIRE CONTINU PAR ELEMENT.
+! BREF, C'EST LE "PLUS MEILLEUR" POUR CETTE TACHE...
+
+! CORPS DE LA FONCTION      
+      getMeshNbOptional = 0
+      if(MD%INITIALIZED) getMeshNbOptional = MD%nbOpt
+      
+      return
+      end function getMeshNbOptional
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbOptDOF(MD)
+! ARGUMENT
+      type(MeshData)                            :: MD
+
+! LES VARIABLES AJOUTEES SONT OBLIGATOIREMENT INTERPOLEES AVEC P1DISC.
+! C'EST L'INTERPOLANT LE PLUS SOUPLE, CAR IL PERMET DE CONSTANT PAR
+! ELEMENT, LINEAIRE DISC PAR ELEMENT ET LINEAIRE CONTINU PAR ELEMENT.
+! BREF, C'EST LE "PLUS MEILLEUR" POUR CETTE TACHE...
+
+! CORPS DE LA FONCTION      
+      getMeshNbOptDOF = 0
+      if(MD%INITIALIZED) getMeshNbOptDOF = MD%nbOptDOF
+      
+      return
+      end function getMeshNbOptDOF
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine WriteCoord(MD,filename,err)
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      character(len=*), intent(in)              :: filename
+      integer, intent(out)                      :: err
+      
+! VARIABLES
+      integer                                   :: i 
+      character(len=CST_BUFFLEN)                :: filename_ext
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'WriteCoord')
+         return 
+      endif      
+      
+! ECRITURE DU FICHIER DE COORDONNEES
+      filename_ext = trim(filename)//'.crd'
+      open(unit=IOS_COORD,file=filename_ext,action='write')
+      
+      write(IOS_COORD,'(i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+     &   MD%nbNode,MD%nbGeoNode,MD%nbEdgeNode,MD%nbFaceNode,MD%nbIntNode 
+      
+      do i = 1,MD%nbNode
+         write(IOS_COORD,'(E23.16,1x,E23.16,1x,E23.16)') MD%Coord(1:3,i) 
+      enddo
+      
+      close(IOS_COORD)
+      
+      err = OK()
+      return
+      end subroutine WriteCoord
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine WriteConnect(MD,filename,err)
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      character(len=*), intent(in)              :: filename
+      integer, intent(out)                      :: err
+      
+! VARIABLES
+      integer                                   :: e
+      integer                                   :: i
+      integer                                   :: nbElNode
+      integer                                   :: nbElVect
+      character(len=CST_BUFFLEN)                :: filename_ext
+      character(len=CST_BUFFLEN)                :: writeFormat
+      
+      
+ ! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'WriteConnect')
+         return 
+      endif   
+      
+! RECUPERATION D'INFO SUR L'ELEMENT UTILISE
+      nbElNode = GetVarElNbNode(MD%ED, '',err)
+      nbElVect = GetVarElNbVect(MD%ED, '',err)
+      
+! ECRITURE DU FICHIER DE CONNECTIVITE
+      filename_ext = trim(filename)//'.cnct'
+      open(unit=IOS_CONNECT,file=filename_ext,action='write')
+      
+      write(IOS_CONNECT,'(i0,1x,i0,1x,i0)') 
+     &   MD%nbElement, nbElNode, nbElVect
+
+! CONSTRUCTION DU FORMAT      
+      writeFormat = '(i0'
+      do i = 2, nbElNode + nbElVect
+         writeFormat = trim(writeFormat)//',1x,i0'
+      enddo
+      writeFormat = trim(writeFormat)//')'
+      
+! ECRITURE 
+      do e = 1,MD%nbElement
+         write(IOS_CONNECT,trim(writeFormat)) MD%Connect(:,e)
+      enddo
+      close(IOS_CONNECT)
+      
+      err = OK()
+      return
+      end subroutine WriteConnect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine WriteVariable(MD,filename,err)
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      character(len=*), intent(in)              :: filename
+      integer, intent(out)                      :: err
+      
+! VARIABLES
+      integer                                   :: i
+      integer                                   :: e
+      integer                                   :: n
+      integer                                   :: nbElNode
+      integer                                   :: nbElVect
+      character(len=CST_BUFFLEN)                :: filename_ext
+      character(len=CST_BUFFLEN)                :: writeFormat
+
+      integer                                   :: nbElVert
+      integer                                   :: nbElEdge
+      integer                                   :: nbElFace
+      integer                                   :: nbVertNode
+      integer                                   :: nbEdgeNode
+      integer                                   :: nbFaceNode
+      integer                                   :: nbIntNode
+      integer                                   :: nbEdgeVect
+      integer                                   :: nbFaceVect
+       
+      integer                                   :: ID 
+      integer                                   :: VarNBELDOF
+      integer, dimension(:), pointer            :: VArELDOFIND  =>NULL()
+      
+      integer :: idum
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'WriteVariable')
+         return 
+      endif
+     
+! STRUCTURE NODALE...
+      nbElVert = getElNbVert(MD%ED,err)
+      nbElEdge = getElNbEdge(MD%ED,err)
+      nbElFace = getElNbFace(MD%ED,err)
+      
+      nbVertNode = getElVarNbVertNode(MD%ED,'',err)
+      nbEdgeNode = getElVarNbEdgeNode(MD%ED,'',err)
+      nbFaceNode = getElVarNbFaceNode(MD%ED,'',err)
+      nbIntNode  = getElVarNbIntNode(MD%ED,'',err)
+      
+      nbEdgeVect = getElVarNbEdgeVect(MD%ED,'',err)
+      nbFaceVect = getElVarNbFaceVect(MD%ED,'',err)
+      
+! NOMBRE DE NOEUDS PAR ELEMENT PAR VARIABLE
+      nbElNode = getVarElNbNode(MD%ED,'',err)
+      nbElVect = getVarElNbVect(MD%ED,'',err)
+      
+! ECRITURE DU FICHIER VAR
+      filename_ext = trim(filename)//'.var'
+      open(unit=IOS_VAR, file=filename_ext, action='write')
+      
+! STRUCTURE DE L'ELEMENT
+      write(IOS_VAR,'(a)') 'TETRA'
+      write(IOS_VAR,'(i0,1x,i0)') nbElNode, nbElVect
+      write(IOS_VAR,'(i0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)')
+     & nbElVert*nbVertNode, nbElEdge*nbEdgeNode, nbElFace*nbFaceNode,
+     & nbIntNode, nbElEdge*nbEdgeVect, nbElFace*nbFaceVect
+     
+! LISTE DES VARIABLES
+      write(IOS_VAR,'(i0)') MD%nbVar + MD%nbOpt
+
+      do n = 1, MD%nbVar
+         ID = getVarID(MD%VarName(n),err)
+         VarNBELDOF = getVarNBELDOF(MD%ED,MD%VarName(n),err)
+         call getVarELDOFIND(MD%ED,MD%VarName(n), VarELDOFIND,err) 
+         
+         writeFormat = '(i0'
+         do i = 2,VarNBELDOF
+            writeFormat = trim(writeFormat)//',1x,i0'
+         enddo
+         writeFormat = trim(writeFormat)//')'
+         
+! COMPOSANTE DU CHAMP
+         write(IOS_VAR,'(a)') trim(MD%VarName(n))
+         write(IOS_VAR,'(a)') 
+     &   trim(getVarInterpType(MD%ED,MD%VarName(n),err))
+         write(IOS_VAR,'(i0)') VarNBELDOF
+         write(IOS_VAR,writeFormat) VarELDOFIND
+         
+! TABLE DE NUMEROTATION
+         write(IOS_VAR,'(i0)') MD%Var(ID)%nbDOF
+         do i = 1, MD%Var(ID)%nbDOF
+            write(IOS_VAR,'(i0)') MD%Var(ID)%numbr(i) 
+         enddo
+      enddo
+ 
+      
+! LES VARIABLES OPTIONELLES
+      do i = 1, MD%nbOpt
+         write(IOS_VAR,'(a)') trim(MD%OptName(i))
+         write(IOS_VAR,'(a)') 'P1DISC'
+         write(IOS_VAR,'(i0)') 4
+         write(IOS_VAR,'(i0,1x,i0,1x,i0,1x,i0)') 1, 2, 3, 4 
+         write(IOS_VAR,'(i0)') 4*MD%nbElement
+! TABLE DE NUMEROTATION  
+         do e = 1,MD%nbElement
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+1
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+2
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+3
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+4
+         enddo           
+      enddo
+      close(IOS_VAR)
+
+      err = OK()
+      return
+      end subroutine WriteVariable
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      recursive subroutine qsortTbl1_Tbl2(tbl1, tbl2, left,right)
+      implicit none  
+! ARGUMENTS
+      integer, dimension(:)                      :: tbl1
+      integer, dimension(:)                      :: tbl2
+      integer                                    :: left
+      integer                                    :: right
+
+! VARIABLES
+      integer                                    :: i           
+      integer                                    :: j           
+      integer                                    :: pivot       
+      integer                                    :: itmp              
+
+! LE TRI RAPIDE
+      if( left < right) then
+         i = left
+         j = right
+         pivot = tbl1((i+j)/2)
+
+         do while (i <= j)
+            do while (tbl1(i) < pivot) 
+               i = i+1
+            enddo
+
+            do while (tbl1(j) > pivot)
+               j = j-1
+            enddo
+
+! PERMUTATIONS
+            if(i <= j) then
+! table 1
+               itmp    = tbl1(i)
+               tbl1(i) = tbl1(j)
+               tbl1(j) = itmp
+! table2
+               itmp    = tbl2(i)
+               tbl2(i) = tbl2(j)
+               tbl2(j) = itmp
+
+               i = i+1
+               j = j-1
+            endif
+         enddo
+         call qsortTbl1_Tbl2(tbl1, tbl2, left, j)
+         call qsortTbl1_Tbl2(tbl1, tbl2, i, right)
+      endif
+      end subroutine qsortTbl1_Tbl2
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      recursive subroutine dqsortTbl1_Tbl2(tbl1, tbl2, left,right)
+      implicit none  
+! ARGUMENTS
+      double precision, dimension(:)             :: tbl1
+      double precision, dimension(:)             :: tbl2
+      integer                                    :: left
+      integer                                    :: right
+
+! VARIABLES
+      integer                                    :: i           
+      integer                                    :: j           
+      double precision                           :: pivot            
+
+      double precision                           :: dtmp      
+
+! LE TRI RAPIDE
+      if( left < right) then
+         i = left
+         j = right
+         pivot = tbl1((i+j)/2)
+
+         do while (i <= j)
+            do while (tbl1(i) < pivot) 
+               i = i+1
+            enddo
+
+            do while (tbl1(j) > pivot)
+               j = j-1
+            enddo
+
+! PERMUTATIONS
+            if(i <= j) then
+! table 1
+               dtmp    = tbl1(i)
+               tbl1(i) = tbl1(j)
+               tbl1(j) = dtmp
+! table2
+               dtmp    = tbl2(i)
+               tbl2(i) = tbl2(j)
+               tbl2(j) = dtmp
+
+               i = i+1
+               j = j-1
+            endif
+         enddo
+         call dqsortTbl1_Tbl2(tbl1, tbl2, left, j)
+         call dqsortTbl1_Tbl2(tbl1, tbl2, i, right)
+      endif
+      end subroutine dqsortTbl1_Tbl2
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      recursive subroutine qsortPerCnd(el1, el2, x_xt, left,right)
+      implicit none  
+! ARGUMENTS
+      integer, dimension(:)                      :: el1
+      integer, dimension(:)                      :: el2
+      double precision, dimension(:,:)           :: x_xt
+      integer                                    :: left
+      integer                                    :: right
+
+! VARIABLES
+      integer                                    :: i           
+      integer                                    :: j           
+      integer                                    :: pivot       
+      integer                                    :: itmp        
+
+      double precision                           :: dtmp 
+      double precision, dimension(6)             :: xtmp
+
+! LE TRI RAPIDE
+      if( left < right) then
+         i = left
+         j = right
+         pivot = el1((i+j)/2)
+
+         do while (i <= j)
+            do while (el1(i) < pivot) 
+               i = i+1
+            enddo
+
+            do while (el1(j) > pivot)
+               j = j-1
+            enddo
+
+! PERMUTATIONS
+            if(i <= j) then
+! table 1
+               itmp    = el1(i)
+               el1(i) = el1(j)
+               el1(j) = itmp
+! table2
+               dtmp   = el2(i)
+               el2(i) = el2(j)
+               el2(j) = dtmp
+
+               xtmp    = x_xt(:,i)
+               x_xt(:,i) = x_xt(:,j)
+               x_xt(:,j) = xtmp
+
+               i = i+1
+               j = j-1
+            endif
+         enddo
+         call qsortPerCnd(el1, el2, x_xt, left, j)
+         call qsortPerCnd(el1, el2, x_xt, i, right)
+      endif
+      end subroutine qsortPerCnd
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      end module MeshMod

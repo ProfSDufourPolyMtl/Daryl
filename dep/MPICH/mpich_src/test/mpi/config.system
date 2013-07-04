@@ -1,0 +1,1 @@
+Darwin 12.3.0 x86_64 gcc gfortran gfortran g++ -O2 -O2 -O2 /opt/intel/composer_xe_2013.1.119/bin/intel64:/opt/intel/composer_xe_2013.1.119/mpirt/bin/intel64:/opt/intel/composer_xe_2013.1.119/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/X11/bin:/usr/local/git/bin:/usr/local/MacGPG2/bin:/usr/texbin:/usr/local/mpich2-install/bin
