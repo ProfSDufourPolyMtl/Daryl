@@ -1,0 +1,66 @@
+F90 	= gfortran
+FFLAGS 	= -O2 -m64 -ffixed-form
+
+CC	= gcc
+CFLAGS	= -O2 -m64
+
+LIBNAME = liblinalg
+LIBRARY = $(LIBNAME).a
+
+ARFLAGS = crsu
+
+OBJS = 	BlasAddons.o KrylovMethod.o LinearSolver.o Matrix.o \
+	Preconditioner.o ProjectedKrylovMethod.o Projection.o \
+	umf4_f77wrapper.o
+
+MODULES = 
+
+CINCLUDE    =   -I ../../dep/SuiteSparse/UMFPACK/Include \
+	        -I ../../dep/SuiteSparse/AMD/Include \
+	        -I ../../dep/SuiteSparse/UFconfig 
+
+FINCLUDE    = 	-I ../../dep/HSL/include/ \
+		-I ../../global/include/
+
+INCLUDE = ../include/
+
+LIB = ../lib/
+
+lib:  $(OBJS)
+	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)
+	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
+
+
+BlasAddons.o:./BlasAddons.f90
+	 $(F90) -c $(FFLAGS) ./BlasAddons.f90 $(FINCLUDE)
+
+KrylovMethod.o:./KrylovMethod.f90 BlasAddons.o Preconditioner.o
+	 $(F90) -c $(FFLAGS) ./KrylovMethod.f90 $(FINCLUDE)
+
+LinearSolver.o:./LinearSolver.f90 KrylovMethod.o Matrix.o \
+		ProjectedKrylovMethod.o BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./LinearSolver.f90 $(FINCLUDE)
+	 
+Matrix.o:./Matrix.f90 BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./Matrix.f90 $(FINCLUDE)
+	 
+Preconditioner.o:./Preconditioner.f90 BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./Preconditioner.f90 $(FINCLUDE)
+	 
+ProjectedKrylovMethod.o:./ProjectedKrylovMethod.f90 BlasAddons.o \
+			Projection.o Preconditioner.o
+	 $(F90) -c $(FFLAGS) ./ProjectedKrylovMethod.f90 $(FINCLUDE)
+	 
+Projection.o:./Projection.f90 BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./Projection.f90 $(FINCLUDE)
+	 
+umf4_f77wrapper.o: ./umf4_f77wrapper.c
+	$(CC) -c $(CFLAGS) ./umf4_f77wrapper.c $(CINCLUDE)
+
+# This entry allows you to type " make clean " to get rid of
+# all object and module files
+clean:
+	 rm -f -r *.o *.mod
+
+purge: 
+	 rm -f -r *.o *.mod $(LIB)/*.a $(INCLUDE)/*.mod
