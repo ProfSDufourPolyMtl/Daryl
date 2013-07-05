@@ -16,7 +16,7 @@
 !----------------------------------------------------------------------!
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
       integer, parameter                        :: MAXNBELDOF     = 64
-      integer, parameter                        :: MAXELVAR       = 32
+      integer, parameter                        :: MAXELVAR       = 16
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
@@ -116,20 +116,41 @@
       
 ! CORPS DE LA FUNCTION
       select case (trim(var))
-      case('H')
+      case('U')
          getVarID = 1
          
-      case('H1')
+      case('U1')
          getVarID = 2
          
-      case('H2')
+      case('U2')
          getVarID = 3
          
+      case('U3')
+         getVarID = 4   
+         
+      case('T')
+         getVarID = 5
+         
+      case('F')
+         getVarID = 6
+         
+      case('P')
+         getVarID = 7   
+         
+      case('H')
+         getVarID = 8
+         
+      case('H1')
+         getVarID = 9
+         
+      case('H2')
+         getVarID = 10
+         
       case('H3')
-         getVarID = 4
+         getVarID = 11
          
       case('L')
-         getVarID = 5
+         getVarID = 12
          
       case default
          getVarID = -1
@@ -311,14 +332,17 @@
 !======================================================================!
       subroutine ElementInitialize
      &  (
-     &  ED, elType, problem, mixed, err
+     &  ED, elType, problem, mixed, thermic, multiphase, DG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: elType
       character(len=*), intent(in)              :: problem
-      logical,intent(in)                        :: mixed
+      logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err 
 
 ! VERIFICATION
@@ -337,22 +361,25 @@
 ! INITIALISATION DE L'ELEMENT DE REFERENCE
       select case(trim(ED%elType))
       case('N1P1')
-         call N1P1(ED, problem, mixed, err)
+         call N1P1(ED, problem, mixed, thermic, multiphase, DG, err)
          
       case('P1BP1')
-         call P1BP1(ED, problem, mixed, err)
+         call P1BP1(ED, problem, mixed, thermic, multiphase, DG, err)
          
       case('P1PP0')
-         call P1PP0(ED, problem, mixed, err)   
+         call P1PP0(ED, problem, mixed, thermic, multiphase, DG, err)   
          
       case('P1P1')
-         call P1P1(ED, problem, mixed, err)
+         call P1P1(ED, problem, mixed, thermic, multiphase, DG, err)
          
       case('P2P1')
-         call P2P1(ED, problem, mixed, err)   
+         call P2P1(ED, problem, mixed, thermic, multiphase, DG, err)  
+         
+      case('H2P1')
+         call H2P1(ED, problem, mixed, thermic, multiphase, DG, err)    
          
       case('P2PP1')
-         call P2PP1(ED, problem, mixed, err)
+         call P2PP1(ED, problem, mixed, thermic, multiphase, DG, err)
          
       case default
          err = INVALID_ARG_ERR()
@@ -494,12 +521,15 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine N1P1(ED, problem, mixed, err)
+      subroutine N1P1(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -515,41 +545,92 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
       
-      
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMPS MAGNETIQUE VECTORIEL 
-      call SetVar
-     &  (
-     &  ED, 'H', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
-     &  1, 0, .false., err
-     &  ) 
-     
-! FORMULATION MIXTE
-      if(mixed)then 
          call SetVar
      &   (
-     &   ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   ED, 'H', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
+     &   1, 0, .false., err
+     &   ) 
+     
+! FORMULATION MIXTE
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif
+
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
+! CHAMPS DE VITESSE VECTORIEL
+         call SetVar
+     &   (
+     &   ED, 'U', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
+     &   1, 0, .false., err
+     &   ) 
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
+     &         0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
      &   .false., err
      &   ) 
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'N1P1')
+         return
       endif
-      
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
       do i = 1, MAXELVAR
          ED%NBELDOF = ED%NBELDOF + ED%Var(i)%NBELDOF
       enddo
-
+      
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
+      if(DG) ED%ElNbNode  = 8
       ED%ElNbVect  = 6
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
-      ED%nbIntNode  = 0     
+      ED%nbIntNode  = 0 
+      if(DG) ED%nbIntNode = 4
       ED%nbEdgeVect = 1
-      ED%nbFaceVect = 0
+      ED%nbFaceVect = 0           
 
 ! ALLOCATIONS ET INITIALISATION      
       allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
@@ -564,6 +645,12 @@
       ED%elCoord(1,2) = 1.0d0
       ED%elCoord(2,3) = 1.0d0
       ED%elCoord(3,4) = 1.0d0
+      
+      if(DG)then
+         ED%elCoord(1,6) = 1.0d0
+         ED%elCoord(2,7) = 1.0d0
+         ED%elCoord(3,8) = 1.0d0
+      endif
 
       err = OK()
       return
@@ -571,12 +658,15 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1P1(ED, problem, mixed, err)
+      subroutine P1P1(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -586,32 +676,94 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMP MAGNETIQUE
-      call SetVar
-     &  (
-     &  ED, 'H1', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
      
-      call SetVar
-     &  (
-     &  ED, 'H2', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
       
-      call SetVar
-     &  (
-     &  ED, 'H3', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
-      if(mixed)then 
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 
+     &      0, .false., err
+     &      ) 
+         endif
+      
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CHAMPS DE VITESSE NODAL
          call SetVar
-     &  (
-     &  ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
+     &   (
+     &   ED, 'U1', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   )
+     
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   )
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
+     &         0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1P1')
+         return
       endif
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
@@ -622,13 +774,15 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
+      if(DG) ED%ElNbNode  = 8
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
-      ED%nbIntNode  = 0     
+      ED%nbIntNode  = 0 
+      if(DG) ED%nbIntNode  = 4
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
@@ -644,6 +798,12 @@
       ED%elCoord(1,2) = 1.0d0
       ED%elCoord(2,3) = 1.0d0
       ED%elCoord(3,4) = 1.0d0
+      
+      if(DG)then
+         ED%elCoord(1,6) = 1.0d0
+         ED%elCoord(2,7) = 1.0d0
+         ED%elCoord(3,8) = 1.0d0
+      endif
 
       err = OK()
       return
@@ -651,12 +811,15 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2P1(ED, problem, mixed, err)
+      subroutine P2P1(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -666,33 +829,95 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMP MAGNETIQUE
-      call SetVar
-     &  (
-     &  ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &  0, 0, 0, 0, 0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
      
-      call SetVar
-     &  (
-     &  ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &  0, 0, 0, 0, 0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
       
-      call SetVar
-     &  (
-     &  ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &  0, 0, 0, 0, 0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
-      if(mixed)then 
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif
+      
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CHAMPS DE VITESSE 
          call SetVar
-     &  (
-     &  ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
-      endif
+     &   (
+     &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGR', 4, 0, 0, 0, 4,   
+     &         0, 0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1P1')
+         return
+      endif      
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -702,13 +927,15 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
+      if(DG) ED%ElNbNode  = 14
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
-      ED%nbIntNode  = 0     
+      ED%nbIntNode  = 0  
+      if(DG) ED%nbIntNode  = 4
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
@@ -733,19 +960,28 @@
      &                       ED%elCoord(:,ED%elEdgeGraph(2,i))
      &                      )
       enddo      
+      
+      if(DG)then
+         ED%elCoord(1,12) = 1.0d0
+         ED%elCoord(2,13) = 1.0d0
+         ED%elCoord(3,14) = 1.0d0
+      endif
 
       err = OK()
       return
-      end subroutine P2P1      
+      end subroutine P2P1 
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1BP1(ED, problem, mixed, err)
+      subroutine H2P1(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -755,33 +991,96 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMP MAGNETIQUE
-      call SetVar
-     &  (
-     &  ED, 'H1', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &  0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
      
-      call SetVar
-     &  (
-     &  ED, 'H2', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &  0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
       
-      call SetVar
-     &  (
-     &  ED, 'H3', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &  0, .false., err
-     &  ) 
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
-      if(mixed)then 
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif
+      
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
+! CHAMPS DE VITESSE 
          call SetVar
-     &  (
-     &  ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &  .false., err
-     &  ) 
-      endif
+     &   (
+     &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGR', 4, 0, 0, 0, 4,   
+     &         0, 0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'H2P1')
+         return
+      endif      
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -790,14 +1089,178 @@
       enddo
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
+      ED%ElNbNode  = 10
+      if(DG) ED%ElNbNode  = 14
+      ED%ElNbVect  = 0
+      
+! REPARTITION DES NOEUDS ET DES VECTEURS
+      ED%nbVertNode = 1
+      ED%nbEdgeNode = 1
+      ED%nbFaceNode = 0
+      ED%nbIntNode  = 0   
+      if(DG) ED%nbIntNode  = 4 
+      ED%nbEdgeVect = 0
+      ED%nbFaceVect = 0
+      
+! ALLOCATIONS ET INITIALISATION 
+      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'H2P1')
+         return
+      endif 
+
+      ED%elCoord      = 0.0d0
+      ED%elCoord(1,2) = 1.0d0
+      ED%elCoord(2,3) = 1.0d0
+      ED%elCoord(3,4) = 1.0d0
+      
+! COORDONNEES DES NOEUDS SUR LES ARRETES
+      do i = 1, ED%nbEdge
+         ED%elCoord(:,4+i) = 0.5d0*
+     &                      (
+     &                       ED%elCoord(:,ED%elEdgeGraph(1,i)) +
+     &                       ED%elCoord(:,ED%elEdgeGraph(2,i))
+     &                      )
+      enddo      
+      
+      if(DG)then
+         ED%elCoord(1,12) = 1.0d0
+         ED%elCoord(2,13) = 1.0d0
+         ED%elCoord(3,14) = 1.0d0
+      endif
+
+      err = OK()
+      return
+      end subroutine H2P1      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine P1BP1(ED, problem, mixed, thermic, multiphase, DG, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(inout)          :: ED
+      character(len=*), intent(in)              :: problem
+      logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+
+! CONSTRUCTION DU GRAPHE ELEMENTAIRE
+      call TETRAGraph(ED, err)
+      if(err /= OK()) return
+
+      if(trim(problem) == 'MAXWELL')then
+! CHAMP MAGNETIQUE
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   ) 
+      
+! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 
+     &      0, .false., err
+     &      ) 
+         endif
+         
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CHAMPS DE VITESSE 
+         call SetVar
+     &   (
+     &   ED, 'U1', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
+     &   0, .false., err
+     &   )
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/6,7,8,9/), 'P1LAGR', 4, 0, 0, 0, 4,   
+     &         0, 0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   .false., err
+     &   ) 
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1BP1')
+         return
+      endif      
+      
+! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
+      ED%NBELDOF = 0
+      do i = 1, MAXELVAR
+         ED%NBELDOF = ED%NBELDOF + ED%Var(i)%NBELDOF
+      enddo
+
+! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 5
+      if(DG) ED%ElNbNode  = 9
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
-      ED%nbIntNode  = 1     
+      ED%nbIntNode  = 1   
+      if(DG) ED%nbIntNode  = 9 
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
@@ -814,6 +1277,12 @@
       ED%elCoord(2,3) = 1.0d0
       ED%elCoord(3,4) = 1.0d0
       ED%elCoord(:,5) = 0.25d0
+      
+      if(DG)then
+         ED%elCoord(1,7) = 1.0d0
+         ED%elCoord(2,8) = 1.0d0
+         ED%elCoord(3,9) = 1.0d0
+      endif
 
       err = OK()
       return
@@ -821,50 +1290,119 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1PP0(ED, problem, mixed, err)
+      subroutine P1PP0(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
       integer                                   :: i
+      logical                                   :: switch
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
       if(err /= OK()) return
       
+      switch = .false.
 ! LES VARIABLES
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMP MAGNETIQUE
-      call SetVar
-     &  (
-     &  ED, 'H1', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 0, 
-     &  0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
      
-      call SetVar
-     &  (
-     &  ED, 'H2', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 0, 
-     &  0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
       
-      call SetVar
-     &  (
-     &  ED, 'H3', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 0, 
-     &  0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
      
 ! FORMULATION MIXTE IMPOSSIBLE   
-      if(mixed)then
+         if(mixed)then
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0,
+     &      .true., err
+     &      )
+            switch = .true.
+         endif
+         
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CHAMPS DE VITESSE 
+        call SetVar
+     &   (
+     &   ED, 'U1', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
+     
          call SetVar
-     &  (
-     &  ED, 'L', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0,
-     &  .true., err
-     &  )
-      endif
+     &   (
+     &   ED, 'U2', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
       
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
+     &   0, 0, 0, .false., err
+     &   )
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/10,11,12,13/), 'P1LAGR', 4, 0, 0, 0, 4,   
+     &         0, 0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0, .true., 
+     &   err
+     &   )
+        switch = .true.
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1PP0')
+         return
+      endif   
+              
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
       do i = 1, MAXELVAR
@@ -873,7 +1411,8 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 8
-      if(mixed) ED%ElNbNode  = 9
+      if(switch) ED%ElNbNode  = 9
+      if(DG)     ED%ElNbNode  = 13
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -881,7 +1420,8 @@
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
-      if(mixed) ED%nbIntNode  = 1
+      if(switch) ED%nbIntNode  = 1
+      if(DG)     ED%nbIntNode  = 5
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
 
@@ -910,7 +1450,13 @@
       enddo
 
 ! COORDONNEES DU NOEUD AU BARYCENTRE
-      if(mixed) ED%elCoord(:,9) = 0.25d0
+      if(switch) ED%elCoord(:,9) = 0.25d0
+      
+      if(DG)then
+         ED%elCoord(1,11) = 1.0d0
+         ED%elCoord(2,12) = 1.0d0
+         ED%elCoord(3,13) = 1.0d0
+      endif
 
       err = OK()
       return
@@ -918,49 +1464,119 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2PP1(ED, problem, mixed, err)
+      subroutine P2PP1(ED, problem, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: problem
       logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
       integer                                   :: i
+      logical                                   :: switch
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
       if(err /= OK()) return
       
+      switch = .false.
 ! LES VARIABLES
+      if(trim(problem) == 'MAXWELL')then
 ! CHAMP MAGNETIQUE
-      call SetVar
-     &  (
-     &  ED, 'H1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &  'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
      
-      call SetVar
-     &  (
-     &  ED, 'H2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &  'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
       
-      call SetVar
-     &  (
-     &  ED, 'H3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &  'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
-     &  )
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
      
 ! FORMULATION MIXTE IMPOSSIBLE   
-      if(mixed)then
+         if(mixed)then
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
+     &      0, 0, .true., err
+     &      )
+            switch = .true.
+         endif
+         
+      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+     &       trim(problem) == 'STOKES') then 
+   
+! CHAMPS DE VITESSE 
+        call SetVar
+     &   (
+     &   ED, 'U1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
+     
          call SetVar
-     &  (
-     &  ED, 'L', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 0, 
-     &  0, .true., err
-     &  )
-      endif
+     &   (
+     &   ED, 'U2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   )
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/19,20,21,22/), 'P1LAGR', 4, 0, 0, 0, 4,   
+     &         0, 0, 0, .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+     &         0, 0, .false., err
+     &         )
+            endif
+         endif
+     
+! PRESSION     
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
+     &   0, 0, .true., err
+     &   )
+         switch = .true.
+     
+      else
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1PP0')
+         return
+      endif            
+         
       
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -970,7 +1586,8 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 15
-      if(mixed) ED%ElNbNode  = 18
+      if(switch) ED%ElNbNode  = 18
+      if(DG)     ED%ElNbNode  = 22
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS      
@@ -978,7 +1595,8 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
-      if(mixed) ED%nbIntNode  = 4
+      if(switch) ED%nbIntNode  = 4
+      if(DG)     ED%nbIntNode  = 8
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
 
@@ -986,7 +1604,7 @@
       allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
-         call WriteErrMessage(err,'P1PP0')
+         call WriteErrMessage(err,'P2PP1')
          return
       endif 
 
@@ -1017,9 +1635,14 @@
 
 ! COORDONNEES DU NOEUD AU BARYCENTRE
       ED%elCoord(:,15) = 0.25d0
-      if(mixed) ED%elCoord(:,16:18) = 0.25d0
+      if(switch) ED%elCoord(:,16:18) = 0.25d0
       
-
+      if(DG)then
+         ED%elCoord(1,20) = 1.0d0
+         ED%elCoord(2,21) = 1.0d0
+         ED%elCoord(3,22) = 1.0d0
+      endif
+      
       err = OK()
       return
       end subroutine P2PP1  

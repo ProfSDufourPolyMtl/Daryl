@@ -51,21 +51,26 @@
             ND   = 0.0D0
             flag = 1
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
-            flag = 1
+            flag = 0
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
+            
          end select
       endif 
 
@@ -84,21 +89,26 @@
             ND   = 0.0D0
             flag = 0
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
             flag = 1
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
+            
          end select
       endif 
 
@@ -117,21 +127,26 @@
             ND   = 0.0D0
             flag = 0
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
             flag = 1
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
+            
          end select
       endif 
       
@@ -151,21 +166,25 @@
             ND   = 0.0D0
             flag = 1
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
             flag = 1
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
          end select
       endif 
 
@@ -184,21 +203,26 @@
             ND   = 0.0D0
             flag = 0
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
             flag = 1
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
+            
          end select
       endif 
 
@@ -217,21 +241,26 @@
             ND   = 0.0D0
             flag = 0
 
-         case('U')
+         case('U1')
             ND   = 0.0D0
             flag = 1
 
-         case('V')
+         case('U2')
             ND   = 0.0D0
             flag = 1
 
-         case('W')
+         case('U3')
             ND   = 0.0D0
             flag = 1
 
          case('T')
             ND   = 0.0D0
             flag = 1
+            
+         case('F')
+            ND   = 0.0D0
+            flag = 0
+            
          end select
       endif 
       endif
@@ -342,17 +371,14 @@
       case('H3')
          NIS = 0.0D0
 
-      case('U')
+      case('U1')
          NIS = 0.0D0
 
-      case('V')
+      case('U2')
          NIS = 0.0D0
 
-      case('W')
+      case('U3')
          NIS = 0.0D0
-
-      case('P')
-         NIS = 0.0d0
 
       case('T')
          NIS = 0.0d0

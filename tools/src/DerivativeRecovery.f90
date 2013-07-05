@@ -3,11 +3,10 @@
       use IOStreamMod
       use ElementMod
       use FittingMod
-      use InterpolationMod
+      use NodalInterpolationMod
       use MeshMod
       use QuadratureMod
       use TransformMod
-      use EvaluationMod
       use MultiphaseMod
 
       implicit none 
@@ -35,7 +34,7 @@
 !======================================================================!
       subroutine LinearDerivativeRecovery
      &  (
-     &  QD, MD, ED, Var, RecType, UTFP, GradGk, HesGk, err
+     &  QD, MD, ED, Var, RecType, SOL, GradGk, HesGk, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -44,7 +43,7 @@
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
       character(len=*)                                :: RecType
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -52,19 +51,19 @@
 ! AIGUILLAGE 
       select case(trim(RecType))
       case('SLF')
-         call SimpleLinearFitting(QD,MD,ED,Var,UTFP,GradGk,HesGk,err)
+         call SimpleLinearFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case('DLF')
-         call DoubleLinearFitting(QD,MD,ED,Var,UTFP,GradGk,HesGk,err)
+         call DoubleLinearFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case('QF')
-         call QuadraticFitting(QD,MD,ED,Var,UTFP,GradGk,HesGk,err)
+         call QuadraticFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case('MR')
-         call MarchandiseRemacle(QD,MD,ED,Var,UTFP,GradGk,HesGk,err)
+         call MarchandiseRemacle(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case('DL2P')
-         call DoubleL2Projection(QD,MD,ED,Var,UTFP,GradGk,HesGk,err)
+         call DoubleL2Projection(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case default
          err = INVALID_ARG_ERR()
@@ -80,7 +79,7 @@
 !======================================================================!
       subroutine SimpleLinearFitting
      & (
-     & QD, MD, ED, Var, UTFP, GradGk, HesGk, err
+     & QD, MD, ED, Var, SOL, GradGk, HesGk, err
      & )
       implicit none 
 ! ARGUMENT(S)
@@ -88,7 +87,7 @@
       type(MeshData), intent(in)                      :: MD
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -247,7 +246,7 @@
             call BkMat(elVert, Bk, ddum, err)
 
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(ED,Var,elNumbr,UTFP,G,err)
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
 
 ! INTERPOLATION DES GRADIENTS DE F
             call evalBkGradPhi
@@ -369,7 +368,7 @@
 !======================================================================!
       subroutine DoubleLinearFitting
      &  (
-     &  QD, MD, ED, Var, UTFP, GradGk, HesGk, err
+     &  QD, MD, ED, Var, SOL, GradGk, HesGk, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -377,7 +376,7 @@
       type(MeshData), intent(in)                      :: MD
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -538,7 +537,7 @@
 
 ! INITIALISATION DE LA REGRESSION
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(ED,Var,elNumbr,UTFP,G,err)
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
 
 ! INTERPOLATION DES GRADIENTS DE F
             call evalBkGradPhi
@@ -765,7 +764,7 @@
 !======================================================================!
       subroutine QuadraticFitting
      & (
-     & QD, MD, ED, Var, UTFP, GradGk, HesGk, err
+     & QD, MD, ED, Var, SOL, GradGk, HesGk, err
      & )
       implicit none 
 ! ARGUMENT(S)
@@ -773,7 +772,7 @@
       type(MeshData), intent(in)                      :: MD
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -971,7 +970,7 @@
 
 ! INITIALISATION DE LA REGRESSION
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(ED,Var,elNumbr,UTFP,G,err)
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
 
 ! POINTS D'ECHANTIONNAGE 
             call coord2CoordK
@@ -1094,7 +1093,7 @@
 !======================================================================!
       subroutine MarchandiseRemacle
      & (
-     & QD, MD, ED, Var, UTFP, GradGk, HesGk, err
+     & QD, MD, ED, Var, SOL, GradGk, HesGk, err
      & )
       implicit none 
 ! ARGUMENT(S)
@@ -1102,7 +1101,7 @@
       type(MeshData), intent(in)                      :: MD
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -1301,7 +1300,7 @@
 
 ! INITIALISATION DE LA REGRESSION
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(ED,Var,elNumbr,UTFP,G,err)
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
 
 ! POINTS D'ECHANTIONNAGE 
             call coord2CoordK
@@ -1625,7 +1624,7 @@
 !======================================================================!
       subroutine DoubleL2Projection
      & (
-     & QD, MD, ED, Var ,UTFP, GradGk, HesGk, err
+     & QD, MD, ED, Var ,SOL, GradGk, HesGk, err
      & )
       implicit none 
 ! ARGUMENT(S)
@@ -1633,7 +1632,7 @@
       type(MeshData), intent(in)                      :: MD
       type(ElementData), intent(in)                   :: ED
       character(len=*),intent(in)                     :: Var
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, dimension(:,:), intent(out)   :: GradGk
       double precision, dimension(:,:,:), intent(out) :: HesGk
       integer, intent(out)                            :: err
@@ -1737,7 +1736,7 @@
 
 ! INITIALISATION DE LA PROJECTION
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(ED,Var,elNumbr,UTFP,G,err)
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
 
 ! INTERPOLATION DES GRADIENTS DE F
             call evalBkGradPhi
