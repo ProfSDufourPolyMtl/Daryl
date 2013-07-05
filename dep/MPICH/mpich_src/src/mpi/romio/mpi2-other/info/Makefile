@@ -1,15 +1,15 @@
 CC          = gcc
 AR          = ar
-LIBNAME     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/lib/libmpich.a
+LIBNAME     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib/libmpich.a
 RANLIB      = ranlib
-srcdir      = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/mpi2-other/info
+srcdir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/mpi2-other/info
 CC_SHL      = 
-SHLIBNAME   = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/lib/libmpich
+SHLIBNAME   = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib/libmpich
 
 INCLUDE_DIR = -I. -I../../include -I${srcdir}/../../mpi-io -I${srcdir}/../../adio/include -I../../adio/include
-CFLAGS      = -DHAVE_MPI_INFO_SRC    -O2  -DFORTRANUNDERSCORE -DHAVE_ROMIOCONF_H $(MPIOPROFILE) $(INCLUDE_DIR)
+CFLAGS      = -DHAVE_MPI_INFO_SRC    -O2  -DFORTRANUNDERSCORE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DHAVE_ROMIOCONF_H -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 $(MPIOPROFILE) $(INCLUDE_DIR)
 
-top_builddir  = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src
+top_builddir  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
 LIBTOOL       = $(SHELL) $(top_builddir)/libtool
 C_COMPILE_SHL = $(CC_SHL)
 

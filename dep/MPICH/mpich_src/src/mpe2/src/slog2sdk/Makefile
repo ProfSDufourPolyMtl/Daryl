@@ -1,15 +1,15 @@
-MAKE   = make
+MAKE   = make --no-print-directory
 RM     = rm -f
-SHELL  = /bin/sh
+SHELL  = /bin/bash
 srcdir = .
 
 # needed here to properly support distclean
-libbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
-binbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
-docbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
-etcbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
-sharebuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
-sbinbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
+binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
+docbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
+etcbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
+sharebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
+sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
 
 # The empty string, "", in PKGS is needed to avoid /bin/sh from complaining
 # when @PKGS@ is/are really empty.

@@ -38,7 +38,7 @@
 /* #undef HAVE_O_BINARY */
 
 /* Define to 1 if O_LARGEFILE flag for open() exists. */
-/* #undef HAVE_O_LARGEFILE */
+#define HAVE_O_LARGEFILE 1
 
 /* Define if PMPI_Comm_Create_keyval() available */
 #define HAVE_PMPI_COMM_CREATE_KEYVAL 1
@@ -77,7 +77,7 @@
 #define HAVE_STRING_H 1
 
 /* Define to 1 if you have the <sys/bitypes.h> header file. */
-/* #undef HAVE_SYS_BITYPES_H */
+#define HAVE_SYS_BITYPES_H 1
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #define HAVE_SYS_STAT_H 1
@@ -172,7 +172,7 @@
 /* #undef _FILE_OFFSET_BITS */
 
 /* Define if 64-bit file address support in 32-bit OS. */
-/* #undef _LARGEFILE64_SOURCE */
+#define _LARGEFILE64_SOURCE 1
 
 /* Define for large files, on AIX-style hosts. */
 /* #undef _LARGE_FILES */

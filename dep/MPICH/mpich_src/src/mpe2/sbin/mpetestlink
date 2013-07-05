@@ -1,11 +1,11 @@
-#! /bin/sh
+#! /bin/bash
 
 # The script is designed to be invoked from a "Makefile",
 # notice the command "$MAKE $pgm" below.
 
-MAKE="make"
-ECHO_N=""
-ECHO_C="\c"
+MAKE="make --no-print-directory"
+ECHO_N="-n"
+ECHO_C=""
 ECHO_T=""
 RM="rm"
 

@@ -9,45 +9,45 @@ top_srcdir           = ..
 CC                   = gcc
 CC_SHL               = @CC_SHL@
 CLINKER              = gcc
-MPI_CC               = gcc  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include
+MPI_CC               = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER          = $(MPI_CC)
 AR                   = ar
 ARFLAGS              = cr
 RANLIB               = ranlib
-MAKE                 = make
+MAKE                 = make --no-print-directory
 DEBUG_LIBS           = 
 MPI_CFLAGS           = 
 MPI_LIBS             = 
 INCLUDE_DIR          = -I.. -I${top_srcdir}/include \
                        -I${includebuild_dir} \
-                       -I../../.. -I${top_srcdir}/../../include -I/usr/X11/include
+                       -I../../.. -I${top_srcdir}/../../include 
 PROF_LIBNAME         = mpe
 ANIM_LIBNAME         = ampe
 CFLAGS               =    -O2
 MPE_BUILD_FORTRAN2C  = yes
-MPE_LIBDIR           = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-LIB_PATH             = -L/usr/X11/lib -lX11 $(MPI_LIBS)
+MPE_LIBDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+LIB_PATH             = -lX11 $(MPI_LIBS)
 LDFLAGS              =  
 CC_DOES_C_O          = yes
 
 ### End User configurable options ###
 
-SHELL            = /bin/sh
+SHELL            = /bin/bash
 RM               = rm
 MV               = mv
 
 VPATH=.:$(srcdir)
 
 # Installation directories
-prefix           = /Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH
+prefix           = /home/roland/Projects/Daryl/Dependencies/MPICH
 exec_prefix      = ${prefix}
 bindir           = ${exec_prefix}/bin
 includedir       = ${prefix}/include
 libdir           = ${exec_prefix}/lib
 # Build directories
-includebuild_dir = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/include
-libbuild_dir     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/bin
+includebuild_dir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 srcdir           = .
 
 EXECS            =

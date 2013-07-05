@@ -1,7 +1,7 @@
 ALL: all
 
-MAKE   = make
-SHELL  = /bin/sh
+MAKE   = make --no-print-directory
+SHELL  = /bin/bash
 MKDIR  = mkdir
 RM     = rm
 CP     = cp
@@ -10,11 +10,11 @@ top_srcdir        = .
 srcdir            = .
 
 # Build directories
-includebuild_dir  = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/include
-libbuild_dir      = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir      = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/bin
-sbinbuild_dir     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/sbin
-etcbuild_dir      = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/etc
+includebuild_dir  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+sbinbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
+etcbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/etc
 
 # Building Fortran to C interface
 MPE_BUILD_FORTRAN2C  = yes

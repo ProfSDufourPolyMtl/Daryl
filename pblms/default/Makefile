@@ -1,18 +1,18 @@
-FFLAGS = -O2 -m64 -ffixed-form
+F90	= gfortran
+FFLAGS 	= -O2 -m64 -ffixed-form
+
 ARFLAGS = crsu
-
-F90         = gfortran
-
-CC	    = gcc
 
 LIBNAME = libuserdef
 LIBRARY = $(LIBNAME).a
 
-OBJS	      = UserDefine.o
+OBJS	= UserDefine.o
 
+FINCLUDE= -I ../../global/include/
+		
 INCLUDE = ../include/
 
-LIB = ../lib/
+LIB 	= ../lib/
 
 UserDefine.o:./UserDefine.f90
 	 $(F90) -c $(FFLAGS) ./UserDefine.f90 
@@ -22,4 +22,4 @@ lib:  $(OBJS)
 	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
 
 clean:
-	rm -f -r *.o *.mod 
+	rm -f -r *.o *.mod $(LIB)*.a $(INCLUDE)*.mod

@@ -1,14 +1,14 @@
 
 ##### User configurable options #####
 
-MAKE                 = make
+MAKE                 = make --no-print-directory
 
-MPI_CC               = gcc  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include
-MPI_F77              = gfortran  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include
+MPI_CC               = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
+MPI_F77              = gfortran  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER          = $(MPI_CC)
 MPI_FLINKER          = $(MPI_F77)
-MPE_CLINKER          = gcc  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -mpe=
-MPE_FLINKER          = gfortran  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -mpe=
+MPE_CLINKER          = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -mpe=
+MPE_FLINKER          = gfortran  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -mpe=
 
 DEBUG_LIBS           = 
 MPI_CFLAGS           = 
@@ -16,9 +16,9 @@ MPI_FFLAGS           =
 MPI_LIBS             = 
 CFLAGS               =    -O2
 FFLAGS               =   -O2
-MPE_INCDIR           = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/include
-MPE_LIBDIR           = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-MPE_SBINDIR          = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/sbin
+MPE_INCDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+MPE_LIBDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+MPE_SBINDIR          = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
 F2CMPI_LIBS          = -lmpe_f2cmpi
 COLLCHK_LIBS         = -L$(MPE_LIBDIR) -lmpe_collchk -lmpe $(MPI_LIBS)
 COLLCHK_FLIBS        = -L$(MPE_LIBDIR) \
@@ -32,7 +32,7 @@ MPE_BUILD_FORTRAN2C  = yes
 
 #### End User configurable options ###
 
-SHELL         = /bin/sh
+SHELL         = /bin/bash
 RM            = rm
 
 VPATH=.:$(srcdir)

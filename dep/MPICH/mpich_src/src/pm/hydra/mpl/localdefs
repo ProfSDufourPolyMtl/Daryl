@@ -3,5 +3,5 @@
 # by the top-level configure.  This lets us propagate shell variable changes
 # back upstream.
 
-CPPFLAGS=" -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE"
+CPPFLAGS=" -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include"
 

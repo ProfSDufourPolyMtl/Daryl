@@ -1,5 +1,5 @@
-F90 	= gfortran
-FFLAGS 	= -O2 -m64 -ffixed-form
+F90	= gfortran
+FFLAGS	= -O2 -m64 -ffixed-form
 
 CC	= gcc
 CFLAGS	= -O2 -m64
@@ -9,22 +9,25 @@ LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
 
-OBJS = 	BlasAddons.o KrylovMethod.o LinearSolver.o Matrix.o \
-	Preconditioner.o ProjectedKrylovMethod.o Projection.o \
-	umf4_f77wrapper.o
+OBJS	=	BlasAddons.o \
+		KrylovMethod.o \
+		LinearSolver.o \
+		Matrix.o \
+		Preconditioner.o \
+		ProjectedKrylovMethod.o \
+		Projection.o \
+		umf4_f77wrapper.o
 
-MODULES = 
+CINCLUDE=	-I ../../dep/SuiteSparse/UMFPACK/Include \
+		-I ../../dep/SuiteSparse/AMD/Include \
+		-I ../../dep/SuiteSparse/UFconfig 
 
-CINCLUDE    =   -I ../../dep/SuiteSparse/UMFPACK/Include \
-	        -I ../../dep/SuiteSparse/AMD/Include \
-	        -I ../../dep/SuiteSparse/UFconfig 
-
-FINCLUDE    = 	-I ../../dep/HSL/include/ \
+FINCLUDE=	-I ../../dep/HSL/include/ \
 		-I ../../global/include/
 
 INCLUDE = ../include/
 
-LIB = ../lib/
+LIB	= ../lib/
 
 lib:  $(OBJS)
 	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)

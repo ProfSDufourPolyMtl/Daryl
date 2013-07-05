@@ -1,11 +1,11 @@
 CC          = gcc
 AR          = ar
 RANLIB      = ranlib
-LIBNAME     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/lib/libmpich.a
-srcdir      = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/mpi2-other/array/fortran
+LIBNAME     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib/libmpich.a
+srcdir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/mpi2-other/array/fortran
 
 INCLUDE_DIR = -I. -I../../../include -I${srcdir}/../../../mpi-io -I${srcdir}/../../../adio/include -I../../../adio/include
-CFLAGS      =    -O2  -DFORTRANUNDERSCORE -DHAVE_ROMIOCONF_H $(MPIOPROFILE) $(INCLUDE_DIR)
+CFLAGS      =    -O2  -DFORTRANUNDERSCORE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DHAVE_ROMIOCONF_H -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 $(MPIOPROFILE) $(INCLUDE_DIR)
 
 VPATH=.:${srcdir}
 

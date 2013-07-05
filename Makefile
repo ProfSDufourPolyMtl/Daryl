@@ -5,7 +5,7 @@
 
 default:
 	(cd dep/Sundials; ./configure --prefix=$(shell pwd)/dep/Subdials_lib/; make; make install;)
-# 	(cd dep/MPICH; make)
+	(cd dep/MPICH; make)
 	(cd dep/ANN; make unix-g++)
 	(cd dep/metis; make)
 #	(cd dep/ParMetisSrc; make config; make install)
@@ -17,7 +17,7 @@ default:
 
 clean:
 	(cd dep/Sundials; make clean)
-# 	(cd dep/MPICH; make clean)
+	(cd dep/MPICH; make clean)
 	(cd dep/ANN; make clean)
 	(cd dep/metis; make clean)
 #	(cd dep/ParMetisSrc; make distclean)
@@ -29,7 +29,7 @@ clean:
 
 purge:
 	(cd dep/Sundials; make clean; make uninstall)
-# 	(cd dep/MPICH; make purge)
+	(cd dep/MPICH; make purge)
 	(cd dep/ANN; make realclean)
 	(cd dep/metis; make realclean)
 #	(cd dep/ParMetisSrc; make uninstall; make distclean)

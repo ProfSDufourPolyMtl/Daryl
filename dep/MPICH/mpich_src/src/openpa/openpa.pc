@@ -1,4 +1,4 @@
-prefix=/Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH
+prefix=/home/roland/Projects/Daryl/Dependencies/MPICH
 exec_prefix=${prefix}
 libdir=${exec_prefix}/lib
 includedir=${prefix}/include

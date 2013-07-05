@@ -48,7 +48,7 @@
 
 /* Define to 1 if you have the declaration of `CTL_HW', and to 0 if you don't.
    */
-#define HAVE_DECL_CTL_HW 1
+#define HAVE_DECL_CTL_HW 0
 
 /* Define to 1 if you have the declaration of `fabsf', and to 0 if you don't.
    */
@@ -56,7 +56,7 @@
 
 /* Define to 1 if you have the declaration of `HW_NCPU', and to 0 if you
    don't. */
-#define HAVE_DECL_HW_NCPU 1
+#define HAVE_DECL_HW_NCPU 0
 
 /* Define to 1 if you have the declaration of `PCI_LOOKUP_NO_NUMBERS', and to
    0 if you don't. */
@@ -64,11 +64,11 @@
 
 /* Define to 1 if you have the declaration of `pthread_getaffinity_np', and to
    0 if you don't. */
-#define HAVE_DECL_PTHREAD_GETAFFINITY_NP 0
+#define HAVE_DECL_PTHREAD_GETAFFINITY_NP 1
 
 /* Define to 1 if you have the declaration of `pthread_setaffinity_np', and to
    0 if you don't. */
-#define HAVE_DECL_PTHREAD_SETAFFINITY_NP 0
+#define HAVE_DECL_PTHREAD_SETAFFINITY_NP 1
 
 /* Define to 1 if you have the declaration of `_SC_LARGE_PAGESIZE', and to 0
    if you don't. */
@@ -118,10 +118,10 @@
 #define HAVE_FFSL 1
 
 /* Define to 1 if you have the `fls' function. */
-#define HAVE_FLS 1
+/* #undef HAVE_FLS */
 
 /* Define to 1 if you have the `flsl' function. */
-#define HAVE_FLSL 1
+/* #undef HAVE_FLSL */
 
 /* Define if GNU __attribute__ is supported */
 #define HAVE_GCC_ATTRIBUTE 1
@@ -148,7 +148,7 @@
 /* #undef HAVE_GROUP_RELATIONSHIP */
 
 /* Define to 1 if you have the `host_info' function. */
-#define HAVE_HOST_INFO 1
+/* #undef HAVE_HOST_INFO */
 
 /* Define if hwloc is available */
 #define HAVE_HWLOC 1
@@ -202,19 +202,19 @@
 /* #undef HAVE_LOGICAL_PROCESSOR_RELATIONSHIP */
 
 /* Define to 1 if you have the <mach/mach_host.h> header file. */
-#define HAVE_MACH_MACH_HOST_H 1
+/* #undef HAVE_MACH_MACH_HOST_H */
 
 /* Define to 1 if you have the <mach/mach_init.h> header file. */
-#define HAVE_MACH_MACH_INIT_H 1
+/* #undef HAVE_MACH_MACH_INIT_H */
 
 /* Define if C99-style variable argument list macro functionality */
 #define HAVE_MACRO_VA_ARGS 1
 
 /* Define to 1 if you have the <malloc.h> header file. */
-/* #undef HAVE_MALLOC_H */
+#define HAVE_MALLOC_H 1
 
 /* Define to 1 if you have the `memalign' function. */
-/* #undef HAVE_MEMALIGN */
+#define HAVE_MEMALIGN 1
 
 /* Define to 1 if you have the <memory.h> header file. */
 #define HAVE_MEMORY_H 1
@@ -235,7 +235,7 @@
 /* #undef HAVE_NUMA_NODE_RELATIONSHIP */
 
 /* Define to 1 if you have the `openat' function. */
-/* #undef HAVE_OPENAT */
+#define HAVE_OPENAT 1
 
 /* Define to 1 if you have the <pci/pci.h> header file. */
 /* #undef HAVE_PCI_PCI_H */
@@ -341,7 +341,7 @@
 #define HAVE_SYSCTL 1
 
 /* Define to 1 if you have the `sysctlbyname' function. */
-#define HAVE_SYSCTLBYNAME 1
+/* #undef HAVE_SYSCTLBYNAME */
 
 /* Define to 1 if the system has the type
    `SYSTEM_LOGICAL_PROCESSOR_INFORMATION'. */
@@ -424,7 +424,7 @@
 #define HWLOC_C_HAVE_VISIBILITY 1
 
 /* Define to 1 on Darwin */
-#define HWLOC_DARWIN_SYS 1
+/* #undef HWLOC_DARWIN_SYS */
 
 /* Whether we are in debugging mode or not */
 /* #undef HWLOC_DEBUG */
@@ -442,7 +442,7 @@
 #define HWLOC_HAVE_ATTRIBUTE_ALWAYS_INLINE 1
 
 /* Whether your compiler has __attribute__ cold or not */
-#define HWLOC_HAVE_ATTRIBUTE_COLD 0
+#define HWLOC_HAVE_ATTRIBUTE_COLD 1
 
 /* Whether your compiler has __attribute__ const or not */
 #define HWLOC_HAVE_ATTRIBUTE_CONST 1
@@ -454,7 +454,7 @@
 #define HWLOC_HAVE_ATTRIBUTE_FORMAT 1
 
 /* Whether your compiler has __attribute__ hot or not */
-#define HWLOC_HAVE_ATTRIBUTE_HOT 0
+#define HWLOC_HAVE_ATTRIBUTE_HOT 1
 
 /* Whether your compiler has __attribute__ malloc or not */
 #define HWLOC_HAVE_ATTRIBUTE_MALLOC 1
@@ -487,7 +487,7 @@
 #define HWLOC_HAVE_ATTRIBUTE_WARN_UNUSED_RESULT 1
 
 /* Whether your compiler has __attribute__ weak alias or not */
-#define HWLOC_HAVE_ATTRIBUTE_WEAK_ALIAS 0
+#define HWLOC_HAVE_ATTRIBUTE_WEAK_ALIAS 1
 
 /* Define to 1 if your `ffs' function is known to be broken. */
 /* #undef HWLOC_HAVE_BROKEN_FFS */
@@ -502,10 +502,10 @@
 #define HWLOC_HAVE_CPUID 1
 
 /* Define to 1 if the CPU_SET macro works */
-/* #undef HWLOC_HAVE_CPU_SET */
+#define HWLOC_HAVE_CPU_SET 1
 
 /* Define to 1 if the CPU_SET_S macro works */
-/* #undef HWLOC_HAVE_CPU_SET_S */
+#define HWLOC_HAVE_CPU_SET_S 1
 
 /* Define to 1 if function `clz' is declared by system headers */
 /* #undef HWLOC_HAVE_DECL_CLZ */
@@ -520,10 +520,10 @@
 #define HWLOC_HAVE_DECL_FFSL 1
 
 /* Define to 1 if function `fls' is declared by system headers */
-#define HWLOC_HAVE_DECL_FLS 1
+/* #undef HWLOC_HAVE_DECL_FLS */
 
 /* Define to 1 if function `flsl' is declared by system headers */
-#define HWLOC_HAVE_DECL_FLSL 1
+/* #undef HWLOC_HAVE_DECL_FLSL */
 
 /* Define to 1 if you have the `ffs' function. */
 #define HWLOC_HAVE_FFS 1
@@ -532,16 +532,16 @@
 #define HWLOC_HAVE_FFSL 1
 
 /* Define to 1 if you have the `fls' function. */
-#define HWLOC_HAVE_FLS 1
+/* #undef HWLOC_HAVE_FLS */
 
 /* Define to 1 if you have the `flsl' function. */
-#define HWLOC_HAVE_FLSL 1
+/* #undef HWLOC_HAVE_FLSL */
 
 /* Define to 1 if you have the `libpci' library. */
 /* #undef HWLOC_HAVE_LIBPCI */
 
 /* Define to 1 if you have the `libxml2' library. */
-/* #undef HWLOC_HAVE_LIBXML2 */
+#define HWLOC_HAVE_LIBXML2 1
 
 /* Define to 1 if mbind is available. */
 /* #undef HWLOC_HAVE_MBIND */
@@ -566,7 +566,7 @@
 /* #undef HWLOC_HAVE_PTHREAD_GETTHRDS_NP */
 
 /* Define to 1 if glibc provides a prototype of sched_setaffinity() */
-/* #undef HWLOC_HAVE_SCHED_SETAFFINITY */
+#define HWLOC_HAVE_SCHED_SETAFFINITY 1
 
 /* Define to 1 if set_mempolicy is available. */
 /* #undef HWLOC_HAVE_SET_MEMPOLICY */
@@ -587,7 +587,7 @@
 /* #undef HWLOC_IRIX_SYS */
 
 /* Define to 1 on Linux */
-/* #undef HWLOC_LINUX_SYS */
+#define HWLOC_LINUX_SYS 1
 
 /* Define to 1 on OSF */
 /* #undef HWLOC_OSF_SYS */
@@ -638,13 +638,13 @@
 #define HYDRA_AVAILABLE_TOPOLIBS "hwloc"
 
 /* C compiler */
-#define HYDRA_CC "gcc  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE    -O2    -lpthread  "
+#define HYDRA_CC "gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include    -O2    -lrt -lpthread  "
 
 /* Configure arguments */
-#define HYDRA_CONFIGURE_ARGS_CLEAN "'--disable-option-checking' '--prefix=/Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH' 'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--cache-file=/dev/null' '--srcdir=.' 'CFLAGS= -O2' 'LDFLAGS= ' 'LIBS=-lpthread ' 'CPPFLAGS= -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/include'"
+#define HYDRA_CONFIGURE_ARGS_CLEAN "'--disable-option-checking' '--prefix=/home/roland/Projects/Daryl/Dependencies/MPICH' 'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--cache-file=/dev/null' '--srcdir=.' 'CFLAGS= -O2' 'LDFLAGS= ' 'LIBS=-lrt -lpthread ' 'CPPFLAGS= -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include'"
 
 /* C++ compiler */
-#define HYDRA_CXX "g++  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpl/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/openpa/src -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE    -lpthread  "
+#define HYDRA_CXX "g++  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include    -lrt -lpthread  "
 
 /* Default checkpointing library */
 #define HYDRA_DEFAULT_CKPOINTLIB NULL
@@ -662,10 +662,10 @@
 #define HYDRA_DEFAULT_TOPOLIB "hwloc"
 
 /* Fortran 77 compiler */
-#define HYDRA_F77 "gfortran    -lpthread  "
+#define HYDRA_F77 "gfortran    -lrt -lpthread  "
 
 /* Fortran 90 compiler */
-#define HYDRA_F90 "gfortran    -lpthread  "
+#define HYDRA_F90 "gfortran    -lrt -lpthread  "
 
 /* Hydra release date information */
 #define HYDRA_RELEASE_DATE "Mon Oct  8 14:00:48 CDT 2012"
@@ -678,7 +678,7 @@
 #define LT_OBJDIR ".libs/"
 
 /* Define if environ decl needed */
-#define MANUAL_EXTERN_ENVIRON 1
+/* #undef MANUAL_EXTERN_ENVIRON */
 
 /* Define if gethostname needs a declaration */
 /* #undef NEEDS_GETHOSTNAME_DECL */

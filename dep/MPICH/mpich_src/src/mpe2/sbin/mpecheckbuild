@@ -14,17 +14,17 @@
 # or different from the source directory
 #
 
-MAKE="make"
+MAKE="make --no-print-directory"
 
 # Location of sources
 # top_srcdir=..
-top_srcdir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2       # in absolute path
+top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2       # in absolute path
 
 # Build locations
-includebuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/include
-libbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/bin
-sbinbuild_dir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/sbin
+includebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
 
 # Assume PROF_LIBNAME=MPE_LIBNAME.
 PROF_LIBNAME=mpe

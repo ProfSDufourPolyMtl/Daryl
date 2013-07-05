@@ -8,13 +8,14 @@ LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
 
-OBJS = Constant.o IOStream.o Error.o ServiceFunction.o
-
-MODULES = constantmod.mod iostreamod.mod errormod.mod servicefunctionmod.mod
+OBJS 	= 	Constant.o \
+		IOStream.o \
+		Error.o \
+		ServiceFunction.o
 
 INCLUDE = ../include/
 
-LIB = ../lib/
+LIB 	= ../lib/
 
 lib:  $(OBJS)
 	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)

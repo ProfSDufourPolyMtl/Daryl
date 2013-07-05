@@ -9,19 +9,19 @@ top_srcdir           = ..
 CC                   = gcc
 CC_SHL               = @CC_SHL@
 CLINKER              = gcc
-MPI_CC               = gcc  -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include -I/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/include
+MPI_CC               = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER          = $(MPI_CC)
 AR                   = ar
 ARFLAGS              = cr
 RANLIB               = ranlib
-MAKE                 = make
-MPI_CFLAGS           = 
+MAKE                 = make --no-print-directory
+MPI_CFLAGS           =  -DMPI_LINUX
 MPI_LIBS             = 
 INCLUDE_DIR          = -I.. -I${top_srcdir}/include \
                        -I../../.. -I${top_srcdir}/../../include
 PROF_LIBNAME         = mpe
-CFLAGS               =    -O2
-MPE_LIBDIR           = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
+CFLAGS               =    -O2 -DMPI_LINUX
+MPE_LIBDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
 LIB_PATH             = $(MPI_LIBS)
 LDFLAGS              =  
 MPI_IMPL             = MPICH2
@@ -31,7 +31,7 @@ CC_DOES_C_O          = yes
 
 ### End User configurable options ###
 
-SHELL            = /bin/sh
+SHELL            = /bin/bash
 RM               = rm
 MV               = mv
 CP               = cp
@@ -39,14 +39,14 @@ CP               = cp
 VPATH=.:$(srcdir)
 
 # Installation directories
-prefix           = /Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH
+prefix           = /home/roland/Projects/Daryl/Dependencies/MPICH
 exec_prefix      = ${prefix}
 bindir           = ${exec_prefix}/bin
 includedir       = ${prefix}/include
 libdir           = ${exec_prefix}/lib
 # Build directories
-libbuild_dir     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir     = /Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpe2/bin
+libbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 srcdir           = .
 
 EXECS            = dbxtest dbxtest2

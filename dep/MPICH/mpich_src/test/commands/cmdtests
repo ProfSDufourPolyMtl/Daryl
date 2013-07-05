@@ -8,7 +8,7 @@
 # mpiexec - environment handling; stdout, stderr redirection
 #
 # Configuration values
-my $prefix      = "/Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH";
+my $prefix      = "/home/roland/Projects/Daryl/Dependencies/MPICH";
 my $exec_prefix = "${prefix}";
 my $bindir      = "${exec_prefix}/bin";
 my $srcdir      = ".";

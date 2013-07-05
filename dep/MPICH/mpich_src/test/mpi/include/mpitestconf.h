@@ -111,10 +111,10 @@
 #define HAVE_NAMESPACE_STD /**/
 
 /* Define to 1 if you have the `pthread_barrier_init' function. */
-/* #undef HAVE_PTHREAD_BARRIER_INIT */
+#define HAVE_PTHREAD_BARRIER_INIT 1
 
 /* Define to 1 if you have the `pthread_barrier_wait' function. */
-/* #undef HAVE_PTHREAD_BARRIER_WAIT */
+#define HAVE_PTHREAD_BARRIER_WAIT 1
 
 /* Define to 1 if you have the `pthread_create' function. */
 #define HAVE_PTHREAD_CREATE 1
@@ -123,7 +123,7 @@
 #define HAVE_PTHREAD_H 1
 
 /* Define to 1 if you have the `pthread_yield' function. */
-/* #undef HAVE_PTHREAD_YIELD */
+#define HAVE_PTHREAD_YIELD 1
 
 /* Define to 1 if you have the <stdarg.h> header file. */
 #define HAVE_STDARG_H 1

@@ -1,5 +1,5 @@
 #! /bin/sh
-prefix=/Users/steven/Prive/DarylTmp/Daryl/Dependencies/MPICH
+prefix=/home/roland/Projects/Daryl/Dependencies/MPICH
 exec_prefix=${prefix}
 bindir=${exec_prefix}/bin
 mpirun="${bindir}/mpiexec"
@@ -11,7 +11,7 @@ makeeach=0
 check_at_once=1
 quiet=0
 MAKE="make"
-srcdir=/Users/steven/Prive/Daryl/Dependencies/MPICH/mpich_src/src/mpi/romio/test
+srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/test
 check_canrun=0
 subset_only=0
 FILENAME=test
