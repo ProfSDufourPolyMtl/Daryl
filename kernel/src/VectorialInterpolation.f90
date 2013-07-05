@@ -7,10 +7,10 @@
 !----------------------------------------------------------------------! 
 ! CONVENTION
       integer, dimension(2,6), parameter, private        :: edge = 
-     &   reshape([1,2,2,3,1,3,1,4,2,4,3,4],[2,6])
+     &   reshape((/1,2,2,3,1,3,1,4,2,4,3,4/),[2,6])
           
       integer, dimension(3,4), parameter, private        :: face = 
-     &   reshape([1,2,3,1,2,4,2,3,4,1,3,4],[3,4])
+     &   reshape((/1,2,3,1,2,4,2,3,4,1,3,4/),[3,4])
 
 ! VERSION SYLVESTER
       double precision, dimension(6),parameter, private  :: edgeLen = 

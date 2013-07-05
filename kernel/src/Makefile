@@ -4,7 +4,7 @@ FFLAGS	= -O2 -m64 -ffixed-form
 CC	= gcc
 CFLAGS	= -O2 -m64
 
-LIBNAME = liblinalg
+LIBNAME = libkernel
 LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
