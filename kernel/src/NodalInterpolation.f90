@@ -14,7 +14,8 @@
       character(len=16)                            :: PhiType  = ''
       integer                                      :: nbPhi    = 0
       integer                                      :: PhiDeg   = 0
-      integer                                      :: nbPoint    = 0
+      integer                                      :: nbPoint  = 0
+      integer                                      :: nbPoint0 = 0
       double precision, dimension(:,:), pointer    :: Phi      => NULL()       
       double precision, dimension(:,:,:), pointer  :: GradPhi  => NULL()
       double precision, dimension(:,:,:), pointer  :: BkGradPhi=> NULL()
@@ -2634,6 +2635,7 @@
       NI%PhiType   = trim(PhiType)
       NI%nbPhi     = nbPhi
       NI%nbPoint   = nbPoint
+      NI%nbPoint0  = nbPoint
       NI%PhiDeg    = getPhiDeg(PhiType,err)
       
       NI%INITIALIZED = .true.
@@ -2645,6 +2647,43 @@
       err = OK()
       return
       end subroutine newNI
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine restrictNInbPoint(NI, nbPoint, err)
+      implicit none 
+! ARGUMENT(S)
+      type(NodalInterp), intent(inout)                      :: NI
+      integer, intent(in)                                   :: nbPoint
+      integer, intent(out)                                  :: err    
+      
+! VERIFICATION 
+      if(nbPoint > NI%nbPoint0)then 
+         err = DOMAIN_ERR()
+         call 
+     &   WriteErrMessage(err, 'restrictNInbPoint', 'nbPoint > nbPoint0')
+         return
+      endif
+      
+      NI%nbPoint = nbPoint
+      err = OK()
+      return 
+      end subroutine restrictNInbPoint
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine resetNInbPoint(NI, err)
+      implicit none 
+! ARGUMENT(S)
+      type(NodalInterp), intent(inout)                      :: NI
+      integer, intent(out)                                  :: err    
+
+!  REINITIALISATION     
+      NI%nbPoint = NI%nbPoint0
+      
+      err = OK()
+      return 
+      end subroutine resetNInbPoint      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3277,10 +3316,11 @@
       integer, intent(out)                      :: err 
 
 ! DESALLOCATION ET REINITIALISATION
-      NI%PhiType = ''
-      NI%nbPhi   = 0
-      NI%PhiDeg  = 0
-      NI%nbPoint = 0
+      NI%PhiType  = ''
+      NI%nbPhi    = 0
+      NI%PhiDeg   = 0
+      NI%nbPoint  = 0
+      NI%nbPoint0 = 0
       
       if(associated(NI%Phi))        deallocate(NI%Phi)
       if(associated(NI%GradPhi))    deallocate(NI%GradPhi)

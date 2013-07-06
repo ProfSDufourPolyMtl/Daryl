@@ -28,7 +28,8 @@
       character(len=16)                            :: PsiType  = ''
       integer                                      :: nbPsi    = 0
       integer                                      :: PsiDeg   = 0
-      integer                                      :: nbPoint    = 0
+      integer                                      :: nbPoint  = 0
+      integer                                      :: nbPoint0 = 0
       double precision, dimension(:,:,:), pointer  :: Psi      => NULL() 
       double precision, dimension(:,:,:), pointer  :: BkPsi    => NULL()
       double precision, dimension(:,:,:,:), pointer:: GradPsi  => NULL()
@@ -430,6 +431,7 @@
       VI%PsiType   = trim(PsiType)
       VI%nbPsi     = nbPsi
       VI%nbPoint   = nbPoint
+      VI%nbPoint0  = nbPoint
       VI%PsiDeg    = getPsiDeg(PsiType,err)
       
       VI%INITIALIZED = .true.
@@ -441,6 +443,48 @@
       err = OK()
       return
       end subroutine newVI
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine restrictVInbPoint(VI, nbPoint, err)
+      implicit none 
+! ARGUMENT(S)
+      type(VectInterp), intent(inout)                       :: VI
+      integer, intent(in)                                   :: nbPoint
+      integer, intent(out)                                  :: err    
+      
+! VERIFICATION 
+      if(nbPoint > VI%nbPoint0)then 
+         err = DOMAIN_ERR()
+         call 
+     &   WriteErrMessage(err, 'restrictVInbPoint', 'nbPoint > nbPoint0')
+         return
+      endif
+      
+      VI%nbPoint = nbPoint
+      
+      call restrictNInbPoint(VI%NI,nbPoint,err)
+      
+      err = OK()
+      return 
+      end subroutine restrictVInbPoint
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine resetVInbPoint(VI, err)
+      implicit none 
+! ARGUMENT(S)
+      type(VectInterp), intent(inout)                       :: VI
+      integer, intent(out)                                  :: err    
+
+!  REINITIALISATION     
+      VI%nbPoint = VI%nbPoint0
+      
+      call resetNInbPoint(VI%NI,err)
+      
+      err = OK()
+      return 
+      end subroutine resetVInbPoint      
 !======================================================================!
 !                                                                      !
 !======================================================================!
