@@ -545,7 +545,7 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
       
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'VECT_EDDY_CURRENT')then
 ! CHAMPS MAGNETIQUE VECTORIEL 
          call SetVar
      &   (
@@ -562,50 +562,50 @@
      &      ) 
          endif
 
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
-   
-! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
-! CHAMPS DE VITESSE VECTORIEL
-         call SetVar
-     &   (
-     &   ED, 'U', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
-     &   1, 0, .false., err
-     &   ) 
-     
-! TEMPERATURE
-         if(thermic)then
-            call SetVar
-     &      (
-     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
-     &      ) 
-         endif 
-         
-! LA PSEUDO-CONCENTRATION 
-         if(multiphase)then
-            if(DG)then
-               call SetVar
-     &         (
-     &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
-     &         0, 0, .false., err
-     &         ) 
-            else
-               call SetVar
-     &         (
-     &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
-     &         )
-            endif
-         endif
-     
-! PRESSION
-         call SetVar
-     &   (
-     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
-     &   ) 
-     
+!       elseif(trim(problem) == 'NAVIER-STOKES' .or. 
+!      &       trim(problem) == 'STOKES') then 
+!    
+! ! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
+! ! CHAMPS DE VITESSE VECTORIEL
+!          call SetVar
+!      &   (
+!      &   ED, 'U', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
+!      &   1, 0, .false., err
+!      &   ) 
+!      
+! ! TEMPERATURE
+!          if(thermic)then
+!             call SetVar
+!      &      (
+!      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+!      &      0, .false., err
+!      &      ) 
+!          endif 
+!          
+! ! LA PSEUDO-CONCENTRATION 
+!          if(multiphase)then
+!             if(DG)then
+!                call SetVar
+!      &         (
+!      &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
+!      &         0, 0, .false., err
+!      &         ) 
+!             else
+!                call SetVar
+!      &         (
+!      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
+!      &         0, 0, .false., err
+!      &         )
+!             endif
+!          endif
+!      
+! ! PRESSION
+!          call SetVar
+!      &   (
+!      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+!      &   .false., err
+!      &   ) 
+!      
       else
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'N1P1')
@@ -676,7 +676,7 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -829,7 +829,7 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -991,7 +991,7 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1154,7 +1154,7 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1311,7 +1311,7 @@
       
       switch = .false.
 ! LES VARIABLES
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1485,7 +1485,7 @@
       
       switch = .false.
 ! LES VARIABLES
-      if(trim(problem) == 'MAXWELL')then
+      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (

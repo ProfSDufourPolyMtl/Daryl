@@ -1,4 +1,4 @@
-      module MaxwellResiduMod
+      module MX3DResiduMod
       use ErrorMod
       use ElementMod
       use QuadratureMod
@@ -27,7 +27,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectMassH
+      subroutine MXVectMassH
      &  (
      &  ED, dHdt, PsiH, DHkDt, nbPsiH, dt, muk, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -93,7 +93,7 @@
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call VectDMassH
+      call MXVectDMassH
      &  (
      &  ED, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
@@ -101,11 +101,11 @@
 
       err = OK()
       return
-      end subroutine VectMassH
+      end subroutine MXVectMassH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectDMassH
+      subroutine MXVectDMassH
      &  (
      &  ED, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
@@ -176,11 +176,11 @@
 
       err = OK()
       return
-      end subroutine VectDMassH
+      end subroutine MXVectDMassH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectRegularizedH
+      subroutine MXVectRegularizedH
      &  (
      &  ED, H, PsiH, nbPsiH, crst, nbQuad, weight, jac, buildMat, diff, 
      &  elMat, elRHS, err
@@ -232,11 +232,11 @@
       
       err = OK()
       return
-      end subroutine VectRegularizedH 
+      end subroutine MXVectRegularizedH 
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectMixedH
+      subroutine MXVectMixedH
      &  (
      &  ED, H, PsiH, Hk, nbPsiH, L, GradPhiL, nbPhiL, muk, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -320,7 +320,7 @@
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call VectDMixedH
+      call MXVectDMixedH
      &  (
      &  ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
@@ -328,11 +328,11 @@
       
       err = OK()
       return
-      end subroutine VectMixedH 
+      end subroutine MXVectMixedH 
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectDMixedH
+      subroutine MXVectDMixedH
      &  (
      &  ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
@@ -415,11 +415,11 @@
       
       err = OK()
       return
-      end subroutine VectDMixedH       
+      end subroutine MXVectDMixedH       
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectCurlCurlH
+      subroutine MXVectCurlCurlH
      &  (
      &  ED, H, CurlPsiH, CurlHk, nbPsiH, rhok, drhok, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -479,7 +479,7 @@
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call VectDCurlCurlH
+      call MXVectDCurlCurlH
      &  (
      &  ED, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
@@ -487,11 +487,11 @@
 
       err = OK()
       return
-      end subroutine VectCurlCurlH
+      end subroutine MXVectCurlCurlH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectDCurlCurlH
+      subroutine MXVectDCurlCurlH
      &  (
      &  ED, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
@@ -562,11 +562,11 @@
 
       err = OK()
       return
-      end subroutine VectDCurlCurlH  
+      end subroutine MXVectDCurlCurlH  
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalMassH
+      subroutine MXNodalMassH
      &  (
      &  ED, dHdt, PhiH, DHkDt, nbPhiH, dt, muk, dmuk, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
@@ -645,7 +645,7 @@
       enddo 
 
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call NodalDMassH
+      call MXNodalDMassH
      &  (
      &  ED, PhiH, nbPhiH, DHkDt, dmuk, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
@@ -653,11 +653,11 @@
      
       err = OK()
       return
-      end subroutine NodalMassH
+      end subroutine MXNodalMassH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalDMassH
+      subroutine MXNodalDMassH
      &  (
      &  ED, PhiH, nbPhiH, DHkDt, dmuk, nbQuad, weight, jac, buildMat, 
      &  diff, elMat, err
@@ -735,11 +735,11 @@
      
       err = OK()
       return
-      end subroutine NodalDMassH
+      end subroutine MXNodalDMassH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalMixedH
+      subroutine MXNodalMixedH
      &  (
      &  ED, H, PhiH, Hk, nbPhiH, L, GradPhiL, nbPhiL, muk, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -815,7 +815,7 @@
       enddo
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call NodalDMixedH
+      call MXNodalDMixedH
      &  (
      &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -823,11 +823,11 @@
 
       err = OK()
       return
-      end subroutine NodalMixedH   
+      end subroutine MXNodalMixedH   
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalDMixedH
+      subroutine MXNodalDMixedH
      &  (
      &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -904,11 +904,11 @@
 
       err = OK()
       return
-      end subroutine NodalDMixedH         
+      end subroutine MXNodalDMixedH         
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalRegularizedH
+      subroutine MXNodalRegularizedH
      &  (
      &  ED, H, PhiH, nbPhiH, crst, nbQuad, weight, jac, buildMat, 
      &  diff, elMat, elRHS, err
@@ -969,11 +969,11 @@
 
       err = OK()
       return
-      end subroutine NodalRegularizedH     
+      end subroutine MXNodalRegularizedH     
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalCurlCurlH
+      subroutine MXNodalCurlCurlH
      &  (
      &  ED, H, GradPhiH, GradHk, nbPhiH, rhok, drhok, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
@@ -1135,18 +1135,18 @@
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call NodalDCurlCurlH
+      call MXNodalDCurlCurlH
      &  (
      &  ED, GradPhiH, GradHk, nbPhiH, drhok, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
      &  )
       err = OK()
       return
-      end subroutine NodalCurlCurlH
+      end subroutine MXNodalCurlCurlH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalDCurlCurlH
+      subroutine MXNodalDCurlCurlH
      &  (
      &  ED, GradPhiH, GradHk, nbPhiH, drhok, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
@@ -1312,8 +1312,8 @@
 
       err = OK()
       return
-      end subroutine NodalDCurlCurlH
+      end subroutine MXNodalDCurlCurlH
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module MaxwellResiduMod
+      end module MX3DResiduMod

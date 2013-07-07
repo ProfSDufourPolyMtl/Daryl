@@ -1,4 +1,4 @@
-      module MaxwellPhysicsMod
+      module MX3DPhysicsMod
       use ErrorMod
       use BlasAddonsMod
 
@@ -6,7 +6,7 @@
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
 !======================================================================!
-      type :: PhysicsData
+      type :: MXPhysicsData
       private
 ! DONNEES PHYSIQUES DU PROBLEME
 ! PERMEABILITE
@@ -24,7 +24,7 @@
 
 ! GESTION D'INITIALISATION 
       logical                                   :: INITIALIZED  =.false.
-      end type PhysicsData
+      end type MXPhysicsData
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
@@ -37,13 +37,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PhysicsInitialize
+      subroutine MXPhysicsInitialize
      &  (
      &  PD, muType, mu, rhoType, rho, epsType, eps, err
      &  )
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)          :: PD
+      type(MXPhysicsData), intent(inout)        :: PD
       character(len=*), intent(in)              :: muType
       double precision, intent(in)              :: mu
       character(len=*), intent(in)              :: rhoType
@@ -63,25 +63,25 @@
 
       err = OK()
       return
-      end subroutine PhysicsInitialize
+      end subroutine MXPhysicsInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isPhysicsInitialized(PD)
+      logical function isMXPhysicsInitialized(PD)
       implicit none
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                :: PD
+      type(MXPhysicsData), intent(inout)              :: PD
 
-      isPhysicsInitialized = PD%INITIALIZED
+      isMXPhysicsInitialized = PD%INITIALIZED
       return
-      end function isPhysicsInitialized
+      end function isMXPhysicsInitialized
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PhysicsFinalize(PD, err)
+      subroutine MXPhysicsFinalize(PD, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                :: PD
+      type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(out)                            :: err 
 
 ! INITIALISATION
@@ -95,14 +95,14 @@
 
       err = OK()
       return
-      end subroutine PhysicsFinalize
+      end subroutine MXPhysicsFinalize
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine Permeability(PD, n, muk, err)
+      subroutine MXPermeability(PD, n, muk, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                :: PD
+      type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       double precision, dimension(:,:,:), intent(out) :: muk
       integer, intent(out)                            :: err
@@ -138,19 +138,19 @@
       case default
          muk(1:3,1:3,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'Permeability')
+         call WriteErrMessage(err, 'MXPermeability')
         return
       end select
 
       return
-      end subroutine Permeability
+      end subroutine MXPermeability
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DPermeability(PD, m, n, dmuk, dU, err)
+      subroutine DMXPermeability(PD, m, n, dmuk, dU, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                   :: PD
+      type(MXPhysicsData), intent(inout)                 :: PD
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       double precision, dimension(:,:,:,:), intent(out)  :: dmuk
@@ -160,7 +160,7 @@
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'DPermeability')
+         call WriteErrMessage(err, 'DMXPermeability')
          return
       endif
 
@@ -173,19 +173,19 @@
       case default 
          dmuk(1:m,1:3,1:3,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'DPermeability')
+         call WriteErrMessage(err, 'DMXPermeability')
          return
       end select
 
       return
-      end subroutine DPermeability
+      end subroutine DMXPermeability
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine Resistivity(PD, n, rhok, err)
+      subroutine MXResistivity(PD, n, rhok, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                :: PD
+      type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       double precision, dimension(:,:,:), intent(out) :: rhok
       integer, intent(out)                            :: err
@@ -196,7 +196,7 @@
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'Resistivity')
+         call WriteErrMessage(err, 'MXResistivity')
          return
       endif
 
@@ -221,19 +221,19 @@
       case default
          rhok(1:3,1:3,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'Resistivity')
+         call WriteErrMessage(err, 'MXResistivity')
         return
       end select
 
       return
-      end subroutine Resistivity
+      end subroutine MXResistivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DResistivity(PD, m, n, drhok, dU, err)
+      subroutine DMXResistivity(PD, m, n, drhok, dU, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                   :: PD
+      type(MXPhysicsData), intent(inout)                 :: PD
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       double precision, dimension(:,:,:,:), intent(out)  :: drhok
@@ -243,7 +243,7 @@
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'DResistivity')
+         call WriteErrMessage(err, 'DMXResistivity')
          return
       endif
 
@@ -256,19 +256,19 @@
       case default 
          drhok(1:m,1:3,1:3,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'DResistivity')
+         call WriteErrMessage(err, 'DMXResistivity')
          return
       end select
 
       return
-      end subroutine DResistivity
+      end subroutine DMXResistivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine Permitivity(PD, n, epsk, err)
+      subroutine MXPermitivity(PD, n, epsk, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                :: PD
+      type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       double precision, dimension(:,:,:), intent(out) :: epsk
       integer, intent(out)                            :: err
@@ -279,7 +279,7 @@
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'Permitivity')
+         call WriteErrMessage(err, 'MXPermitivity')
          return
       endif
 
@@ -304,19 +304,19 @@
       case default
          epsk(1:3,1:3,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'Permitivity')
+         call WriteErrMessage(err, 'MXPermitivity')
         return
       end select
 
       return
-      end subroutine Permitivity
+      end subroutine MXPermitivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DPermitivity(PD, m, n, depsk, dU, err)
+      subroutine DMXPermitivity(PD, m, n, depsk, dU, err)
       implicit none 
 ! ARGUMENTS
-      type(PhysicsData), intent(inout)                   :: PD
+      type(MXPhysicsData), intent(inout)                 :: PD
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       double precision, dimension(:,:,:,:), intent(out)  :: depsk
@@ -326,7 +326,7 @@
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'DPermitivity')
+         call WriteErrMessage(err, 'DMXPermitivity')
          return
       endif
 
@@ -339,13 +339,13 @@
       case default 
          depsk(1:m,1:3,1:3,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
-         call WriteErrMessage(err, 'DPermitivity')
+         call WriteErrMessage(err, 'DMXPermitivity')
          return
       end select
 
       return
-      end subroutine DPermitivity
+      end subroutine DMXPermitivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module MaxwellPhysicsMod
+      end module MX3DPhysicsMod

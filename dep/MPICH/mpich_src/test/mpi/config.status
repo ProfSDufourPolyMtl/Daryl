@@ -440,7 +440,7 @@ gives unlimited permission to copy, distribute and modify it."
 ac_pwd='/home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi'
 srcdir='.'
 INSTALL='/usr/bin/install -c'
-MKDIR_P='mkdir -p'
+MKDIR_P='/bin/mkdir -p'
 AWK='gawk'
 test -n "$AWK" || AWK=awk
 # The default lists apply if the user does not specify any file.
@@ -842,7 +842,7 @@ S["CPPFLAGS"]=""
 S["LDFLAGS"]=""
 S["CFLAGS"]=""
 S["CC"]="/home/roland/Projects/Daryl/Dependencies/MPICH/bin/mpicc"
-S["ac_ct_AR"]=""
+S["ac_ct_AR"]="ar"
 S["AR"]="ar"
 S["RANLIB"]="ranlib"
 S["MAINT"]=""
@@ -859,7 +859,7 @@ S["am__leading_dot"]="."
 S["SET_MAKE"]="MAKE=make"
 S["AWK"]="gawk"
 S["mkdir_p"]="$(MKDIR_P)"
-S["MKDIR_P"]="mkdir -p"
+S["MKDIR_P"]="/bin/mkdir -p"
 S["INSTALL_STRIP_PROGRAM"]="$(install_sh) -c -s"
 S["STRIP"]=""
 S["install_sh"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/install-sh"

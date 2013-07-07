@@ -241,6 +241,18 @@
       end subroutine ToLower
 !======================================================================!
 !                                                                      !
+!======================================================================!
+      double precision function NbOfZeros(n)
+      implicit none 
+! ARGUMENT(S)
+      integer, intent(in)                       :: n
+      
+! CORPS DE LA FONCTION
+      NbOfZeros = FLOOR(LOG10(1.0d0*n))
+      return
+      end function NbOfZeros      
+!======================================================================!
+!                                                                      !
 !======================================================================!      
       end module ServiceFunctionMod
    

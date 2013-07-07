@@ -1,4 +1,4 @@
-      module MaxwellDataIOMod
+      module MX3DDataIOMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod
       use ConstantMod
@@ -30,19 +30,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function NbOfZeros(n)
-      implicit none 
-! ARGUMENT(S)
-      integer, intent(in)                       :: n
-      
-! CORPS DE LA FONCTION
-      NbOfZeros = FLOOR(LOG10(1.0d0*n))
-      return
-      end function NbOfZeros
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine ReadDataFile
+      subroutine MXReadDataFile
      &  (
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
@@ -241,7 +229,7 @@
  
 ! VERIFICATION DES DONNEES, CA ARRETE SAUVAGEMENT LE CODE POUR CERTAINES
 ! INCOHERENCES DANS LES DONNEES.
-      call DataCheckOut
+      call MXDataCheckOut
      &  (
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
@@ -257,11 +245,11 @@
      
       err = OK()
       return
-      end subroutine ReadDataFile
+      end subroutine MXReadDataFile
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DataCheckOut
+      subroutine MXDataCheckOut
      &  (
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
@@ -537,11 +525,11 @@
            
       err = OK()
       return
-      end subroutine DataCheckOut
+      end subroutine MXDataCheckOut
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine WriteDataLog
+      subroutine MXWriteDataLog
      &  (
      &  MD, elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
@@ -1123,48 +1111,8 @@
 
       err = OK()
       return
-      end subroutine WriteDataLog
+      end subroutine MXWriteDataLog
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine SplashScreen()
-      write(IOS_STDOUT,'(a)')
-     &   '       _____                                                 '
-      write(IOS_STDOUT,'(a)')
-     &   '      |  __ \       ___       _____   __    __  _            '
-      write(IOS_STDOUT,'(a)')
-     &   '      | |  \ |     / _ \     |  _  \  \ \  / / | |           '
-      write(IOS_STDOUT,'(a)')
-     &   '      | |  | |    / /_\ \    | |_| |   \ \/ /  | |           '
-      write(IOS_STDOUT,'(a)')
-     &   '      | |  | |   / _____ \   | __  /    \  /   | |           '
-      write(IOS_STDOUT,'(a)')
-     &   '      | |__/ |  / /     \ \  | | \ \    / /    | |____       '
-      write(IOS_STDOUT,'(a)')
-     &   '      |_____/  /_/       \_\ |_|  \_\  /_/     |______|      '
-      write(IOS_STDOUT,'(a)')
-     &   " ___________________________________________________________ "
-      write(IOS_STDOUT,'(a)')
-     &   "|                                                           |"
-      write(IOS_STDOUT,'(a)')
-     &   "| Version : VII HEAVY METAL WORM KILLER OF DEATH!           |"
-      write(IOS_STDOUT,'(a)')
-     &   "| Auteur  : Roland Rivard                                   |"
-      write(IOS_STDOUT,'(a)')
-     &   "| 2008-2013                                                 |"
-      write(IOS_STDOUT,'(a)')
-     &   "|___________________________________________________________|"
-      write(IOS_STDOUT,'(a)')
-     &   "                                                             "
-      write(IOS_STDOUT,'(a)')
-     &   "*************************************************************"
-      write(IOS_STDOUT,'(a)')
-     &   "*                   HAVE A LOT OF FUN!                      *"
-      write(IOS_STDOUT,'(a)')
-     &   "*************************************************************"
-      return
-      end subroutine SplashScreen
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      end module MaxwellDataIOMod
+      end module MX3DDataIOMod

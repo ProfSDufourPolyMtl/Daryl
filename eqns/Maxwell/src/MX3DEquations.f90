@@ -1,4 +1,4 @@
-      module MaxwellEquationsMod
+      module MX3DEquationsMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use IOStreamMod
@@ -13,8 +13,8 @@
       use TransformMod
       use UserDefineMod
       use ServiceFunctionMod
-      use MaxwellPhysicsMod
-      use MaxwellResiduMod
+      use MX3DPhysicsMod
+      use MX3DResiduMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -24,8 +24,8 @@
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
 !======================================================================!
-!       type, public :: CEMData 
-      type :: CEMData 
+!       type, public :: MXEData 
+      type :: MXEData 
       private
 ! ELEMENT DE REFERENCE
       type(ElementData), pointer                :: ED          => NULL()
@@ -34,7 +34,7 @@
       type(MeshData), pointer                   :: MD          => NULL()
 
 ! PROPRIETES PHYSIQUES
-      type(PhysicsData), pointer                :: PD          => NULL()
+      type(MXPhysicsData), pointer              :: PD          => NULL()
 
 ! SCHEMA EN TEMPS
       type(TimeSchemeData), pointer             :: TSD         => NULL()
@@ -154,14 +154,14 @@
       
 ! GESTION D'INITIALISATION
       logical                                   :: INITIALIZED  =.false.
-      end type CEMData
+      end type MXEData
            
 !======================================================================!
 ! LISTE DES FONCTIONS PRIVEES                                          !
 !======================================================================!
 ! ! FONCTIONS DE SERVICES INTERNES
-!       private                                   :: CEMAssemblySetup
-!       private                                   :: CEMReadSolution
+!       private                                   :: MXEAssemblySetup
+!       private                                   :: MXEReadSolution
 ! 
 ! ! DEFINITION DES PROBLEMES DE LA DYNAMIQUE DES FLUIDES
 !       private                                   :: VectEddyCurrent
@@ -176,17 +176,17 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMInitialize
+      subroutine MXEInitialize
      &  (
-     &  CEM, MD, ED, PD, TSD, QD, problem, du, precdeg, unsteady, 
+     &  MXE, MD, ED, PD, TSD, QD, problem, du, precdeg, unsteady, 
      &  mixed, regularized, rparam, TimeScheme, ProjDim, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM 
+      type(MXEData), intent(inout)                    :: MXE 
       type(MeshData), pointer, intent(inout)          :: MD
       type(ElementData), pointer, intent(inout)       :: ED
-      type(PhysicsData), pointer, intent(inout)       :: PD
+      type(MXPhysicsData), pointer, intent(inout)     :: PD
       type(TimeSchemeData), pointer, intent(inout)    :: TSD
       type(QuadratureData), pointer, intent(inout)    :: QD
       character(len=*), intent(in)                    :: problem
@@ -216,10 +216,10 @@
       character(len=CST_BUFFLEN)                :: from         = ''      
       
 ! INITIALISATION
-      from = 'CEMInitialize'
+      from = 'MXEInitialize'
 
 ! VERIFICATION 
-      if(CEM%INITIALIZED)then
+      if(MXE%INITIALIZED)then
          err = FAILURE()
          message = 'module deja initialise'
          call WriteErrMessage(err, from, message)
@@ -229,7 +229,7 @@
 ! CONNECTION AU MAILLAGE 
       if(associated(MD))then 
          if(isMeshInitialized(MD))then 
-            CEM%MD => MD
+            MXE%MD => MD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Maillage non initialise')
@@ -240,13 +240,13 @@
       endif
       
 ! TAILLE DE LA PROJECTION 
-      ProjDim     = getMeshVarNbUnknown(CEM%MD,'L',err)
+      ProjDim     = getMeshVarNbUnknown(MXE%MD,'L',err)
  
       
 ! CONNECTION A L'ELEMENT DE REFERENCE
       if(associated(ED))then 
          if(isElementInitialized(ED))then 
-            CEM%ED => ED
+            MXE%ED => ED
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Element non initialise')
@@ -258,8 +258,8 @@
 
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
-         if(isPhysicsInitialized(PD))then 
-            CEM%PD => PD
+         if(isMXPhysicsInitialized(PD))then 
+            MXE%PD => PD
          else
             err     = FAILURE()
             message = 'Donnees physiques non initialisees'
@@ -273,7 +273,7 @@
 ! CONNECTION A LA STRUCTURE D'INTEGRATION EN TEMPS
       if(associated(TSD))then 
          if(isTimeSchemeInitialized(TSD))then 
-            CEM%TSD => TSD
+            MXE%TSD => TSD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Maillage non initialise')
@@ -286,7 +286,7 @@
 ! CONNECTION AUX DONNEES D'INTEGRATION NUMERIQUE
       if(associated(QD))then 
          if(isQuadratureInitialized(QD))then 
-            CEM%QD => QD
+            MXE%QD => QD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Quadrature non initialise')
@@ -297,62 +297,62 @@
       endif
       
 ! RECUPERATION DES INFOS NECESSAIRES
-      CEM%nbQuad3D = getQuadNbPoint(CEM%QD, 3, err)
-      call getQuadPoint(CEM%QD, 3, CEM%Quad3D,err)
-      call getQuadWeight(CEM%QD, 3, CEM%Weight3D,err)
+      MXE%nbQuad3D = getQuadNbPoint(MXE%QD, 3, err)
+      call getQuadPoint(MXE%QD, 3, MXE%Quad3D,err)
+      call getQuadWeight(MXE%QD, 3, MXE%Weight3D,err)
 
-      CEM%nbQuad2D = getQuadNbPoint(CEM%QD, 2, err)
-      call getQuadPoint(CEM%QD, 2, CEM%Quad2D,err)
-      call getQuadWeight(CEM%QD, 2, CEM%Weight2D,err)
+      MXE%nbQuad2D = getQuadNbPoint(MXE%QD, 2, err)
+      call getQuadPoint(MXE%QD, 2, MXE%Quad2D,err)
+      call getQuadWeight(MXE%QD, 2, MXE%Weight2D,err)
       
-      CEM%nbQuad1D = getQuadNbPoint(CEM%QD, 1, err)
-      call getQuadPoint(CEM%QD, 1, CEM%Quad1D,err)
-      call getQuadWeight(CEM%QD, 1, CEM%Weight1D,err)
+      MXE%nbQuad1D = getQuadNbPoint(MXE%QD, 1, err)
+      call getQuadPoint(MXE%QD, 1, MXE%Quad1D,err)
+      call getQuadWeight(MXE%QD, 1, MXE%Weight1D,err)
 
 ! PARAMETRE DU PROBLEME
-      CEM%problem    = problem
+      MXE%problem    = problem
       
 ! INTEGRATION EN TEMPS
-      CEM%unsteady      = unsteady
-      CEM%TIMESCHEME0   = TIMESCHEME
-      CEM%TIMESCHEME    = TIMESCHEME
+      MXE%unsteady      = unsteady
+      MXE%TIMESCHEME0   = TIMESCHEME
+      MXE%TIMESCHEME    = TIMESCHEME
       
 ! STABILISATION
-      CEM%mixed         = mixed
-      CEM%regularized   = regularized
-      CEM%rparam        = rparam
+      MXE%mixed         = mixed
+      MXE%regularized   = regularized
+      MXE%rparam        = rparam
       
 ! ADIMENSIONALISATION
-!       CEM%AdimCoeff = 1.0d0
+!       MXE%AdimCoeff = 1.0d0
       
 ! IMPRESSION DES VARIABLES OPTIONNELLES
-!       CEM%OptVar = .false.
+!       MXE%OptVar = .false.
  
 ! DERIVATION DE GATEAUX
-      CEM%dU = dU
+      MXE%dU = dU
 
 ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
 ! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-      CEM%elNbVert = getElNbVert(CEM%ED,err) 
-      CEM%elNbEdge = getElNbEdge(CEM%ED,err)
-      CEM%NBELDOF  = getVarNBELDOF(CEM%ED,'',err)
+      MXE%elNbVert = getElNbVert(MXE%ED,err) 
+      MXE%elNbEdge = getElNbEdge(MXE%ED,err)
+      MXE%NBELDOF  = getVarNBELDOF(MXE%ED,'',err)
           
 ! INITIALISATION DES INTERPOLANTs
-      if(getVarDOF(CEM%ED,'H',err) > 0)then 
-         HPsiType = getVarInterpType(CEM%ED,'H',err)      
-         call newVI(CEM%HVI, CEM%Quad3D, CEM%nbQuad3D, HPsiType, err)
+      if(getVarDOF(MXE%ED,'H',err) > 0)then 
+         HPsiType = getVarInterpType(MXE%ED,'H',err)      
+         call newVI(MXE%HVI, MXE%Quad3D, MXE%nbQuad3D, HPsiType, err)
       endif
       
 ! INITIALISATION DE L'INTERPOLANT
-      if(getVarDOF(CEM%ED,'H1',err) > 0)then 
-         HPhiType = getVarInterpType(CEM%ED,'H1',err)
-         call newNI(CEM%HNI, CEM%Quad3D, CEM%nbQuad3D, HPhiType, err) 
+      if(getVarDOF(MXE%ED,'H1',err) > 0)then 
+         HPhiType = getVarInterpType(MXE%ED,'H1',err)
+         call newNI(MXE%HNI, MXE%Quad3D, MXE%nbQuad3D, HPhiType, err) 
       endif
 
 ! INITIALISATION DE L'INTERPOLANT
-      if(getVarDOF(CEM%ED,'L',err) > 0)then 
-         LPhiType = getVarInterpType(CEM%ED,'L',err)
-         call newNI(CEM%LNI, CEM%Quad3D, CEM%nbQuad3D, LPhiType, err)
+      if(getVarDOF(MXE%ED,'L',err) > 0)then 
+         LPhiType = getVarInterpType(MXE%ED,'L',err)
+         call newNI(MXE%LNI, MXE%Quad3D, MXE%nbQuad3D, LPhiType, err)
       endif
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
@@ -363,81 +363,81 @@
          return
       endif 
      
-      CEM%INITIALIZED   = .true.     
+      MXE%INITIALIZED   = .true.     
      
       err = OK()
       return
-      end subroutine CEMInitialize
+      end subroutine MXEInitialize
  !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isCEMInitialize(CEM)
+      logical function isMXEInitialize(MXE)
       implicit none
 ! ARGUMENT(S)
-      type(CEMData), intent(in)                 :: CEM
+      type(MXEData), intent(in)                 :: MXE
 
-      isCEMInitialize = CEM%INITIALIZED
+      isMXEInitialize = MXE%INITIALIZED
       return
-      end function isCEMInitialize     
+      end function isMXEInitialize     
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine CEMFinalize(CEM,err)
+      subroutine MXEFinalize(MXE,err)
       implicit none
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)              :: CEM
+      type(MXEData), intent(inout)              :: MXE
       integer, intent(out)                      :: err
 
 
 ! VERIFICATION
-      if(.not. CEM%INITIALIZED)then
+      if(.not. MXE%INITIALIZED)then
          err = OK()
          return
       endif
       
-      call delVI(CEM%HVI, err)
-      call delNI(CEM%LNI, err)
-      call delNI(CEM%HNI, err)
+      call delVI(MXE%HVI, err)
+      call delNI(MXE%LNI, err)
+      call delNI(MXE%HNI, err)
       
-      nullify(CEM%ED)
-      nullify(CEM%MD)
-      nullify(CEM%PD)
-      nullify(CEM%TSD)
-      nullify(CEM%QD)
+      nullify(MXE%ED)
+      nullify(MXE%MD)
+      nullify(MXE%PD)
+      nullify(MXE%TSD)
+      nullify(MXE%QD)
       
-      nullify(CEM%Quad3D)
-      nullify(CEM%Weight3D)
-      nullify(CEM%Quad2D)
-      nullify(CEM%Weight2D)
-      nullify(CEM%Quad1D)
-      nullify(CEM%Weight1D)
+      nullify(MXE%Quad3D)
+      nullify(MXE%Weight3D)
+      nullify(MXE%Quad2D)
+      nullify(MXE%Weight2D)
+      nullify(MXE%Quad1D)
+      nullify(MXE%Weight1D)
 
-      nullify(CEM%PsiH) 
-      nullify(CEM%BkPsiH)      
-      nullify(CEM%GradPsiH)
-      nullify(CEM%BkGradPsiH)
-      nullify(CEM%CurlPsiH)
-      nullify(CEM%BkCurlPsiH)
+      nullify(MXE%PsiH) 
+      nullify(MXE%BkPsiH)      
+      nullify(MXE%GradPsiH)
+      nullify(MXE%BkGradPsiH)
+      nullify(MXE%CurlPsiH)
+      nullify(MXE%BkCurlPsiH)
       
-      nullify(CEM%GradPhiL)
-      nullify(CEM%BkGradPhiL)
+      nullify(MXE%GradPhiL)
+      nullify(MXE%BkGradPhiL)
       
-      nullify(CEM%PhiH)
-      nullify(CEM%GradPhiH)
-      nullify(CEM%BkGradPhiH)
+      nullify(MXE%PhiH)
+      nullify(MXE%GradPhiH)
+      nullify(MXE%BkGradPhiH)
       
-      CEM%INITIALIZED = .false.
+      MXE%INITIALIZED = .false.
 
       err = OK()
       return
-      end subroutine CEMFinalize    
+      end subroutine MXEFinalize    
 ! !======================================================================!
 ! !                                                                      !
 ! !======================================================================!
-!       subroutine DebitAssembly(CEM,time,SOL,PERM,AMat,PMat,RHS,err)
+!       subroutine DebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
 !       implicit none 
 ! ! ARGUMENT(S)
-!       type(CEMData), intent(inout)                 :: CEM
+!       type(MXEData), intent(inout)                 :: MXE
 !       double precision, intent(in)                 :: time
 !       double precision, dimension(:), intent(in)   :: SOL
 !       integer, dimension(:), intent(in)            :: PERM
@@ -490,25 +490,25 @@
 ! ! GLOBALE.
 ! 
 ! ! RECCUPERATION DE DONNEES DU MAILLAGE
-! !       nbUnknown  = getMeshVarNbUnknown(CEM%MD,'',err)
+! !       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
 !       AMatDim    = getColDim(AMat)
-!       QNbNode    = getMeshVarNbNode(CEM%MD, 'Q', err)
-!       QNbData    = GetMeshQNbData(CEM%MD)
+!       QNbNode    = getMeshVarNbNode(MXE%MD, 'Q', err)
+!       QNbData    = GetMeshQNbData(MXE%MD)
 ! 
-!       call getMeshVarNumbr(CEM%MD, 'Q', QNumbr, err)
-!       call getMeshCoord(CEM%MD, Coord, err)
+!       call getMeshVarNumbr(MXE%MD, 'Q', QNumbr, err)
+!       call getMeshCoord(MXE%MD, Coord, err)
 !       
-!       call getMeshSurfElTag(CEM%MD, SurfElTag, err)
-!       call getMeshQData(CEM%MD, QDataList, err)
+!       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
+!       call getMeshQData(MXE%MD, QDataList, err)
 ! 
 ! ! ALLOCATION
-!       UPhiType = getVarPhiType(CEM%ED,'U',err)
-!       degU     = getDegVar(CEM%ED, 'U', err)
+!       UPhiType = getVarPhiType(MXE%ED,'U',err)
+!       degU     = getDegVar(MXE%ED, 'U', err)
 ! 
-!       allocate(Quad2D3D(3,CEM%nbQuad2D), stat=err)
+!       allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
 !       if(err == 0) call newPhi
 !      &     (
-!      &     Quad2D3D,CEM%nbQuad2D, UPhiType,PhiU,nbPhiU,err
+!      &     Quad2D3D,MXE%nbQuad2D, UPhiType,PhiU,nbPhiU,err
 !      &     )
 !       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
 !       if(err/=0)then
@@ -529,11 +529,11 @@
 !          tag  = QData(5)
 ! 
 ! ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
-!          call getMeshElNumbr(CEM%MD, CEM%ED, e, CEM%elNumbr, err)
-!          call getMeshElVertex(CEM%MD, CEM%ED, e, CEM%elVert, err)
+!          call getMeshElNumbr(MXE%MD, MXE%ED, e, MXE%elNumbr, err)
+!          call getMeshElVertex(MXE%MD, MXE%ED, e, MXE%elVert, err)
 ! 
 ! ! PREPARATION DE L'INTEGRATIONO
-!          tetraVert = CEM%elVert
+!          tetraVert = MXE%elVert
 !          AreaJac   = AreaJacobian(triaVert)
 ! 
 ! ! TRANSFERE DES POINTS DE Quad DU TRIANGLE DE REFERENCE DANS LE 
@@ -541,12 +541,12 @@
 ! ! POINTS.
 !          call coord2DCoord3D
 !      &   (
-!      &   CEM%Quad2D, CEM%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
+!      &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
 !      &   )
 ! 
 !          call evalPhi
 !      &   (
-!      &   Quad2D3D, CEM%nbQuad2D, UPhiType, PhiU, err
+!      &   Quad2D3D, MXE%nbQuad2D, UPhiType, PhiU, err
 !      &   )
 ! 
 !          Qx = Debit(tag, time, Nx, flag)
@@ -554,15 +554,15 @@
 ! 
 ! ! INTEGRATION
 !          NxPhiU = 0.0d0
-!          do k = 1, CEM%nbQuad2D
+!          do k = 1, MXE%nbQuad2D
 !             NxPhiU(1:nbPhiU,1) = NxPhiU(1:nbPhiU,1)
-!      &                         + Nx(1)*PhiU(1:nbPhiU,k)*CEM%Weight2D(k)
+!      &                         + Nx(1)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
 ! 
 !             NxPhiU(1:nbPhiU,2) = NxPhiU(1:nbPhiU,2)
-!      &                         + Nx(2)*PhiU(1:nbPhiU,k)*CEM%Weight2D(k)
+!      &                         + Nx(2)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
 ! 
 !             NxPhiU(1:nbPhiU,3) = NxPhiU(1:nbPhiU,3)
-!      &                         + Nx(3)*PhiU(1:nbPhiU,k)*CEM%Weight2D(k)
+!      &                         + Nx(3)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
 !          enddo
 !          NxPhiU(1:nbPhiU,:) = NxPhiU(1:nbPhiU,:)*AreaJac 
 ! 
@@ -573,7 +573,7 @@
 ! ! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
 !          do n = 1, nbPhiU
 !             do i = 1, 3
-!                numj  = CEM%elNumbr((i-1)*nbPhiU + n)
+!                numj  = MXE%elNumbr((i-1)*nbPhiU + n)
 ! 
 !                if(numj <= AMatDim)then
 !                   pnumj = PERM(numj)
@@ -618,13 +618,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMAssemblySetup
+      subroutine MXEAssemblySetup
      &  (
-     &  CEM, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
+     &  MXE, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                 :: CEM
+      type(MXEData), intent(inout)                 :: MXE
       integer, intent(in)                          :: e
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
@@ -652,208 +652,208 @@
       double precision, dimension(16)           :: A
 
 ! VERIFICATION
-      if(.not. CEM%INITIALIZED)then
+      if(.not. MXE%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'CEMAssemblySetup')
+         call WriteErrMessage(err, 'MXEAssemblySetup')
          return
       endif 
 
-! PREPARATION DES DONNEES DE CEM POUR LES CALCULS SUR LE E-IEME ELEMENT
+! PREPARATION DES DONNEES DE MXE POUR LES CALCULS SUR LE E-IEME ELEMENT
 
 ! LBND = LOWER BOUND (LBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
 ! UBND = UPPER BOUND (UBOUND EST UN MOT RESERVE PAR LE LANGAGE)
 
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
-      call getMeshElNumbr(CEM%MD,e,CEM%elNumbr, err)
-      call getMeshElVertex(CEM%MD,e,CEM%elVert,err)
-      call getMeshElVertInd(CEM%MD,e,CEM%elVertInd,err)
+      call getMeshElNumbr(MXE%MD,e,MXE%elNumbr, err)
+      call getMeshElVertex(MXE%MD,e,MXE%elVert,err)
+      call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
       
-      NBELDOF  = getVarNBELDOF(CEM%ED,'',err)     
+      NBELDOF  = getVarNBELDOF(MXE%ED,'',err)     
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
-      call BkMat(CEM%elVert, CEM%Bk, jac, err)
+      call BkMat(MXE%elVert, MXE%Bk, jac, err)
 
 ! POUR L'INTEGRATION NUMERIQUE
-      CEM%absJac3D = abs(jac)
+      MXE%absJac3D = abs(jac)
 
 ! CALCULE DE LA TAILLE DE L'ELEMENT E
-      call elDimension(CEM%ED, CEM%elVert, CEM%elDim, err)
+      call elDimension(MXE%ED, MXE%elVert, MXE%elDim, err)
 
 !                     PREPARATION DES VARIABLES
 
 !----------------------------------------------------------------------!
 !                       LE CHAMP MAGNETIQUE (VECTORIEL)
-      if(getVarDOF(CEM%ED, 'H', err) > 0)then      
+      if(getVarDOF(MXE%ED, 'H', err) > 0)then      
 ! L'ORIENTATION DES ARRETES
-         CEM%elEdgeSign(1:CEM%elNbEdge) = 
-     &   EdgeVectSign(CEM%ED,CEM%elVertInd)
+         MXE%elEdgeSign(1:MXE%elNbEdge) = 
+     &   EdgeVectSign(MXE%ED,MXE%elVertInd)
 
 ! NOMBRE DE DDL
-         HNBELDOF = getVarNBELDOF(CEM%ED,'H',err)
+         HNBELDOF = getVarNBELDOF(MXE%ED,'H',err)
 ! LES COEFFICIENTS 
-         call getElVarCoef(CEM%ED,'H',CEM%elNumbr,SOL,CEM%H,err)
+         call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOL,MXE%H,err)
 
 ! TRANSFORMATION DES INTERPOLANTS
-         call evalBkVI(CEM%HVI, CEM%Bk, CEM%elEdgeSign, err)
-!       call evalBkVIGrad(CEM%HVI, CEM%Bk, CEM%elEdgeSign, err)
-         call evalBkVICurl(CEM%HVI, CEM%Bk, CEM%elEdgeSign, err)
+         call evalBkVI(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
+!       call evalBkVIGrad(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
+         call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
 
-         call getBkVI(CEM%HVI, CEM%BkPsiH, err)
-!       call getBkVIGrad(CEM%HVI, CEM%BkGradPsiH, err)
-         call getBkVICurl(CEM%HVI, CEM%BkCurlPsiH, err)
+         call getBkVI(MXE%HVI, MXE%BkPsiH, err)
+!       call getBkVIGrad(MXE%HVI, MXE%BkGradPsiH, err)
+         call getBkVICurl(MXE%HVI, MXE%BkCurlPsiH, err)
 
-         CEM%nbPsiH = getNbVI(CEM%HVI)
+         MXE%nbPsiH = getNbVI(MXE%HVI)
 
 ! CAS TRANSITOIRE
-         if(CEM%unsteady)then
-            call getElVarCoef(CEM%ED,'H',CEM%elNumbr,SOLi,CEM%Hi,err)
+         if(MXE%unsteady)then
+            call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOLi,MXE%Hi,err)
 
-            if(trim(CEM%TIMESCHEME) == 'BDF2' .or.
-     &         trim(CEM%TIMESCHEME) == 'ABDF2')then
+            if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
+     &         trim(MXE%TIMESCHEME) == 'ABDF2')then
                call getElVarCoef
      &         (
-     &         CEM%ED,'H',CEM%elNumbr,SOLii,CEM%Hii,err
+     &         MXE%ED,'H',MXE%elNumbr,SOLii,MXE%Hii,err
      &         )
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
             call TimeDiff
      &      (
-     &      CEM%TSD, HNBELDOF, CEM%H, CEM%Hi, CEM%Hii, CEM%TIMESCHEME, 
-     &      CEM%DHDT, CEM%Hdt, err
+     &      MXE%TSD, HNBELDOF, MXE%H, MXE%Hi, MXE%Hii, MXE%TIMESCHEME, 
+     &      MXE%DHDT, MXE%Hdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-            call InterpBkVI(CEM%HVI,CEM%dHdt,CEM%dHkdt,err)
+            call InterpBkVI(MXE%HVI,MXE%dHdt,MXE%dHkdt,err)
          endif
 
 ! INTERPOLATION DE h EN TOUT POINT DE Quad
-         call InterpBkVI(CEM%HVI, CEM%H, CEM%Hk, err)
+         call InterpBkVI(MXE%HVI, MXE%H, MXE%Hk, err)
 
 ! INTERPOLATION DE CURLH EN TOUT POINT DE Quad
-         call InterpBkVICurl(CEM%HVI,CEM%H,CEM%CurlHk,err)
+         call InterpBkVICurl(MXE%HVI,MXE%H,MXE%CurlHk,err)
       endif
       
 !----------------------------------------------------------------------!
 !                       LE CHAMP MAGNETIQUE (NODALE)
-      if(getVarDOF(CEM%ED, 'H1', err) > 0)then  
-         HNBELDOF = getVarNBELDOF(CEM%ED,'H1',err)
-         CEM%nbPhiH = getNbNI(CEM%HNI)
+      if(getVarDOF(MXE%ED, 'H1', err) > 0)then  
+         HNBELDOF = getVarNBELDOF(MXE%ED,'H1',err)
+         MXE%nbPhiH = getNbNI(MXE%HNI)
          
 ! LES COEFFICIENTS 
          i = 1
-         j = CEM%nbPhiH
-         call getElVarCoef(CEM%ED,'H1',CEM%elNumbr,SOL,CEM%H(i:j),err)
+         j = MXE%nbPhiH
+         call getElVarCoef(MXE%ED,'H1',MXE%elNumbr,SOL,MXE%H(i:j),err)
          
-         i =   CEM%nbPhiH + 1
-         j = 2*CEM%nbPhiH
-         call getElVarCoef(CEM%ED,'H2',CEM%elNumbr,SOL,CEM%H(i:j),err)
+         i =   MXE%nbPhiH + 1
+         j = 2*MXE%nbPhiH
+         call getElVarCoef(MXE%ED,'H2',MXE%elNumbr,SOL,MXE%H(i:j),err)
          
-         i = 2*CEM%nbPhiH + 1
-         j = 3*CEM%nbPhiH
-         call getElVarCoef(CEM%ED,'H3',CEM%elNumbr,SOL,CEM%H(i:j),err)
+         i = 2*MXE%nbPhiH + 1
+         j = 3*MXE%nbPhiH
+         call getElVarCoef(MXE%ED,'H3',MXE%elNumbr,SOL,MXE%H(i:j),err)
 
 
 ! TRANSFORMATION DES INTERPOLANTS
-         call evalBkNIGrad(CEM%HNI, CEM%Bk, err)
-         call getNI(CEM%HNI, CEM%PhiH, err)
-         call getBkNIGrad(CEM%HNI, CEM%BkGradPhiH, err)
+         call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
+         call getNI(MXE%HNI, MXE%PhiH, err)
+         call getBkNIGrad(MXE%HNI, MXE%BkGradPhiH, err)
 
 ! CAS TRANSITOIRE
-         if(CEM%unsteady)then
+         if(MXE%unsteady)then
             i = 1
-            j = CEM%nbPhiH
+            j = MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      CEM%ED, 'H1', CEM%elNumbr, SOLi, CEM%Hi(i:j), err
+     &      MXE%ED, 'H1', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
      &      )
          
-            i =   CEM%nbPhiH + 1
-            j = 2*CEM%nbPhiH
+            i =   MXE%nbPhiH + 1
+            j = 2*MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      CEM%ED, 'H2', CEM%elNumbr, SOLi, CEM%Hi(i:j), err
+     &      MXE%ED, 'H2', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
      &      )
          
-            i = 2*CEM%nbPhiH + 1
-            j = 3*CEM%nbPhiH
+            i = 2*MXE%nbPhiH + 1
+            j = 3*MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      CEM%ED, 'H3', CEM%elNumbr, SOLi, CEM%Hi(i:j), err
+     &      MXE%ED, 'H3', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
      &      )
 
-            if(trim(CEM%TIMESCHEME) == 'BDF2' .or.
-     &         trim(CEM%TIMESCHEME) == 'ABDF2')then
+            if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
+     &         trim(MXE%TIMESCHEME) == 'ABDF2')then
                i = 1
-               j = CEM%nbPhiH
+               j = MXE%nbPhiH
                call getElVarCoef
      &         (
-     &         CEM%ED, 'H1', CEM%elNumbr, SOLii, CEM%Hii(i:j), err
+     &         MXE%ED, 'H1', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
      &         )
          
-               i =   CEM%nbPhiH + 1
-               j = 2*CEM%nbPhiH
+               i =   MXE%nbPhiH + 1
+               j = 2*MXE%nbPhiH
                call getElVarCoef
      &         (
-     &         CEM%ED, 'H2', CEM%elNumbr, SOLii, CEM%Hii(i:j), err
+     &         MXE%ED, 'H2', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
      &         )
          
-               i = 2*CEM%nbPhiH + 1
-               j = 3*CEM%nbPhiH
+               i = 2*MXE%nbPhiH + 1
+               j = 3*MXE%nbPhiH
                call getElVarCoef
      &         (
-     &         CEM%ED, 'H3', CEM%elNumbr, SOLii, CEM%Hii(i:j), err
+     &         MXE%ED, 'H3', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
      &         )
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
             call TimeDiff
      &      (
-     &      CEM%TSD, 3*CEM%nbPhiH, CEM%H, CEM%Hi, CEM%Hii, 
-     &      CEM%TIMESCHEME, CEM%DHDT, CEM%Hdt, err
+     &      MXE%TSD, 3*MXE%nbPhiH, MXE%H, MXE%Hi, MXE%Hii, 
+     &      MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-            call VectInterpNI(CEM%HNI,CEM%dHdt,CEM%dHkdt,err)
+            call VectInterpNI(MXE%HNI,MXE%dHdt,MXE%dHkdt,err)
          endif
 
 ! INTERPOLATION DE h EN TOUT POINT DE Quad
-         call VectInterpNI(CEM%HNI, CEM%H, CEM%Hk, err)
+         call VectInterpNI(MXE%HNI, MXE%H, MXE%Hk, err)
 
 ! INTERPOLATION DE CURLH EN TOUT POINT DE Quad
-         call VectInterpBkNIGrad(CEM%HNI, CEM%H, CEM%GradHk, err)            
+         call VectInterpBkNIGrad(MXE%HNI, MXE%H, MXE%GradHk, err)            
       endif
       
 !----------------------------------------------------------------------!
 !                   LES MULTIPLICATEURS DE LAGRANGE
-      if(getVarDOF(CEM%ED, 'L', err) > 0)then           
-         LNBELDOF = getVarNBELDOF(CEM%ED,'L',err)
+      if(getVarDOF(MXE%ED, 'L', err) > 0)then           
+         LNBELDOF = getVarNBELDOF(MXE%ED,'L',err)
 ! LES COEFFICIENTS 
-         call getElVarCoef(CEM%ED,'L',CEM%elNumbr,SOL,CEM%L,err)
+         call getElVarCoef(MXE%ED,'L',MXE%elNumbr,SOL,MXE%L,err)
 
 ! TRANSFORMATION DES INTERPOLANTS
-         call getNI(CEM%LNI, CEM%PhiL, err)
-         call evalBkNIGrad(CEM%LNI, CEM%Bk, err)
-         call getBkNIGrad(CEM%LNI, CEM%BkGradPhiL, err)
-         CEM%nbPhiL = getNbNI(CEM%LNI)
+         call getNI(MXE%LNI, MXE%PhiL, err)
+         call evalBkNIGrad(MXE%LNI, MXE%Bk, err)
+         call getBkNIGrad(MXE%LNI, MXE%BkGradPhiL, err)
+         MXE%nbPhiL = getNbNI(MXE%LNI)
       endif      
 
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 
 ! 
-      call Permeability(CEM%PD, CEM%nbQuad3D, CEM%muk, err)
-      call Resistivity(CEM%PD,CEM%nbQuad3D, CEM%rhok,err)
+      call MXPermeability(MXE%PD, MXE%nbQuad3D, MXE%muk, err)
+      call MXResistivity(MXE%PD,MXE%nbQuad3D, MXE%rhok,err)
 
       if(diff)then
-         idum = MAX(CEM%nbPsiH, CEM%nbPhiH)
-         call DPermeability
+         idum = MAX(MXE%nbPsiH, MXE%nbPhiH)
+         call DMXPermeability
      &   (
-     &   CEM%PD, idum, CEM%nbQuad3D, CEM%dmuk, CEM%dU, err
+     &   MXE%PD, idum, MXE%nbQuad3D, MXE%dmuk, MXE%dU, err
      &   )
-         call DResistivity
+         call DMXResistivity
      &   (
-     &   CEM%PD, idum, CEM%nbQuad3D, CEM%drhok, CEM%dU, err
+     &   MXE%PD, idum, MXE%nbQuad3D, MXE%drhok, MXE%dU, err
      &   )
       endif
 
@@ -863,27 +863,27 @@
 ! ! EVALUATION DES POINTS DE Quad SUR L'ELEMENT COURANT
 !       call coord2CoordK
 !      &  ( 
-!      &  CEM%Quad3D, CEM%nbQuad3D, CEM%elVert, CEM%Quad3DK, err
+!      &  MXE%Quad3D, MXE%nbQuad3D, MXE%elVert, MXE%Quad3DK, err
 !      &  )
 
 !----------------------------------------------------------------------!
 
 ! REMISE A ZERO DE LA MATRICE ET DU MEMBRE DE DROITE ELEMENTAIRE  
       do i = 1, NBELDOF
-         call DZEROS(NBELDOF, CEM%elMat(1:NBELDOF,i))
+         call DZEROS(NBELDOF, MXE%elMat(1:NBELDOF,i))
       enddo
-      call DZEROS(NBELDOF, CEM%elRHS)
+      call DZEROS(NBELDOF, MXE%elRHS)
 
       err = OK()
       return
-      end subroutine CEMAssemblySetup
+      end subroutine MXEAssemblySetup
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  VectEddyCurrent(CEM, time, buildmat, diff, err)
+      subroutine  VectEddyCurrent(MXE, time, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)              :: CEM
+      type(MXEData), intent(inout)              :: MXE
       double precision, intent(in)              :: time
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
@@ -891,40 +891,40 @@
 
 
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
-      call VectCurlCurlH
+      call MXVectCurlCurlH
      &  (
-     &  CEM%ED, CEM%H, CEM%BkCurlPsiH, CEM%CurlHk, CEM%nbPsiH, CEM%rhok, 
-     &  CEM%drhok, CEM%nbQuad3D, CEM%Weight3D, CEM%absJac3D, 
-     &  buildMat, diff, CEM%elMat, CEM%elRHS, err
+     &  MXE%ED, MXE%H, MXE%BkCurlPsiH, MXE%CurlHk, MXE%nbPsiH, MXE%rhok, 
+     &  MXE%drhok, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
+     &  buildMat, diff, MXE%elMat, MXE%elRHS, err
      &  )
      
 ! STABILISATIONS
-      if(CEM%mixed)then
-         call VectMixedH
+      if(MXE%mixed)then
+         call MXVectMixedH
      &   (
-     &   CEM%ED, CEM%H, CEM%BkPsiH, CEM%Hk, CEM%nbPsiH, CEM%L, 
-     &   CEM%BkGradPhiL, CEM%nbPhiL, CEM%muk, CEM%dmuk,  CEM%nbQuad3D,  
-     &   CEM%Weight3D, CEM%absJac3D, buildMat, diff, CEM%elMat, 
-     &   CEM%elRHS, err
+     &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%Hk, MXE%nbPsiH, MXE%L, 
+     &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk,  MXE%nbQuad3D,  
+     &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &   MXE%elRHS, err
      &   )
       endif
       
-      if(CEM%regularized)then
-         call VectRegularizedH
+      if(MXE%regularized)then
+         call MXVectRegularizedH
      &   (
-     &   CEM%ED, CEM%H, CEM%BkPsiH, CEM%nbPsiH, CEM%rparam, 
-     &   CEM%nbQuad3D, CEM%Weight3D, CEM%absJac3D, buildMat, diff, 
-     &   CEM%elMat, CEM%elRHS, err
+     &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%nbPsiH, MXE%rparam, 
+     &   MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, buildMat, diff, 
+     &   MXE%elMat, MXE%elRHS, err
      &   )
       endif
 
 ! LE TERME TRANSITOIRE
-      if(CEM%unsteady) then
-         call VectMassH
+      if(MXE%unsteady) then
+         call MXVectMassH
      &   (
-     &   CEM%ED, CEM%dHdt, CEM%BkPsiH, CEM%dHkdt, CEM%nbPsiH, CEM%Hdt, 
-     &   CEM%muk, CEM%dmuk, CEM%nbQuad3D, CEM%Weight3D, CEM%absJac3D, 
-     &   buildMat, diff, CEM%elMat, CEM%elRHS, err
+     &   MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH, MXE%Hdt, 
+     &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
+     &   buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )      
       endif
 
@@ -934,10 +934,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  NodalEddyCurrent(CEM, time, buildmat, diff, err)
+      subroutine  NodalEddyCurrent(MXE, time, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)              :: CEM
+      type(MXEData), intent(inout)              :: MXE
       double precision, intent(in)              :: time
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
@@ -945,44 +945,44 @@
 
 
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
-      call NodalCurlCurlH
+      call MXNodalCurlCurlH
      &  (
-     &  CEM%ED, CEM%H, CEM%BkGradPhiH, CEM%GradHk, CEM%nbPhiH, CEM%rhok, 
-     &  CEM%drhok, CEM%nbQuad3D, CEM%weight3D, CEM%absJac3D, buildMat, 
-     &  diff, CEM%elMat, CEM%elRHS, err
+     &  MXE%ED, MXE%H, MXE%BkGradPhiH, MXE%GradHk, MXE%nbPhiH, MXE%rhok, 
+     &  MXE%drhok, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, buildMat, 
+     &  diff, MXE%elMat, MXE%elRHS, err
      &  )
      
 ! STABILISATIONS
-      if(CEM%mixed)then
-         call NodalMixedH
+      if(MXE%mixed)then
+         call MXNodalMixedH
      &   (
-     &   CEM%ED, CEM%H, CEM%PhiH, CEM%Hk, CEM%nbPhiH, CEM%L, 
-     &   CEM%BkGradPhiL, CEM%nbPhiL, CEM%muk, CEM%dmuk, CEM%nbQuad3D, 
-     &   CEM%weight3D, CEM%absJac3D, buildMat, diff, CEM%elMat, 
-     &   CEM%elRHS, err
+     &   MXE%ED, MXE%H, MXE%PhiH, MXE%Hk, MXE%nbPhiH, MXE%L, 
+     &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk, MXE%nbQuad3D, 
+     &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &   MXE%elRHS, err
      &   )
       endif
       
-      if(CEM%regularized)then
-         call NodalRegularizedH
+      if(MXE%regularized)then
+         call MXNodalRegularizedH
      &   (
-     &   CEM%ED, CEM%H, CEM%PhiH, CEM%nbPhiH, CEM%rparam, CEM%nbQuad3D, 
-     &   CEM%weight3D, CEM%absJac3D, buildMat, diff, CEM%elMat, 
-     &   CEM%elRHS, err
+     &   MXE%ED, MXE%H, MXE%PhiH, MXE%nbPhiH, MXE%rparam, MXE%nbQuad3D, 
+     &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &   MXE%elRHS, err
      &   )
       endif
 
 ! LE TERME TRANSITOIRE
-      if(CEM%unsteady) then
-         call NodalMassH
+      if(MXE%unsteady) then
+         call MXNodalMassH
      &   (
-     &   CEM%ED, CEM%dHdt, CEM%PhiH, CEM%DHkDt, CEM%nbPhiH, CEM%Hdt, 
-     &   CEM%muk, CEM%dmuk, CEM%nbQuad3D, CEM%weight3D, CEM%absJac3D, 
-     &   buildMat, diff, CEM%elMat, CEM%elRHS, err
+     &   MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, MXE%Hdt, 
+     &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, 
+     &   buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )   
       endif
       
-!       call WriteElMat(CEM%Elmat, CEM%NBELDOF, 'mat')
+!       call WriteElMat(MXE%Elmat, MXE%NBELDOF, 'mat')
 !       stop
 
       err = OK()
@@ -991,14 +991,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMAssembly
+      subroutine MXEAssembly
      &  (
-     &  CEM, time, SOL, SOLi, SOLii, pkrylov, diff, buildMat, PERM, 
+     &  MXE, time, SOL, SOLi, SOLii, pkrylov, diff, buildMat, PERM, 
      &  AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                 :: CEM
+      type(MXEData), intent(inout)                 :: MXE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(in)   :: SOLi
@@ -1032,14 +1032,14 @@
 
 ! ACQUISITION D'INFORMATION 
 ! MODULE MESH
-      nbElement = getMeshNbElement(CEM%MD, err)
+      nbElement = getMeshNbElement(MXE%MD, err)
       nbUnknown = getColDim(AMat)
 
       if(pkrylov) nbUnknown = getColDim(PMat)
 
 ! MODULE ELEMENT
-      NBELDOF  = getVarNBELDOF(CEM%ED,'',err)
-      LNBELDOF = getVarNBELDOF(CEM%ED,'L',err)
+      NBELDOF  = getVarNBELDOF(MXE%ED,'',err)
+      LNBELDOF = getVarNBELDOF(MXE%ED,'L',err)
       ANBELDOF = NBELDOF - LNBELDOF 
 
 ! INITIALISATION
@@ -1052,22 +1052,22 @@
 ! ASSEMBLAGE
       do e = 1, nbElement
 ! INITIALISATION DES DONNES LOCALES
-         call CEMAssemblySetup
+         call MXEAssemblySetup
      &   (
-     &   CEM, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
+     &   MXE, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
      &   )  
 
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
-         select case(trim(CEM%problem))
+         select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
-            call VectEddyCurrent(CEM, time, buildmat, diff, err)
+            call VectEddyCurrent(MXE, time, buildmat, diff, err)
             
          case ('NODAL_EDDY_CURRENT')   
-            call NodalEddyCurrent(CEM, time, buildmat, diff, err)
+            call NodalEddyCurrent(MXE, time, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
-            call WriteErrMessage(err,'CEMAssembly','Probleme inconnu')
+            call WriteErrMessage(err,'MXEAssembly','Probleme inconnu')
             return
          end select
 
@@ -1076,23 +1076,23 @@
          if(buildMat .and. pkrylov) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, NBELDOF
-               numi = CEM%elNumbr(m)
+               numi = MXE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CEM%elRHS(m)
+                  RHS(numi) = RHS(numi) + MXE%elRHS(m)
                   do n = 1, ANBELDOF
-                     numj = CEM%elNumbr(n)
+                     numj = MXE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
                         if(m <= ANBELDOF) then
                            call addMat
      &                     (
-     &                     AMat, numi, numj, CEM%elMat(m,n), err
+     &                     AMat, numi, numj, MXE%elMat(m,n), err
      &                     )
                         else
                            call addMat
      &                     (
-     &                     PMat, numi, numj, CEM%elMat(m,n), err
+     &                     PMat, numi, numj, MXE%elMat(m,n), err
      &                     )
                         endif
                         if(err/=OK()) STOP
@@ -1104,17 +1104,17 @@
          elseif(buildMat) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, NBELDOF
-               numi = CEM%elNumbr(m)
+               numi = MXE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CEM%elRHS(m)
+                  RHS(numi) = RHS(numi) + MXE%elRHS(m)
                   do n = 1, NBELDOF
-                     numj = CEM%elNumbr(n)
+                     numj = MXE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
                         call addMat
      &                  (
-     &                  AMat, numi, numj, CEM%elMat(m,n), err
+     &                  AMat, numi, numj, MXE%elMat(m,n), err
      &                  )
                         if(err /= OK()) STOP
                      endif 
@@ -1125,10 +1125,10 @@
          else
 ! ICI ON ASSEMBLE SEULEMENT LE MEMBRE DE DROITE
             do m = 1, NBELDOF
-               numi = CEM%elNumbr(m)
+               numi = MXE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CEM%elRHS(m)
+                  RHS(numi) = RHS(numi) + MXE%elRHS(m)
                endif
             enddo
          endif
@@ -1175,13 +1175,13 @@
       endif
 
 ! CONTRAITES DE PERIODICITE
-!       if(isPerCnd(CEM%MD))then
-!          call PerCndAssembly(CEM,SOL,PERM,AMat,PMat,RHS,err)
+!       if(isPerCnd(MXE%MD))then
+!          call PerCndAssembly(MXE,SOL,PERM,AMat,PMat,RHS,err)
 !       endif
 
 ! CONTRAITES DE DEBITS
-!       if(isDebit(CEM%MD))then
-!          call DebitAssembly(CEM,time,SOL,PERM,AMat,PMat,RHS,err)
+!       if(isDebit(MXE%MD))then
+!          call DebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
 !       endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
@@ -1193,17 +1193,17 @@
 
       err = OK()
       return
-      end subroutine CEMAssembly
+      end subroutine MXEAssembly
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMWriteSolution
+      subroutine MXEWriteSolution
      &  (
-     &  CEM, filename, maxTimeStep, iterNb, time, SOL, err, restart
+     &  MXE, filename, maxTimeStep, iterNb, time, SOL, err, restart
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM
+      type(MXEData), intent(inout)                    :: MXE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(in)                             :: iterNb
@@ -1245,10 +1245,10 @@
 !       double precision                          :: a,b,c
  
 ! ALLOCATION
-!       call newPhi(CEM%Quad3D,CEM%nbQuad3D,'P1DISC',Psi,nbPsi,err)
+!       call newPhi(MXE%Quad3D,MXE%nbQuad3D,'P1DISC',Psi,nbPsi,err)
 
 ! INITIALISATION
-!       call getElCoord(CEM%ED,elCoord,err)
+!       call getElCoord(MXE%ED,elCoord,err)
 !       PsiVert(1,1:4)   = 1.0d0
 !       PsiVert(2:4,1:4) = elCoord(1:3,1:4) - 0.25d0 
       
@@ -1298,11 +1298,11 @@
       write(IOS_SOL, '(i0)')      iterNb
       
 ! LES DDLS
-      nbDOF = getMeshNbDOF(CEM%MD, err)
+      nbDOF = getMeshNbDOF(MXE%MD, err)
       write(IOS_SOL, '(i0)') nbDOF
            
 ! GESTION DU REDEMARRAGE
-      nbOptDOF = GetMeshNbOptDOF(CEM%MD)
+      nbOptDOF = GetMeshNbOptDOF(MXE%MD)
       if(present(restart))then
          if(restart) nbOptDOF = 0
       endif
@@ -1317,7 +1317,7 @@
 
 ! LES VARIABLES OPTIONNELLES
 ! GESTION DU REDEMARRAGE
-      nbOpt = getMeshNbOptional(CEM%MD)
+      nbOpt = getMeshNbOptional(MXE%MD)
       if(present(restart))then
          if(restart) nbOpt = 0
       endif
@@ -1332,92 +1332,92 @@
 !          call DLLTFACTORIZE(4,ProjMat,err)
 !          
 ! ! RECUPERATION DE DONNEES         
-!          elNbVert  = getElNbVert(CEM%ED,err)
-!          nbElement = getMeshNbElement(CEM%MD, err)
+!          elNbVert  = getElNbVert(MXE%ED,err)
+!          nbElement = getMeshNbElement(MXE%MD, err)
 ! 
 ! ! BOUCLE SUR LES /L/MENTS
 !          do e = 1, nbElement
 ! ! ON VA CHERCHER LA NUMEROTATION LOCALE
-!             call getMeshElNumbr(CEM%MD,CEM%ED,e,CEM%elNumbr, err)
-!             call getMeshElVertex(CEM%MD,CEM%ED,e,CEM%elVert,err)
-!             call getMeshElVertInd(CEM%MD,CEM%ED,e,CEM%elVertInd,err)  
+!             call getMeshElNumbr(MXE%MD,MXE%ED,e,MXE%elNumbr, err)
+!             call getMeshElVertex(MXE%MD,MXE%ED,e,MXE%elVert,err)
+!             call getMeshElVertInd(MXE%MD,MXE%ED,e,MXE%elVertInd,err)  
 ! 
 ! ! LA MATRICE DE TRANSFORMATION DES DERIVEES
-!             call BkMat(CEM%elVert, CEM%Bk, jac, err)
+!             call BkMat(MXE%elVert, MXE%Bk, jac, err)
 ! 
 ! 
 ! !----------------------------------------------------------------------!
 ! !                       LE CHAMP DE VITESSE
 ! 
 ! ! LES COEFFICIENTS 
-!             call getElVarCoef(CEM%ED,'U',CEM%elNumbr,SOL,CEM%U,err)
+!             call getElVarCoef(MXE%ED,'U',MXE%elNumbr,SOL,MXE%U,err)
 ! 
 ! ! TRANSFORMATION DES DERIVEES 
 !             call evalBkGradPhi
 !      &      (
-!      &      CEM%Bk, CEM%GradPhiU, CEM%nbPhiU, CEM%nbQuad3D, 
-!      &      CEM%BkGradPhiU, err
+!      &      MXE%Bk, MXE%GradPhiU, MXE%nbPhiU, MXE%nbQuad3D, 
+!      &      MXE%BkGradPhiU, err
 !      &      )
 ! 
 ! ! INTERPOLATION DE GRADU EN TOUT POINT DE Quad
 !             call evalGradVar
 !      &      (
-!      &      CEM%U,CEM%BkGradPhiU,CEM%nbPhiU,CEM%GradUk,err
+!      &      MXE%U,MXE%BkGradPhiU,MXE%nbPhiU,MXE%GradUk,err
 !      &      )
 ! 
 ! ! INTERPOLATION DE GAMMAU EN TOUT POINT DE Quad
 !             call evalGammaVar
 !      &      (
-!      &      CEM%U, CEM%BkGradPhiU, CEM%nbPhiU, CEM%GammaUk, err
+!      &      MXE%U, MXE%BkGradPhiU, MXE%nbPhiU, MXE%GammaUk, err
 !      &      )
 ! 
 ! ! INTERPOLATION DE OMEGA EN TOUT POINT DE Quad
 !             call evalOmegaVar
 !      &      (
-!      &      CEM%U, CEM%BkGradPhiU, CEM%nbPhiU, CEM%OmegaUk, err
+!      &      MXE%U, MXE%BkGradPhiU, MXE%nbPhiU, MXE%OmegaUk, err
 !      &      )  
 !      
 ! !----------------------------------------------------------------------!
 ! !                       LA PSEUDO-CONCENTRATION
 ! 
-!             if(CEM%multiPhase) then
+!             if(MXE%multiPhase) then
 ! ! LES COEFFICIENTS
 !                call getElVarCoef
 !      &         (
-!      &         CEM%ED,'F',CEM%elNumbr,CEM%SOLSTAR,CEM%Fhat,err
+!      &         MXE%ED,'F',MXE%elNumbr,MXE%SOLSTAR,MXE%Fhat,err
 !      &         )
 ! 
 ! ! INTERPOLATION DE LA PSEUDO CONCENTRATION
-!                call evalVar(CEM%FHat,CEM%PhiF,CEM%nbPhiF,CEM%FHatk,err)
+!                call evalVar(MXE%FHat,MXE%PhiF,MXE%nbPhiF,MXE%FHatk,err)
 !             endif     
 ! 
 !          
 ! ! PROJECTION ET ECRITURE DES VARIABLES OPTIONNELLES
 ! ! LA VISCOSITE
-!             if(CEM%OptVar(1))then 
+!             if(MXE%OptVar(1))then 
 ! ! FLUIDE 1
 !                call Viscosity
 !      &         (
-!      &         CEM%PD,CEM%nbQuad3D,1,CEM%GammaUk,CEM%muk1,err
+!      &         MXE%PD,MXE%nbQuad3D,1,MXE%GammaUk,MXE%muk1,err
 !      &         )
 ! 
 ! ! FLUIDE 2
-!                if(CEM%multiPhase) then
+!                if(MXE%multiPhase) then
 !                   call Viscosity
 !      &            (
-!      &            CEM%PD,CEM%nbQuad3D,2,CEM%GammaUk,CEM%muk1,err
+!      &            MXE%PD,MXE%nbQuad3D,2,MXE%GammaUk,MXE%muk1,err
 !      &            )
 !                   call PseudoConcMerge
 !      &            (
-!      &            CEM%nbQuad3D,CEM%FHatk,CEM%muk1,CEM%muk2
+!      &            MXE%nbQuad3D,MXE%FHatk,MXE%muk1,MXE%muk2
 !      &            )
 !                endif
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%muk1(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%muk1(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1435,24 +1435,24 @@
 !             endif 
 !             
 ! ! LA DENSITE            
-!             if(CEM%OptVar(2))then 
+!             if(MXE%OptVar(2))then 
 ! ! FLUIDE 1
-!                call Density(CEM%PD, CEM%nbQuad3D, 1, CEM%rhok1, err) 
+!                call Density(MXE%PD, MXE%nbQuad3D, 1, MXE%rhok1, err) 
 ! 
 ! ! FLUIDE 2
-!                if(CEM%multiPhase) then
-!                   call Density(CEM%PD, CEM%nbQuad3D, 2, CEM%rhok2, err) 
+!                if(MXE%multiPhase) then
+!                   call Density(MXE%PD, MXE%nbQuad3D, 2, MXE%rhok2, err) 
 !                   call PseudoConcMerge
 !      &            (
-!      &            CEM%nbQuad3D,CEM%FHatk,CEM%rhok1,CEM%rhok2
+!      &            MXE%nbQuad3D,MXE%FHatk,MXE%rhok1,MXE%rhok2
 !      &            )
 !                endif
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%rhok1(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%rhok1(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1474,29 +1474,29 @@
 !             endif             
 !             
 ! ! LA VISCOSITE TURBULENTE 
-!             if(CEM%OptVar(3))then 
+!             if(MXE%OptVar(3))then 
 ! ! INTERPOLATION DES COEFFICIENTS DE LA VISCOTITE TURBULENTE.
-!                do i = 1, CEM%nbPhiCD
-!                   j = CEM%elVertInd(i)
-!                   CEM%CD(i) = CEM%CD0(j)
+!                do i = 1, MXE%nbPhiCD
+!                   j = MXE%elVertInd(i)
+!                   MXE%CD(i) = MXE%CD0(j)
 !                enddo
 !                call evalVar
 !      &         (
-!      &         CEM%CD, CEM%PhiCD, CEM%nbPhiCD, CEM%CDk, err
+!      &         MXE%CD, MXE%PhiCD, MXE%nbPhiCD, MXE%CDk, err
 !      &         )
 ! 
 ! ! CALCUL DE LA VISCOTITE TURBULENTE
 !                call EddyViscosity
 !      &         (
-!      &         CEM%EddyType, CEM%nbQuad3D, CEM%CDk, CEM%delta,  
-!      &         CEM%GammaUk, CEM%OmegaUk, CEM%nuTurbk, err
+!      &         MXE%EddyType, MXE%nbQuad3D, MXE%CDk, MXE%delta,  
+!      &         MXE%GammaUk, MXE%OmegaUk, MXE%nuTurbk, err
 !      &         )
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%nuTurbk(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%nuTurbk(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1514,31 +1514,31 @@
 !             endif                   
 ! 
 ! ! CONDUCTIVITE THERMIQUE
-!             if(CEM%OptVar(4))then 
+!             if(MXE%OptVar(4))then 
 ! ! FLUIDE 1
 !                call ThermalConductivity
 !      &         (
-!      &         CEM%PD,CEM%nbQuad3D,1,CEM%Ckk1,err
+!      &         MXE%PD,MXE%nbQuad3D,1,MXE%Ckk1,err
 !      &         )
 !                
 ! 
 ! ! FLUIDE 2
-!                if(CEM%multiPhase) then
+!                if(MXE%multiPhase) then
 !                   call ThermalConductivity
 !      &            (
-!      &            CEM%PD,CEM%nbQuad3D,2,CEM%Ckk2,err
+!      &            MXE%PD,MXE%nbQuad3D,2,MXE%Ckk2,err
 !      &            )
 !                   call PseudoConcMerge
 !      &            (
-!      &            CEM%nbQuad3D,CEM%FHatk,CEM%Ckk1,CEM%Ckk2
+!      &            MXE%nbQuad3D,MXE%FHatk,MXE%Ckk1,MXE%Ckk2
 !      &            )
 !                endif
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%Ckk1(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%Ckk1(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1556,31 +1556,31 @@
 !             endif            
 !             
 ! ! CHALEUR SPECIFIQUE
-!             if(CEM%OptVar(5))then 
+!             if(MXE%OptVar(5))then 
 ! ! FLUIDE 1
 !                call SpecificHeat
 !      &         (
-!      &         CEM%PD,CEM%nbQuad3D,1,CEM%Cvk1,err
+!      &         MXE%PD,MXE%nbQuad3D,1,MXE%Cvk1,err
 !      &         )
 !                
 ! 
 ! ! FLUIDE 2
-!                if(CEM%multiPhase) then
+!                if(MXE%multiPhase) then
 !                   call SpecificHeat
 !      &            (
-!      &            CEM%PD,CEM%nbQuad3D,2,CEM%Cvk2,err
+!      &            MXE%PD,MXE%nbQuad3D,2,MXE%Cvk2,err
 !      &            )
 !                   call PseudoConcMerge
 !      &            (
-!      &            CEM%nbQuad3D,CEM%FHatk,CEM%Cvk1,CEM%Cvk2
+!      &            MXE%nbQuad3D,MXE%FHatk,MXE%Cvk1,MXE%Cvk2
 !      &            )
 !                endif
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%Cvk1(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%Cvk1(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1598,35 +1598,35 @@
 !             endif 
 !             
 ! ! LA DIFFUSIVITE THERMIQUE TURBULENTE 
-!             if(CEM%OptVar(6))then 
+!             if(MXE%OptVar(6))then 
 ! ! INTERPOLATION DES COEFFICIENTS DE LA VISCOTITE TURBULENTE.
-!                do i = 1, CEM%nbPhiCD
-!                   j = CEM%elVertInd(i)
-!                   CEM%CD(i) = CEM%CD0(j)
+!                do i = 1, MXE%nbPhiCD
+!                   j = MXE%elVertInd(i)
+!                   MXE%CD(i) = MXE%CD0(j)
 !                enddo
 !                call evalVar
 !      &         (
-!      &         CEM%CD, CEM%PhiCD, CEM%nbPhiCD, CEM%CDk, err
+!      &         MXE%CD, MXE%PhiCD, MXE%nbPhiCD, MXE%CDk, err
 !      &         )
 ! 
 ! ! CALCUL DE LA VISCOTITE TURBULENTE
 !                call EddyViscosity
 !      &         (
-!      &         CEM%EddyType, CEM%nbQuad3D, CEM%CDk, CEM%delta,  
-!      &         CEM%GammaUk, CEM%OmegaUk, CEM%nuTurbk, err
+!      &         MXE%EddyType, MXE%nbQuad3D, MXE%CDk, MXE%delta,  
+!      &         MXE%GammaUk, MXE%OmegaUk, MXE%nuTurbk, err
 !      &         )
 ! 
 ! ! DIFFUSIVITE THERMIQUE TURBULENTE
 !                call EddyThermalDiffusivity
 !      &         (
-!      &         CEM%nuTurbk, CEM%Prt, CEM%aTurbk, err
+!      &         MXE%nuTurbk, MXE%Prt, MXE%aTurbk, err
 !      &         )
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &                     + CEM%aTurbk(k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &                     + MXE%aTurbk(k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1644,26 +1644,26 @@
 !             endif 
 !             
 ! ! LA COURBURE
-!             if(CEM%OptVar(7))then 
+!             if(MXE%OptVar(7))then 
 ! ! INTERPOLATION DE LA COURBURE (J'UTILISE LA PREMIERE COMPOSANTE DU
 ! ! VECTEUR POUR FAIRE CA. CA EVITE D'ALLOUER....) 
 !                do i = 1, elNbVert
-!                   k = CEM%elVertInd(i)
-!                   CEM%CapForceCoef(1,i) = CEM%kappa(k)
+!                   k = MXE%elVertInd(i)
+!                   MXE%CapForceCoef(1,i) = MXE%kappa(k)
 !                enddo 
 ! 
 ! ! CALCUL DE LA COURBURE
 !                call evalVar
 !      &         (
-!      &         CEM%CapForceCoef(1,:), CEM%PhiP1, CEM%nbPhiP1, 
-!      &         CEM%CapForcek(1,:), err
+!      &         MXE%CapForceCoef(1,:), MXE%PhiP1, MXE%nbPhiP1, 
+!      &         MXE%CapForcek(1,:), err
 !      &         )             
 !             
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + CEM%CapForcek(1,k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + MXE%CapForcek(1,k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1682,26 +1682,26 @@
 !             
 !             
 ! ! LA FORCE CAPILLAIRE
-!             if(CEM%OptVar(8))then 
+!             if(MXE%OptVar(8))then 
 ! ! INTERPOLATION DE LA FORCE CAPILLAIRE
 !                do i = 1, elNbVert
-!                   k = CEM%elVertInd(i)
-!                   CEM%CapForceCoef(:,i) = CEM%CapForce(:,k)
+!                   k = MXE%elVertInd(i)
+!                   MXE%CapForceCoef(:,i) = MXE%CapForce(:,k)
 !                enddo 
 ! 
 ! ! CALCUL DE LA FORCE CAPILLAIRE
 !                call evalGradVar
 !      &         (
-!      &         CEM%CapForceCoef, CEM%PhiP1, CEM%nbPhiP1, CEM%CapForcek, 
+!      &         MXE%CapForceCoef, MXE%PhiP1, MXE%nbPhiP1, MXE%CapForcek, 
 !      &         err
 !      &         )
 !                          
 ! ! INTEGRATION
 !                do i = 1,3 
 !                   RHS = 0.0d0
-!                   do k = 1,CEM%nbQuad3D
+!                   do k = 1,MXE%nbQuad3D
 !                      RHS(1:4) = RHS(1:4) 
-!      &             + CEM%CapForcek(i,k)*Psi(1:4,k)*CEM%Weight3D(k)
+!      &             + MXE%CapForcek(i,k)*Psi(1:4,k)*MXE%Weight3D(k)
 !                   enddo
 !             
 ! ! PROJECTION            
@@ -1720,14 +1720,14 @@
 !             endif  
 !             
 ! ! LA VORTICITE
-!             if(CEM%OptVar(9))then 
+!             if(MXE%OptVar(9))then 
 ! ! COMPOSANTE 1            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + (CEM%gradUk(3,2,k)-CEM%gradUk(2,3,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + (MXE%gradUk(3,2,k)-MXE%gradUk(2,3,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1746,10 +1746,10 @@
 ! ! COMPOSANTE 2            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + (CEM%gradUk(1,3,k)-CEM%gradUk(3,1,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + (MXE%gradUk(1,3,k)-MXE%gradUk(3,1,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1768,10 +1768,10 @@
 ! ! COMPOSANTE 3            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + (CEM%gradUk(2,1,k)-CEM%gradUk(1,2,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + (MXE%gradUk(2,1,k)-MXE%gradUk(1,2,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1789,14 +1789,14 @@
 !             endif                    
 !             
 ! !  LE TENSEUR DU TAUX DES DEFORMATIONS
-!             if(CEM%OptVar(10))then 
+!             if(MXE%OptVar(10))then 
 ! ! COMPOSANTE 12            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(CEM%gradUk(1,2,k)+CEM%gradUk(2,1,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + 0.5d0*(MXE%gradUk(1,2,k)+MXE%gradUk(2,1,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1815,10 +1815,10 @@
 ! ! COMPOSANTE 13            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(CEM%gradUk(1,3,k)+CEM%gradUk(3,1,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + 0.5d0*(MXE%gradUk(1,3,k)+MXE%gradUk(3,1,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1837,10 +1837,10 @@
 ! ! COMPOSANTE 23            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(CEM%gradUk(2,3,k)+CEM%gradUk(3,2,k))
-!      &          *  Psi(1:4,k)*CEM%Weight3D(k)
+!      &          + 0.5d0*(MXE%gradUk(2,3,k)+MXE%gradUk(3,2,k))
+!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1858,13 +1858,13 @@
 !             endif  
 !             
 ! !  LA DIVERGENCE
-!             if(CEM%OptVar(11))then            
+!             if(MXE%OptVar(11))then            
 ! ! INTEGRATION
 !                RHS = 0.0d0
-!                do k = 1,CEM%nbQuad3D
+!                do k = 1,MXE%nbQuad3D
 !                   RHS(1:4) = RHS(1:4) 
-!      &          +(CEM%gradUk(1,1,k)+CEM%gradUk(2,2,k)+CEM%gradUk(3,3,k))
-!      &          * Psi(1:4,k)*CEM%Weight3D(k)
+!      &          +(MXE%gradUk(1,1,k)+MXE%gradUk(2,2,k)+MXE%gradUk(3,3,k))
+!      &          * Psi(1:4,k)*MXE%Weight3D(k)
 !                enddo
 !             
 ! ! PROJECTION            
@@ -1882,13 +1882,13 @@
 !             endif  
 !             
 ! ! L'ENVELOPPE DES POINTS DE CONTROL
-!             if(CEM%OptVar(12))then
-!                call getMeshCtrlPtHull(CEM%MD,CtrlPtHull,err)
-!                idum = getMeshNbGeoNode(CEM%MD,err)
+!             if(MXE%OptVar(12))then
+!                call getMeshCtrlPtHull(MXE%MD,CtrlPtHull,err)
+!                idum = getMeshNbGeoNode(MXE%MD,err)
 ! ! INTERPOLATION 
 !                idum = 0
 !                do i = 1, elNbVert
-!                   k = CEM%elVertInd(i)
+!                   k = MXE%elVertInd(i)
 !                   if(CtrlPtHull(k))then
 !                      idum = idum + 1
 !                   endif
@@ -1913,7 +1913,7 @@
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(CEM%TSD, dt0, dt1, err)
+      call getDT0DT1(MXE%TSD, dt0, dt1, err)
 
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt0
@@ -1925,17 +1925,17 @@
 
       err = OK()
       return 
-      end subroutine CEMWriteSolution
+      end subroutine MXEWriteSolution
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMReadSolution
+      subroutine MXEReadSolution
      &  (
-     &  CEM, filename, maxTimeStep, timeStep, time, dt0, dt1, 
+     &  MXE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
      &  SOL, SOLi, SOLii, RESTART, err
      &  )
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM
+      type(MXEData), intent(inout)                    :: MXE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: timeStep
@@ -1965,7 +1965,7 @@
 
 ! INITIALISATION
       timeStep = 0
-      from     = 'CEMReadSolution'
+      from     = 'MXEReadSolution'
       message  = ''
       
 ! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
@@ -1985,7 +1985,7 @@
       read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-      if(nbDOF /= getMeshNbDOF(CEM%MD,err))then 
+      if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
          err = FAILURE()
          call WriteErrMessage(err, from,'file nbDOF /= nbDOF')
          return
@@ -2015,7 +2015,7 @@
       read(IOS_SOL,*) dt1
       
 ! C'EST UN FICHIER DE REDEMARRAGE      
-      if(iterNb > 1 .and. CEM%unsteady)then
+      if(iterNb > 1 .and. MXE%unsteady)then
          timeStep = iterNb
          
 ! C'EST UN FICHIER DE REDEMARRAGE
@@ -2044,7 +2044,7 @@
          read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(CEM%MD,err))then 
+         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
             err = FAILURE()
             call 
      &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
@@ -2080,7 +2080,7 @@
          read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(CEM%MD,err))then 
+         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
             err = FAILURE()
             call 
      &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
@@ -2100,18 +2100,18 @@
       
       err = OK()
       return
-      end subroutine CEMReadSolution
+      end subroutine MXEReadSolution
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CEMSolutionInitialize
+      subroutine MXESolutionInitialize
      &  (
-     &  CEM, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
+     &  MXE, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
      &  RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM
+      type(MXEData), intent(inout)                    :: MXE
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: iterNb
       double precision, intent(inout)                 :: time
@@ -2129,10 +2129,10 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CEMSolutionInitialize'
+      from = 'MXESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
-      call SetInitialSolution(CEM%MD, SOL, err)
+      call SetInitialSolution(MXE%MD, SOL, err)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
@@ -2141,21 +2141,21 @@
       endif     
  
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
-      call CEMReadSolution
+      call MXEReadSolution
      &  (
-     &  CEM, 'GECNL.sol', maxTimeStep, iterNb, time, dt0, dt1, 
+     &  MXE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
      &  SOL, SOLi, SOLii, RESTART, err
      &  )     
       if(err /= 0) then
          err = FAILURE()
-         message = 'CEMReadSolution'
+         message = 'MXEReadSolution'
          call WriteErrMessage(err,from, message)
          return
       endif 
       
       if(.not. RESTART)then      
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call CEMBoundaryCondition(CEM, time, SOL, err)
+         call MXEBoundaryCondition(MXE, time, SOL, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
@@ -2166,14 +2166,14 @@
            
       err = OK()
       return
-      end subroutine CEMSolutionInitialize
+      end subroutine MXESolutionInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!            
-      subroutine CEMBoundaryCondition(CEM, time, SOL, err)
+      subroutine MXEBoundaryCondition(MXE, time, SOL, err)
       implicit none     
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM
+      type(MXEData), intent(inout)                    :: MXE
       double precision, intent(in)                    :: time
       double precision, dimension(:), intent(inout)   :: SOL
       integer, intent(out)                            :: err
@@ -2183,10 +2183,10 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CEMBoundaryCondition'
+      from = 'MXEBoundaryCondition'
       
 ! IMPOSITION DES CONDITION DE DIRICHLET
-      call DirichletUpdate(CEM%MD, SOL, time, err)
+      call DirichletUpdate(MXE%MD, SOL, time, err)
       if(err /= 0) then 
          err = FAILURE()
          message = 'DirichletUpdate'
@@ -2196,14 +2196,14 @@
       
       err = OK()
       return
-      end subroutine CEMBoundaryCondition     
+      end subroutine MXEBoundaryCondition     
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CEMSolutionUpdate(CEM, SOL, err)
+      subroutine MXESolutionUpdate(MXE, SOL, err)
       implicit none     
 ! ARGUMENT(S)
-      type(CEMData), intent(inout)                    :: CEM
+      type(MXEData), intent(inout)                    :: MXE
       double precision, dimension(:), intent(inout)   :: SOL
       integer, intent(out)                            :: err
 
@@ -2213,21 +2213,21 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CEMSolutionUpdate'
+      from = 'MXESolutionUpdate'
       
       err = OK()
       return
-      end subroutine CEMSolutionUpdate   
+      end subroutine MXESolutionUpdate   
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CEMTimeStepInitialize
+      subroutine MXETimeStepInitialize
      &   (
-     &   CEM, Dn, SOL, SOLi, SOLii, SOLp, err
+     &   MXE, Dn, SOL, SOLi, SOLii, SOLp, err
      &   )
       implicit none 
 ! ARGUMENTS
-      type(CEMData) , intent(inout)                :: CEM
+      type(MXEData) , intent(inout)                :: MXE
       double precision, dimension(:), intent(inout):: Dn
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(inout):: SOLi
@@ -2247,11 +2247,11 @@
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
-      from = 'CEMTimeStepInitialize'      
+      from = 'MXETimeStepInitialize'      
       
 ! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(CEM%MD, err)
-      nbUnknown = getMeshVarNbUnknown(CEM%MD, '', err)    
+      nbDOF     = getMeshNbDOF(MXE%MD, err)
+      nbUnknown = getMeshVarNbUnknown(MXE%MD, '', err)    
       
 ! INITIALISATION DE SOL 
       LBND = 1
@@ -2259,29 +2259,29 @@
       N    = nbDOF
       call TimeSchemeUpdate
      &   (
-     &   CEM%TSD, N, 0, CEM%TIMESCHEME, Dn, SOLp, SOL, SOLi, 
+     &   MXE%TSD, N, 0, MXE%TIMESCHEME, Dn, SOLp, SOL, SOLi, 
      &   SOLii, err
      &   )
       
 ! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER
-      if(trim(CEM%TIMESCHEME)=='BDF2' .or. 
-     &   trim(CEM%TIMESCHEME)=='ABDF2')
-     &   CEM%TIMESCHEME = 'EULER'
+      if(trim(MXE%TIMESCHEME)=='BDF2' .or. 
+     &   trim(MXE%TIMESCHEME)=='ABDF2')
+     &   MXE%TIMESCHEME = 'EULER'
       
       err = OK()
       return
-      end subroutine  CEMTimeStepInitialize         
+      end subroutine  MXETimeStepInitialize         
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CEMTimeStepUpdate
+      subroutine MXETimeStepUpdate
      &   (
-     &   CEM, time, timeStep, Dn, SOL, SOLi, SOLii, SOLp, 
+     &   MXE, time, timeStep, Dn, SOL, SOLi, SOLii, SOLp, 
      &   reallocMat, err
      &   )
       implicit none 
 ! ARGUMENTS
-      type(CEMData) , intent(inout)                :: CEM
+      type(MXEData) , intent(inout)                :: MXE
       double precision, intent(in)                 :: time
       integer, intent(in)                          :: timeStep
       double precision, dimension(:), intent(inout):: Dn
@@ -2307,51 +2307,51 @@
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
-      from = 'CEMTimeStepUpdate'   
+      from = 'MXETimeStepUpdate'   
       
 ! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(CEM%MD, err)
-      nbUnknown = getMeshVarNbUnknown(CEM%MD, '', err)         
+      nbDOF     = getMeshNbDOF(MXE%MD, err)
+      nbUnknown = getMeshVarNbUnknown(MXE%MD, '', err)         
       
 ! MISE-A-JOUR DU PAS DE TEMPS
-      if(getVarDOF(CEM%ED,'H',err) > 0)then
-         call getMeshVarRange(CEM%MD,'H', LBND, UBND, err)
+      if(getVarDOF(MXE%ED,'H',err) > 0)then
+         call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
          
-      elseif(getVarDOF(CEM%ED,'H1',err) > 0)then
-         call getMeshVarRange(CEM%MD,'H1', LBND, UBND, err)
+      elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
+         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
       endif
       
       N = UBND - LBND + 1
 
-      if(trim(CEM%TIMESCHEME) == 'ABDF2' .and. N > 0) then
+      if(trim(MXE%TIMESCHEME) == 'ABDF2' .and. N > 0) then
          call evalUp
      &   (
-     &   CEM%TSD, N, SOL(LBND:UBND), SOLi(LBND:UBND), 
+     &   MXE%TSD, N, SOL(LBND:UBND), SOLi(LBND:UBND), 
      &   SOLii(LBND:UBND), SOLp(LBND:UBND), err
      &   )
 
          if(timeStep > 1)then
             call TimeStepUpdate
      &      (
-     &      CEM%TSD, N, Dn(LBND:UBND), SOLp(LBND:UBND), 
+     &      MXE%TSD, N, Dn(LBND:UBND), SOLp(LBND:UBND), 
      &      SOL(LBND:UBND), err
      &      )
          endif
       endif      
 
 ! MISE A JOUR DE SOL AUX TEMPS n+1, n et n-1
-      if(getVarDOF(CEM%ED,'H',err) > 0)then
-      call getMeshVarRange(CEM%MD,'H', LBND, UBND, err)
+      if(getVarDOF(MXE%ED,'H',err) > 0)then
+      call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
          
-      elseif(getVarDOF(CEM%ED,'H1',err) > 0)then
-         call getMeshVarRange(CEM%MD,'H1', LBND, UBND, err)
+      elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
+         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
       endif
       
       N = UBND - LBND + 1
 
       call TimeSchemeUpdate
      &  (
-     &  CEM%TSD, N, timeStep, CEM%TIMESCHEME, Dn(LBND:UBND), 
+     &  MXE%TSD, N, timeStep, MXE%TIMESCHEME, Dn(LBND:UBND), 
      &  SOLp(LBND:UBND), SOL(LBND:UBND), SOLi(LBND:UBND), 
      &  SOLii(LBND:UBND), err
      &  )
@@ -2362,7 +2362,7 @@
       
 ! A VENIR
 ! MISE A JOUR  DES CONDITIONS FRONTIERES
-!       call CEMBoundaryCondition(CEM, time, SOL, err)
+!       call MXEBoundaryCondition(MXE, time, SOL, err)
 !       if(err /= 0) then
 !          err = FAILURE()
 !          message = 'SetInitialSolution'
@@ -2371,12 +2371,12 @@
 !       endif   
 
 ! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      CEM%TIMESCHEME = CEM%TIMESCHEME0
+      MXE%TIMESCHEME = MXE%TIMESCHEME0
       
       err = OK()
       return
-      end subroutine  CEMTimeStepUpdate
+      end subroutine  MXETimeStepUpdate
 !======================================================================!
 !                                                                      !
 !======================================================================!       
-      end module MaxwellEquationsMod
+      end module MX3DEquationsMod

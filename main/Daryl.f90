@@ -1,4 +1,4 @@
-      program GECNL
+      program Daryl
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod 
       use FEMSolverMod
@@ -37,4 +37,47 @@
       write(IOS_STDOUT,*)
       write(IOS_STDOUT,'(a)') 'CIAO!'
 
-      end program GECNL
+      end program Daryl
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine SplashScreen()
+      write(IOS_STDOUT,'(a)')
+     &   '       _____                                                 '
+      write(IOS_STDOUT,'(a)')
+     &   '      |  __ \       ___       _____   __    __  _            '
+      write(IOS_STDOUT,'(a)')
+     &   '      | |  \ |     / _ \     |  _  \  \ \  / / | |           '
+      write(IOS_STDOUT,'(a)')
+     &   '      | |  | |    / /_\ \    | |_| |   \ \/ /  | |           '
+      write(IOS_STDOUT,'(a)')
+     &   '      | |  | |   / _____ \   | __  /    \  /   | |           '
+      write(IOS_STDOUT,'(a)')
+     &   '      | |__/ |  / /     \ \  | | \ \    / /    | |____       '
+      write(IOS_STDOUT,'(a)')
+     &   '      |_____/  /_/       \_\ |_|  \_\  /_/     |______|      '
+      write(IOS_STDOUT,'(a)')
+     &   " ___________________________________________________________ "
+      write(IOS_STDOUT,'(a)')
+     &   "|                                                           |"
+      write(IOS_STDOUT,'(a)')
+     &   "| Version : VII HEAVY METAL WORM KILLER OF DEATH!           |"
+      write(IOS_STDOUT,'(a)')
+     &   "| Auteur  : Roland Rivard                                   |"
+      write(IOS_STDOUT,'(a)')
+     &   "| 2008-2013                                                 |"
+      write(IOS_STDOUT,'(a)')
+     &   "|___________________________________________________________|"
+      write(IOS_STDOUT,'(a)')
+     &   "                                                             "
+      write(IOS_STDOUT,'(a)')
+     &   "*************************************************************"
+      write(IOS_STDOUT,'(a)')
+     &   "*                   HAVE A LOT OF FUN!                      *"
+      write(IOS_STDOUT,'(a)')
+     &   "*************************************************************"
+      return
+      end subroutine SplashScreen      
+!======================================================================!
+!                                                                      !
+!======================================================================!      
