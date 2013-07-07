@@ -1312,279 +1312,248 @@
       err = OK()
       return
       end subroutine MarchandiseRemacle
-! !======================================================================!
-! !                                                                      !
-! !======================================================================!
-!       subroutine DoubleL2Projection
-!      & (
-!      & QD, MD, Var ,SOL, GradGk, HesGk, err
-!      & )
-!       implicit none 
-! ! ARGUMENT(S)
-!       type(QuadratureData), intent(inout)             :: QD
-!       type(MeshData), intent(in)                      :: MD
-!       type(ElementData), intent(in)                   :: ED
-!       character(len=*),intent(in)                     :: Var
-!       double precision, dimension(:), intent(in)      :: SOL
-!       double precision, dimension(:,:), intent(out)   :: GradGk
-!       double precision, dimension(:,:,:), intent(out) :: HesGk
-!       integer, intent(out)                            :: err
-! 
-! ! VARIABLES
-!       integer                                   :: n
-!       integer                                   :: k
-!       integer                                   :: l
-!       integer                                   :: e
-!       integer                                   :: i
-!       integer                                   :: j
-!       integer                                   :: nbQuad3D
-! 
-!       integer                                   :: elNbVert
-!       integer, dimension(MAXNBELDOF)            :: elVertInd
-!       integer, dimension(MAXNBELDOF)            :: elNumbr
-!       double precision, dimension(3,MAXNBELDOF) :: elVert
-! 
-!       integer                                   :: nbGeoNode
-!       integer, dimension(:), pointer            :: nodePtr      =>NULL()
-!       integer, dimension(:), pointer            :: elList       =>NULL()
-! 
-!       type(NodalInterp)                           :: NIG
-!       character(len=16)                           :: GPhiType
-!       double precision, dimension(:), pointer     :: G          =>NULL()
-!       double precision, dimension(:,:,:), pointer :: BkGradPhiG =>NULL()
-! 
-!       double precision, dimension(:,:), pointer :: GradAvr      =>NULL()
-!       double precision,dimension(:,:,:),pointer :: HesAvr       =>NULL()
-!       integer                                   :: nbNeighbor
-! 
-!       double precision, dimension(:,:), pointer :: Quad3D       =>NULL()
-!       double precision, dimension(:), pointer   :: Weight       =>NULL()
-!       double precision                          :: jac
-! 
-!       integer                                   :: idum
-!       double precision                          :: elVol
-!       double precision                          :: Vol
-! 
-!       double precision, dimension(:,:), pointer :: GradG        =>NULL()
-!       double precision, dimension(:,:,:),pointer:: HesG         =>NULL()
-!       double precision, dimension(3,3)          :: Bk
-! 
-! ! RECCUPERATION DE DONNEES SU L'ELEMENT DE REFERENCE  
-!       elNbVert = getElNbVert(ED,err)
-!       GPhiType = getVarInterpType(ED,Var,err)
-! 
-! ! CONNECTION A LA TABLE DES POINT DE Quad3D
-!       call getQuadPoint(QD, 3, Quad3D, err)
-!       call getQuadWeight(QD, 3, Weight, err)
-!       nbQuad3D = getQuadNbPoint(QD, 3, err)
-! 
-! ! RECUPERATION DE DONNEES DU MAILLAGE
-!       nbGeoNode = getMeshNbGeoNode(MD,err)
-!       call getMeshNodeElement(MD,nodePtr, elList, err)
-! 
-! ! ALLOCATION
-!       allocate(elVertInd(elNbVert), stat=err)
-!       if(err==0) allocate(GradG(3,nbQuad3D), stat=err)
-!       if(err==0) allocate(HesG(3,3,nbQuad3D), stat=err)
-! 
-!       
-!       if(err == 0) newNI(NIG, Quad3D, nbQuad3D, err)
-!       if(err /= 0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err, 'DoubleL2Projection')
-!          return
-!       endif
-! 
-! ! RECONSTRUCTION DES DERIVEES PREMIERES DE F
-!       GradGk = 0.0d0
-!       do n = 1, nbGeoNode
-!         Vol   = 0.0d0
-! 
-!         do l = nodePtr(n), nodePtr(n+1) - 1
-!             e = elList(l)
-! 
-! ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-!             call getMeshElVertex(MD, e, elVert, err)
-!             call getMeshElVertInd(MD, e, elVertInd, err)
-!             call getMeshElNumbr(MD, e, elNumbr, err)
-! 
-! ! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
-!             call BkMat(elVert, Bk, jac, err)
-! 
-! ! INITIALISATION DE LA PROJECTION
-! ! LES COEFFICIENTS D'INTERPOLATION
-!             call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
-! 
-! ! INTERPOLATION DES GRADIENTS DE F
-!             call evalBkGradPhi
-!      &      (
-!      &      Bk, GradPhiG, nbPhiG, nbQuad3D, BkGradPhiG, err
-!      &      )
-! 
-!             call evalGradVar
-!      &     (
-!      &     G, BkGradPhiG, nbPhiG, GradG, err
-!      &     )
-! 
-! ! INTEGRATION PONDEREE
-!             do k = 1, nbQuad3D
-!                elVol   = Weight(k)*abs(Jac)
-!                Vol     = Vol + elVol
-!                GradGk(:,n) = GradGk(:,n) + elVol*GradG(:,k)
-!             enddo
-!          enddo
-!          GradGk(:,n) = GradGk(:,n)/Vol
-!       enddo 
-! 
-! 
-! ! ON PASSE LES FONCTIONS D'INTERPOLATIONS AU DEGRE 1
-!       call delGradPhi(GradPhiG,err)
-!       call delGradPhi(BKGradPhiG,err)
-! 
-!       degG     = 1
-!       GPhiType = 'P1LAGR'
-!       nbPhiG   = 0
-! 
-!       call newGradPhi
-!      &  (
-!      &  Quad3D, nbQuad3D, GPhiType, GradPhiG, nbPhiG, err
-!      &  )
-!       
-!       if(err==0) call newGradPhi
-!      &  (
-!      &  Quad3D, nbQuad3D, GPhiType, BkGradPhiG, idum, err
-!      &  )
-!       if(err /= 0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err,'DoubleL2Projection')
-!          return
-!       endif
-! 
-! 
-! ! RECONSTRUCTION DES DERIVEES SECONDES DE F
-!       HesGk = 0.0d0
-!       do n = 1, nbGeoNode
-!         Vol    = 0.0d0
-! 
-!         do l = nodePtr(n), nodePtr(n+1) - 1
-!             e = elList(l)
-! 
-! ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-!             call getMeshElVertex(MD, e, elVert, err)
-!             call getMeshElVertInd(MD, e, elVertInd, err)
-! 
-! ! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
-!             call BkMat(elVert, Bk, jac, err)
-! 
-! ! INITIALISATION DE LA PROJECTION
-! ! LES COEFFICIENTS D'INTERPOLATION
-!             do i = 1, 3
-!                do j = 1, elNbVert
-!                   k = elVertInd(j)
-!                   G(j) = GradGk(i,k)
-!                enddo
-! 
-! ! INTERPOLATION DE D2FDXij
-!                call evalBkGradPhi
-!      &         (
-!      &         Bk, GradPhiG, nbPhiG, nbQuad3D, BkGradPhiG, err
-!      &         )
-! 
-!                call evalGradVar
-!      &         (
-!      &         G, BkGradPhiG, nbPhiG, HesG(i,:,:), err
-!      &         )
-!             enddo
-! 
-! ! INTEGRATION PONDEREE
-!             do k = 1, nbQuad3D
-!                elVol   = Weight(k)*abs(Jac)
-!                Vol     = Vol + elVol
-!                HesGk(:,:,n) = HesGk(:,:,n) + elVol*HesG(:,:,k)
-!             enddo
-!          enddo
-!          HesGk(:,:,n) = HesGk(:,:,n)/Vol
-! 
-! ! MOYENNE DES DERIVEES CROISEES
-!          do i = 1, 2
-!             do j = i+1, 3
-!                HesGk(i,j,n) = 0.5d0*(HesGk(i,j,n) + HesGk(j,i,n))
-!                HesGk(j,i,n) = HesGk(i,j,n)
-!             enddo
-!          enddo
-!       enddo 
-! 
-! 
-! ! LISSAGE AVEC LE FILTRE CHAPEAU GENERALIE
-!       allocate(GradAvr(3,nbGeoNode), stat=err)
-!       if(err==0) allocate(HesAvr(3,3,nbGeoNode), stat=err)
-!       if(err /= 0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err,'DoubleL2Projection')
-!          return
-!       endif
-!       
-!       do n = 1, nbGeoNode
-! ! NOMBRE D'ELEMENT DANS LE PATCH
-!          nbNeighbor = nodePtr(n+1) - nodePtr(n)
-! 
-! ! CALCUL DE LA MOYENNE
-!         GradAvr(:,n)  = 0.0d0
-!         HesAvr(:,:,n) = 0.0d0
-!         vol           = 0.0d0
-! 
-!         do l = nodePtr(n), nodePtr(n+1) - 1
-!             e = elList(l)
-! 
-! ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-!             call getMeshElVertex(MD, e, elVert, err)
-!             call getMeshElVertInd(MD, e, elVertInd, err)
-!             jac = ABS(Jacobian(elVert,err))
-!             vol = vol + jac
-!             
-!             do i = 1, elNbVert
-!                k = elVertInd(i)
-!                GradAvr(:,n)  = GradAvr(:,n)  + GradGk(:,k)*jac
-!                HesAvr(:,:,n) = HesAvr(:,:,n) + HesGk(:,:,k)*jac
-!             enddo
-!          enddo
-!          GradAvr(:,n)  = GradAvr(:,n)/(elNbVert*vol)
-!          HesAvr(:,:,n) = HesAvr(:,:,n)/(elNbVert*vol)
-!       enddo 
-!       GradGk = GradAvr
-!       HesGk  = HesAvr
-! 
-!       deallocate(GradAvr)
-!       deallocate(HesAvr)
-!       nullify(GradAvr)
-!       nullify(HesAvr)
-! 
-! ! DESALLOCATION
-!       if(associated(elVertInd)) deallocate(elVertInd)
-!       if(associated(elNumbr))   deallocate(elNumbr)
-!       if(associated(elVert))    deallocate(elVert)
-!       if(associated(G))         deallocate(G)
-!       if(associated(GradG))     deallocate(GradG)
-!       if(associated(HesG))      deallocate(HesG)
-! 
-!       call delGradPhi(GradPhiG,err)
-!       call delGradPhi(BkGradPhiG,err)
-! 
-! ! DESTRUCTION REFERENCES RESTANTES
-!       nullify(elVertInd)
-!       nullify(elNumbr)
-!       nullify(elVert)
-!       nullify(G)
-!       nullify(GradG)
-!       nullify(HesG)
-!       nullify(Quad3D)
-!       nullify(Weight)
-!       nullify(nodePtr)
-!       nullify(elList)
-! 
-!       err = OK()
-!       return
-!       end subroutine DoubleL2Projection
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DoubleL2Projection
+     & (
+     & QD, MD, ED, Var ,SOL, GradGk, HesGk, err
+     & )
+      implicit none 
+! ARGUMENT(S)
+      type(QuadratureData), intent(inout)             :: QD
+      type(MeshData), intent(in)                      :: MD
+      type(ElementData), intent(in)                   :: ED
+      character(len=*),intent(in)                     :: Var
+      double precision, dimension(:), intent(in)      :: SOL
+      double precision, dimension(:,:), intent(out)   :: GradGk
+      double precision, dimension(:,:,:), intent(out) :: HesGk
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: n
+      integer                                   :: k
+      integer                                   :: l
+      integer                                   :: e
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: nbQuad3D
+
+      integer                                   :: elNbVert
+      integer, dimension(MAXNBELDOF)            :: elVertInd
+      integer, dimension(MAXNBELDOF)            :: elNumbr
+      double precision, dimension(3,MAXNBELDOF) :: elVert
+
+      integer                                   :: nbGeoNode
+      integer, dimension(:), pointer            :: nodePtr      =>NULL()
+      integer, dimension(:), pointer            :: elList       =>NULL()
+
+      type(NodalInterp)                           :: NIG
+      character(len=16)                           :: GPhiType
+      double precision, dimension(:), pointer     :: G          =>NULL()
+      double precision, dimension(:,:,:), pointer :: BkGradPhiG =>NULL()
+
+      double precision, dimension(:,:), pointer :: GradAvr      =>NULL()
+      double precision,dimension(:,:,:),pointer :: HesAvr       =>NULL()
+      integer                                   :: nbNeighbor
+
+      double precision, dimension(:,:), pointer :: Quad3D       =>NULL()
+      double precision, dimension(:), pointer   :: Weight       =>NULL()
+      double precision                          :: jac
+
+      integer                                   :: idum
+      double precision                          :: elVol
+      double precision                          :: Vol
+
+      double precision, dimension(:,:), pointer :: GradG        =>NULL()
+      double precision, dimension(:,:,:),pointer:: HesG         =>NULL()
+      double precision, dimension(3,3)          :: Bk
+
+! RECCUPERATION DE DONNEES SU L'ELEMENT DE REFERENCE  
+      elNbVert = getElNbVert(ED,err)
+      GPhiType = getVarInterpType(ED,Var,err)
+
+! CONNECTION A LA TABLE DES POINT DE Quad3D
+      call getQuadPoint(QD, 3, Quad3D, err)
+      call getQuadWeight(QD, 3, Weight, err)
+      nbQuad3D = getQuadNbPoint(QD, 3, err)
+
+! RECUPERATION DE DONNEES DU MAILLAGE
+      nbGeoNode = getMeshNbGeoNode(MD,err)
+      call getMeshNodeElement(MD,nodePtr, elList, err)
+
+! ALLOCATION
+      allocate(GradG(3,nbQuad3D), stat=err)
+      if(err==0) allocate(HesG(3,3,nbQuad3D), stat=err)
+
+      
+      if(err == 0) call newNI(NIG, Quad3D, nbQuad3D, GPhiType, err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DoubleL2Projection')
+         return
+      endif
+
+! RECONSTRUCTION DES DERIVEES PREMIERES DE F
+      GradGk = 0.0d0
+      do n = 1, nbGeoNode
+        Vol   = 0.0d0
+
+        do l = nodePtr(n), nodePtr(n+1) - 1
+            e = elList(l)
+
+! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
+            call getMeshElVertex(MD, e, elVert, err)
+            call getMeshElVertInd(MD, e, elVertInd, err)
+            call getMeshElNumbr(MD, e, elNumbr, err)
+
+! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
+            call BkMat(elVert, Bk, jac, err)
+
+! INITIALISATION DE LA PROJECTION
+! LES COEFFICIENTS D'INTERPOLATION
+            call getElVarCoef(ED,Var,elNumbr,SOL,G,err)
+            
+! INTERPOLATION DES GRADIENTS DE G
+            call evalBkNIGrad(NIG, Bk, err)                 
+
+! INTERPOLATION 
+            call InterpBkNIGrad(NIG, G, GradG, err)
+
+! INTEGRATION PONDEREE
+            do k = 1, nbQuad3D
+               elVol   = Weight(k)*abs(Jac)
+               Vol     = Vol + elVol
+               GradGk(:,n) = GradGk(:,n) + elVol*GradG(:,k)
+            enddo
+         enddo
+         GradGk(:,n) = GradGk(:,n)/Vol
+      enddo 
+
+
+! ON PASSE LES FONCTIONS D'INTERPOLATIONS AU DEGRE 1
+      call delNI(NIG,err)
+
+      GPhiType = 'P1LAGR'
+
+      call newNI(NIG, Quad3D, nbQuad3D, GPhiType, err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'DoubleL2Projection')
+         return
+      endif
+
+
+! RECONSTRUCTION DES DERIVEES SECONDES DE F
+      HesGk = 0.0d0
+      do n = 1, nbGeoNode
+        Vol    = 0.0d0
+
+        do l = nodePtr(n), nodePtr(n+1) - 1
+            e = elList(l)
+
+! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
+            call getMeshElVertex(MD, e, elVert, err)
+            call getMeshElVertInd(MD, e, elVertInd, err)
+
+! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
+            call BkMat(elVert, Bk, jac, err)
+            
+! INTERPOLATION DES GRADIENTS DE G
+            call evalBkNIGrad(NIG, Bk, err)            
+
+! INITIALISATION DE LA PROJECTION
+! LES COEFFICIENTS D'INTERPOLATION
+            do i = 1, 3
+               do j = 1, elNbVert
+                  k = elVertInd(j)
+                  G(j) = GradGk(i,k)
+               enddo
+
+! INTERPOLATION DE D2FDXij
+               call InterpBkNIGrad(NIG, G, HesG(i,:,:), err)
+            enddo
+
+! INTEGRATION PONDEREE
+            do k = 1, nbQuad3D
+               elVol   = Weight(k)*abs(Jac)
+               Vol     = Vol + elVol
+               HesGk(:,:,n) = HesGk(:,:,n) + elVol*HesG(:,:,k)
+            enddo
+         enddo
+         HesGk(:,:,n) = HesGk(:,:,n)/Vol
+
+! MOYENNE DES DERIVEES CROISEES
+         do i = 1, 2
+            do j = i+1, 3
+               HesGk(i,j,n) = 0.5d0*(HesGk(i,j,n) + HesGk(j,i,n))
+               HesGk(j,i,n) = HesGk(i,j,n)
+            enddo
+         enddo
+      enddo 
+
+
+! LISSAGE AVEC LE FILTRE CHAPEAU GENERALIE
+      allocate(GradAvr(3,nbGeoNode), stat=err)
+      if(err==0) allocate(HesAvr(3,3,nbGeoNode), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'DoubleL2Projection')
+         return
+      endif
+      
+      do n = 1, nbGeoNode
+! NOMBRE D'ELEMENT DANS LE PATCH
+         nbNeighbor = nodePtr(n+1) - nodePtr(n)
+
+! CALCUL DE LA MOYENNE
+        GradAvr(:,n)  = 0.0d0
+        HesAvr(:,:,n) = 0.0d0
+        vol           = 0.0d0
+
+        do l = nodePtr(n), nodePtr(n+1) - 1
+            e = elList(l)
+
+! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
+            call getMeshElVertex(MD, e, elVert, err)
+            call getMeshElVertInd(MD, e, elVertInd, err)
+            jac = ABS(Jacobian(elVert,err))
+            vol = vol + jac
+            
+            do i = 1, elNbVert
+               k = elVertInd(i)
+               GradAvr(:,n)  = GradAvr(:,n)  + GradGk(:,k)*jac
+               HesAvr(:,:,n) = HesAvr(:,:,n) + HesGk(:,:,k)*jac
+            enddo
+         enddo
+         GradAvr(:,n)  = GradAvr(:,n)/(elNbVert*vol)
+         HesAvr(:,:,n) = HesAvr(:,:,n)/(elNbVert*vol)
+      enddo 
+      GradGk = GradAvr
+      HesGk  = HesAvr
+
+      deallocate(GradAvr)
+      deallocate(HesAvr)
+      nullify(GradAvr)
+      nullify(HesAvr)
+
+! DESALLOCATION
+      if(associated(GradG))     deallocate(GradG)
+      if(associated(HesG))      deallocate(HesG)
+
+      call delNI(NIG,err)
+
+! DESTRUCTION REFERENCES RESTANTES
+      nullify(GradG)
+      nullify(HesG)
+      nullify(Quad3D)
+      nullify(Weight)
+      nullify(nodePtr)
+      nullify(elList)
+
+      err = OK()
+      return
+      end subroutine DoubleL2Projection
 !======================================================================!
 !                                                                      !
 !======================================================================!
