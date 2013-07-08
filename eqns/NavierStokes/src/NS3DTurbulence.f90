@@ -60,8 +60,8 @@
 !======================================================================!
       subroutine NSDEddyViscosity
      &  (
-     &  EddyType, n, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, 
-     &  dnuTurbk, dU, NIU, err
+     &  EddyType, n, CSk, delta, NIU, GammaUk, OmegaUk, dnuTurbk, dU, 
+     &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -69,13 +69,11 @@
       integer, intent(in)                             :: n
       double precision, dimension(:), intent(inout)   :: Csk
       double precision, intent(in)                    :: delta
-      double precision, dimension(:,:,:), intent(in)  :: GradPhiU
-      integer, intent(in)                             :: nbPhiU
+      type(NodalInterp), intent(inout)                :: NIU     
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:,:), intent(in)  :: OmegaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
-      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 
@@ -84,29 +82,25 @@
       case('SMAGORINSKY')
          call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, 
-     &   err
+     &   n, CSk, delta, NIU, GammaUk, dnuTurbk, dU, err
      &   )
 
       case('GERMANO')
          call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU,
-     &   err
+     &   n, CSk, delta, NIU, GammaUk, dnuTurbk, dU, err
      &   )
 
       case('PIOMELLI')
          call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, 
-     &   err
+     &   n, CSk, delta, NIU, GammaUk, dnuTurbk, dU, err
      &   )
 
       case('WALE')
          call NSDWALEVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, dnuTurbk, 
-     &   dU, NIU, err
+     &   n, CSk, delta, NIU, GammaUk, OmegaUk, dnuTurbk, dU, err
      &   )
 
       case default
@@ -147,25 +141,23 @@
 !======================================================================!
       subroutine NSDSmagVisc
      &  (
-     &  n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, err
+     &  n, CSk, delta, NIU, GammaUk, dnuTurbk, dU, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       integer, intent(in)                             :: n
       double precision, dimension(:), intent(inout)   :: Csk
-      double precision, intent(in)                    :: delta
-      double precision, dimension(:,:,:), intent(in)  :: GradPhiU
-      integer, intent(in)                             :: nbPhiU
+      double precision, intent(in)                    :: delta      
+      type(NodalInterp), intent(inout)                :: NIU
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
-      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
       integer                                   :: i
       integer                                   :: k
-
+      integer                                   :: nbPhiU
       double precision                          :: invDu
       double precision                          :: GammaUkPdUnNorm
       double precision                          :: GammaUkMdUnNorm
@@ -175,6 +167,9 @@
 ! INITIALISATION
       invDu = 0.5d0/dU
 
+! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
+      nbPhiU = getNBNI(NIU)
+      
 ! CALCUL DE LA DERIVEE DE LA VISCOSITE TURBULENTE
       do k = 1, n
          do i = 1, 3*nbPhiU
@@ -270,21 +265,18 @@
 !======================================================================!
       subroutine NSDWALEVisc
      &  (
-     &  nn, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, dnuTurbk, 
-     &  dU, NIU, err
+     &  nn, CSk, delta, NIU, GammaUk, OmegaUk, dnuTurbk, dU, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       integer, intent(in)                             :: nn
       double precision, dimension(:), intent(inout)   :: Csk
       double precision, intent(in)                    :: delta
-      double precision, dimension(:,:,:), intent(in)  :: GradPhiU
-      integer, intent(in)                             :: nbPhiU
+      type(NodalInterp), intent(inout)                :: NIU
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:,:), intent(in)  :: OmegaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
-      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -294,6 +286,7 @@
       integer                                   :: j
       integer                                   :: l
       integer                                   :: n
+      integer                                   :: nbPhiU
       double precision                          :: invDu
       double precision                          :: nuTurbPdU
       double precision                          :: nuTurbMdU
@@ -317,6 +310,9 @@
 
 ! INITIALISATION
       invDu = 0.5d0/dU
+      
+! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
+      nbPhiU = getNBNI(NIU)
 
 ! CALCUL DE LA DERIVEE DE LA VISCOSITE TURBULENTE
       do k = 1, nn
