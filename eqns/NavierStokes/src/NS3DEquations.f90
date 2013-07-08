@@ -1,4 +1,4 @@
-      module CFDProblemMod
+      module NSEquationsMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use IOStreamMod
@@ -20,7 +20,7 @@
       use PhysicsMod
       use MultiphaseMod
       use TurbulenceMod
-      use CFDResiduMod
+      use NSEResiduMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -30,8 +30,8 @@
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
 !======================================================================!
-!       type, public :: CFDData 
-      type :: CFDData 
+!       type, public :: NSEData 
+      type :: NSEData 
       private
 ! ELEMENT DE REFERENCE
       type(ElementData), pointer                :: ED          => NULL()
@@ -298,18 +298,18 @@
       
 ! GESTION D'INITIALISATION
       logical                                   :: INITIALIZED  =.false.
-      end type CFDData
+      end type NSEData
            
 !======================================================================!
 ! LISTE DES FONCTIONS PRIVEES                                          !
 !======================================================================!
 ! FONCTIONS DE SERVICES INTERNES
-      private                                   :: CFDAssemblySetup
+      private                                   :: NSEAssemblySetup
       private                                   :: CtrlPtAssembly
       private                                   :: DirCndAssembly
       private                                   :: PerCndAssembly
       private                                   :: DebitAssembly
-      private                                   :: CFDReadSolution
+      private                                   :: NSEReadSolution
 
 ! SIMULATION DES GRANDES ECHELLES
       private                                   :: GermanoUpdate
@@ -327,7 +327,7 @@
       private                                   :: CapForceLinFitting
 
 ! POINTS DE CONTROL
-      private                                   :: CFDCtrlPtUpdate    
+      private                                   :: NSECtrlPtUpdate    
 
       contains
 
@@ -338,9 +338,9 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDInitialize
+      subroutine NSEInitialize
      &  (
-     &  CFD, MD, ED, PD, TSD, QD, problem, thermic, multiPhase, 
+     &  NSE, MD, ED, PD, TSD, QD, problem, thermic, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
@@ -350,7 +350,7 @@
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD 
+      type(NSEData), intent(inout)                    :: NSE 
       type(MeshData), pointer, intent(inout)          :: MD
       type(ElementData), pointer, intent(inout)       :: ED
       type(PhysicsData), pointer, intent(inout)       :: PD
@@ -453,10 +453,10 @@
       character(len=CST_BUFFLEN)                :: from         = ''      
       
 ! INITIALISATION
-      from = 'CFDInitialize'
+      from = 'NSEInitialize'
 
 ! VERIFICATION 
-      if(CFD%INITIALIZED)then
+      if(NSE%INITIALIZED)then
          err = FAILURE()
          message = 'module deja initialise'
          call WriteErrMessage(err, from, message)
@@ -466,7 +466,7 @@
 ! CONNECTION AU MAILLAGE 
       if(associated(MD))then 
          if(isMeshInitialized(MD))then 
-            CFD%MD => MD
+            NSE%MD => MD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Maillage non initialise')
@@ -477,23 +477,23 @@
       endif
       
 ! RECUPERATION DE DONNEES
-      UnbUnknown  = getMeshVarNbUnknown(CFD%MD,'U',err)
-      TnbUnknown  = getMeshVarNbUnknown(CFD%MD,'T',err)
-      FnbUnknown  = getMeshVarNbUnknown(CFD%MD,'F',err)
-      PnbUnknown  = getMeshVarNbUnknown(CFD%MD,'P',err)
-      LnbUnknown  = getMeshVarNbUnknown(CFD%MD,'L',err)
-      DnbUnknown  = getMeshVarNbUnknown(CFD%MD,'D',err)
-      PCnbUnknown = getMeshVarNbUnknown(CFD%MD,'PC',err)
-      QnbUnknown  = getMeshVarNbUnknown(CFD%MD,'Q',err)
-      nbUnknown   = getMeshVarNbUnknown(CFD%MD,'',err)
-      nbNode      = getMeshNbNode(CFD%MD,err)
-      nbElement   = getMeshNbElement(CFD%MD,err)
-      nbDOF       = getMeshNbDOF(CFD%MD,err)
-      nbGeoNode   = getMeshNbGeoNode(CFD%MD, err)
-      UinbNode    = getMeshVarNbNode(CFD%MD,'U',err)
-      TnbNode     = getMeshVarNbNode(CFD%MD,'T',err)
-      FnbNode     = getMeshVarNbNode(CFD%MD,'F',err)
-      PnbNode     = getMeshVarNbNode(CFD%MD,'P',err)   
+      UnbUnknown  = getMeshVarNbUnknown(NSE%MD,'U',err)
+      TnbUnknown  = getMeshVarNbUnknown(NSE%MD,'T',err)
+      FnbUnknown  = getMeshVarNbUnknown(NSE%MD,'F',err)
+      PnbUnknown  = getMeshVarNbUnknown(NSE%MD,'P',err)
+      LnbUnknown  = getMeshVarNbUnknown(NSE%MD,'L',err)
+      DnbUnknown  = getMeshVarNbUnknown(NSE%MD,'D',err)
+      PCnbUnknown = getMeshVarNbUnknown(NSE%MD,'PC',err)
+      QnbUnknown  = getMeshVarNbUnknown(NSE%MD,'Q',err)
+      nbUnknown   = getMeshVarNbUnknown(NSE%MD,'',err)
+      nbNode      = getMeshNbNode(NSE%MD,err)
+      nbElement   = getMeshNbElement(NSE%MD,err)
+      nbDOF       = getMeshNbDOF(NSE%MD,err)
+      nbGeoNode   = getMeshNbGeoNode(NSE%MD, err)
+      UinbNode    = getMeshVarNbNode(NSE%MD,'U',err)
+      TnbNode     = getMeshVarNbNode(NSE%MD,'T',err)
+      FnbNode     = getMeshVarNbNode(NSE%MD,'F',err)
+      PnbNode     = getMeshVarNbNode(NSE%MD,'P',err)   
       
 ! TAILLE DE LA PROJECTION I.E. LA DIMENSION RANGEE DE B
 ! CETTE VALEUR SERT POUR LES METHODES PROJETEES ET POUR LE 
@@ -509,7 +509,7 @@
 ! CONNECTION A L'ELEMENT DE REFERENCE
       if(associated(ED))then 
          if(isElementInitialized(ED))then 
-            CFD%ED => ED
+            NSE%ED => ED
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Element non initialise')
@@ -520,28 +520,28 @@
       endif
 
 ! RECUPERATION DES INFOS NECESSAIRES
-      degU = getDegVar(CFD%ED,'U',err)
-      degT = getDegVar(CFD%ED,'T',err)
-      degF = getDegVar(CFD%ED,'F',err)
-      degP = getDegVar(CFD%ED,'P',err)
+      degU = getDegVar(NSE%ED,'U',err)
+      degT = getDegVar(NSE%ED,'T',err)
+      degF = getDegVar(NSE%ED,'F',err)
+      degP = getDegVar(NSE%ED,'P',err)
 
-      UPhiType = getVarPhiType(CFD%ED,'U',err)
-      TPhiType = getVarPhiType(CFD%ED,'T',err)
-      FPhiType = getVarPhiType(CFD%ED,'F',err)
-      PPhiType = getVarPhiType(CFD%ED,'P',err)
+      UPhiType = getVarPhiType(NSE%ED,'U',err)
+      TPhiType = getVarPhiType(NSE%ED,'T',err)
+      FPhiType = getVarPhiType(NSE%ED,'F',err)
+      PPhiType = getVarPhiType(NSE%ED,'P',err)
 
-      UELDOF = getVarELDOF(CFD%ED,'U',err)
-      TELDOF = getVarELDOF(CFD%ED,'T',err)
-      FELDOF = getVarELDOF(CFD%ED,'F',err)
-      PELDOF = getVarELDOF(CFD%ED,'P',err)
-      ELDOF  = getVarELDOF(CFD%ED,'',err)
+      UELDOF = getVarELDOF(NSE%ED,'U',err)
+      TELDOF = getVarELDOF(NSE%ED,'T',err)
+      FELDOF = getVarELDOF(NSE%ED,'F',err)
+      PELDOF = getVarELDOF(NSE%ED,'P',err)
+      ELDOF  = getVarELDOF(NSE%ED,'',err)
 
-      elNbVert = getElNbVert(CFD%ED,err)      
+      elNbVert = getElNbVert(NSE%ED,err)      
 
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
          if(isPhysicsInitialized(PD))then 
-            CFD%PD => PD
+            NSE%PD => PD
          else
             err     = FAILURE()
             message = 'Donnees physiques non initialisees'
@@ -555,7 +555,7 @@
 ! CONNECTION A LA STRUCTURE D'INTEGRATION EN TEMPS
       if(associated(TSD))then 
          if(isTimeSchemeInitialized(TSD))then 
-            CFD%TSD => TSD
+            NSE%TSD => TSD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Maillage non initialise')
@@ -568,7 +568,7 @@
 ! CONNECTION AUX DONNEES D'INTEGRATION NUMERIQUE
       if(associated(QD))then 
          if(isQuadratureInitialized(QD))then 
-            CFD%QD => QD
+            NSE%QD => QD
          else
             err = FAILURE()
             call WriteErrMessage(err, from, 'Quadrature non initialise')
@@ -579,116 +579,116 @@
       endif
       
 ! RECUPERATION DES INFOS NECESSAIRES
-      CFD%nbGauss3D = getQuadNbPoint(CFD%QD, 3, err)
-      call getQuadPoint(CFD%QD, 3, CFD%Gauss3D,err)
-      call getQuadWeight(CFD%QD, 3, CFD%Weight3D,err)
+      NSE%nbGauss3D = getQuadNbPoint(NSE%QD, 3, err)
+      call getQuadPoint(NSE%QD, 3, NSE%Gauss3D,err)
+      call getQuadWeight(NSE%QD, 3, NSE%Weight3D,err)
 
-      CFD%nbGauss2D = getQuadNbPoint(CFD%QD, 2, err)
-      call getQuadPoint(CFD%QD, 2, CFD%Gauss2D,err)
-      call getQuadWeight(CFD%QD, 2, CFD%Weight2D,err)
+      NSE%nbGauss2D = getQuadNbPoint(NSE%QD, 2, err)
+      call getQuadPoint(NSE%QD, 2, NSE%Gauss2D,err)
+      call getQuadWeight(NSE%QD, 2, NSE%Weight2D,err)
 
 ! PARAMETRE DU PROBLEME
-      CFD%problem    = problem
-      CFD%thermic    = thermic
-      CFD%multiPhase = multiPhase
+      NSE%problem    = problem
+      NSE%thermic    = thermic
+      NSE%multiPhase = multiPhase
       
 ! POINTS DE CONTROLS
-      CFD%epsP       = epsP
-      CFD%epsL       = epsL
+      NSE%epsP       = epsP
+      NSE%epsL       = epsL
       
 ! TERMES DE FORCES      
-      CFD%isGravity     = Gravity
-      CFD%isCentrifugal = Centrifugal
-      CFD%isCoriolis    = Coriolis
-      CFD%isSurfTens    = SurfTens
-      CFD%isViscDiss    = ViscDiss
+      NSE%isGravity     = Gravity
+      NSE%isCentrifugal = Centrifugal
+      NSE%isCoriolis    = Coriolis
+      NSE%isSurfTens    = SurfTens
+      NSE%isViscDiss    = ViscDiss
       
 ! INTEGRATION EN TEMPS
-      CFD%unsteady     = unsteady
-      CFD%NSTIMESCHEME0 = NSTIMESCHEME
-      CFD%TRTIMESCHEME0 = TRTIMESCHEME
-      CFD%NSTIMESCHEME  = NSTIMESCHEME
-      CFD%TRTIMESCHEME  = TRTIMESCHEME
+      NSE%unsteady     = unsteady
+      NSE%NSTIMESCHEME0 = NSTIMESCHEME
+      NSE%TRTIMESCHEME0 = TRTIMESCHEME
+      NSE%NSTIMESCHEME  = NSTIMESCHEME
+      NSE%TRTIMESCHEME  = TRTIMESCHEME
       
 ! ADIMENSIONALISATION
-      CFD%AdimCoeff = AdimCoeff
+      NSE%AdimCoeff = AdimCoeff
       
 ! IMPRESSION DES VARIABLES OPTIONNELLES
-      CFD%OptVar(1)  = OptVar(1)
-      CFD%OptVar(2)  = OptVar(2)
-      CFD%OptVar(3)  = OptVar(3)  .and. LES
-      CFD%OptVar(4)  = OptVar(4)  .and. thermic
-      CFD%OptVar(5)  = OptVar(5)  .and. thermic
-      CFD%OptVar(6)  = OptVar(6)  .and. thermic .and. LES
-      CFD%OptVar(7)  = OptVar(7)  .and. multiPhase .and. SurfTens
-      CFD%OptVar(8)  = OptVar(8)  .and. multiphase .and. SurfTens
-      CFD%OptVar(9)  = OptVar(9)  
-      CFD%OptVar(10) = OptVar(10) 
-      CFD%OptVar(11) = OptVar(11) 
-      CFD%OptVar(12) = OptVar(12) .and. isCtrlPt(CFD%MD)
+      NSE%OptVar(1)  = OptVar(1)
+      NSE%OptVar(2)  = OptVar(2)
+      NSE%OptVar(3)  = OptVar(3)  .and. LES
+      NSE%OptVar(4)  = OptVar(4)  .and. thermic
+      NSE%OptVar(5)  = OptVar(5)  .and. thermic
+      NSE%OptVar(6)  = OptVar(6)  .and. thermic .and. LES
+      NSE%OptVar(7)  = OptVar(7)  .and. multiPhase .and. SurfTens
+      NSE%OptVar(8)  = OptVar(8)  .and. multiphase .and. SurfTens
+      NSE%OptVar(9)  = OptVar(9)  
+      NSE%OptVar(10) = OptVar(10) 
+      NSE%OptVar(11) = OptVar(11) 
+      NSE%OptVar(12) = OptVar(12) .and. isCtrlPt(NSE%MD)
       
-      if(CFD%OptVar(1)) call AddMeshOptional(CFD%MD,'MU',err)
-      if(CFD%OptVar(2)) call AddMeshOptional(CFD%MD,'RHO',err)
-      if(CFD%OptVar(3)) call AddMeshOptional(CFD%MD,'NUT',err)
-      if(CFD%OptVar(4)) call AddMeshOptional(CFD%MD,'CK',err)
-      if(CFD%OptVar(5)) call AddMeshOptional(CFD%MD,'CV',err)
-      if(CFD%OptVar(6)) call AddMeshOptional(CFD%MD,'AT',err)
-      if(CFD%OptVar(7)) call AddMeshOptional(CFD%MD,'K',err)
-      if(CFD%OptVar(8))then 
-         call AddMeshOptional(CFD%MD,'CAP1',err)
-         call AddMeshOptional(CFD%MD,'CAP2',err)
-         call AddMeshOptional(CFD%MD,'CAP3',err)
+      if(NSE%OptVar(1)) call AddMeshOptional(NSE%MD,'MU',err)
+      if(NSE%OptVar(2)) call AddMeshOptional(NSE%MD,'RHO',err)
+      if(NSE%OptVar(3)) call AddMeshOptional(NSE%MD,'NUT',err)
+      if(NSE%OptVar(4)) call AddMeshOptional(NSE%MD,'CK',err)
+      if(NSE%OptVar(5)) call AddMeshOptional(NSE%MD,'CV',err)
+      if(NSE%OptVar(6)) call AddMeshOptional(NSE%MD,'AT',err)
+      if(NSE%OptVar(7)) call AddMeshOptional(NSE%MD,'K',err)
+      if(NSE%OptVar(8))then 
+         call AddMeshOptional(NSE%MD,'CAP1',err)
+         call AddMeshOptional(NSE%MD,'CAP2',err)
+         call AddMeshOptional(NSE%MD,'CAP3',err)
       endif
-      if(CFD%OptVar(9)) then 
-         call AddMeshOptional(CFD%MD,'VORT1',err)
-         call AddMeshOptional(CFD%MD,'VORT2',err)
-         call AddMeshOptional(CFD%MD,'VORT3',err)
+      if(NSE%OptVar(9)) then 
+         call AddMeshOptional(NSE%MD,'VORT1',err)
+         call AddMeshOptional(NSE%MD,'VORT2',err)
+         call AddMeshOptional(NSE%MD,'VORT3',err)
       endif       
-      if(CFD%OptVar(10))then
-         call AddMeshOptional(CFD%MD,'GRADS12',err)
-         call AddMeshOptional(CFD%MD,'GRADS13',err)
-         call AddMeshOptional(CFD%MD,'GRADS23',err)
+      if(NSE%OptVar(10))then
+         call AddMeshOptional(NSE%MD,'GRADS12',err)
+         call AddMeshOptional(NSE%MD,'GRADS13',err)
+         call AddMeshOptional(NSE%MD,'GRADS23',err)
       endif     
-      if(CFD%OptVar(11)) call AddMeshOptional(CFD%MD,'DIV',err)
+      if(NSE%OptVar(11)) call AddMeshOptional(NSE%MD,'DIV',err)
       
-      if(CFD%OptVar(12)) call AddMeshOptional(CFD%MD,'CTRL',err)
+      if(NSE%OptVar(12)) call AddMeshOptional(NSE%MD,'CTRL',err)
 
 ! TENSION SUPERFICIELLE 
-      CFD%gamma    = gamma
-      CFD%RecType  = trim(RecType)
+      NSE%gamma    = gamma
+      NSE%RecType  = trim(RecType)
 
 ! MISE-A-JOURS DE LA PSEUDO-CONCENTRATION
-      CFD%LEVEL       = LEVEL
-      CFD%eps         = eps 
-      CFD%FDIFFTOL    = FDIFFTOL
-      CFD%FDISP       = 0.0d0
+      NSE%LEVEL       = LEVEL
+      NSE%eps         = eps 
+      NSE%FDIFFTOL    = FDIFFTOL
+      NSE%FDISP       = 0.0d0
 
 ! SIMULATION DES GRANDES ECHELLES
 ! CAS DYNAMIQUE
       
       if(LES) then
 ! ALLOCATION
-         CFD%CDPhiType = 'P1LAGR'
-         CFD%CDLENGTH  = nbGeoNode
-         CFD%degCD     = 1
+         NSE%CDPhiType = 'P1LAGR'
+         NSE%CDLENGTH  = nbGeoNode
+         NSE%degCD     = 1
 
-         allocate(CFD%CD0(CFD%CDLENGTH), stat=err)
-         if(err==0) allocate(CFD%CD1(CFD%CDLENGTH), stat=err)
-         if(err==0) allocate(CFD%CDk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%nuTurbk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%dnuTurbk(ELDOF,CFD%nbGauss3D),stat=err)
+         allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
+         if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
+         if(err==0) allocate(NSE%CDk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%nuTurbk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%dnuTurbk(ELDOF,NSE%nbGauss3D),stat=err)
          if(thermic)then
-            if(err==0) allocate(CFD%aTurbk(CFD%nbGauss3D), stat=err)
+            if(err==0) allocate(NSE%aTurbk(NSE%nbGauss3D), stat=err)
             if(err==0) 
-     &         allocate(CFD%daTurbk(ELDOF,CFD%nbGauss3D), stat=err)
+     &         allocate(NSE%daTurbk(ELDOF,NSE%nbGauss3D), stat=err)
          endif
          if(err==0) 
      &      call newPhi
      &      (
-     &      CFD%Gauss3D, CFD%nbGauss3D, trim(CFD%CDPhiType), CFD%PhiCD, 
-     &      CFD%nbPhiCD, err
+     &      NSE%Gauss3D, NSE%nbGauss3D, trim(NSE%CDPhiType), NSE%PhiCD, 
+     &      NSE%nbPhiCD, err
      &      )
-         if(err==0) allocate(CFD%CD(CFD%nbPhiCD), stat=err)
+         if(err==0) allocate(NSE%CD(NSE%nbPhiCD), stat=err)
          if(err /= 0)then
             err = MEMORY_ERR()
             message = 'memoire insuffisante'
@@ -696,302 +696,302 @@
             return
          endif
 
-         CFD%LES       = LES
-         CFD%EddyType  = EddyType
-         CFD%delta     = delta
-         CFD%Cd0       = Cs
-         CFD%Cd1       = Cs
-         CFD%Prt       = Prt
-         CFD%alpha     = 2.0d0
+         NSE%LES       = LES
+         NSE%EddyType  = EddyType
+         NSE%delta     = delta
+         NSE%Cd0       = Cs
+         NSE%Cd1       = Cs
+         NSE%Prt       = Prt
+         NSE%alpha     = 2.0d0
 
 ! CAS SANS LES
       else
-         CFD%LES       = LES
-         CFD%EddyType  = EddyType
-         CFD%delta     = 0.0d0
-         CFD%Prt       = 1.0d0
-         CFD%CDLENGTH  = 0
-         CFD%degCD     = 0
-         CFD%nbPhiCD   = 0
-         CFD%alpha     = 0.0d0
+         NSE%LES       = LES
+         NSE%EddyType  = EddyType
+         NSE%delta     = 0.0d0
+         NSE%Prt       = 1.0d0
+         NSE%CDLENGTH  = 0
+         NSE%degCD     = 0
+         NSE%nbPhiCD   = 0
+         NSE%alpha     = 0.0d0
 
-         nullify(CFD%Cd0)
-         nullify(CFD%Cd1)
-         nullify(CFD%Cdk)
-         nullify(CFD%PhiCD)
-         nullify(CFD%CD)
-         nullify(CFD%aTurbk)
-         nullify(CFD%daTurbk)
-         nullify(CFD%nuTurbk)
-         nullify(CFD%dnuTurbk)
+         nullify(NSE%Cd0)
+         nullify(NSE%Cd1)
+         nullify(NSE%Cdk)
+         nullify(NSE%PhiCD)
+         nullify(NSE%CD)
+         nullify(NSE%aTurbk)
+         nullify(NSE%daTurbk)
+         nullify(NSE%nuTurbk)
+         nullify(NSE%dnuTurbk)
       endif
 
 ! STABILISATION DES EQUATIONS 
-      CFD%UStabilize = UStabilize
-      CFD%TStabilize = TStabilize
-      CFD%FStabilize = FStabilize
-      CFD%PStabilize = PStabilize
+      NSE%UStabilize = UStabilize
+      NSE%TStabilize = TStabilize
+      NSE%FStabilize = FStabilize
+      NSE%PStabilize = PStabilize
 
-      CFD%UstabType  = UstabType
-      CFD%TstabType  = TstabType
-      CFD%FstabType  = FstabType
-      CFD%PstabType  = PstabType
+      NSE%UstabType  = UstabType
+      NSE%TstabType  = TstabType
+      NSE%FstabType  = FstabType
+      NSE%PstabType  = PstabType
 
 ! DERIVATION DE GATEAUX
-      CFD%dU = dU
+      NSE%dU = dU
 
 ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
 ! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-      allocate(CFD%elVertInd(elNbVert), stat=err)
-      if(err==0) allocate(CFD%elVert(3,elNbVert), stat=err)
-      if(err==0) allocate(CFD%elNumbr(ELDOF), stat=err)
+      allocate(NSE%elVertInd(elNbVert), stat=err)
+      if(err==0) allocate(NSE%elVert(3,elNbVert), stat=err)
+      if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
 
 
 ! POUR LA CONSTRUCTION DES RESIDUS
-      if(err==0) allocate(CFD%Gauss3DK(3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%Forcek(3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%DForcek(3,ELDOF,CFD%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%Gauss3DK(3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%Forcek(3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%DForcek(3,ELDOF,NSE%nbGauss3D), stat=err)
 
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 1
-      if(err==0) allocate(CFD%rhok1(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%muk1(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%dmuk1(ELDOF,CFD%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%rhok1(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%muk1(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%dmuk1(ELDOF,NSE%nbGauss3D), stat=err)
 
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 2
-      if(err==0) allocate(CFD%rhok2(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%muk2(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%dmuk2(ELDOF, CFD%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%rhok2(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%muk2(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%dmuk2(ELDOF, NSE%nbGauss3D), stat=err)
       
 ! LES PROPRIETES PHYSIQUES GLOBALES
-      if(err==0) allocate(CFD%ArhoMassU(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%ArhoConvU(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%AmuDiffU(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%AGravity(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%ACentrifugal(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%ACoriolis(CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%AdmuDiffU(ELDOF, CFD%nbGauss3D), stat=err) 
+      if(err==0) allocate(NSE%ArhoMassU(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%ArhoConvU(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%AmuDiffU(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%AGravity(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%ACentrifugal(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%ACoriolis(NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%AdmuDiffU(ELDOF, NSE%nbGauss3D), stat=err) 
 
 ! POUR L'INTERPOLATION DES VARIABLES
 ! LA VITESSE
-      if(err==0) allocate(CFD%DUDT(UELDOF), stat=err) 
-      if(err==0) allocate(CFD%DUkDT(3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%U(UELDOF), stat=err)
-      if(err==0) allocate(CFD%Ui(UELDOF), stat=err)
-      if(err==0) allocate(CFD%Uii(UELDOF), stat=err)
-      if(err==0) allocate(CFD%UHalf(UELDOF), stat=err)
-      if(err==0) allocate(CFD%Uk(3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%UHalfk(3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%GradUk(3,3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%GammaUk(3,3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%OmegaUk(3,3,CFD%nbGauss3D), stat=err)
-      if(err==0) allocate(CFD%DivGammaUk(3,CFD%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%DUDT(UELDOF), stat=err) 
+      if(err==0) allocate(NSE%DUkDT(3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%U(UELDOF), stat=err)
+      if(err==0) allocate(NSE%Ui(UELDOF), stat=err)
+      if(err==0) allocate(NSE%Uii(UELDOF), stat=err)
+      if(err==0) allocate(NSE%UHalf(UELDOF), stat=err)
+      if(err==0) allocate(NSE%Uk(3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%UHalfk(3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%GradUk(3,3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%GammaUk(3,3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbGauss3D), stat=err)
 
       if(err==0) call newPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, UPhiType, CFD%PhiU, CFD%nbPhiU, err
+     &  NSE%Gauss3D, NSE%nbGauss3D, UPhiType, NSE%PhiU, NSE%nbPhiU, err
      &  )
 
       if(err==0) call newGradPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, UPhiType, CFD%GradPhiU, CFD%nbPhiU, 
+     &  NSE%Gauss3D, NSE%nbGauss3D, UPhiType, NSE%GradPhiU, NSE%nbPhiU, 
      &  err
      &  )
 
       if(err==0) call newGradPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, UPhiType, CFD%BkGradPhiU, 
-     &  CFD%nbPhiU, err
+     &  NSE%Gauss3D, NSE%nbGauss3D, UPhiType, NSE%BkGradPhiU, 
+     &  NSE%nbPhiU, err
      &  )
 
       if(err==0) call newHesPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, UPhiType, CFD%HesPhiU, CFD%nbPhiU, 
+     &  NSE%Gauss3D, NSE%nbGauss3D, UPhiType, NSE%HesPhiU, NSE%nbPhiU, 
      &  err
      &  )
 
       if(err==0) call newHesPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, UPhiType, CFD%BkHesPhiU, CFD%nbPhiU, 
+     &  NSE%Gauss3D, NSE%nbGauss3D, UPhiType, NSE%BkHesPhiU, NSE%nbPhiU, 
      &  err
      &  )
 
 ! LA TEMPERATURE
       if(thermic) then 
-         if(err==0) allocate(CFD%DTDT(TELDOF), stat=err)
-         if(err==0) allocate(CFD%DTkDT(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%DivGradTk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%T(TELDOF), stat=err)
-         if(err==0) allocate(CFD%Ti(TELDOF), stat=err)
-         if(err==0) allocate(CFD%Tii(TELDOF), stat=err)
-         if(err==0) allocate(CFD%Tk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%GradTk(3,CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%Cvk1(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%Ckk1(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%Cvk2(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%Ckk2(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%dCkk1(ELDOF,CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%dCkk2(ELDOF,CFD%nbGauss3D), stat=err)                 
-         if(err==0) allocate(CFD%ArhoCvMassT(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%ArhoCvConvT(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%ACkDiffT(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%AViscDiss(CFD%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
+         if(err==0) allocate(NSE%DTkDT(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%DivGradTk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%T(TELDOF), stat=err)
+         if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
+         if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
+         if(err==0) allocate(NSE%Tk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%GradTk(3,NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%Cvk1(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%Ckk1(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%Cvk2(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%Ckk2(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbGauss3D), stat=err)                 
+         if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%ACkDiffT(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%AViscDiss(NSE%nbGauss3D), stat=err)
          if(err==0) 
-     &   allocate(CFD%AdCkDiffT(ELDOF,CFD%nbGauss3D), stat=err)
+     &   allocate(NSE%AdCkDiffT(ELDOF,NSE%nbGauss3D), stat=err)
          if(err==0) 
-     &   allocate(CFD%AdViscDiss(ELDOF,CFD%nbGauss3D), stat=err)      
+     &   allocate(NSE%AdViscDiss(ELDOF,NSE%nbGauss3D), stat=err)      
 
          if(err==0) call newPhi
      &     (
-     &     CFD%Gauss3D, CFD%nbGauss3D, TPhiType, CFD%PhiT, CFD%nbPhiT, 
+     &     NSE%Gauss3D, NSE%nbGauss3D, TPhiType, NSE%PhiT, NSE%nbPhiT, 
      &     err
      &     )
 
          if(err==0) call newGradPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, TPhiType, CFD%GradPhiT, CFD%nbPhiT, 
+     &   NSE%Gauss3D, NSE%nbGauss3D, TPhiType, NSE%GradPhiT, NSE%nbPhiT, 
      &   err
      &   )
 
          if(err==0) call newGradPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, TPhiType, CFD%BkGradPhiT, 
-     &   CFD%nbPhiT, err
+     &   NSE%Gauss3D, NSE%nbGauss3D, TPhiType, NSE%BkGradPhiT, 
+     &   NSE%nbPhiT, err
      &   )
 
          if(err==0) call newHesPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, TPhiType,  CFD%HesPhiT, CFD%nbPhiT, 
+     &   NSE%Gauss3D, NSE%nbGauss3D, TPhiType,  NSE%HesPhiT, NSE%nbPhiT, 
      &   err
      &   )
 
          if(err==0) call newHesPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, TPhiType, CFD%BkHesPhiT, 
-     &   CFD%nbPhiT, err
+     &   NSE%Gauss3D, NSE%nbGauss3D, TPhiType, NSE%BkHesPhiT, 
+     &   NSE%nbPhiT, err
      &   )
 
       else
-         CFD%nbPhiT = 0
+         NSE%nbPhiT = 0
       endif 
 
 ! LA PSEUDO-CONCENTRATION
-      CFD%NBUTFPSTAR = 0
-      CFD%nbKappa    = 0
-      CFD%nbPhiF     = 0
+      NSE%NBUTFPSTAR = 0
+      NSE%nbKappa    = 0
+      NSE%nbPhiF     = 0
       if(multiPhase) then 
-         CFD%NBUTFPSTAR = nbDOF
-         if(err==0) allocate(CFD%DFDT(FELDOF), stat=err)
-         if(err==0) allocate(CFD%DFkDT(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%F(FELDOF), stat=err)
-         if(err==0) allocate(CFD%FHat(FELDOF), stat=err)
-         if(err==0) allocate(CFD%Fi(FELDOF), stat=err)
-         if(err==0) allocate(CFD%Fii(FELDOF), stat=err)
-         if(err==0) allocate(CFD%Fk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%FHatk(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%GradFk(3,CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%HesFk(3,3,CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%UTFPSTAR(nbDOF), stat=err)
-         if(err==0) allocate(CFD%ASurfTens(CFD%nbGauss3D), stat=err)
-         if(err==0) allocate(CFD%SignedDist(nbNode), stat=err)
+         NSE%NBUTFPSTAR = nbDOF
+         if(err==0) allocate(NSE%DFDT(FELDOF), stat=err)
+         if(err==0) allocate(NSE%DFkDT(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%F(FELDOF), stat=err)
+         if(err==0) allocate(NSE%FHat(FELDOF), stat=err)
+         if(err==0) allocate(NSE%Fi(FELDOF), stat=err)
+         if(err==0) allocate(NSE%Fii(FELDOF), stat=err)
+         if(err==0) allocate(NSE%Fk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%FHatk(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%GradFk(3,NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%HesFk(3,3,NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
+         if(err==0) allocate(NSE%ASurfTens(NSE%nbGauss3D), stat=err)
+         if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          
 ! PARI
-         CFD%maxIsoCoord = nbNode
-         if(err==0) allocate(CFD%ISOCoord(3,CFD%maxIsoCoord), stat=err)
+         NSE%maxIsoCoord = nbNode
+         if(err==0) allocate(NSE%ISOCoord(3,NSE%maxIsoCoord), stat=err)
          
          if(err==0) call newPhi
      &     (
-     &     CFD%Gauss3D, CFD%nbGauss3D, 'P1LAGR', CFD%PhiP1, 
-     &     CFD%nbPhiP1, err
+     &     NSE%Gauss3D, NSE%nbGauss3D, 'P1LAGR', NSE%PhiP1, 
+     &     NSE%nbPhiP1, err
      &     )
 
          if(err==0) call newPhi
      &     (
-     &     CFD%Gauss3D, CFD%nbGauss3D, 'P2LAGR', CFD%PhiP2, CFD%nbPhiP2, 
+     &     NSE%Gauss3D, NSE%nbGauss3D, 'P2LAGR', NSE%PhiP2, NSE%nbPhiP2, 
      &     err
      &     )
 
          if(err==0) call newPhi
      &     (
-     &     CFD%Gauss3D, CFD%nbGauss3D, FPhiType, CFD%PhiF, CFD%nbPhiF, 
+     &     NSE%Gauss3D, NSE%nbGauss3D, FPhiType, NSE%PhiF, NSE%nbPhiF, 
      &     err
      &     )
 
          if(err==0) call newGradPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, FPhiType, CFD%GradPhiF, CFD%nbPhiF, 
+     &   NSE%Gauss3D, NSE%nbGauss3D, FPhiType, NSE%GradPhiF, NSE%nbPhiF, 
      &   err
      &   )
 
          if(err==0) call newGradPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, FPhiType, CFD%BkGradPhiF, 
-     &   CFD%nbPhiF, err
+     &   NSE%Gauss3D, NSE%nbGauss3D, FPhiType, NSE%BkGradPhiF, 
+     &   NSE%nbPhiF, err
      &   )
 
          if(err==0) call newHesPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, FPhiType,  CFD%HesPhiF, CFD%nbPhiF, 
+     &   NSE%Gauss3D, NSE%nbGauss3D, FPhiType,  NSE%HesPhiF, NSE%nbPhiF, 
      &   err
      &   )
 
          if(err==0) call newHesPhi
      &   (
-     &   CFD%Gauss3D, CFD%nbGauss3D, FPhiType,  CFD%BkHesPhiF, 
-     &   CFD%nbPhiF, err
+     &   NSE%Gauss3D, NSE%nbGauss3D, FPhiType,  NSE%BkHesPhiF, 
+     &   NSE%nbPhiF, err
      &   )
 
-         if(CFD%isSurfTens)then
+         if(NSE%isSurfTens)then
 ! RECONSTRUCTION DU GRADIENT ET DU HESSIEN
-            CFD%nbKappa = nbGeoNode
-            if(err==0) allocate(CFD%kappa(nbGeoNode), stat=err)
-            if(err==0) allocate(CFD%CapForce(3,nbGeoNode), stat=err)
-            if(err==0) allocate(CFD%CapForcek(3,CFD%nbGauss3D),stat=err)
-            if(err==0) allocate(CFD%GradFHat(3,nbGeoNode), stat=err)
-            if(err==0) allocate(CFD%HesFHat(3,3,nbGeoNode), stat=err)
-            if(err==0) allocate(CFD%CapForceCoef(3,ELDOF), stat=err)
+            NSE%nbKappa = nbGeoNode
+            if(err==0) allocate(NSE%kappa(nbGeoNode), stat=err)
+            if(err==0) allocate(NSE%CapForce(3,nbGeoNode), stat=err)
+            if(err==0) allocate(NSE%CapForcek(3,NSE%nbGauss3D),stat=err)
+            if(err==0) allocate(NSE%GradFHat(3,nbGeoNode), stat=err)
+            if(err==0) allocate(NSE%HesFHat(3,3,nbGeoNode), stat=err)
+            if(err==0) allocate(NSE%CapForceCoef(3,ELDOF), stat=err)
 
-            call DZEROS(nbGeoNode, CFD%kappa)
-            call DZEROS(nbGeoNode, CFD%CapForce(1,:))
-            call DZEROS(nbGeoNode, CFD%CapForce(2,:))
-            call DZEROS(nbGeoNode, CFD%CapForce(3,:))
+            call DZEROS(nbGeoNode, NSE%kappa)
+            call DZEROS(nbGeoNode, NSE%CapForce(1,:))
+            call DZEROS(nbGeoNode, NSE%CapForce(2,:))
+            call DZEROS(nbGeoNode, NSE%CapForce(3,:))
          endif
       endif 
 
 ! LA PRESSION
-      if(err==0) allocate(CFD%P(PELDOF), stat=err)
-      if(err==0) allocate(CFD%GradPk(3,CFD%nbGauss3D), stat=err)
+      if(err==0) allocate(NSE%P(PELDOF), stat=err)
+      if(err==0) allocate(NSE%GradPk(3,NSE%nbGauss3D), stat=err)
 
       if(err==0) call newPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, PPhiType, CFD%PhiP, CFD%nbPhiP, err
+     &  NSE%Gauss3D, NSE%nbGauss3D, PPhiType, NSE%PhiP, NSE%nbPhiP, err
      &  )
 
       if(err==0) call newGradPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, PPhiType, CFD%GradPhiP, CFD%nbPhiP, 
+     &  NSE%Gauss3D, NSE%nbGauss3D, PPhiType, NSE%GradPhiP, NSE%nbPhiP, 
      &  err
      &  )
 
       if(err==0) call newGradPhi
      &  (
-     &  CFD%Gauss3D, CFD%nbGauss3D, PPhiType, CFD%BkGradPhiP, 
-     &  CFD%nbPhiP, err
+     &  NSE%Gauss3D, NSE%nbGauss3D, PPhiType, NSE%BkGradPhiP, 
+     &  NSE%nbPhiP, err
      &  )
 
 ! LE SYSTEME ELEMENTAIRE
 ! LA MATRICE
-      if(err==0) allocate(CFD%elMat(ELDOF,ELDOF), stat=err)
+      if(err==0) allocate(NSE%elMat(ELDOF,ELDOF), stat=err)
 
 ! LE MEMBRE DE DROITE
-      if(err==0) allocate(CFD%elRHS(ELDOF), stat=err)
+      if(err==0) allocate(NSE%elRHS(ELDOF), stat=err)
 
 ! LES VARIABLES
-      if(err==0) allocate(CFD%eldUTFP(ELDOF), stat=err)
-      if(err==0) allocate(CFD%R(ELDOF), stat=err)
-      if(err==0) allocate(CFD%B(ELDOF), stat=err)
+      if(err==0) allocate(NSE%eldUTFP(ELDOF), stat=err)
+      if(err==0) allocate(NSE%R(ELDOF), stat=err)
+      if(err==0) allocate(NSE%B(ELDOF), stat=err)
 
       do i = 1, ELDOF
-         CFD%R(i) = i
+         NSE%R(i) = i
       enddo
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
@@ -1005,260 +1005,260 @@
 
 ! STRATEGIE INTERNE DE RESOLUITON
 ! CONDENSATION STATIQUE DES BULLES
-      if(isStaticCond(CFD%ED,err))then
-         i = getNbCondDOF(CFD%ED,err)
-!          allocate(CFD%SCEQNS(idum, ELDOF-idum+1,nbElement), stat=err)
-         allocate(CFD%SCEQNS(i, ELDOF-i+1,2), stat=err)
+      if(isStaticCond(NSE%ED,err))then
+         i = getNbCondDOF(NSE%ED,err)
+!          allocate(NSE%SCEQNS(idum, ELDOF-idum+1,nbElement), stat=err)
+         allocate(NSE%SCEQNS(i, ELDOF-i+1,2), stat=err)
          if(err /= 0) then 
             err = MEMORY_ERR()
             message = 'memoire insuffisante'
             call WriteErrMessage(err,from, message)
             return
          endif
-         CFD%SCEQNS = 0.0d0
+         NSE%SCEQNS = 0.0d0
       endif
         
-      CFD%INITIALIZED   = .true.     
+      NSE%INITIALIZED   = .true.     
      
       err = OK()
       return
-      end subroutine CFDInitialize
+      end subroutine NSEInitialize
  !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isCFDInitialize(CFD)
+      logical function isNSEInitialize(NSE)
       implicit none
 ! ARGUMENT(S)
-      type(CFDData), intent(in)                 :: CFD
+      type(NSEData), intent(in)                 :: NSE
 
-      isCFDInitialize = CFD%INITIALIZED
+      isNSEInitialize = NSE%INITIALIZED
       return
-      end function isCFDInitialize     
+      end function isNSEInitialize     
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine CFDFinalize(CFD,err)
+      subroutine NSEFinalize(NSE,err)
       implicit none
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       integer, intent(out)                      :: err
 
 
 ! VERIFICATION
-      if(.not. CFD%INITIALIZED)then
+      if(.not. NSE%INITIALIZED)then
          err = OK()
          return
       endif
 
-      if(associated(CFD%elVertInd))    deallocate(CFD%elVertInd)
-      if(associated(CFD%elVert))       deallocate(CFD%elVert)
-      if(associated(CFD%Cd0))          deallocate(CFD%Cd0)
-      if(associated(CFD%Cd1))          deallocate(CFD%Cd1)
-      if(associated(CFD%Cdk))          deallocate(CFD%Cdk)
-      if(associated(CFD%CD))           deallocate(CFD%CD)
-      if(associated(CFD%Forcek))       deallocate(CFD%Forcek) 
-      if(associated(CFD%DivGammaUk))   deallocate(CFD%DivGammaUk) 
-      if(associated(CFD%DUDT))         deallocate(CFD%DUDT)
-      if(associated(CFD%DFDT))         deallocate(CFD%DFDT) 
-      if(associated(CFD%DTDT))         deallocate(CFD%DTDT) 
-      if(associated(CFD%rhok1))        deallocate(CFD%rhok1) 
-      if(associated(CFD%Cvk1))         deallocate(CFD%Cvk1) 
-      if(associated(CFD%Ckk1))         deallocate(CFD%Ckk1) 
-      if(associated(CFD%dCkk2))        deallocate(CFD%dCkk2)
-      if(associated(CFD%GradUk))       deallocate(CFD%GradUk)
-      if(associated(CFD%GammaUk))      deallocate(CFD%GammaUk) 
-      if(associated(CFD%OmegaUk))      deallocate(CFD%OmegaUk) 
-      if(associated(CFD%GradPk))       deallocate(CFD%GradPk) 
-      if(associated(CFD%dmuk1))        deallocate(CFD%dmuk1) 
-      if(associated(CFD%muk1))         deallocate(CFD%muk1)
-      if(associated(CFD%Uk))           deallocate(CFD%Uk) 
-      if(associated(CFD%DUkDt))        deallocate(CFD%DUkDt) 
-      if(associated(CFD%DTkDT))        deallocate(CFD%DTkDT)
-      if(associated(CFD%DFkDT))        deallocate(CFD%DFkDT) 
-      if(associated(CFD%GradFk))       deallocate(CFD%GradFk)
-      if(associated(CFD%GradTk))       deallocate(CFD%GradTk) 
-      if(associated(CFD%Fk))           deallocate(CFD%Fk)
-      if(associated(CFD%FHatk))        deallocate(CFD%FHatk)
-      if(associated(CFD%dmuk2))        deallocate(CFD%dmuk2)
-      if(associated(CFD%muk2))         deallocate(CFD%muk2)
-      if(associated(CFD%rhok2))        deallocate(CFD%rhok2)
-      if(associated(CFD%Cvk2))         deallocate(CFD%Cvk2) 
-      if(associated(CFD%Ckk2))         deallocate(CFD%Ckk2)
-      if(associated(CFD%Tk))           deallocate(CFD%Tk)
-      if(associated(CFD%F))            deallocate(CFD%F)
-      if(associated(CFD%FHat))         deallocate(CFD%FHat)
-      if(associated(CFD%CapForce))     deallocate(CFD%CapForce)
-      if(associated(CFD%CapForcek))    deallocate(CFD%CapForcek)
-      if(associated(CFD%CapForceCoef)) deallocate(CFD%CapForceCoef)
-      if(associated(CFD%Fi))           deallocate(CFD%Fi)
-      if(associated(CFD%Fii))          deallocate(CFD%Fii)
-      if(associated(CFD%T))            deallocate(CFD%T)
-      if(associated(CFD%Ti))           deallocate(CFD%Ti)
-      if(associated(CFD%Tii))          deallocate(CFD%Tii)
-      if(associated(CFD%P))            deallocate(CFD%P)
-      if(associated(CFD%Uii))          deallocate(CFD%Uii)
-      if(associated(CFD%Ui))           deallocate(CFD%Ui)
-      if(associated(CFD%UHalf))        deallocate(CFD%UHalf)
-      if(associated(CFD%UHalfk))       deallocate(CFD%UHalfk)
-      if(associated(CFD%U))            deallocate(CFD%U)
-      if(associated(CFD%Gauss3DK))     deallocate(CFD%Gauss3DK)
-      if(associated(CFD%elMat))        deallocate(CFD%elMat)
-      if(associated(CFD%eldUTFP))      deallocate(CFD%eldUTFP)
-      if(associated(CFD%R))            deallocate(CFD%R)
-      if(associated(CFD%B))            deallocate(CFD%B)
-      if(associated(CFD%SCEQNS))       deallocate(CFD%SCEQNS)
-      if(associated(CFD%elRHS))        deallocate(CFD%elRHS)
-      if(associated(CFD%elNumbr))      deallocate(CFD%elNumbr)
-      if(associated(CFD%UTFPSTAR))     deallocate(CFD%UTFPSTAR)
-      if(associated(CFD%GradFHat))     deallocate(CFD%GradFHat)
-      if(associated(CFD%HesFHat))      deallocate(CFD%HesFHat)
-      if(associated(CFD%HesFk))        deallocate(CFD%HesFk)
-      if(associated(CFD%DForcek))      deallocate(CFD%DForcek)
-      if(associated(CFD%nuTurbk))      deallocate(CFD%nuTurbk)
-      if(associated(CFD%dnuTurbk))     deallocate(CFD%dnuTurbk)
-      if(associated(CFD%aTurbk))       deallocate(CFD%aTurbk)
-      if(associated(CFD%daTurbk))      deallocate(CFD%daTurbk)
-      if(associated(CFD%DivGradTk))    deallocate(CFD%DivGradTk)
-      if(associated(CFD%kappa))        deallocate(CFD%kappa)
-      if(associated(CFD%ArhoMassU))    deallocate(CFD%ArhoMassU)
-      if(associated(CFD%ArhoConvU))    deallocate(CFD%ArhoConvU)
-      if(associated(CFD%AmuDiffU))     deallocate(CFD%AmuDiffU)
-      if(associated(CFD%AdmuDiffU))    deallocate(CFD%AdmuDiffU)
-      if(associated(CFD%ArhoCvMassT))  deallocate(CFD%ArhoCvMassT)
-      if(associated(CFD%ArhoCvConvT))  deallocate(CFD%ArhoCvConvT)
-      if(associated(CFD%ACkDiffT))     deallocate(CFD%ACkDiffT)
-      if(associated(CFD%AdCkDiffT))    deallocate(CFD%AdCkDiffT)
-      if(associated(CFD%AGravity))     deallocate(CFD%AGravity)
-      if(associated(CFD%ACoriolis))    deallocate(CFD%ACoriolis)
-      if(associated(CFD%ACentrifugal)) deallocate(CFD%ACentrifugal)
-      if(associated(CFD%ASurfTens))    deallocate(CFD%ASurfTens)
-      if(associated(CFD%AViscDiss))    deallocate(CFD%AViscDiss)
-      if(associated(CFD%SignedDist))   deallocate(CFD%SignedDist)
-      if(associated(CFD%ISOCoord))     deallocate(CFD%ISOCoord)
+      if(associated(NSE%elVertInd))    deallocate(NSE%elVertInd)
+      if(associated(NSE%elVert))       deallocate(NSE%elVert)
+      if(associated(NSE%Cd0))          deallocate(NSE%Cd0)
+      if(associated(NSE%Cd1))          deallocate(NSE%Cd1)
+      if(associated(NSE%Cdk))          deallocate(NSE%Cdk)
+      if(associated(NSE%CD))           deallocate(NSE%CD)
+      if(associated(NSE%Forcek))       deallocate(NSE%Forcek) 
+      if(associated(NSE%DivGammaUk))   deallocate(NSE%DivGammaUk) 
+      if(associated(NSE%DUDT))         deallocate(NSE%DUDT)
+      if(associated(NSE%DFDT))         deallocate(NSE%DFDT) 
+      if(associated(NSE%DTDT))         deallocate(NSE%DTDT) 
+      if(associated(NSE%rhok1))        deallocate(NSE%rhok1) 
+      if(associated(NSE%Cvk1))         deallocate(NSE%Cvk1) 
+      if(associated(NSE%Ckk1))         deallocate(NSE%Ckk1) 
+      if(associated(NSE%dCkk2))        deallocate(NSE%dCkk2)
+      if(associated(NSE%GradUk))       deallocate(NSE%GradUk)
+      if(associated(NSE%GammaUk))      deallocate(NSE%GammaUk) 
+      if(associated(NSE%OmegaUk))      deallocate(NSE%OmegaUk) 
+      if(associated(NSE%GradPk))       deallocate(NSE%GradPk) 
+      if(associated(NSE%dmuk1))        deallocate(NSE%dmuk1) 
+      if(associated(NSE%muk1))         deallocate(NSE%muk1)
+      if(associated(NSE%Uk))           deallocate(NSE%Uk) 
+      if(associated(NSE%DUkDt))        deallocate(NSE%DUkDt) 
+      if(associated(NSE%DTkDT))        deallocate(NSE%DTkDT)
+      if(associated(NSE%DFkDT))        deallocate(NSE%DFkDT) 
+      if(associated(NSE%GradFk))       deallocate(NSE%GradFk)
+      if(associated(NSE%GradTk))       deallocate(NSE%GradTk) 
+      if(associated(NSE%Fk))           deallocate(NSE%Fk)
+      if(associated(NSE%FHatk))        deallocate(NSE%FHatk)
+      if(associated(NSE%dmuk2))        deallocate(NSE%dmuk2)
+      if(associated(NSE%muk2))         deallocate(NSE%muk2)
+      if(associated(NSE%rhok2))        deallocate(NSE%rhok2)
+      if(associated(NSE%Cvk2))         deallocate(NSE%Cvk2) 
+      if(associated(NSE%Ckk2))         deallocate(NSE%Ckk2)
+      if(associated(NSE%Tk))           deallocate(NSE%Tk)
+      if(associated(NSE%F))            deallocate(NSE%F)
+      if(associated(NSE%FHat))         deallocate(NSE%FHat)
+      if(associated(NSE%CapForce))     deallocate(NSE%CapForce)
+      if(associated(NSE%CapForcek))    deallocate(NSE%CapForcek)
+      if(associated(NSE%CapForceCoef)) deallocate(NSE%CapForceCoef)
+      if(associated(NSE%Fi))           deallocate(NSE%Fi)
+      if(associated(NSE%Fii))          deallocate(NSE%Fii)
+      if(associated(NSE%T))            deallocate(NSE%T)
+      if(associated(NSE%Ti))           deallocate(NSE%Ti)
+      if(associated(NSE%Tii))          deallocate(NSE%Tii)
+      if(associated(NSE%P))            deallocate(NSE%P)
+      if(associated(NSE%Uii))          deallocate(NSE%Uii)
+      if(associated(NSE%Ui))           deallocate(NSE%Ui)
+      if(associated(NSE%UHalf))        deallocate(NSE%UHalf)
+      if(associated(NSE%UHalfk))       deallocate(NSE%UHalfk)
+      if(associated(NSE%U))            deallocate(NSE%U)
+      if(associated(NSE%Gauss3DK))     deallocate(NSE%Gauss3DK)
+      if(associated(NSE%elMat))        deallocate(NSE%elMat)
+      if(associated(NSE%eldUTFP))      deallocate(NSE%eldUTFP)
+      if(associated(NSE%R))            deallocate(NSE%R)
+      if(associated(NSE%B))            deallocate(NSE%B)
+      if(associated(NSE%SCEQNS))       deallocate(NSE%SCEQNS)
+      if(associated(NSE%elRHS))        deallocate(NSE%elRHS)
+      if(associated(NSE%elNumbr))      deallocate(NSE%elNumbr)
+      if(associated(NSE%UTFPSTAR))     deallocate(NSE%UTFPSTAR)
+      if(associated(NSE%GradFHat))     deallocate(NSE%GradFHat)
+      if(associated(NSE%HesFHat))      deallocate(NSE%HesFHat)
+      if(associated(NSE%HesFk))        deallocate(NSE%HesFk)
+      if(associated(NSE%DForcek))      deallocate(NSE%DForcek)
+      if(associated(NSE%nuTurbk))      deallocate(NSE%nuTurbk)
+      if(associated(NSE%dnuTurbk))     deallocate(NSE%dnuTurbk)
+      if(associated(NSE%aTurbk))       deallocate(NSE%aTurbk)
+      if(associated(NSE%daTurbk))      deallocate(NSE%daTurbk)
+      if(associated(NSE%DivGradTk))    deallocate(NSE%DivGradTk)
+      if(associated(NSE%kappa))        deallocate(NSE%kappa)
+      if(associated(NSE%ArhoMassU))    deallocate(NSE%ArhoMassU)
+      if(associated(NSE%ArhoConvU))    deallocate(NSE%ArhoConvU)
+      if(associated(NSE%AmuDiffU))     deallocate(NSE%AmuDiffU)
+      if(associated(NSE%AdmuDiffU))    deallocate(NSE%AdmuDiffU)
+      if(associated(NSE%ArhoCvMassT))  deallocate(NSE%ArhoCvMassT)
+      if(associated(NSE%ArhoCvConvT))  deallocate(NSE%ArhoCvConvT)
+      if(associated(NSE%ACkDiffT))     deallocate(NSE%ACkDiffT)
+      if(associated(NSE%AdCkDiffT))    deallocate(NSE%AdCkDiffT)
+      if(associated(NSE%AGravity))     deallocate(NSE%AGravity)
+      if(associated(NSE%ACoriolis))    deallocate(NSE%ACoriolis)
+      if(associated(NSE%ACentrifugal)) deallocate(NSE%ACentrifugal)
+      if(associated(NSE%ASurfTens))    deallocate(NSE%ASurfTens)
+      if(associated(NSE%AViscDiss))    deallocate(NSE%AViscDiss)
+      if(associated(NSE%SignedDist))   deallocate(NSE%SignedDist)
+      if(associated(NSE%ISOCoord))     deallocate(NSE%ISOCoord)
       
-      call delPhi(CFD%PhiU, err)
-      call delPhi(CFD%PhiT, err)
-      call delPhi(CFD%PhiF, err)
-      call delPhi(CFD%PhiP, err)
-      call delPhi(CFD%PhiCD, err)
-      call delPhi(CFD%PhiP1, err)
-      call delPhi(CFD%PhiP2, err)
+      call delPhi(NSE%PhiU, err)
+      call delPhi(NSE%PhiT, err)
+      call delPhi(NSE%PhiF, err)
+      call delPhi(NSE%PhiP, err)
+      call delPhi(NSE%PhiCD, err)
+      call delPhi(NSE%PhiP1, err)
+      call delPhi(NSE%PhiP2, err)
 
-      call delGradPhi(CFD%GradPhiU, err)
-      call delGradPhi(CFD%GradPhiT, err)
-      call delGradPhi(CFD%GradPhiF, err)
-      call delGradPhi(CFD%GradPhiP, err)
+      call delGradPhi(NSE%GradPhiU, err)
+      call delGradPhi(NSE%GradPhiT, err)
+      call delGradPhi(NSE%GradPhiF, err)
+      call delGradPhi(NSE%GradPhiP, err)
 
-      call delGradPhi(CFD%BkGradPhiU, err)
-      call delGradPhi(CFD%BkGradPhiT, err)
-      call delGradPhi(CFD%BkGradPhiF, err)
-      call delGradPhi(CFD%BkGradPhiP, err)
+      call delGradPhi(NSE%BkGradPhiU, err)
+      call delGradPhi(NSE%BkGradPhiT, err)
+      call delGradPhi(NSE%BkGradPhiF, err)
+      call delGradPhi(NSE%BkGradPhiP, err)
 
-      call delHesPhi(CFD%HesPhiU, err)
-      call delHesPhi(CFD%BkHesPhiU, err)
-      call delHesPhi(CFD%HesPhiT, err)
-      call delHesPhi(CFD%BkHesPhiT, err)
-      call delHesPhi(CFD%HesPhiF, err)
-      call delHesPhi(CFD%BkHesPhiF, err)
+      call delHesPhi(NSE%HesPhiU, err)
+      call delHesPhi(NSE%BkHesPhiU, err)
+      call delHesPhi(NSE%HesPhiT, err)
+      call delHesPhi(NSE%BkHesPhiT, err)
+      call delHesPhi(NSE%HesPhiF, err)
+      call delHesPhi(NSE%BkHesPhiF, err)
 
-      nullify(CFD%Gauss3D)
-      nullify(CFD%Weight3D)
-      nullify(CFD%OmegaUk)
-      nullify(CFD%GammaUk)
-      nullify(CFD%GradUk)
-      nullify(CFD%Ckk1)
-      nullify(CFD%dCkk2)
-      nullify(CFD%Cvk1)
-      nullify(CFD%rhok1)
-      nullify(CFD%DTDT)
-      nullify(CFD%DUDT)
-      nullify(CFD%DivGammaUk)
-      nullify(CFD%CD)
-      nullify(CFD%Cdk)
-      nullify(CFD%Cd0)
-      nullify(CFD%Cd1)
-      nullify(CFD%elVert)
-      nullify(CFD%elVertInd)
-      nullify(CFD%Forcek)
-      nullify(CFD%DFDT)
-      nullify(CFD%GradPk)
-      nullify(CFD%dmuk1)
-      nullify(CFD%muk1)
-      nullify(CFD%Uk)
-      nullify(CFD%DUkDt)
-      nullify(CFD%DTkDT)
-      nullify(CFD%DFkDT)
-      nullify(CFD%GradFk)
-      nullify(CFD%GradTk)
-      nullify(CFD%Fk)
-      nullify(CFD%FHatk)
-      nullify(CFD%dmuk2)
-      nullify(CFD%muk2)
-      nullify(CFD%rhok2)
-      nullify(CFD%Cvk2)
-      nullify(CFD%Ckk2)
-      nullify(CFD%Tk)
-      nullify(CFD%F)
-      nullify(CFD%FHat)
-      nullify(CFD%CapForce)
-      nullify(CFD%CapForcek)
-      nullify(CFD%CapForceCoef)
-      nullify(CFD%Fi)
-      nullify(CFD%Fii)
-      nullify(CFD%T)
-      nullify(CFD%Ti)
-      nullify(CFD%Tii)
-      nullify(CFD%P)
-      nullify(CFD%Uii)
-      nullify(CFD%Ui)
-      nullify(CFD%UHalf)
-      nullify(CFD%UHalfk)
-      nullify(CFD%U)
-      nullify(CFD%Gauss3DK)
-      nullify(CFD%elMat)
-      nullify(CFD%eldUTFP)
-      nullify(CFD%R)
-      nullify(CFD%B)
-      nullify(CFD%SCEQNS)
-      nullify(CFD%elRHS)
-      nullify(CFD%elNumbr)
-      nullify(CFD%UTFPSTAR)
-      nullify(CFD%GradFHat)
-      nullify(CFD%HesFHat)
-      nullify(CFD%HesFk)
-      nullify(CFD%DForcek)
-      nullify(CFD%nuTurbk)
-      nullify(CFD%dnuTurbk)
-      nullify(CFD%aTurbk)
-      nullify(CFD%daTurbk)
-      nullify(CFD%DivGradTk)
-      nullify(CFD%kappa)
-      nullify(CFD%ArhoMassU)
-      nullify(CFD%ArhoConvU)
-      nullify(CFD%AmuDiffU)
-      nullify(CFD%AdmuDiffU)
-      nullify(CFD%ArhoCvMassT)
-      nullify(CFD%ArhoCvConvT)
-      nullify(CFD%ACkDiffT)
-      nullify(CFD%AdCkDiffT)
-      nullify(CFD%AGravity)
-      nullify(CFD%ACoriolis)
-      nullify(CFD%ACentrifugal)
-      nullify(CFD%ASurfTens)
-      nullify(CFD%AViscDiss)
-      nullify(CFD%ISOCoord)
-      nullify(CFD%SignedDist)
-      nullify(CFD%MD)
-      nullify(CFD%ED)
-      nullify(CFD%PD)
-      nullify(CFD%TSD)
-      nullify(CFD%QD)
+      nullify(NSE%Gauss3D)
+      nullify(NSE%Weight3D)
+      nullify(NSE%OmegaUk)
+      nullify(NSE%GammaUk)
+      nullify(NSE%GradUk)
+      nullify(NSE%Ckk1)
+      nullify(NSE%dCkk2)
+      nullify(NSE%Cvk1)
+      nullify(NSE%rhok1)
+      nullify(NSE%DTDT)
+      nullify(NSE%DUDT)
+      nullify(NSE%DivGammaUk)
+      nullify(NSE%CD)
+      nullify(NSE%Cdk)
+      nullify(NSE%Cd0)
+      nullify(NSE%Cd1)
+      nullify(NSE%elVert)
+      nullify(NSE%elVertInd)
+      nullify(NSE%Forcek)
+      nullify(NSE%DFDT)
+      nullify(NSE%GradPk)
+      nullify(NSE%dmuk1)
+      nullify(NSE%muk1)
+      nullify(NSE%Uk)
+      nullify(NSE%DUkDt)
+      nullify(NSE%DTkDT)
+      nullify(NSE%DFkDT)
+      nullify(NSE%GradFk)
+      nullify(NSE%GradTk)
+      nullify(NSE%Fk)
+      nullify(NSE%FHatk)
+      nullify(NSE%dmuk2)
+      nullify(NSE%muk2)
+      nullify(NSE%rhok2)
+      nullify(NSE%Cvk2)
+      nullify(NSE%Ckk2)
+      nullify(NSE%Tk)
+      nullify(NSE%F)
+      nullify(NSE%FHat)
+      nullify(NSE%CapForce)
+      nullify(NSE%CapForcek)
+      nullify(NSE%CapForceCoef)
+      nullify(NSE%Fi)
+      nullify(NSE%Fii)
+      nullify(NSE%T)
+      nullify(NSE%Ti)
+      nullify(NSE%Tii)
+      nullify(NSE%P)
+      nullify(NSE%Uii)
+      nullify(NSE%Ui)
+      nullify(NSE%UHalf)
+      nullify(NSE%UHalfk)
+      nullify(NSE%U)
+      nullify(NSE%Gauss3DK)
+      nullify(NSE%elMat)
+      nullify(NSE%eldUTFP)
+      nullify(NSE%R)
+      nullify(NSE%B)
+      nullify(NSE%SCEQNS)
+      nullify(NSE%elRHS)
+      nullify(NSE%elNumbr)
+      nullify(NSE%UTFPSTAR)
+      nullify(NSE%GradFHat)
+      nullify(NSE%HesFHat)
+      nullify(NSE%HesFk)
+      nullify(NSE%DForcek)
+      nullify(NSE%nuTurbk)
+      nullify(NSE%dnuTurbk)
+      nullify(NSE%aTurbk)
+      nullify(NSE%daTurbk)
+      nullify(NSE%DivGradTk)
+      nullify(NSE%kappa)
+      nullify(NSE%ArhoMassU)
+      nullify(NSE%ArhoConvU)
+      nullify(NSE%AmuDiffU)
+      nullify(NSE%AdmuDiffU)
+      nullify(NSE%ArhoCvMassT)
+      nullify(NSE%ArhoCvConvT)
+      nullify(NSE%ACkDiffT)
+      nullify(NSE%AdCkDiffT)
+      nullify(NSE%AGravity)
+      nullify(NSE%ACoriolis)
+      nullify(NSE%ACentrifugal)
+      nullify(NSE%ASurfTens)
+      nullify(NSE%AViscDiss)
+      nullify(NSE%ISOCoord)
+      nullify(NSE%SignedDist)
+      nullify(NSE%MD)
+      nullify(NSE%ED)
+      nullify(NSE%PD)
+      nullify(NSE%TSD)
+      nullify(NSE%QD)
 
-      CFD%INITIALIZED = .false.
+      NSE%INITIALIZED = .false.
 
       err = OK()
       return
-      end subroutine CFDFinalize    
+      end subroutine NSEFinalize    
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1268,10 +1268,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfUpdate(CFD, UTFP, mode, err, lbypass)
+      subroutine FreeSurfUpdate(NSE, UTFP, mode, err, lbypass)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, dimension(:), intent(inout):: UTFP
       integer, intent(in)                          :: mode
       integer, intent(out)                         :: err
@@ -1312,17 +1312,17 @@
       bypass = .false.
       if(present(lbypass)) bypass = lbypass
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
-      call getMeshVarNumbr(CFD%MD, 'F', FNumbr, err)
-      call getMeshCoord(CFD%MD, coord, err)
-      FnbNode  = getMeshVarNbNode(CFD%MD, 'F', err)
-      nbNode   = getMeshNbNode(CFD%MD, err)
+      call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
+      call getMeshCoord(NSE%MD, coord, err)
+      FnbNode  = getMeshVarNbNode(NSE%MD, 'F', err)
+      nbNode   = getMeshNbNode(NSE%MD, err)
 
       iso = getPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
      &   (
-     &   CFD%nbIsoCoord, CFD%IsoCoord, nbNode, coord, CFD%SignedDist, 
+     &   NSE%nbIsoCoord, NSE%IsoCoord, nbNode, coord, NSE%SignedDist, 
      &   err
      &   )
       if(err /= 0)then 
@@ -1333,7 +1333,7 @@
 
 ! ENFIN L'INITIALISATION DE F, EN PRENANT SOIN DE NE PAS ECRASER
 ! LES CONDITIONS LIMITES ET INITIALES.
-      nbUnknown = getMeshVarNbUnknown(CFD%MD,'',err)
+      nbUnknown = getMeshVarNbUnknown(NSE%MD,'',err)
 
 ! ANALYSE DE LA DEFORMATIONDE F
 ! L'ARGUMENT mode PERMET DE GERER LA MISE-A-JOUR DES CONDITIONS INITIALES
@@ -1342,9 +1342,9 @@
          if(mode*FNumbr(i) <= nbUnknown)then
             Fi                = UTFP(FNumbr(i))
             z                 = Fi - iso
-            z                 = sign(CFD%SignedDist(i), z)
-            CFD%SignedDist(i) = PseudoConcentration(0,z,CFD%eps)
-            FDIFF             = MAX(FDIFF, ABS(Fi - CFD%SignedDist(i)))
+            z                 = sign(NSE%SignedDist(i), z)
+            NSE%SignedDist(i) = PseudoConcentration(0,z,NSE%eps)
+            FDIFF             = MAX(FDIFF, ABS(Fi - NSE%SignedDist(i)))
          endif
       enddo
       if(.not. bypass)then
@@ -1352,11 +1352,11 @@
       endif
 
 ! POSSIBILITE DE CHANGER LA TOLERANCE DYNAMIQUEMENT
-      if((FDIFF > CFD%FDIFFTOL) .or. bypass)then
+      if((FDIFF > NSE%FDIFFTOL) .or. bypass)then
          if(.not. bypass) WRITE(IOS_STDOUT,'(A)') "Mise-a-jour de F"
          do i = 1, FnbNode
             if(mode*FNumbr(i) <= nbUnknown)then
-               UTFP(FNumbr(i)) = CFD%SignedDist(i)
+               UTFP(FNumbr(i)) = NSE%SignedDist(i)
             endif
          enddo
       endif
@@ -1370,10 +1370,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfInitialize(CFD, UTFP, err)
+      subroutine FreeSurfInitialize(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer, intent(out)                      :: err
 
@@ -1397,17 +1397,17 @@
       
       call cpu_time(time=ti)
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
-      call getMeshVarNumbr(CFD%MD, 'F', FNumbr, err)
-      call getMeshCoord(CFD%MD, coord, err)
-      FnbNode  = getMeshVarNbNode(CFD%MD, 'F', err)
-      nbNode   = getMeshNbNode(CFD%MD, err)
+      call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
+      call getMeshCoord(NSE%MD, coord, err)
+      FnbNode  = getMeshVarNbNode(NSE%MD, 'F', err)
+      nbNode   = getMeshNbNode(NSE%MD, err)
 
       iso = getPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
      &   (
-     &   CFD%nbIsoCoord, CFD%IsoCoord, nbNode, coord, CFD%SignedDist, 
+     &   NSE%nbIsoCoord, NSE%IsoCoord, nbNode, coord, NSE%SignedDist, 
      &   err
      &   )
       if(err /= 0)then 
@@ -1421,8 +1421,8 @@
       do i = 1, FnbNode
          j = FNumbr(i)
          z = UTFP(j) - iso
-         z = sign(CFD%SignedDist(i), z)
-         CFD%UTFPSTAR(j) = PseudoConcentration(0,z,CFD%eps)
+         z = sign(NSE%SignedDist(i), z)
+         NSE%UTFPSTAR(j) = PseudoConcentration(0,z,NSE%eps)
       enddo
           
       call cpu_time(time=tf)
@@ -1434,10 +1434,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfLocalize(CFD, UTFP, err)
+      subroutine FreeSurfLocalize(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer                                   :: err
 
@@ -1511,23 +1511,23 @@
       
       call cpu_time(time=ti)
 ! RECCUPERATION DE DONNEES SUR L'ELEMENT DE REFERENCE
-      elNbEdge = getElNbEdge(CFD%ED, err)
-      call getElEdgeGraph(CFD%ED, elGraph, err)
+      elNbEdge = getElNbEdge(NSE%ED, err)
+      call getElEdgeGraph(NSE%ED, elGraph, err)
 
-      FPhiType = getVarPhiType(CFD%ED,'F',err)
-      degF  = getDegVar(CFD%ED, 'F', err)
+      FPhiType = getVarPhiType(NSE%ED,'F',err)
+      degF  = getDegVar(NSE%ED, 'F', err)
 
       iso = getPseudoConcISO()
       
 ! RECUPERATION DE DONNEE DU MAILLAGE 
-      nbNode = getMeshNbNode(CFD%MD, err)
+      nbNode = getMeshNbNode(NSE%MD, err)
 
 ! RAFFINEMENT DE L'ELEMENT DE REFERENCE
 ! ATTENTION : LE LEVEL DOIT ETRE 1 OU 2. SINON BOUM!!!!!
-! IL FAUDRA AUGMENTER LA CAPACITE DE CFD%ISOCOORD...
+! IL FAUDRA AUGMENTER LA CAPACITE DE NSE%ISOCOORD...
       call RefineElement
      &  (
-     &  CFD%ED, CFD%LEVEL, SCoord, nbSNode, SConnect, nbSElement,err
+     &  NSE%ED, NSE%LEVEL, SCoord, nbSNode, SConnect, nbSElement,err
      &  )
       if(err /= 0) return
 
@@ -1569,7 +1569,7 @@
       endif
 
 
-      CFD%nbISOCoord = 0
+      NSE%nbISOCoord = 0
       tol = 1.0d1*epsilon(1.0d0)
 
 ! CALCUL DES POINTS TELS QUE F - ISO = 0.0D0
@@ -1582,29 +1582,29 @@
 !
 
 ! PARCOURS DE TOUS LES ELEMENTS
-      nbElement = getMeshNbElement(CFD%MD, err)
+      nbElement = getMeshNbElement(NSE%MD, err)
 
       do e = 1, nbElement
 ! ON VA CHERCHER LA NUMEROTATION LOCALE DE L'ELEMENT COURANT
-         call getMeshElNumbr(CFD%MD,CFD%ED,e,CFD%elNumbr, err)
+         call getMeshElNumbr(NSE%MD,NSE%ED,e,NSE%elNumbr, err)
 
 ! ON VA CHERCHER LES SOMMETS DE L'ELEMENT COURANT
-         call getMeshElVertex(CFD%MD,CFD%ED,e,CFD%elVert,err)
+         call getMeshElVertex(NSE%MD,NSE%ED,e,NSE%elVert,err)
 
 ! POUR L'UTILISATION DU THEOREME DE LA VALEUR INTERMEDIAIRE
          ISOSUP = .false.
          ISOINF = .false.
 
 ! ACQUISITION DES COEFFICIENTS D'INTERPOLATION LOCAUX DE F
-         call getElVarRange(CFD%ED, 'F', LBND, UBND, err)
+         call getElVarRange(NSE%ED, 'F', LBND, UBND, err)
          do i = LBND, UBND
-            j = CFD%elNumbr(i)
+            j = NSE%elNumbr(i)
             k = i - LBND + 1
-            CFD%F(k) = UTFP(j)
+            NSE%F(k) = UTFP(j)
 
 ! POUR L'UTILISATION DU THEOREME DE LA VALEUR INTERMEDIAIRE
-            if(CFD%F(k) <= ISO + tol) ISOINF = .true.
-            if(CFD%F(k) >= ISO - tol) ISOSUP = .true.
+            if(NSE%F(k) <= ISO + tol) ISOINF = .true.
+            if(NSE%F(k) >= ISO - tol) ISOSUP = .true.
          enddo
 
 ! SI ON NE PEUT PAS UTILISER LE THEOREME DE LA VALEUR INTERMEDIAIRE
@@ -1618,84 +1618,84 @@
                call POPEdge(G,v1,v2,err)
 ! SOMMET 1
                call evalPhi(SCoord(:,v1), FPhiType, PhiFi ,err)
-               call evalVar(CFD%F, PhiFi, nbPhiF, Fv1, err)
+               call evalVar(NSE%F, PhiFi, nbPhiF, Fv1, err)
                Fv1 = Fv1 - iso
 
                if(ABS(Fv1) <= tol)then
-                  call El2ElK(SCoord(:,v1), CFD%elVert, ISOCoord,err)
+                  call El2ElK(SCoord(:,v1), NSE%elVert, ISOCoord,err)
 
-                  if(CFD%nbISOCoord >= CFD%maxIsoCoord) then 
-                     allocate(ptrTmp(3,CFD%maxIsoCoord+nbNode),stat=err)
+                  if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
+                     allocate(ptrTmp(3,NSE%maxIsoCoord+nbNode),stat=err)
                      if(err/=0)then
                         message = 'memoire insuffisante'
                         call WriteErrMessage(err,from, message)
                         return
                      endif
-                     do i = 1, CFD%maxIsoCoord
-                        ptrTmp(:,i) = CFD%IsoCoord(:,i)
+                     do i = 1, NSE%maxIsoCoord
+                        ptrTmp(:,i) = NSE%IsoCoord(:,i)
                      enddo
-                     deallocate(CFD%IsoCoord)
-                     CFD%IsoCoord => ptrTmp
-                     CFD%maxIsoCoord = CFD%maxIsoCoord+nbNode
+                     deallocate(NSE%IsoCoord)
+                     NSE%IsoCoord => ptrTmp
+                     NSE%maxIsoCoord = NSE%maxIsoCoord+nbNode
                      nullify(ptrTmp)
                   endif 
  
 ! GESTION DES DOUBLONS, C'EST LOURD, MAIS JE N'AI PAS MIEUX POUR LE MOMENT. 
                   dist = 1.0d0
                   i = 0
-                  do while(dist > tol .and. i < CFD%nbIsoCoord)
+                  do while(dist > tol .and. i < NSE%nbIsoCoord)
                      i = i + 1 
-                     ddum(1) = abs(CFD%IsoCoord(1,i)-ISOCoord(1))
+                     ddum(1) = abs(NSE%IsoCoord(1,i)-ISOCoord(1))
                      if(ddum(1)<=tol)then
-                        ddum(2:3)=abs(CFD%IsoCoord(2:3,i)-ISOCoord(2:3))
+                        ddum(2:3)=abs(NSE%IsoCoord(2:3,i)-ISOCoord(2:3))
                         dist = min(dist,maxval(ddum))
                      endif
                   enddo 
                   if(dist > tol)then
-                     CFD%nbISOCoord = CFD%nbISOCoord + 1
-                     CFD%IsoCoord(1:3, CFD%nbISOCoord) =
+                     NSE%nbISOCoord = NSE%nbISOCoord + 1
+                     NSE%IsoCoord(1:3, NSE%nbISOCoord) =
      &               (/ISOCoord(1), ISOCoord(2), ISOCoord(3)/)
                   endif
                endif 
 
 ! SOMMET 2
                call evalPhi(SCoord(:,v2), FPhiType, PhiFi ,err)
-               call evalVar(CFD%F, PhiFi, nbPhiF, Fv2, err)
+               call evalVar(NSE%F, PhiFi, nbPhiF, Fv2, err)
                Fv2 = Fv2 - iso
 
                if(ABS(Fv2) <= tol)then
-                  call El2ElK(SCoord(:,v2), CFD%elVert, ISOCoord,err)
+                  call El2ElK(SCoord(:,v2), NSE%elVert, ISOCoord,err)
 
-                  if(CFD%nbISOCoord >= CFD%maxIsoCoord) then 
-                     allocate(ptrTmp(3,CFD%maxIsoCoord+nbNode),stat=err)
+                  if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
+                     allocate(ptrTmp(3,NSE%maxIsoCoord+nbNode),stat=err)
                      if(err/=0)then
                         message = 'memoire insuffisante'
                         call WriteErrMessage(err,from, message)
                         return
                      endif
-                     do i = 1, CFD%maxIsoCoord
-                        ptrTmp(:,i) = CFD%IsoCoord(:,i)
+                     do i = 1, NSE%maxIsoCoord
+                        ptrTmp(:,i) = NSE%IsoCoord(:,i)
                      enddo
-                     deallocate(CFD%IsoCoord)
-                     CFD%IsoCoord => ptrTmp
-                     CFD%maxIsoCoord = CFD%maxIsoCoord+nbNode
+                     deallocate(NSE%IsoCoord)
+                     NSE%IsoCoord => ptrTmp
+                     NSE%maxIsoCoord = NSE%maxIsoCoord+nbNode
                      nullify(ptrTmp)
                   endif
                   
 ! GESTION DES DOUBLONS, C'EST LOURD, MAIS JE N'AI PAS MIEUX POUR LE MOMENT.
                   dist = 1.0d0
                   i = 0
-                  do while(dist > tol .and. i < CFD%nbIsoCoord)
+                  do while(dist > tol .and. i < NSE%nbIsoCoord)
                      i = i + 1 
-                     ddum(1) = abs(CFD%IsoCoord(1,i)-ISOCoord(1))
+                     ddum(1) = abs(NSE%IsoCoord(1,i)-ISOCoord(1))
                      if(ddum(1)<=tol)then
-                        ddum(2:3)=abs(CFD%IsoCoord(2:3,i)-ISOCoord(2:3))
+                        ddum(2:3)=abs(NSE%IsoCoord(2:3,i)-ISOCoord(2:3))
                         dist = min(dist,maxval(ddum))
                      endif
                   enddo 
                   if(dist > tol)then
-                     CFD%nbISOCoord = CFD%nbISOCoord + 1
-                     CFD%IsoCoord(1:3, CFD%nbISOCoord) =
+                     NSE%nbISOCoord = NSE%nbISOCoord + 1
+                     NSE%IsoCoord(1:3, NSE%nbISOCoord) =
      &               (/ISOCoord(1), ISOCoord(2), ISOCoord(3)/)
                   endif
                endif 
@@ -1711,7 +1711,7 @@
 
 ! EVALUATION DE Ft = F(xt) = F(t*v2 + (1-t)*v1)
                   call evalPhi(xt, FPhiType, PhiFi ,err)
-                  call evalVar(CFD%F, PhiFi, nbPhiF, Ft, err)
+                  call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
                   Ft = Ft - ISO
 
                   do while(ABS(Ft) > tol .and. n <= 10 .and. 
@@ -1726,7 +1726,7 @@
 
                      call evalGradVar
      &               (
-     &               CFD%F, GradPhiF, nbPhiF, GradF, err
+     &               NSE%F, GradPhiF, nbPhiF, GradF, err
      &               )
 
 
@@ -1748,45 +1748,45 @@
 
 ! EVALUATION DE Ft
                      call evalPhi(xt, FPhiType, PhiFi ,err)
-                     call evalVar(CFD%F, PhiFi, nbPhiF, Ft, err)
+                     call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
                      Ft = Ft - iso
                   enddo
 
                   if(ABS(Ft) <= tol .and. t > 0.0d0 .and. t < 1.0d0)then
-                     call El2ElK(xt, CFD%elVert, ISOCoord, err)
+                     call El2ElK(xt, NSE%elVert, ISOCoord, err)
 
-                     if(CFD%nbISOCoord >= CFD%maxIsoCoord) then 
+                     if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
                         allocate
-     &                  (ptrTmp(3,CFD%maxIsoCoord+nbNode),stat=err)
+     &                  (ptrTmp(3,NSE%maxIsoCoord+nbNode),stat=err)
                         if(err/=0)then
                            message = 'memoire insuffisante'
                            call WriteErrMessage(err,from, message)
                            return
                         endif
-                        do i = 1, CFD%maxIsoCoord
-                           ptrTmp(:,i) = CFD%IsoCoord(:,i)
+                        do i = 1, NSE%maxIsoCoord
+                           ptrTmp(:,i) = NSE%IsoCoord(:,i)
                         enddo
-                        deallocate(CFD%IsoCoord)
-                        CFD%IsoCoord => ptrTmp
-                        CFD%maxIsoCoord = CFD%maxIsoCoord+nbNode
+                        deallocate(NSE%IsoCoord)
+                        NSE%IsoCoord => ptrTmp
+                        NSE%maxIsoCoord = NSE%maxIsoCoord+nbNode
                         nullify(ptrTmp)
                      endif
 
 ! GESTION DES DOUBLONS, C'EST LOURD, MAIS JE N'AI PAS MIEUX POUR LE MOMENT. 
                      dist = 1.0d0
                      i = 0
-                     do while(dist > tol .and. i < CFD%nbIsoCoord)
+                     do while(dist > tol .and. i < NSE%nbIsoCoord)
                         i = i + 1 
-                        ddum(1) = abs(CFD%IsoCoord(1,i)-ISOCoord(1))
+                        ddum(1) = abs(NSE%IsoCoord(1,i)-ISOCoord(1))
                         if(ddum(1)<=tol)then
                            ddum(2:3)=
-     &                     abs(CFD%IsoCoord(2:3,i)-ISOCoord(2:3))
+     &                     abs(NSE%IsoCoord(2:3,i)-ISOCoord(2:3))
                            dist = min(dist,maxval(ddum))
                         endif
                      enddo 
                      if(dist > tol)then
-                        CFD%nbISOCoord = CFD%nbISOCoord + 1
-                        CFD%IsoCoord(1:3, CFD%nbISOCoord) =
+                        NSE%nbISOCoord = NSE%nbISOCoord + 1
+                        NSE%IsoCoord(1:3, NSE%nbISOCoord) =
      &                  (/ISOCoord(1), ISOCoord(2), ISOCoord(3)/)
                      endif
                   endif
@@ -1815,10 +1815,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CapForceLinFitting(CFD, UTFP, err)
+      subroutine CapForceLinFitting(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer                                   :: err
 
@@ -1851,26 +1851,26 @@
       from = 'CapForceLinFitting'
       
 ! CONSTRUCTION DE F
-      call FreeSurfLocalize(CFD, UTFP, err)
-      call FreeSurfInitialize(CFD, UTFP, err)
+      call FreeSurfLocalize(NSE, UTFP, err)
+      call FreeSurfInitialize(NSE, UTFP, err)
       
 ! SI IL N'Y A PAS DE TENSION SUPERFICIELLE
-      if(.not. CFD%isSurfTens)then
+      if(.not. NSE%isSurfTens)then
          err = OK()
          return
       endif
 
 ! RECCUPERATION DES INFOS NECESSAIRES
-      nbElement = getMeshNbElement(CFD%MD,err)
-      nbGeoNode = getMeshNbGeoNode(CFD%MD,err)
-      elNbVert  = getElNbVert(CFD%ED,err)
-      deg       = getDegVar(CFD%ED,'F',err)
-      PhiType   = getVarPhiType(CFD%ED,'F',err)
+      nbElement = getMeshNbElement(NSE%MD,err)
+      nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
+      elNbVert  = getElNbVert(NSE%ED,err)
+      deg       = getDegVar(NSE%ED,'F',err)
+      PhiType   = getVarPhiType(NSE%ED,'F',err)
       ISO       = getPseudoConcISO()
 
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
-      call getMeshVarNumbr(CFD%MD, 'F', FNumbr, err)
-      FnbNode  = getMeshVarNbNode(CFD%MD, 'F', err)
+      call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
+      FnbNode  = getMeshVarNbNode(NSE%MD, 'F', err)
 
 ! ALLOCATION 
       call newPhi(PhiType,Phi,nbPhi,err)
@@ -1883,20 +1883,20 @@
       endif
 
 ! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
-      Barycenter = getElBarycenter(CFD%ED, err)
+      Barycenter = getElBarycenter(NSE%ED, err)
       call evalPhi(Barycenter,PhiType,Phi,err)
       
 ! LISTE DES POINTS D'ECHANTILLONNAGE
       do e = 1, nbElement
-         call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-         call El2ElK(Barycenter, CFD%elVert, SamplePt(:,e), err)
+         call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+         call El2ElK(Barycenter, NSE%elVert, SamplePt(:,e), err)
       enddo 
 
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
      & (
-     & CFD%QD, CFD%MD,CFD%ED,'F',CFD%RecType,CFD%UTFPSTAR,
-     & CFD%GradFHat, CFD%HesFHat, err
+     & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%UTFPSTAR,
+     & NSE%GradFHat, NSE%HesFHat, err
      & )
 
 ! ON PASSE EN LINEAIRE
@@ -1911,26 +1911,26 @@
 
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
-         call getMeshElVertInd(CFD%MD, CFD%ED, e, CFD%elVertInd, err)
+         call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
          GradF = 0.0d0
          HesF  = 0.0d0
 
 ! EVALUATION DES DERIVEES AU BARYCENTRE (A LA MAIN)
          do i = 1, nbPhi
-            k = CFD%elVertInd(i)
-            GradF = GradF + CFD%GradFHat(:,k)*Phi(i)
-            HesF  = HesF  + CFD%HesFHat(:,:,k)*Phi(i)
+            k = NSE%elVertInd(i)
+            GradF = GradF + NSE%GradFHat(:,k)*Phi(i)
+            HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i)
          enddo
 
-         Dist(e) = Curvature(CFD%PD, GradF,HesF,CFD%eps)
+         Dist(e) = Curvature(NSE%PD, GradF,HesF,NSE%eps)
       enddo 
 
-      call LinearRegression(CFD%MD,CFD%ED,Dist,SamplePt,CFD%kappa,err)
+      call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
 
 ! EVALUATION DE LA FORCE CAPILLAIRE
       do i = 1, nbGeoNode
-         CFD%CapForce(:,i) = 
-     &   CFD%gamma*CFD%kappa(i)*CFD%GradFHat(:,i)*DeltaDirac()
+         NSE%CapForce(:,i) = 
+     &   NSE%gamma*NSE%kappa(i)*NSE%GradFHat(:,i)*DeltaDirac()
       enddo
 
 
@@ -1955,26 +1955,26 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine LESUpdate(CFD, UTFP, err)
+      subroutine LESUpdate(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer, intent(out)                      :: err
 
 ! VERIFICATION
-      if(.not. CFD%LES)then
+      if(.not. NSE%LES)then
          err = OK()
          return
       endif
 
 ! AIGUILLAGE
-      select case(trim(CFD%EddyType))
+      select case(trim(NSE%EddyType))
       case('PIOMELLI')
-         call PiomelliUpdate(CFD, UTFP, err)
+         call PiomelliUpdate(NSE, UTFP, err)
 
       case('GERMANO')
-         call GermanoUpdate(CFD, UTFP, err)
+         call GermanoUpdate(NSE, UTFP, err)
 
       end select
 
@@ -1984,10 +1984,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PiomelliUpdate(CFD, UTFP, err)
+      subroutine PiomelliUpdate(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer, intent(out)                      :: err
 
@@ -2034,18 +2034,18 @@
       double precision, external                :: DNRM2
 
 ! POUR RESPECTER LES NOTATIONS DU BOUQUIN DE SAGAUT
-      Sij => CFD%GammaUk
-      Ui  => CFD%Uk
+      Sij => NSE%GammaUk
+      Ui  => NSE%Uk
 
 ! RECUPERATION DU GRAPHE DES VOISINS
-      nbGeoNode = getMeshNbGeoNode(CFD%MD,err)
-      call getMeshNodeElement(CFD%MD,nodePtr, elList, err)
+      nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
+      call getMeshNodeElement(NSE%MD,nodePtr, elList, err)
 
 ! RECUPERATION DE DONNEES SUR L'ELEMENT DE REFERENCE
-      elNbVert = getElNbVert(CFD%ED,err)
+      elNbVert = getElNbVert(NSE%ED,err)
 
 ! SAUVEGARDE DES COEFFICIENTS
-      call DCOPY(CFD%CDLENGTH, CFD%CD0, 1, CFD%CD1, 1)
+      call DCOPY(NSE%CDLENGTH, NSE%CD0, 1, NSE%CD1, 1)
 
 ! DEBUT DE L'OPERATION DE FILTRAGE
       write(IOS_STDOUT,'(a)') 'Mise-a-jours de la viscosite turbulente'
@@ -2063,7 +2063,7 @@
          UiHat   = 0.0d0
          SijHat  = 0.0d0
 
-         delta0    = CFD%delta
+         delta0    = NSE%delta
          delta1    = lambda*delta0
          Volume    = 0.0d0
 
@@ -2072,49 +2072,49 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-            call getMeshElVertInd(CFD%MD, CFD%ED, e, CFD%elVertInd, err)
-            call getMeshElNumbr(CFD%MD, CFD%ED, e, CFD%elNumbr, err)
+            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
 
 ! PREPARATION DE LA CONVOLUTION
 ! ON CALCUL LA MATRICE DE CHANGEMENT DE BASE VERS L'ELEMENT DE REFERENCE
-            call BkMat(CFD%elVert, CFD%Bk, jac, err)
-            CFD%absJac3D = abs(jac)
+            call BkMat(NSE%elVert, NSE%Bk, jac, err)
+            NSE%absJac3D = abs(jac)
 
 ! INITIALISATION DU CHAMP DE VITESSE LOCALE
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(CFD%ED,'U',CFD%elNumbr,UTFP,CFD%U,err)
+            call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
 
 ! INTERPOLATION DU GARDIENTS DE U
             call evalBkGradPhi
      &      (
-     &      CFD%Bk, CFD%GradPhiU, CFD%nbPhiU, CFD%nbGauss3D, 
-     &      CFD%BkGradPhiU, err
+     &      NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbGauss3D, 
+     &      NSE%BkGradPhiU, err
      &      )
 
 ! INTERPOLATION DE U
             call evalVar
      &      (
-     &      CFD%U, CFD%PhiU, CFD%nbPhiU, Ui, err
+     &      NSE%U, NSE%PhiU, NSE%nbPhiU, Ui, err
      &      )
 
 ! INTERPOLATION DU TENSEUR DE DEFORMATION
             call evalGammaVar
      &      (
-     &      CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, Sij, err
+     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, Sij, err
      &      )
 
 ! CONSTRUCTION DE DES COEFFICIENTS DYNAMIQUES AUX POINTS DE GAUSS
 ! RECCUPERATION DES COEFFICIENTS D'INTERPOLATION
-            do i = 1, CFD%nbPhiCD
-               j = CFD%elVertInd(i)
-               CFD%CD(i) = CFD%CD1(j)
+            do i = 1, NSE%nbPhiCD
+               j = NSE%elVertInd(i)
+               NSE%CD(i) = NSE%CD1(j)
             enddo
 
 ! INTERPOLATION DES COEFFICIENTS DYNAMIQUES
             call evalVar
      &      (
-     &      CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err
+     &      NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
      &      )
 
 ! INITIALISATION
@@ -2125,32 +2125,32 @@
             elVol      = 0.0d0
 
 ! CONVOLUTION BASEE SUR LE FILTRE CHAPEAU GENERALISE
-            do k = 1, CFD%nbGauss3D
+            do k = 1, NSE%nbGauss3D
                SijNorm = DFRONORM(3, Sij(:,:,k))
 
                CBijHatTmp = CBijHatTmp + 
-     &         2.0d0*Delta0**2.0d0*CFD%CDk(k)*
-     &         SijNorm*Sij(:,:,k)*CFD%weight3D(k)
+     &         2.0d0*Delta0**2.0d0*NSE%CDk(k)*
+     &         SijNorm*Sij(:,:,k)*NSE%weight3D(k)
 
                do i = 1, 3
                   UiUjHatTmp(:,i) = UiUjHatTmp(:,i) +
-     &            Ui(i,k)*Ui(:,k)*CFD%weight3D(k)
+     &            Ui(i,k)*Ui(:,k)*NSE%weight3D(k)
                enddo
 
                UiHatTmp = UiHatTmp + 
-     &         Ui(:,k)*CFD%weight3D(k)
+     &         Ui(:,k)*NSE%weight3D(k)
 
                SijHatTmp = SijHatTmp + 
-     &         Sij(:,:,k)*CFD%weight3D(k)
+     &         Sij(:,:,k)*NSE%weight3D(k)
 
-               elVol = elVol + CFD%weight3D(k)
+               elVol = elVol + NSE%weight3D(k)
             enddo
 
-            CBijHat = CBijHat + CBijHatTmp*CFD%absJac3D
-            UiUjHat = UiUjHat + UiUjHatTmp*CFD%absJac3D
-            UiHat   = UiHat   + UiHatTmp*CFD%absJac3D
-            SijHat  = SijHat  + SijHatTmp*CFD%absJac3D
-            Volume  = Volume  + elVol*CFD%absJac3D
+            CBijHat = CBijHat + CBijHatTmp*NSE%absJac3D
+            UiUjHat = UiUjHat + UiUjHatTmp*NSE%absJac3D
+            UiHat   = UiHat   + UiHatTmp*NSE%absJac3D
+            SijHat  = SijHat  + SijHatTmp*NSE%absJac3D
+            Volume  = Volume  + elVol*NSE%absJac3D
          enddo
 
          CBijHat = -1.0d0*CBijHat/Volume
@@ -2158,12 +2158,12 @@
          UiHat   = UiHat/Volume
          SijHat  = SijHat/Volume
 
-         CFD%CD0(n) = Piomelli(Delta1,SijHat,UiUjHat,UiHat,CBijHat,err)
+         NSE%CD0(n) = Piomelli(Delta1,SijHat,UiUjHat,UiHat,CBijHat,err)
       enddo 
 
 ! MOYENNE TEMPORELLE
-!       call DSCAL(nbGeoNode, 0.5d0, CFD%CD0, 1)
-!       call DAXPY(nbGeoNode, 0.5d0, CFD%CD1, 1, CFD%CD0,1)
+!       call DSCAL(nbGeoNode, 0.5d0, NSE%CD0, 1)
+!       call DAXPY(nbGeoNode, 0.5d0, NSE%CD1, 1, NSE%CD0,1)
 
       do n = 1, nbGeoNode
 ! CALCUL DE LA MOYENNE
@@ -2174,33 +2174,33 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-            call getMeshElVertInd(CFD%MD, CFD%ED, e, CFD%elVertInd, err)
-            jac   = ABS(Jacobian(CFD%elVert,err))
+            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            jac   = ABS(Jacobian(NSE%elVert,err))
             elVol = elVol + jac
 
 ! CONSTRUCTION DE DES COEFFICIENTS DYNAMIQUES AUX POINTS DE GAUSS
 ! RECCUPERATION DES COEFFICIENTS D'INTERPOLATION
-            do i = 1, CFD%nbPhiCD
-               j = CFD%elVertInd(i)
-               CFD%CD(i) = CFD%CD0(j)
+            do i = 1, NSE%nbPhiCD
+               j = NSE%elVertInd(i)
+               NSE%CD(i) = NSE%CD0(j)
             enddo
 
 ! INTERPOLATION DES COEFFICIENTS DYNAMIQUES
             call evalVar
      &      (
-     &      CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err
+     &      NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
      &      )
             
 !  INTEGRATION
-            do k = 1, CFD%nbGauss3D 
-               CDTMP = CDTMP + CFD%CDk(k)*CFD%Weight3D(k)*jac
-               elVol = elVol + CFD%Weight3D(k)*jac
+            do k = 1, NSE%nbGauss3D 
+               CDTMP = CDTMP + NSE%CDk(k)*NSE%Weight3D(k)*jac
+               elVol = elVol + NSE%Weight3D(k)*jac
             enddo
          enddo
-         CFD%CD1(n) = CDTMP/elVol
+         NSE%CD1(n) = CDTMP/elVol
       enddo 
-      call DCOPY(nbGeoNode, CFD%CD1, 1, CFD%CD0,1)
+      call DCOPY(nbGeoNode, NSE%CD1, 1, NSE%CD0,1)
 
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
@@ -2215,10 +2215,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine GermanoUpdate(CFD, UTFP, err)
+      subroutine GermanoUpdate(NSE, UTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, dimension(:), intent(in):: UTFP
       integer, intent(out)                      :: err
 
@@ -2267,18 +2267,18 @@
 
 
 ! POUR RESPECTER LES NOTATIONS DU BOUQUIN DE SAGAUT
-      Sij => CFD%GammaUk
-      Ui  => CFD%Uk
+      Sij => NSE%GammaUk
+      Ui  => NSE%Uk
 
 ! RECUPERATION DU GRAPHE DES VOISINS
-      nbGeoNode = getMeshNbGeoNode(CFD%MD,err)
-      call getMeshNodeElement(CFD%MD,nodePtr, elList, err)
+      nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
+      call getMeshNodeElement(NSE%MD,nodePtr, elList, err)
 
 ! RECUPERATION DE DONNEES SUR L'ELEMENT DE REFERENCE
-      elNbVert = getElNbVert(CFD%ED,err)
+      elNbVert = getElNbVert(NSE%ED,err)
 
 ! SAUVEGARDE DES COEFFICIENTS
-      call DCOPY(CFD%CDLENGTH, CFD%CD0, 1, CFD%CD1, 1)
+      call DCOPY(NSE%CDLENGTH, NSE%CD0, 1, NSE%CD1, 1)
 
 ! DEBUT DE L'OPERATION DE FILTRAGE
       write(IOS_STDOUT,'(a)') 'Mise-a-jours de la viscosite turbulente'
@@ -2297,7 +2297,7 @@
          FIND = nodePtr(n)
          LIND = nodePtr(n + 1) - 1
 
-         delta0    = CFD%delta
+         delta0    = NSE%delta
          delta1    = lambda*delta0
          Volume    = 0.0d0
 
@@ -2306,33 +2306,33 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-            call getMeshElVertInd(CFD%MD, CFD%ED, e, CFD%elVertInd, err)
-            call getMeshElNumbr(CFD%MD, CFD%ED, e, CFD%elNumbr, err)
+            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
 
 ! PREPARATION DE LA CONVOLUTION
 ! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
-            call BkMat(CFD%elVert, CFD%Bk, jac, err)
-            CFD%absJac3D = abs(jac)
+            call BkMat(NSE%elVert, NSE%Bk, jac, err)
+            NSE%absJac3D = abs(jac)
 
 ! INITIALISATION DU CHAMP DE VITESSE LOCALE
 ! LES COEFFICIENTS D'INTERPOLATION
-            call getElVarCoef(CFD%ED,'U',CFD%elNumbr,UTFP,CFD%U,err)
+            call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
 
 ! INTERPOLATION DES GRADIENTS DE U
             call evalBkGradPhi
      &      (
-     &      CFD%Bk, CFD%GradPhiU, CFD%nbPhiU, CFD%nbGauss3D, 
-     &      CFD%BkGradPhiU, err
+     &      NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbGauss3D, 
+     &      NSE%BkGradPhiU, err
      &      )
 
 ! INTERPOLATION DE U
-            call evalVar(CFD%U, CFD%PhiU, CFD%nbPhiU, Ui ,err)
+            call evalVar(NSE%U, NSE%PhiU, NSE%nbPhiU, Ui ,err)
 
 ! INTERPOLATION DU TENSEUR DE DEFORMATION
             call evalGammaVar
      &      (
-     &      CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, Sij, err
+     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, Sij, err
      &      )
 
 
@@ -2344,32 +2344,32 @@
             elVol      = 0.0d0 
 
 ! CONVOLUTION BASEE SUR LE FILTRE CHAPEAU GENERALISE
-            do k = 1, CFD%nbGauss3D
+            do k = 1, NSE%nbGauss3D
                SijNorm = DFRONORM(3, Sij(:,:,k))
 
                BijHatTmp = BijHatTmp + 
      &         2.0d0*Delta0**2.0d0*
-     &         SijNorm*Sij(:,:,k)*CFD%weight3D(k)
+     &         SijNorm*Sij(:,:,k)*NSE%weight3D(k)
 
                do i = 1, 3
                   UiUjHatTmp(:,i) = UiUjHatTmp(:,i) +
-     &            Ui(i,k)*Ui(:,k)*CFD%weight3D(k)
+     &            Ui(i,k)*Ui(:,k)*NSE%weight3D(k)
                enddo
 
                UiHatTmp = UiHatTmp + 
-     &         Ui(:,k)*CFD%weight3D(k)
+     &         Ui(:,k)*NSE%weight3D(k)
 
                SijHatTmp = SijHatTmp + 
-     &         Sij(:,:,k)*CFD%weight3D(k)
+     &         Sij(:,:,k)*NSE%weight3D(k)
 
-               elVol = elVol + CFD%weight3D(k)
+               elVol = elVol + NSE%weight3D(k)
             enddo
 
-            BijHat  = BijHat  + BijHatTmp*CFD%absJac3D
-            UiUjHat = UiUjHat + UiUjHatTmp*CFD%absJac3D
-            UiHat   = UiHat   + UiHatTmp*CFD%absJac3D
-            SijHat  = SijHat  + SijHatTmp*CFD%absJac3D
-            Volume  = Volume  + elVol*CFD%absJac3D
+            BijHat  = BijHat  + BijHatTmp*NSE%absJac3D
+            UiUjHat = UiUjHat + UiUjHatTmp*NSE%absJac3D
+            UiHat   = UiHat   + UiHatTmp*NSE%absJac3D
+            SijHat  = SijHat  + SijHatTmp*NSE%absJac3D
+            Volume  = Volume  + elVol*NSE%absJac3D
          enddo
 
          BijHat  = -1.0d0*BijHat/Volume
@@ -2377,12 +2377,12 @@
          UiHat   = UiHat/Volume
          SijHat  = SijHat/Volume
 
-         CFD%CD0(n) = Germano(Delta1,SijHat,UiUjHat,UiHat,BijHat,err)
+         NSE%CD0(n) = Germano(Delta1,SijHat,UiUjHat,UiHat,BijHat,err)
       enddo 
 
 ! MOYENNE TEMPORELLE
-!       call DSCAL(nbGeoNode, 0.5d0, CFD%CD0, 1)
-!       call DAXPY(nbGeoNode, 0.5d0, CFD%CD1, 1, CFD%CD0,1)
+!       call DSCAL(nbGeoNode, 0.5d0, NSE%CD0, 1)
+!       call DAXPY(nbGeoNode, 0.5d0, NSE%CD1, 1, NSE%CD0,1)
 
       do n = 1, nbGeoNode
 ! CALCUL DE LA MOYENNE
@@ -2393,33 +2393,33 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-            call getMeshElVertInd(CFD%MD, CFD%ED, e, CFD%elVertInd, err)
-            jac   = ABS(Jacobian(CFD%elVert,err))
+            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            jac   = ABS(Jacobian(NSE%elVert,err))
             elVol = elVol + jac
 
 ! CONSTRUCTION DE DES COEFFICIENTS DYNAMIQUES AUX POINTS DE GAUSS
 ! RECCUPERATION DES COEFFICIENTS D'INTERPOLATION
-            do i = 1, CFD%nbPhiCD
-               j = CFD%elVertInd(i)
-               CFD%CD(i) = CFD%CD0(j)
+            do i = 1, NSE%nbPhiCD
+               j = NSE%elVertInd(i)
+               NSE%CD(i) = NSE%CD0(j)
             enddo
 
 ! INTERPOLATION DES COEFFICIENTS DYNAMIQUES
             call evalVar
      &      (
-     &      CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err
+     &      NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
      &      )
             
 !  INTEGRATION
-            do k = 1, CFD%nbGauss3D
-               CDTMP = CDTMP + CFD%CDk(k)*CFD%Weight3D(k)*jac
-               elVol = elVol + CFD%Weight3D(k)*jac
+            do k = 1, NSE%nbGauss3D
+               CDTMP = CDTMP + NSE%CDk(k)*NSE%Weight3D(k)*jac
+               elVol = elVol + NSE%Weight3D(k)*jac
             enddo
          enddo
-         CFD%CD1(n) = CDTMP/elVol
+         NSE%CD1(n) = CDTMP/elVol
       enddo 
-      call DCOPY(nbGeoNode, CFD%CD1, 1, CFD%CD0,1)
+      call DCOPY(nbGeoNode, NSE%CD1, 1, NSE%CD0,1)
 
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
@@ -2440,30 +2440,30 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function CFDCtrlPtUpdate(CFD, time, err)
+      logical function NSECtrlPtUpdate(NSE, time, err)
       implicit none 
 ! ARGUMENTS
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, intent(in)              :: time
       integer, intent(out)                      :: err 
 
 
 ! MISE-A-JOURS DES POINTS DE CONTROLE DEFINISSANT LE DOMAINE FICTIF.
-      CFDCtrlPtUpdate = MeshCtrlPtUpdate
+      NSECtrlPtUpdate = MeshCtrlPtUpdate
      &  (
-     &  CFD%MD, CFD%ED, time, err
+     &  NSE%MD, NSE%ED, time, err
      &  )
 
       err = OK()
       return
-      end function CFDCtrlPtUpdate
+      end function NSECtrlPtUpdate
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CtrlPtAssembly(CFD, UTFP, PERM, AMat, PMat, RHS, err)
+      subroutine CtrlPtAssembly(NSE, UTFP, PERM, AMat, PMat, RHS, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, dimension(:), intent(in)   :: UTFP
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
@@ -2511,22 +2511,22 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(CFD%MD,'',err)
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim (AMat)
-      LiNbNode   = getMeshVarNbNode(CFD%MD, 'L', err)
-      PNbNode    = getMeshVarNbNode(CFD%MD, 'P', err)
+      LiNbNode   = getMeshVarNbNode(NSE%MD, 'L', err)
+      PNbNode    = getMeshVarNbNode(NSE%MD, 'P', err)
 
-      call getMeshVarNumbr(CFD%MD, 'L1', L1Numbr, err)
-      call getMeshVarNumbr(CFD%MD, 'L2', L2Numbr, err)
-      call getMeshVarNumbr(CFD%MD, 'L3', L3Numbr, err)
-      call getMeshVarNumbr(CFD%MD, 'P', PNumbr, err)
-      call getMeshCtrlPtEl(CFD%MD, CtrlPtEl, err)
-      call getMeshCtrlPtCoord(CFD%MD, CtrlPtCoord, err)
-      call getMeshCtrlPtVel(CFD%MD, CtrlPtVel, err)
+      call getMeshVarNumbr(NSE%MD, 'L1', L1Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'L2', L2Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'L3', L3Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'P', PNumbr, err)
+      call getMeshCtrlPtEl(NSE%MD, CtrlPtEl, err)
+      call getMeshCtrlPtCoord(NSE%MD, CtrlPtCoord, err)
+      call getMeshCtrlPtVel(NSE%MD, CtrlPtVel, err)
 
 ! ALLOCATION
-      UPhiType = getVarPhiType(CFD%ED,'U',err)
-      degU     = getDegVar(CFD%ED, 'U', err)
+      UPhiType = getVarPhiType(NSE%ED,'U',err)
+      degU     = getDegVar(NSE%ED, 'U', err)
 
       call newPhi(UPhiType, PhiU, nbPhiU, err)
 
@@ -2536,10 +2536,10 @@
          x = CtrlPtCoord(1:3,m)
          Ustar = CtrlPtVel(1:3,m)
 
-         if(isCtrlPtOn(CFD%MD,m))then
-            call getMeshElNumbr(CFD%MD, CFD%ED, e, CFD%elNumbr, err)
-            call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
-            call elK2el(x, CFD%elVert, xi, err)
+         if(isCtrlPtOn(NSE%MD,m))then
+            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
+            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call elK2el(x, NSE%elVert, xi, err)
             call evalPhi(xi, UPhiType, PhiU, err)
 
 ! IMPOSITION DES CONDITIONS DE DIRICHLET AUX POINTS DE CONTROLES
@@ -2559,7 +2559,7 @@
             do n = 1, nbPhiU
 ! UL1
                numi  = L1Numbr(m)
-               numj  = CFD%elNumbr(n)
+               numj  = NSE%elNumbr(n)
                pnumi = PERM(numi)
 
                if(numj <= AMatDim)then
@@ -2576,7 +2576,7 @@
 
 ! VL2
                numi  = L2Numbr(m)
-               numj  = CFD%elNumbr(n + nbPhiU)
+               numj  = NSE%elNumbr(n + nbPhiU)
                pnumi = PERM(numi)
 
                if(numj <= AMatDim)then
@@ -2593,7 +2593,7 @@
 
 ! WL3
                numi  = L3Numbr(m)
-               numj  = CFD%elNumbr(n + 2*nbPhiU)
+               numj  = NSE%elNumbr(n + 2*nbPhiU)
                pnumi = PERM(numi)
 
                if(numj <= AMatDim)then
@@ -2613,26 +2613,26 @@
             numj  = L1Numbr(m) 
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, CFD%epsL, err)
+            call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*CFD%epsL
+!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
 
             numj  = L2Numbr(m) 
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, CFD%epsL, err)
+            call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*CFD%epsL
+!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
 
             numj  = L3Numbr(m) 
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, CFD%epsL, err)
+            call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*CFD%epsL
+!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
          else
 ! POUR LES POINTS DE CONTROLES NON UTILISES
             numj  = L1Numbr(m) 
@@ -2661,10 +2661,10 @@
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, CFD%epsP, err)
+            call addMat(AMat, pnumj, pnumj, NSE%epsP, err)
             if(err /= OK()) stop
 
-!              RHS(pnumj) = RHS(pnumj)-UTFP(numj)*CFD%epsP
+!              RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsP
          endif
       enddo
 
@@ -2682,10 +2682,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine DirCndAssembly(CFD,time,UTFP,PERM,AMat,PMat,RHS,err)
+      subroutine DirCndAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: UTFP
       integer, dimension(:), intent(in)            :: PERM
@@ -2736,24 +2736,24 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(CFD%MD,'',err)
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
 
-      DNbNode = getMeshVarNbNode(CFD%MD, 'D', err)
-      call getMeshVarNumbr(CFD%MD, 'D', DNumbr, err)
+      DNbNode = getMeshVarNbNode(NSE%MD, 'D', err)
+      call getMeshVarNumbr(NSE%MD, 'D', DNumbr, err)
 
-      UNbNode = getMeshVarNbNode(CFD%MD, 'U', err)
-      call getMeshVarNumbr(CFD%MD, 'U', UNumbr, err)
+      UNbNode = getMeshVarNbNode(NSE%MD, 'U', err)
+      call getMeshVarNumbr(NSE%MD, 'U', UNumbr, err)
 
-      VNbNode = getMeshVarNbNode(CFD%MD, 'V', err)
-      call getMeshVarNumbr(CFD%MD, 'V', VNumbr, err)
+      VNbNode = getMeshVarNbNode(NSE%MD, 'V', err)
+      call getMeshVarNumbr(NSE%MD, 'V', VNumbr, err)
 
-      WNbNode = getMeshVarNbNode(CFD%MD, 'W', err)
-      call getMeshVarNumbr(CFD%MD, 'W', WNumbr, err)
+      WNbNode = getMeshVarNbNode(NSE%MD, 'W', err)
+      call getMeshVarNumbr(NSE%MD, 'W', WNumbr, err)
       
-      call getMeshDirCndCoord(CFD%MD, DirCndCoord, err)
-      call getMeshDirCndTag(CFD%MD, DirCndTag, err)
-      call getMeshDirCndNodeNb(CFD%MD, DirCndNodeNb, err)
+      call getMeshDirCndCoord(NSE%MD, DirCndCoord, err)
+      call getMeshDirCndTag(NSE%MD, DirCndTag, err)
+      call getMeshDirCndNodeNb(NSE%MD, DirCndNodeNb, err)
 
 ! ASSEMBLAGE
       do i = 1, DnbNode
@@ -2838,10 +2838,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PerCndAssembly(CFD, UTFP, PERM, AMat, PMat, RHS, err)
+      subroutine PerCndAssembly(NSE, UTFP, PERM, AMat, PMat, RHS, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, dimension(:), intent(in)   :: UTFP
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
@@ -2913,51 +2913,51 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(CFD%MD,'',err)
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
 
-      UPCNbNode = getMeshVarNbNode(CFD%MD, 'UPC', err)
-      call getMeshVarNumbr(CFD%MD, 'UPC', UPCNumbr, err)
+      UPCNbNode = getMeshVarNbNode(NSE%MD, 'UPC', err)
+      call getMeshVarNumbr(NSE%MD, 'UPC', UPCNumbr, err)
 
-      VPCNbNode = getMeshVarNbNode(CFD%MD, 'VPC', err)
-      call getMeshVarNumbr(CFD%MD, 'VPC', VPCNumbr, err)
+      VPCNbNode = getMeshVarNbNode(NSE%MD, 'VPC', err)
+      call getMeshVarNumbr(NSE%MD, 'VPC', VPCNumbr, err)
 
-      WPCNbNode = getMeshVarNbNode(CFD%MD, 'WPC', err)
-      call getMeshVarNumbr(CFD%MD, 'WPC', WPCNumbr, err)
+      WPCNbNode = getMeshVarNbNode(NSE%MD, 'WPC', err)
+      call getMeshVarNumbr(NSE%MD, 'WPC', WPCNumbr, err)
 
-      TPCNbNode = getMeshVarNbNode(CFD%MD, 'TPC', err)
-      call getMeshVarNumbr(CFD%MD, 'TPC', TPCNumbr, err)
+      TPCNbNode = getMeshVarNbNode(NSE%MD, 'TPC', err)
+      call getMeshVarNumbr(NSE%MD, 'TPC', TPCNumbr, err)
 
-      FPCNbNode = getMeshVarNbNode(CFD%MD, 'FPC', err)
-      call getMeshVarNumbr(CFD%MD, 'FPC', FPCNumbr, err)
+      FPCNbNode = getMeshVarNbNode(NSE%MD, 'FPC', err)
+      call getMeshVarNumbr(NSE%MD, 'FPC', FPCNumbr, err)
 
-      PPCNbNode = getMeshVarNbNode(CFD%MD, 'PPC', err)
-      call getMeshVarNumbr(CFD%MD, 'PPC', PPCNumbr, err)
+      PPCNbNode = getMeshVarNbNode(NSE%MD, 'PPC', err)
+      call getMeshVarNumbr(NSE%MD, 'PPC', PPCNumbr, err)
 
-      UNbNode = getMeshVarNbNode(CFD%MD, 'U', err)
-      call getMeshVarNumbr(CFD%MD, 'U', UNumbr, err)
+      UNbNode = getMeshVarNbNode(NSE%MD, 'U', err)
+      call getMeshVarNumbr(NSE%MD, 'U', UNumbr, err)
 
-      VNbNode = getMeshVarNbNode(CFD%MD, 'V', err)
-      call getMeshVarNumbr(CFD%MD, 'V', VNumbr, err)
+      VNbNode = getMeshVarNbNode(NSE%MD, 'V', err)
+      call getMeshVarNumbr(NSE%MD, 'V', VNumbr, err)
 
-      WNbNode = getMeshVarNbNode(CFD%MD, 'W', err)
-      call getMeshVarNumbr(CFD%MD, 'W', WNumbr, err)
+      WNbNode = getMeshVarNbNode(NSE%MD, 'W', err)
+      call getMeshVarNumbr(NSE%MD, 'W', WNumbr, err)
 
-      TNbNode = getMeshVarNbNode(CFD%MD, 'T', err)
-      call getMeshVarNumbr(CFD%MD, 'T', TNumbr, err)
+      TNbNode = getMeshVarNbNode(NSE%MD, 'T', err)
+      call getMeshVarNumbr(NSE%MD, 'T', TNumbr, err)
 
-      FNbNode = getMeshVarNbNode(CFD%MD, 'F', err)
-      call getMeshVarNumbr(CFD%MD, 'F', FNumbr, err)
+      FNbNode = getMeshVarNbNode(NSE%MD, 'F', err)
+      call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
 
-      PNbNode = getMeshVarNbNode(CFD%MD, 'P', err)
-      call getMeshVarNumbr(CFD%MD, 'P', PNumbr, err)
+      PNbNode = getMeshVarNbNode(NSE%MD, 'P', err)
+      call getMeshVarNumbr(NSE%MD, 'P', PNumbr, err)
 
-      call getMeshCoord(CFD%MD, coord, err)
+      call getMeshCoord(NSE%MD, coord, err)
       
-      call getVarPerCndData(CFD%MD, 'U', UPCData, err)
-      call getVarPerCndData(CFD%MD, 'T', TPCData, err)
-      call getVarPerCndData(CFD%MD, 'F', FPCData, err)
-      call getVarPerCndData(CFD%MD, 'P', PPCData, err)
+      call getVarPerCndData(NSE%MD, 'U', UPCData, err)
+      call getVarPerCndData(NSE%MD, 'T', TPCData, err)
+      call getVarPerCndData(NSE%MD, 'F', FPCData, err)
+      call getVarPerCndData(NSE%MD, 'P', PPCData, err)
 
 ! COMPOSANTE U
       do i = 1, UPCnbNode
@@ -3300,10 +3300,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DebitAssembly(CFD,time,UTFP,PERM,AMat,PMat,RHS,err)
+      subroutine DebitAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: UTFP
       integer, dimension(:), intent(in)            :: PERM
@@ -3356,25 +3356,25 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(CFD%MD,'',err)
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim(AMat)
-      QNbNode    = getMeshVarNbNode(CFD%MD, 'Q', err)
-      QNbData    = GetMeshQNbData(CFD%MD)
+      QNbNode    = getMeshVarNbNode(NSE%MD, 'Q', err)
+      QNbData    = GetMeshQNbData(NSE%MD)
 
-      call getMeshVarNumbr(CFD%MD, 'Q', QNumbr, err)
-      call getMeshCoord(CFD%MD, Coord, err)
+      call getMeshVarNumbr(NSE%MD, 'Q', QNumbr, err)
+      call getMeshCoord(NSE%MD, Coord, err)
       
-      call getMeshSurfElTag(CFD%MD, SurfElTag, err)
-      call getMeshQData(CFD%MD, QDataList, err)
+      call getMeshSurfElTag(NSE%MD, SurfElTag, err)
+      call getMeshQData(NSE%MD, QDataList, err)
 
 ! ALLOCATION
-      UPhiType = getVarPhiType(CFD%ED,'U',err)
-      degU     = getDegVar(CFD%ED, 'U', err)
+      UPhiType = getVarPhiType(NSE%ED,'U',err)
+      degU     = getDegVar(NSE%ED, 'U', err)
 
-      allocate(Gauss2D3D(3,CFD%nbGauss2D), stat=err)
+      allocate(Gauss2D3D(3,NSE%nbGauss2D), stat=err)
       if(err == 0) call newPhi
      &     (
-     &     Gauss2D3D,CFD%nbGauss2D, UPhiType,PhiU,nbPhiU,err
+     &     Gauss2D3D,NSE%nbGauss2D, UPhiType,PhiU,nbPhiU,err
      &     )
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
@@ -3395,11 +3395,11 @@
          tag  = QData(5)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
-         call getMeshElNumbr(CFD%MD, CFD%ED, e, CFD%elNumbr, err)
-         call getMeshElVertex(CFD%MD, CFD%ED, e, CFD%elVert, err)
+         call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
+         call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
 
 ! PREPARATION DE L'INTEGRATIONO
-         tetraVert = CFD%elVert
+         tetraVert = NSE%elVert
          AreaJac   = AreaJacobian(triaVert)
 
 ! TRANSFERE DES POINTS DE GAUSS DU TRIANGLE DE REFERENCE DANS LE 
@@ -3407,12 +3407,12 @@
 ! POINTS.
          call coord2DCoord3D
      &   (
-     &   CFD%Gauss2D, CFD%nbGauss2D, triaVert, tetraVert, Gauss2D3D, err
+     &   NSE%Gauss2D, NSE%nbGauss2D, triaVert, tetraVert, Gauss2D3D, err
      &   )
 
          call evalPhi
      &   (
-     &   Gauss2D3D, CFD%nbGauss2D, UPhiType, PhiU, err
+     &   Gauss2D3D, NSE%nbGauss2D, UPhiType, PhiU, err
      &   )
 
          Qx = Debit(tag, time, Nx, flag)
@@ -3420,15 +3420,15 @@
 
 ! INTEGRATION
          NxPhiU = 0.0d0
-         do k = 1, CFD%nbGauss2D
+         do k = 1, NSE%nbGauss2D
             NxPhiU(1:nbPhiU,1) = NxPhiU(1:nbPhiU,1)
-     &                         + Nx(1)*PhiU(1:nbPhiU,k)*CFD%Weight2D(k)
+     &                         + Nx(1)*PhiU(1:nbPhiU,k)*NSE%Weight2D(k)
 
             NxPhiU(1:nbPhiU,2) = NxPhiU(1:nbPhiU,2)
-     &                         + Nx(2)*PhiU(1:nbPhiU,k)*CFD%Weight2D(k)
+     &                         + Nx(2)*PhiU(1:nbPhiU,k)*NSE%Weight2D(k)
 
             NxPhiU(1:nbPhiU,3) = NxPhiU(1:nbPhiU,3)
-     &                         + Nx(3)*PhiU(1:nbPhiU,k)*CFD%Weight2D(k)
+     &                         + Nx(3)*PhiU(1:nbPhiU,k)*NSE%Weight2D(k)
          enddo
          NxPhiU(1:nbPhiU,:) = NxPhiU(1:nbPhiU,:)*AreaJac 
 
@@ -3439,7 +3439,7 @@
 ! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
          do n = 1, nbPhiU
             do i = 1, 3
-               numj  = CFD%elNumbr((i-1)*nbPhiU + n)
+               numj  = NSE%elNumbr((i-1)*nbPhiU + n)
 
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
@@ -3484,13 +3484,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDAssemblySetup
+      subroutine NSEAssemblySetup
      &  (
-     &  CFD, e, time, UTFP, UTFPi, UTFPii, PERM, diff, dUTFP, err
+     &  NSE, e, time, UTFP, UTFPi, UTFPii, PERM, diff, dUTFP, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       integer, intent(in)                          :: e
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: UTFP
@@ -3519,35 +3519,35 @@
       double precision, dimension(16)           :: A
 
 ! VERIFICATION
-      if(.not. CFD%INITIALIZED)then
+      if(.not. NSE%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err, 'CFDAssemblySetup')
+         call WriteErrMessage(err, 'NSEAssemblySetup')
          return
       endif 
 
-! PREPARATION DES DONNEES DE CFD POUR LES CALCULS SUR LE E-IEME ELEMENT
+! PREPARATION DES DONNEES DE NSE POUR LES CALCULS SUR LE E-IEME ELEMENT
 
 ! LBND = LOWER BOUND (LBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
 ! UBND = UPPER BOUND (UBOUND EST UN MOT RESERVE PAR LE LANGAGE)
 
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
-      elNbVert = getElNbVert(CFD%ED,err)
-      call getMeshElNumbr(CFD%MD,CFD%ED,e,CFD%elNumbr, err)
-      call getMeshElVertex(CFD%MD,CFD%ED,e,CFD%elVert,err)
-      call getMeshElVertInd(CFD%MD,CFD%ED,e,CFD%elVertInd,err)
+      elNbVert = getElNbVert(NSE%ED,err)
+      call getMeshElNumbr(NSE%MD,NSE%ED,e,NSE%elNumbr, err)
+      call getMeshElVertex(NSE%MD,NSE%ED,e,NSE%elVert,err)
+      call getMeshElVertInd(NSE%MD,NSE%ED,e,NSE%elVertInd,err)
 
-      FELDOF = getVarELDOF(CFD%ED,'F',err)
-      UELDOF = getVarELDOF(CFD%ED,'U',err)
-      ELDOF  = getVarELDOF(CFD%ED,'',err)     
+      FELDOF = getVarELDOF(NSE%ED,'F',err)
+      UELDOF = getVarELDOF(NSE%ED,'U',err)
+      ELDOF  = getVarELDOF(NSE%ED,'',err)     
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
-      call BkMat(CFD%elVert, CFD%Bk, jac, err)
+      call BkMat(NSE%elVert, NSE%Bk, jac, err)
 
 ! POUR L'INTEGRATION NUMERIQUE
-      CFD%absJac3D = abs(jac)
+      NSE%absJac3D = abs(jac)
 
 ! CALCULE DE LA TAILLE DE L'ELEMENT E
-      call elDimension(CFD%ED, CFD%elVert, CFD%elDim, err)
+      call elDimension(NSE%ED, NSE%elVert, NSE%elDim, err)
 
 
 !                     PREPARATION DES VARIABLES
@@ -3556,132 +3556,132 @@
 !                       LE CHAMP DE VITESSE
 
 ! LES COEFFICIENTS 
-      call getElVarCoef(CFD%ED,'U',CFD%elNumbr,UTFP,CFD%U,err)
+      call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
 
 ! CAS TRANSITOIRE
-      if(CFD%unsteady)then
-         call getElVarCoef(CFD%ED,'U',CFD%elNumbr,UTFPi,CFD%Ui,err)
+      if(NSE%unsteady)then
+         call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFPi,NSE%Ui,err)
 
-         if(trim(CFD%NSTIMESCHEME) == 'BDF2' .or.
-     &      trim(CFD%NSTIMESCHEME) == 'ABDF2')then
+         if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
+     &      trim(NSE%NSTIMESCHEME) == 'ABDF2')then
             call getElVarCoef
      &      (
-     &      CFD%ED,'U',CFD%elNumbr,UTFPii,CFD%Uii,err
+     &      NSE%ED,'U',NSE%elNumbr,UTFPii,NSE%Uii,err
      &      )
          endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-         call getElVarRange(CFD%ED, 'U', LBND, UBND, err)
+         call getElVarRange(NSE%ED, 'U', LBND, UBND, err)
          N = UBND - LBND + 1
          call TimeDiff
      &   (
-     &   CFD%TSD, N, CFD%U, CFD%Ui, CFD%Uii, CFD%NSTIMESCHEME, CFD%DUDT, 
-     &   CFD%Udt, err
+     &   NSE%TSD, N, NSE%U, NSE%Ui, NSE%Uii, NSE%NSTIMESCHEME, NSE%DUDT, 
+     &   NSE%Udt, err
      &   )
 
 ! INTERPOLATION DE LA DERIVEE 
-         call evalVar(CFD%dUdt,CFD%PhiU,CFD%nbPhiU,CFD%dUkdt,err)
+         call evalVar(NSE%dUdt,NSE%PhiU,NSE%nbPhiU,NSE%dUkdt,err)
       endif
 
 ! TRANSFORMATION DES DERIVEES 
       call evalBkGradPhi
      &  (
-     &  CFD%Bk, CFD%GradPhiU, CFD%nbPhiU, CFD%nbGauss3D, 
-     &  CFD%BkGradPhiU, err
+     &  NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbGauss3D, 
+     &  NSE%BkGradPhiU, err
      &  )
 
       call evalBkHesPhi
      &   (
-     &   CFD%Bk, CFD%HesPhiU, CFD%nbPhiU, CFD%nbGauss3D, 
-     &   CFD%BkHesPhiU, err
+     &   NSE%Bk, NSE%HesPhiU, NSE%nbPhiU, NSE%nbGauss3D, 
+     &   NSE%BkHesPhiU, err
      &   )
 
 ! INTERPOLATION DE U EN TOUT POINT DE GAUSS
-      call evalVar(CFD%U, CFD%PhiU, CFD%nbPhiU, CFD%Uk, err)
+      call evalVar(NSE%U, NSE%PhiU, NSE%nbPhiU, NSE%Uk, err)
 
 ! INTERPOLATION DE GRADU EN TOUT POINT DE GAUSS
-      call evalGradVar(CFD%U,CFD%BkGradPhiU,CFD%nbPhiU,CFD%GradUk,err)
+      call evalGradVar(NSE%U,NSE%BkGradPhiU,NSE%nbPhiU,NSE%GradUk,err)
 
 ! INTERPOLATION DE GAMMAU EN TOUT POINT DE GAUSS
       call evalGammaVar
      &  (
-     &  CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, CFD%GammaUk, err
+     &  NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%GammaUk, err
      &  )
 
 ! INTERPOLATION DE OMEGA EN TOUT POINT DE GAUSS
       call evalOmegaVar
      &  (
-     &  CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, CFD%OmegaUk, err
+     &  NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%OmegaUk, err
      &  )
 
 ! INTERPOLATION DE DIVGAMMA
       call evalDivGammaVar
      &   (
-     &   CFD%U, CFD%HesPhiU, CFD%nbPhiU, CFD%DivGammaUk,err
+     &   NSE%U, NSE%HesPhiU, NSE%nbPhiU, NSE%DivGammaUk,err
      &   )
 
 
 !----------------------------------------------------------------------!
 !                       LA TEMPERATURE 
 
-      if(CFD%thermic) then
+      if(NSE%thermic) then
 ! LES COEFFICIENTS 
-         call getElVarCoef(CFD%ED,'T',CFD%elNumbr,UTFP,CFD%T,err)
+         call getElVarCoef(NSE%ED,'T',NSE%elNumbr,UTFP,NSE%T,err)
 
 ! CAS TRANSITOIRE
-         if(CFD%unsteady)then
+         if(NSE%unsteady)then
             call getElVarCoef
      &      (
-     &      CFD%ED,'T',CFD%elNumbr,UTFPi,CFD%Ti,err
+     &      NSE%ED,'T',NSE%elNumbr,UTFPi,NSE%Ti,err
      &      )
 
-            if(trim(CFD%NSTIMESCHEME) == 'BDF2' .or.
-     &         trim(CFD%NSTIMESCHEME) == 'ABDF2')then
+            if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
+     &         trim(NSE%NSTIMESCHEME) == 'ABDF2')then
                call getElVarCoef
      &         (
-     &         CFD%ED,'T',CFD%elNumbr,UTFPii,CFD%Tii,err
+     &         NSE%ED,'T',NSE%elNumbr,UTFPii,NSE%Tii,err
      &         )
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call getElVarRange(CFD%ED, 'T', LBND, UBND, err)
+            call getElVarRange(NSE%ED, 'T', LBND, UBND, err)
             N = UBND - LBND + 1
             call TimeDiff
      &      (
-     &      CFD%TSD, N, CFD%T, CFD%Ti, CFD%Tii, CFD%NSTIMESCHEME, 
-     &      CFD%DTDT, CFD%Tdt, err
+     &      NSE%TSD, N, NSE%T, NSE%Ti, NSE%Tii, NSE%NSTIMESCHEME, 
+     &      NSE%DTDT, NSE%Tdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-            call evalVar(CFD%dTdt,CFD%PhiT,CFD%nbPhiT,CFD%dTkdt,err)
+            call evalVar(NSE%dTdt,NSE%PhiT,NSE%nbPhiT,NSE%dTkdt,err)
          endif
 
 ! TRANSFORMATION DES DERIVEES
          call evalBkGradPhi
      &   (
-     &   CFD%Bk, CFD%GradPhiT, CFD%nbPhiT, CFD%nbGauss3D, 
-     &   CFD%BkGradPhiT, err
+     &   NSE%Bk, NSE%GradPhiT, NSE%nbPhiT, NSE%nbGauss3D, 
+     &   NSE%BkGradPhiT, err
      &   )
 
          call evalBkHesPhi
      &   (
-     &   CFD%Bk, CFD%HesPhiT, CFD%nbPhiT, CFD%nbGauss3D, 
-     &   CFD%BkHesPhiT, err
+     &   NSE%Bk, NSE%HesPhiT, NSE%nbPhiT, NSE%nbGauss3D, 
+     &   NSE%BkHesPhiT, err
      &   )
 
 ! INTERPOLATION DE LA TEMPERATURE
-         call evalVar(CFD%T, CFD%PhiT, CFD%nbPhiT, CFD%Tk, err)
+         call evalVar(NSE%T, NSE%PhiT, NSE%nbPhiT, NSE%Tk, err)
 
 ! INTERPOLATION DU GRADIENT DE TEMPERATURE
          call evalGradVar
      &   (
-     &   CFD%T, CFD%BkGradPhiT, CFD%nbPhiT, CFD%GradTk, err
+     &   NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, err
      &   )
 
 ! INTERPOLATION DU LAPLACIEN 
          call evalDivGradVar
      &   (
-     &   CFD%T, CFD%BkHesPhiT, CFD%nbPhiT, CFD%DivGradTk, err
+     &   NSE%T, NSE%BkHesPhiT, NSE%nbPhiT, NSE%DivGradTk, err
      &   )
       endif
 
@@ -3689,88 +3689,88 @@
 !----------------------------------------------------------------------!
 !                       LA PSEUDO-CONCENTRATION
 
-      if(CFD%multiPhase) then
+      if(NSE%multiPhase) then
 ! LES COEFFICIENTS
-         call getElVarCoef(CFD%ED,'F',CFD%elNumbr,UTFP,CFD%F,err)
+         call getElVarCoef(NSE%ED,'F',NSE%elNumbr,UTFP,NSE%F,err)
          call 
-     &   getElVarCoef(CFD%ED,'F',CFD%elNumbr,CFD%UTFPSTAR,CFD%Fhat,err)
+     &   getElVarCoef(NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err)
 
 ! SUPPORT POUR L'UTILISATION DE SCHEMAS DE TEMPS DIFFERENTS
 ! POUR NAVIER-Stokes ET L'EQUATION DE TRANSPORT
-         call DCOPY(UELDOF, CFD%U, 1, CFD%UHalf,1)
+         call DCOPY(UELDOF, NSE%U, 1, NSE%UHalf,1)
 
 ! CALCUL DE LA MASSE (CE N'EST PAS UNE ERREUR, IL FAUT QUE 
 ! Fi CONTIENNE LES VALEURS DE F DANS LE CAS PERMANENT)
-         call getElVarCoef(CFD%ED,'F',CFD%elNumbr,UTFP,CFD%Fi,err)
+         call getElVarCoef(NSE%ED,'F',NSE%elNumbr,UTFP,NSE%Fi,err)
 
 ! CAS TRANSITOIRE
-         if(CFD%unsteady)then
+         if(NSE%unsteady)then
             call getElVarCoef
      &      (
-     &      CFD%ED,'F',CFD%elNumbr,UTFPi,CFD%Fi,err
+     &      NSE%ED,'F',NSE%elNumbr,UTFPi,NSE%Fi,err
      &      )
 
-            if(trim(CFD%TRTIMESCHEME) == 'BDF2' .or.
-     &         trim(CFD%TRTIMESCHEME) == 'ABDF2')then
+            if(trim(NSE%TRTIMESCHEME) == 'BDF2' .or.
+     &         trim(NSE%TRTIMESCHEME) == 'ABDF2')then
                call getElVarCoef
      &         (
-     &         CFD%ED,'F',CFD%elNumbr,UTFPii,CFD%Fii,err
+     &         NSE%ED,'F',NSE%elNumbr,UTFPii,NSE%Fii,err
      &         )
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call getElVarRange(CFD%ED, 'F', LBND, UBND, err)
+            call getElVarRange(NSE%ED, 'F', LBND, UBND, err)
             N = UBND - LBND + 1
             call TimeDiff
      &      (
-     &      CFD%TSD, N, CFD%F, CFD%Fi, CFD%Fii, CFD%TRTIMESCHEME, 
-     &      CFD%dFdt, CFD%Fdt, err
+     &      NSE%TSD, N, NSE%F, NSE%Fi, NSE%Fii, NSE%TRTIMESCHEME, 
+     &      NSE%dFdt, NSE%Fdt, err
      &      )
 
 ! ON POSE U_(N+1/2) = (U_(N+1) + U_N)/2
-            if(trim(CFD%TRTIMESCHEME) == 'IMR'  .and.
-     &         .not. trim(CFD%NSTIMESCHEME) /= 'IMR') then
+            if(trim(NSE%TRTIMESCHEME) == 'IMR'  .and.
+     &         .not. trim(NSE%NSTIMESCHEME) /= 'IMR') then
 
-               call DAXPY(UELDOF, 1.0d0, CFD%Ui, 1, CFD%UHalf,1)
-               call DSCAL(UELDOF, 0.5d0, CFD%UHalf, 1)
+               call DAXPY(UELDOF, 1.0d0, NSE%Ui, 1, NSE%UHalf,1)
+               call DSCAL(UELDOF, 0.5d0, NSE%UHalf, 1)
             endif
 ! INTERPOLATION DE LA DERIVEE 
-            call evalVar(CFD%dFdt,CFD%PhiF,CFD%nbPhiF,CFD%dFkdt,err)
+            call evalVar(NSE%dFdt,NSE%PhiF,NSE%nbPhiF,NSE%dFkdt,err)
          endif
 
 ! INTERPOLATION DE UHalfk
-         call evalVar(CFD%UHalf,CFD%PhiU,CFD%nbPhiU,CFD%UHalfk,err)
+         call evalVar(NSE%UHalf,NSE%PhiU,NSE%nbPhiU,NSE%UHalfk,err)
 
 ! TRANSFORMATION DES DERIVEES
          call evalBkGradPhi
      &   (
-     &   CFD%Bk, CFD%GradPhiF, CFD%nbPhiF, CFD%nbGauss3D, 
-     &   CFD%BkGradPhiF, err
+     &   NSE%Bk, NSE%GradPhiF, NSE%nbPhiF, NSE%nbGauss3D, 
+     &   NSE%BkGradPhiF, err
      &   )
 
 ! TENSION SUPERFICIELLE AVEC DERIVEES NON RECONSTRUITES
          call evalBkHesPhi
      &   (
-     &   CFD%Bk, CFD%HesPhiF, CFD%nbPhiF, CFD%nbGauss3D, 
-     &   CFD%BkHesPhiF, err
+     &   NSE%Bk, NSE%HesPhiF, NSE%nbPhiF, NSE%nbGauss3D, 
+     &   NSE%BkHesPhiF, err
      &   )
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
-         call evalVar(CFD%F, CFD%PhiF, CFD%nbPhiF, CFD%Fk, err)
-         call evalVar(CFD%FHat, CFD%PhiF, CFD%nbPhiF, CFD%FHatk, err)
+         call evalVar(NSE%F, NSE%PhiF, NSE%nbPhiF, NSE%Fk, err)
+         call evalVar(NSE%FHat, NSE%PhiF, NSE%nbPhiF, NSE%FHatk, err)
 
 ! INTERPOLATION DU GRADIENT DE LA PSEUDO CONCENTRATION
-         if(CFD%isSurfTens)then
+         if(NSE%isSurfTens)then
 ! LES COEFFICIENTS D'INTERPOLATION 
             do i = 1, elNbVert
-               k = CFD%elVertInd(i)
-               CFD%CapForceCoef(:,i) = CFD%CapForce(:,k)
+               k = NSE%elVertInd(i)
+               NSE%CapForceCoef(:,i) = NSE%CapForce(:,k)
             enddo 
 
 ! CALCUL DE LA FORCE CAPILLAIRE
             call evalGradVar
      &      (
-     &      CFD%CapForceCoef, CFD%PhiP1, CFD%nbPhiP1, CFD%CapForcek, 
+     &      NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
      &      err
      &      )
          endif
@@ -3778,18 +3778,18 @@
 ! INTERPOLATION DU GRADIENT DE LA PSEUDO CONCENTRATION
          call evalGradVar
      &   (
-     &   CFD%F, CFD%BkGradPhiF, CFD%nbPhiF, CFD%GradFk, err
+     &   NSE%F, NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, err
      &   )
 
 ! INTERPOLATION DU HESSIEN DE LA PSEUDO CONCENTRATION
          call evalHesVar
      &   (
-     &   CFD%F, CFD%BkHesPhiF, CFD%nbPhiF, CFD%HesFk, err
+     &   NSE%F, NSE%BkHesPhiF, NSE%nbPhiF, NSE%HesFk, err
      &   )
 
 ! NORMALISATION DE F AFIN D'EVITER DES PROPRIETES NON-PHYSIQUE.
 ! E.G. : DENSITE ET/OU VISCOSITE NEGATIVE
-!          call PseudoConcNormalize(CFD%nbGauss3D, CFD%Fk)
+!          call PseudoConcNormalize(NSE%nbGauss3D, NSE%Fk)
       endif
 
 
@@ -3797,19 +3797,19 @@
 !                        LA PRESSION
 
 ! LES COEFFICIENTS
-      call getElVarCoef(CFD%ED,'P',CFD%elNumbr,UTFP,CFD%P,err)
+      call getElVarCoef(NSE%ED,'P',NSE%elNumbr,UTFP,NSE%P,err)
 
 ! TRANSFORMATION DES DERIVEES
       call evalBkGradPhi
      &  (
-     &  CFD%Bk, CFD%GradPhiP, CFD%nbPhiP, CFD%nbGauss3D, 
-     &  CFD%BkGradPhiP, err
+     &  NSE%Bk, NSE%GradPhiP, NSE%nbPhiP, NSE%nbGauss3D, 
+     &  NSE%BkGradPhiP, err
      &  )
 
 ! INTERPOLATION DU GRADIENT DE PRESSION
        call evalGradVar
      &  (
-     &  CFD%P, CFD%BkGradPhiP, CFD%nbPhiP, CFD%GradPk, err
+     &  NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%GradPk, err
      &  )
 
 !----------------------------------------------------------------------!
@@ -3817,156 +3817,156 @@
 
 ! FLUIDE 1
 ! EQUATION DU MOUVEMENT 
-      call Density(CFD%PD, CFD%nbGauss3D, 1, CFD%rhok1, err)
-      call Viscosity(CFD%PD,CFD%nbGauss3D,1,CFD%GammaUk,CFD%muk1,err)
+      call Density(NSE%PD, NSE%nbGauss3D, 1, NSE%rhok1, err)
+      call Viscosity(NSE%PD,NSE%nbGauss3D,1,NSE%GammaUk,NSE%muk1,err)
 
-      CFD%dmuk1 = 0.0d0
+      NSE%dmuk1 = 0.0d0
       if(diff)then
          call DViscosity
      &   (
-     &   CFD%PD, CFD%nbGauss3D, 1, CFD%BkGradPhiU, CFD%nbPhiU,  
-     &   CFD%GammaUk, CFD%dmuk1, CFD%dU, err
+     &   NSE%PD, NSE%nbGauss3D, 1, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &   NSE%GammaUk, NSE%dmuk1, NSE%dU, err
      &   )
       endif
 
 ! EQUATION D'ENERGIE
-      if(CFD%thermic)then
-         call SpecificHeat(CFD%PD, CFD%nbGauss3D, 1, CFD%Cvk1, err)
-         call ThermalConductivity(CFD%PD,CFD%nbGauss3D,1,CFD%Ckk1,err)
+      if(NSE%thermic)then
+         call SpecificHeat(NSE%PD, NSE%nbGauss3D, 1, NSE%Cvk1, err)
+         call ThermalConductivity(NSE%PD,NSE%nbGauss3D,1,NSE%Ckk1,err)
       endif
 
 ! FLUIDE 2
-      if(CFD%multiPhase) then
-         call Density(CFD%PD, CFD%nbGauss3D, 2, CFD%rhok2, err)
-         call Viscosity(CFD%PD,CFD%nbGauss3D,2,CFD%GammaUk,CFD%muk2,err)
+      if(NSE%multiPhase) then
+         call Density(NSE%PD, NSE%nbGauss3D, 2, NSE%rhok2, err)
+         call Viscosity(NSE%PD,NSE%nbGauss3D,2,NSE%GammaUk,NSE%muk2,err)
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
          call 
-     &   PseudoConcMerge(CFD%nbGauss3D,CFD%FHatk,CFD%rhok1,CFD%rhok2)
-         call PseudoConcMerge(CFD%nbGauss3D,CFD%FHatk,CFD%muk1,CFD%muk2)
+     &   PseudoConcMerge(NSE%nbGauss3D,NSE%FHatk,NSE%rhok1,NSE%rhok2)
+         call PseudoConcMerge(NSE%nbGauss3D,NSE%FHatk,NSE%muk1,NSE%muk2)
 
-         CFD%dmuk2 = 0.0d0
+         NSE%dmuk2 = 0.0d0
          if(diff)then
             call DViscosity
      &      (
-     &      CFD%PD, CFD%nbGauss3D, 2, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &      CFD%GammaUk, CFD%dmuk2, CFD%dU, err
+     &      NSE%PD, NSE%nbGauss3D, 2, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &      NSE%GammaUk, NSE%dmuk2, NSE%dU, err
      &      )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
-            do n = 1, 3*CFD%nbPhiU
+            do n = 1, 3*NSE%nbPhiU
                call PseudoConcMerge
      &         (
-     &         CFD%nbGauss3D,CFD%FHatk,CFD%dmuk1(n,:),CFD%dmuk2(n,:)
+     &         NSE%nbGauss3D,NSE%FHatk,NSE%dmuk1(n,:),NSE%dmuk2(n,:)
      &         )
             enddo
          endif
 
 ! EQUATION D'ENERGIE
-         if(CFD%thermic)then
-            call SpecificHeat(CFD%PD, CFD%nbGauss3D, 2, CFD%Cvk2, err)
+         if(NSE%thermic)then
+            call SpecificHeat(NSE%PD, NSE%nbGauss3D, 2, NSE%Cvk2, err)
             call ThermalConductivity
      &      (
-     &      CFD%PD, CFD%nbGauss3D, 2, CFD%Ckk2, err
+     &      NSE%PD, NSE%nbGauss3D, 2, NSE%Ckk2, err
      &      )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
             call 
-     &      PseudoConcMerge(CFD%nbGauss3D,CFD%FHatk,CFD%Cvk1,CFD%Cvk2)
+     &      PseudoConcMerge(NSE%nbGauss3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2)
             call 
-     &      PseudoConcMerge(CFD%nbGauss3D,CFD%FHatk,CFD%Ckk1,CFD%Ckk2)
+     &      PseudoConcMerge(NSE%nbGauss3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2)
          endif
       endif
 
 ! SIMULATION DES GRANDES ECHELLES (L.E.S)
-      if(CFD%LES)then
+      if(NSE%LES)then
 ! INTERPOLATION DES COEFFICIENTS DE LA VISCOTITE TURBULENTE.
-         do i = 1, CFD%nbPhiCD
-            j = CFD%elVertInd(i)
-            CFD%CD(i) = CFD%CD0(j)
+         do i = 1, NSE%nbPhiCD
+            j = NSE%elVertInd(i)
+            NSE%CD(i) = NSE%CD0(j)
          enddo
-         call evalVar(CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err)
+         call evalVar(NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err)
 
 ! CALCUL DE LA VISCOTITE TURBULENTE ET DE SA DERIVEE
          call EddyViscosity
      &   (
-     &   CFD%EddyType, CFD%nbGauss3D, CFD%CDk, CFD%delta, CFD%GammaUk, 
-     &   CFD%OmegaUk, CFD%nuTurbk, err
+     &   NSE%EddyType, NSE%nbGauss3D, NSE%CDk, NSE%delta, NSE%GammaUk, 
+     &   NSE%OmegaUk, NSE%nuTurbk, err
      &   )
 
          if(diff)then
             call DEddyViscosity
      &      (
-     &      CFD%EddyType, CFD%nbGauss3D, CFD%CDk, CFD%delta, 
-     &      CFD%GradPhiU, CFD%nbPhiU, CFD%GammaUk, CFD%OmegaUk, 
-     &      CFD%dnuTurbk, CFD%dU, err
+     &      NSE%EddyType, NSE%nbGauss3D, NSE%CDk, NSE%delta, 
+     &      NSE%GradPhiU, NSE%nbPhiU, NSE%GammaUk, NSE%OmegaUk, 
+     &      NSE%dnuTurbk, NSE%dU, err
      &      )
          endif
 
 ! CALCUL DE LA DIFFUSIVITE THERMIQUE TURBULENTE ET DE SA DERIVEE
-         if(CFD%thermic)then
+         if(NSE%thermic)then
             call EddyThermalDiffusivity
      &      (
-     &      CFD%nuTurbk, CFD%Prt, CFD%aTurbk, err
+     &      NSE%nuTurbk, NSE%Prt, NSE%aTurbk, err
      &      )
   
             if(diff)then
                call DEddyThermalDiffusivity
-     &         (CFD%dnuTurbk,CFD%Prt,CFD%daTurbk,err)
+     &         (NSE%dnuTurbk,NSE%Prt,NSE%daTurbk,err)
             endif
          endif
       endif   
 !----------------------------------------------------------------------
 ! APPLICATION DES COEFFICIENTS ADIMENSIONNELS
-      do k = 1, CFD%nbGauss3D
+      do k = 1, NSE%nbGauss3D
 ! EQUATIONS DU MOUVEMENT
-         CFD%ArhoMassU(k) = CFD%AdimCoeff(1)*CFD%rhok1(k)
-         CFD%ArhoConvU(k) = CFD%AdimCoeff(2)*CFD%rhok1(k)
+         NSE%ArhoMassU(k) = NSE%AdimCoeff(1)*NSE%rhok1(k)
+         NSE%ArhoConvU(k) = NSE%AdimCoeff(2)*NSE%rhok1(k)
          
-         if(CFD%LES)then
-            CFD%AmuDiffU(k) = CFD%AdimCoeff(3)*CFD%muk1(k) + 
-     &                     CFD%AdimCoeff(4)*CFD%rhok1(k)*CFD%nuTurbk(k)
+         if(NSE%LES)then
+            NSE%AmuDiffU(k) = NSE%AdimCoeff(3)*NSE%muk1(k) + 
+     &                     NSE%AdimCoeff(4)*NSE%rhok1(k)*NSE%nuTurbk(k)
             if(diff)then
-               CFD%AdmuDiffU(:,k) = CFD%AdimCoeff(3)*CFD%dmuk1(:,k) + 
-     &         CFD%AdimCoeff(4)*CFD%rhok1(k)*CFD%dnuTurbk(:,k)
+               NSE%AdmuDiffU(:,k) = NSE%AdimCoeff(3)*NSE%dmuk1(:,k) + 
+     &         NSE%AdimCoeff(4)*NSE%rhok1(k)*NSE%dnuTurbk(:,k)
             endif
          else
-            CFD%AmuDiffU(k) = CFD%AdimCoeff(3)*CFD%muk1(k)
-            CFD%AdmuDiffU(:,k) = CFD%AdimCoeff(3)*CFD%dmuk1(:,k)
+            NSE%AmuDiffU(k) = NSE%AdimCoeff(3)*NSE%muk1(k)
+            NSE%AdmuDiffU(:,k) = NSE%AdimCoeff(3)*NSE%dmuk1(:,k)
          endif
    
 ! EQUATION D'ENERGIE
-         if(CFD%thermic)then
-            CFD%ArhoCvMassT(k)=CFD%AdimCoeff(6)*CFD%rhok1(k)*CFD%Cvk1(k)
-            CFD%ArhoCvConvT(k)=CFD%AdimCoeff(7)*CFD%rhok1(k)*CFD%Cvk1(k)
-            if(CFD%LES) then 
-               CFD%ACkDiffT(k) = CFD%AdimCoeff(8)*CFD%Ckk1(k) + 
-     &         CFD%AdimCoeff(9)*CFD%rhok1(k)*CFD%Cvk1(k)*CFD%aTurbk(k)
+         if(NSE%thermic)then
+            NSE%ArhoCvMassT(k)=NSE%AdimCoeff(6)*NSE%rhok1(k)*NSE%Cvk1(k)
+            NSE%ArhoCvConvT(k)=NSE%AdimCoeff(7)*NSE%rhok1(k)*NSE%Cvk1(k)
+            if(NSE%LES) then 
+               NSE%ACkDiffT(k) = NSE%AdimCoeff(8)*NSE%Ckk1(k) + 
+     &         NSE%AdimCoeff(9)*NSE%rhok1(k)*NSE%Cvk1(k)*NSE%aTurbk(k)
                if(diff)then
-                  CFD%AdCkDiffT(:,k) = CFD%AdimCoeff(9)*CFD%rhok1(k)*
-     &                                 CFD%Cvk1(k)*CFD%daTurbk(:,k)
+                  NSE%AdCkDiffT(:,k) = NSE%AdimCoeff(9)*NSE%rhok1(k)*
+     &                                 NSE%Cvk1(k)*NSE%daTurbk(:,k)
                endif
             else
-               CFD%ACkDiffT(k) = CFD%AdimCoeff(5)*CFD%Ckk1(k)
-               CFD%AdCkDiffT(:,k) = 0.0d0
+               NSE%ACkDiffT(k) = NSE%AdimCoeff(5)*NSE%Ckk1(k)
+               NSE%AdCkDiffT(:,k) = 0.0d0
             endif
          endif      
       
-         if(CFD%isGravity) 
-     &      CFD%AGravity(k) = CFD%AdimCoeff(10)*CFD%rhok1(k)
+         if(NSE%isGravity) 
+     &      NSE%AGravity(k) = NSE%AdimCoeff(10)*NSE%rhok1(k)
          
-         if(CFD%isCentrifugal) 
-     &      CFD%ACentrifugal(k) = CFD%AdimCoeff(11)*CFD%rhok1(k)
+         if(NSE%isCentrifugal) 
+     &      NSE%ACentrifugal(k) = NSE%AdimCoeff(11)*NSE%rhok1(k)
       
-         if(CFD%isCoriolis) 
-     &      CFD%ACoriolis(k) = CFD%AdimCoeff(12)*CFD%rhok1(k)
+         if(NSE%isCoriolis) 
+     &      NSE%ACoriolis(k) = NSE%AdimCoeff(12)*NSE%rhok1(k)
          
-         if(CFD%isSurfTens .and. CFD%multiPhase) 
-     &      CFD%ASurfTens(k) = CFD%AdimCoeff(13)
+         if(NSE%isSurfTens .and. NSE%multiPhase) 
+     &      NSE%ASurfTens(k) = NSE%AdimCoeff(13)
       
-         if(CFD%isViscDiss .and. CFD%thermic)then
-            CFD%AViscDiss(k) = CFD%AdimCoeff(14)*CFD%muk1(k)
-            CFD%AdViscDiss(:,k) = CFD%AdimCoeff(14)*CFD%dmuk1(:,k)
+         if(NSE%isViscDiss .and. NSE%thermic)then
+            NSE%AViscDiss(k) = NSE%AdimCoeff(14)*NSE%muk1(k)
+            NSE%AdViscDiss(:,k) = NSE%AdimCoeff(14)*NSE%dmuk1(:,k)
          endif
       enddo
       
@@ -3976,58 +3976,58 @@
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
       call coord2CoordK
      &  ( 
-     &  CFD%Gauss3D, CFD%nbGauss3D, CFD%elVert, CFD%Gauss3DK, err
+     &  NSE%Gauss3D, NSE%nbGauss3D, NSE%elVert, NSE%Gauss3DK, err
      &  )
 
 ! ELAVUATION DE LA FORCE EN TOUT POINT DE GAUSS
-      CFD%Forcek  = 0.0d0
-      CFD%DForcek = 0.0d0
+      NSE%Forcek  = 0.0d0
+      NSE%DForcek = 0.0d0
 
       Omega       = AngularVelocity(time)
 
-      do k = 1, CFD%nbGauss3D
+      do k = 1, NSE%nbGauss3D
 ! LA FORCE GRAVITATIONNELLE + LA FORCE DEFINIE PAR L'UTILISATEUR + FORCES INERTIELLES + FORCE CAPILLAIRE   
-         CFD%Forcek(:,k) = 
-     &   UsrDefForce(CFD%Gauss3DK(:,k), time, idum)
+         NSE%Forcek(:,k) = 
+     &   UsrDefForce(NSE%Gauss3DK(:,k), time, idum)
 
-         if(CFD%isGravity) 
-     &   CFD%Forcek(:,k) = CFD%Forcek(:,k) +
-     &   CFD%AGravity*Gravity(time)
+         if(NSE%isGravity) 
+     &   NSE%Forcek(:,k) = NSE%Forcek(:,k) +
+     &   NSE%AGravity*Gravity(time)
         
-         if(CFD%isCentrifugal) 
-     &   CFD%Forcek(:,k) = CFD%Forcek(:,k) -
-     &   CFD%ACentrifugal*Centrifugal(Omega,CFD%Gauss3DK(:,k)) 
+         if(NSE%isCentrifugal) 
+     &   NSE%Forcek(:,k) = NSE%Forcek(:,k) -
+     &   NSE%ACentrifugal*Centrifugal(Omega,NSE%Gauss3DK(:,k)) 
      
-         if(CFD%isSurfTens .and. CFD%multiPhase)
-     &   CFD%Forcek(:,k) = CFD%Forcek(:,k) + 
-     &   CFD%ASurfTens*CFD%CapForcek(:,k)
+         if(NSE%isSurfTens .and. NSE%multiPhase)
+     &   NSE%Forcek(:,k) = NSE%Forcek(:,k) + 
+     &   NSE%ASurfTens*NSE%CapForcek(:,k)
       enddo
 
 !----------------------------------------------------------------------!
 
 ! REMISE A ZERO DE LA MATRICE ET DU MEMBRE DE DROITE ELEMENTAIRE  
       do i = 1, ELDOF
-         call DZEROS(ELDOF, CFD%elMat(1:ELDOF,i))
+         call DZEROS(ELDOF, NSE%elMat(1:ELDOF,i))
       enddo
-      call DZEROS(ELDOF, CFD%elRHS)
+      call DZEROS(ELDOF, NSE%elRHS)
 
 ! POUR LA RECCUPERATION DES BULLES
-      if(isStaticCond(CFD%ED,err)) then
-         idum = getMeshVarNbUnknown(CFD%MD,'',err)
+      if(isStaticCond(NSE%ED,err)) then
+         idum = getMeshVarNbUnknown(NSE%MD,'',err)
          do i = 1, ELDOF
-            j = CFD%elNumbr(i)
+            j = NSE%elNumbr(i)
             if(j <= idum)then
                j = PERM(j)
-               CFD%eldUTFP(i) = dUTFP(j)
+               NSE%eldUTFP(i) = dUTFP(j)
             else
-               CFD%eldUTFP(i) = 0.0d0
+               NSE%eldUTFP(i) = 0.0d0
             endif
          enddo
       endif
 
       err = OK()
       return
-      end subroutine CFDAssemblySetup
+      end subroutine NSEAssemblySetup
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -4067,10 +4067,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  Stokes(CFD, time, buildmat, diff, err)
+      subroutine  Stokes(NSE, time, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, intent(in)              :: time
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
@@ -4088,14 +4088,14 @@
       
 ! INITIALISATION 
 ! EQUATION DU MOUVEMENT      
-      rhoAvr = WeightAverage(CFD%ArhoConvU, CFD%nbGauss3D, CFD%Weight3D)
-      muAvr  = WeightAverage(CFD%AmuDiffU, CFD%nbGauss3D, CFD%Weight3D)
+      rhoAvr = WeightAverage(NSE%ArhoConvU, NSE%nbGauss3D, NSE%Weight3D)
+      muAvr  = WeightAverage(NSE%AmuDiffU, NSE%nbGauss3D, NSE%Weight3D)
       nuStab = muAvr/rhoAvr
 ! EQUATION D'ENERGIE
-      if(CFD%thermic)then
-         CkAvr = WeightAverage(CFD%ACkDiffT, CFD%nbGauss3D,CFD%Weight3D)
+      if(NSE%thermic)then
+         CkAvr = WeightAverage(NSE%ACkDiffT, NSE%nbGauss3D,NSE%Weight3D)
          rhoCvAvr=
-     &   WeightAverage(CFD%ArhoCvConvT, CFD%nbGauss3D, CFD%Weight3D)
+     &   WeightAverage(NSE%ArhoCvConvT, NSE%nbGauss3D, NSE%Weight3D)
          alphaStab = CkAvr/(rhoCvAvr)
       endif 
 ! EQUATION DE TRANSPORT
@@ -4106,141 +4106,141 @@
 ! LE TERME DE PRESSION ET DE CONTINUITE
       call PressCont
      &  (
-     &  CFD%ED, CFD%AdimCoeff(5), CFD%U, CFD%PhiU, CFD%BkGradPhiU, 
-     &  CFD%nbPhiU, CFD%P, CFD%PhiP, CFD%nbPhiP, CFD%nbGauss3D, 
-     &  CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &  CFD%elRHS, err
+     &  NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
+     &  NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, NSE%nbGauss3D, 
+     &  NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &  NSE%elRHS, err
      &  )
 
 ! LE TERME VISQUEUX
       call Viscous
      &  (
-     &  CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%Uk, 
-     &  CFD%GradUk, CFD%GammaUk, CFD%AmuDiffU, CFD%AdmuDiffU,  
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat,  
-     &  diff, CFD%elMat,CFD%elRHS, err
+     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
+     &  NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,  
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat,  
+     &  diff, NSE%elMat,NSE%elRHS, err
      &  )
 
 ! LE TERME DE FORCE
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
       call Force
      &  (
-     &  CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%Forcek, CFD%DForcek, 
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &  diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &  diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 
 ! LA FORCE DE CORIOLIS
-      if(CFD%isCoriolis)then
+      if(NSE%isCoriolis)then
          Omega = AngularVelocity(time)
          call Coriolis
      &   (
-     &   CFD%ED, CFD%U, CFD%PhiU, CFD%nbPhiU, Omega, CFD%ACoriolis, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, NSE%ACoriolis, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
 ! LE TERME TRANSITOIRE
-      if(CFD%unsteady) then
+      if(NSE%unsteady) then
          call MassU
      &   (
-     &   CFD%ED, CFD%dUdt, CFD%PhiU, CFD%nbPhiU, CFD%Udt, CFD%ArhoMassU, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%Udt, NSE%ArhoMassU, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
 ! STABILISATION DES EQUATIONS DU PROBLEME DE Stokes
-      if(CFD%UStabilize)then
+      if(NSE%UStabilize)then
 ! TERME DE CONTINUITE (CONTRAINTE)
 ! GradDiv
          call GradDivStab
      &   (
-     &   CFD%ED, CFD%AdimCoeff(5), CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME DE PRESSION
 ! PSPG
          call PSPGPress
      &   (
-     &   CFD%ED, CFD%AdimCoeff(5), CFD%P, CFD%BkGradPhiP, CFD%nbPhiP, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 ! TERME VISQUEUX
 ! PSPG
          call PSPGViscous
      &   (
-     &   CFD%ED, CFD%U, CFD%BkHesPhiU, CFD%nbPhiU, CFD%BkGradPhiP, 
-     &   CFD%nbPhiP, CFD%Uk, CFD%AmuDiffU, nuStab, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &   CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
+     &   NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &   NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME DE FORCE
 ! PSPG
          call PSPGForce
      &   (
-     &   CFD%ED, CFD%BkGradPhiP, CFD%nbPhiP, CFD%Forcek, CFD%DForcek, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, NSE%DForcek, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME TRANSITOIRE
-         if(CFD%unsteady)then
+         if(NSE%unsteady)then
 ! PSPG      
             call PSPGMassU
      &      (
-     &      CFD%ED, CFD%dUdt, CFD%PhiU, CFD%nbPhiU, CFD%BkGradPhiP, 
-     &      CFD%nbPhiP, CFD%Uk, CFD%ArhoMassU, nuStab, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%Udt, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
+     &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%Udt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
 ! TERMES SUPPLEMENTAIRE POUR GALERKIN LEAST SQUARE ET DOUGLES-WANG
-         if(trim(CFD%UStabType)=='GLS'.or.trim(CFD%UStabType)=='DW')then
+         if(trim(NSE%UStabType)=='GLS'.or.trim(NSE%UStabType)=='DW')then
 ! TERME DE PRESSION
 ! GLSDW
             call GLSDWPress
      &      (
-     &      CFD%ED, CFD%AdimCoeff(5), CFD%BkHesPhiU, CFD%nbPhiU, CFD%P, 
-     &      CFD%BkGradPhiP, CFD%nbPhiP, CFD%Uk, nuStab, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%elMat, CFD%elRHS, CFD%UStabType, err
+     &      NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, NSE%P, 
+     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
      &      )
 ! TERME VISQUEUX
 ! GLSDW
             call GLSDWViscous
      &      (
-     &      CFD%ED, CFD%U, CFD%BkHesPhiU, CFD%nbPhiU, CFD%Uk, 
-     &      CFD%AmuDiffU, nuStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &      CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &      CFD%UStabType, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
+     &      NSE%AmuDiffU, nuStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &      NSE%UStabType, NSE%elMat, NSE%elRHS, err
      &      )
 ! TERME DE FORCE
 ! GLSDW
             call GLSDWForce
      &      (
-     &      CFD%ED, CFD%BkHesPhiU, CFD%nbPhiU, CFD%Forcek, CFD%DForcek, 
-     &      CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &      CFD%elDim, buildmat, diff, CFD%UStabType, 
-     &      CFD% elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &      NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &      NSE%elDim, buildmat, diff, NSE%UStabType, 
+     &      NSE% elMat, NSE%elRHS, err
      &      )
 
 ! TERME DE MASSE
 ! GLSDW
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
                call GLSDWMassU
      &         (
-     &         CFD%ED, CFD%dUdt, CFD%PhiU, CFD%BkHesPhiU, CFD%nbPhiU, 
-     &         CFD%Uk, CFD%ArhoMassU, nuStab, CFD%nbGauss3D, 
-     &         CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &         diff, CFD%Udt, CFD%UstabType, CFD%elMat, CFD%elRHS, 
+     &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
+     &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbGauss3D, 
+     &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &         diff, NSE%Udt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
      &         )
             endif 
@@ -4248,86 +4248,86 @@
       endif 
 
 ! L'EQUATION D'ENERGIE 
-      if(CFD%thermic) then
+      if(NSE%thermic) then
 ! TERME DE CONVECTION
          call ConvectionT
      &   (
-     &   CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%Uk, CFD%T, CFD%PhiT, 
-     &   CFD%BkGradPhiT, CFD%nbPhiT, CFD%GradTk, CFD%ArhoCvConvT, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
+     &   NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, NSE%ArhoCvConvT, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
 ! TERME DE DIFFUSION
          call DiffusionT
      &   (
-     &   CFD%ED, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, CFD%nbPhiT, 
-     &   CFD%GradTk, CFD%ACkDiffT, CFD%AdCkDiffT, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &   CFD%elRHS, err
+     &   NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
+     &   NSE%GradTk, NSE%ACkDiffT, NSE%AdCkDiffT, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &   NSE%elRHS, err
      &   )
 ! TERME DE DISSIPATION VISQUEUSE
-         if(CFD%isViscDiss)then
+         if(NSE%isViscDiss)then
             call ViscousDissipation
      &      (
-     &      CFD%ED, CFD%BkGradPhiU, CFD%nbPhiU, CFD%PhiT, CFD%nbPhiT, 
-     &      CFD%GammaUk, CFD%AViscDiss, CFD%AdViscDiss, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%dU, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, NSE%nbPhiT, 
+     &      NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%dU, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
-         if(CFD%unsteady)then 
+         if(NSE%unsteady)then 
 ! TERME DE MASSE
             call MassT
      &      (
-     &      CFD%ED, CFD%dTdt, CFD%PhiT, CFD%nbPhiT, CFD%ArhoCvMassT, 
-     &      CFD%Tdt, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &      buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
+     &      NSE%Tdt, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &      buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
 
 ! STABILISATION DE L'EQUATION D'ENERGIE 
-         if(CFD%TStabilize)then
+         if(NSE%TStabilize)then
 ! STABILISATION DU TERME DE CONVECTION
             call SUPGConvectionT
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, 
-     &      CFD%nbPhiT, CFD%Uk, CFD%GradTk, CFD%ArhoCvMassT, 
-     &      alphaStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &      CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%dU, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvMassT, 
+     &      alphaStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, 
-     &      CFD%BkHesPhiT, CFD%nbPhiT, CFD%Uk, CFD%DivGradTk,  
-     &      CFD%ACkDiffT, alphaStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &      CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%dU, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%BkHesPhiT, NSE%nbPhiT, NSE%Uk, NSE%DivGradTk,  
+     &      NSE%ACkDiffT, alphaStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
 
 ! STABILISATION DU TERME DE DISSIPATION 
-            if(CFD%isViscDiss)then
+            if(NSE%isViscDiss)then
                call SUPGViscousDissipation
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%T, 
-     &         CFD%BkGradPhiT, CFD%nbPhiT, CFD%Uk, CFD%GammaUk, 
-     &         CFD%AViscDiss, alphaStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &         CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%dU, 
-     &         CFD%elMat, CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%T, 
+     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
+     &         NSE%AViscDiss, alphaStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &         NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
+     &         NSE%elMat, NSE%elRHS, err
      &         )
             endif
 
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
 ! STABILISATION DU TERME DE MASSE
                call SUPGMassT
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%dTdt, CFD%PhiT, 
-     &         CFD%BkGradPhiT, CFD%nbPhiT, CFD%Uk, CFD%dTkdt, 
-     &         CFD%ArhoCvMassT, alphaStab, CFD%Tdt, CFD%nbGauss3D, 
-     &         CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &         diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
+     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt, 
+     &         NSE%ArhoCvMassT, alphaStab, NSE%Tdt, NSE%nbGauss3D, 
+     &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &         diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &         )
             endif 
          endif
@@ -4337,42 +4337,42 @@
 ! ATTENTION : UHalf CONTIENT 0.5D0*(U+Ui) SI ON EST EN TRANSITOIRE
 !             ET QUE SEULE L'EQUATION DE TRANSPORT UTILISE IMR. SI 
 !             SE N'EST PAS LE CAS, ALORS UHalf = U.
-      if(CFD%multiPhase) then
+      if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%UHalfk, CFD%F, CFD%PhiF, 
-     &   CFD%BkGradPhiF, CFD%nbPhiF, CFD%GradFk, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &   CFD%elRHS, err
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%UHalfk, NSE%F, NSE%PhiF, 
+     &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &   NSE%elRHS, err
      &   )
 
-         if(CFD%unsteady) then
+         if(NSE%unsteady) then
             call MassF
      &      (
-     &      CFD%ED, CFD%dFdt, CFD%PhiF, CFD%nbPhiF, CFD%Fdt, 
-     &      CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &      diff, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, NSE%Fdt, 
+     &      NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &      diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
 ! STABILISATION DE L'EQUATION DE TRANSPORT
-         if(CFD%FStabilize)then
+         if(NSE%FStabilize)then
             call SUPGTransportF
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%F, CFD%BkGradPhiF, 
-     &      CFD%nbPhiF, CFD%UHalfk, CFD%GradFk, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
+     &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &      )
 
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
                call SUPGMassF
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%dFdt, CFD%PhiF, 
-     &         CFD%BkGradPhiF, CFD%nbPhiF, CFD%UHalfk, CFD%dFkdt, 
-     &         CFD%Fdt, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D,  
-     &         CFD%elDim,buildmat, diff, CFD%dU, CFD%elMat, 
-     &         CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
+     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%UHalfk, NSE%dFkdt, 
+     &         NSE%Fdt, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D,  
+     &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
+     &         NSE%elRHS, err
      &         )
             endif
          endif 
@@ -4384,10 +4384,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NavierStokes(CFD, time, buildmat, diff, err)
+      subroutine NavierStokes(NSE, time, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)              :: CFD
+      type(NSEData), intent(inout)              :: NSE
       double precision, intent(in)              :: time
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
@@ -4405,14 +4405,14 @@
       
 ! INITIALISATION 
 ! EQUATION DU MOUVEMENT      
-      rhoAvr = WeightAverage(CFD%ArhoConvU, CFD%nbGauss3D, CFD%Weight3D)
-      muAvr  = WeightAverage(CFD%AmuDiffU, CFD%nbGauss3D, CFD%Weight3D)
+      rhoAvr = WeightAverage(NSE%ArhoConvU, NSE%nbGauss3D, NSE%Weight3D)
+      muAvr  = WeightAverage(NSE%AmuDiffU, NSE%nbGauss3D, NSE%Weight3D)
       nuStab    = muAvr/rhoAvr
 ! EQUATION D'ENERGIE
-      if(CFD%thermic)then
-         CkAvr = WeightAverage(CFD%ACkDiffT, CFD%nbGauss3D,CFD%Weight3D)
+      if(NSE%thermic)then
+         CkAvr = WeightAverage(NSE%ACkDiffT, NSE%nbGauss3D,NSE%Weight3D)
          rhoCvAvr=
-     &   WeightAverage(CFD%ArhoCvConvT, CFD%nbGauss3D, CFD%Weight3D)
+     &   WeightAverage(NSE%ArhoCvConvT, NSE%nbGauss3D, NSE%Weight3D)
          alphaStab = CkAvr/(rhoCvAvr)
       endif 
 ! EQUATION DE TRANSPORT
@@ -4422,120 +4422,120 @@
 ! LE TERME DE PRESSION ET DE CONTINUITE
       call PressCont
      &  (
-     &  CFD%ED, CFD%AdimCoeff(5), CFD%U, CFD%PhiU, CFD%BkGradPhiU, 
-     &  CFD%nbPhiU, CFD%P, CFD%PhiP, CFD%nbPhiP, CFD%nbGauss3D, 
-     &  CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &  CFD%elRHS, err
+     &  NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
+     &  NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, NSE%nbGauss3D, 
+     &  NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &  NSE%elRHS, err
      &  )
 
 ! LE TERME DE CONVECTION 
       call ConvectionU
      &  (
-     &  CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%Uk, 
-     &  CFD%GradUk, CFD%ArhoConvU, CFD%nbGauss3D, CFD%Weight3D, 
-     &  CFD%absJac3D, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
+     &  NSE%GradUk, NSE%ArhoConvU, NSE%nbGauss3D, NSE%Weight3D, 
+     &  NSE%absJac3D, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME VISQUEUX
       call Viscous
      &  (
-     &  CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%Uk, 
-     &  CFD%GradUk, CFD%GammaUk, CFD%AmuDiffU, CFD%AdmuDiffU, 
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &  diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
+     &  NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU, 
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &  diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME DE FORCE
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
       call Force
      &  (
-     &  CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%Forcek, CFD%DForcek, 
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &  diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &  diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LA FORCE DE CORIOLIS
-      if(CFD%isCoriolis)then
+      if(NSE%isCoriolis)then
          Omega = AngularVelocity(time)
          call Coriolis
      &   (
-     &   CFD%ED, CFD%U, CFD%PhiU, CFD%nbPhiU, Omega, CFD%ACoriolis, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, NSE%ACoriolis, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
 ! LE TERME TRANSITOIRE
-      if(CFD%unsteady) then
+      if(NSE%unsteady) then
          call MassU
      &   (
-     &   CFD%ED, CFD%dUdt, CFD%PhiU, CFD%nbPhiU, CFD%Udt, CFD%ArhoMassU, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%Udt, NSE%ArhoMassU, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
 
 ! STABILISATION DES EQUATIONS DU PROBLEME DE Stokes
-      if(CFD%UStabilize)then
+      if(NSE%UStabilize)then
 ! TERME DE CONTINUITE (CONTRAINTE)
 ! GradDiv
          call GradDivStab
      &   (
-     &   CFD%ED, CFD%AdimCoeff(5), CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! LE TERME DE PRESSION 
 ! SUPG
       call SUPGPress
      &  (
-     &  CFD%ED, CFD%AdimCoeff(5), CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &  CFD%P, CFD%BkGradPhiP, CFD%nbPhiP, CFD%Uk, CFD% GradPk, nuStab, 
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, CFD%elDim, 
-     &  buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%AdimCoeff(5), NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &  NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE% GradPk, nuStab, 
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &  buildmat, diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME DE CONVECTION
 ! SUPG
       call SUPGConvectionU
      &  (
-     &  CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%Uk, 
-     &  CFD%GradUk, CFD%ArhoConvU, nuStab, CFD%nbGauss3D, 
-     &  CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &  CFD%dU, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
+     &  NSE%GradUk, NSE%ArhoConvU, nuStab, NSE%nbGauss3D, 
+     &  NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &  NSE%dU, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME VISQUEUX
 ! SUPG
       call SUPGViscous
      &  (
-     &  CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%BkHesPhiU, 
-     &  CFD%nbPhiU, CFD%Uk, CFD%DivGammaUk, CFD%AmuDiffU, nuStab, 
-     &  CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, CFD%elDim, 
-     &  buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%BkHesPhiU, 
+     &  NSE%nbPhiU, NSE%Uk, NSE%DivGammaUk, NSE%AmuDiffU, nuStab, 
+     &  NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &  buildmat, diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME DE FORCE
 ! SUPG
       call SUPGForce
      &  (
-     &  CFD%ED, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%Forcek, 
-     &  CFD%DForcek, CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &  CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%elMat, 
-     &  CFD%elRHS, err
+     &  NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Forcek, 
+     &  NSE%DForcek, NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &  NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, 
+     &  NSE%elRHS, err
      &  )
 
 ! LE TERME TRANSITOIRE
 ! SUPG
-      if(CFD%unsteady) then
+      if(NSE%unsteady) then
          call SUPGMassU
      &   (
-     &   CFD%ED, CFD%U, CFD%dUdt, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &   CFD%Uk, CFD%dUkdt, CFD%ArhoMassU, nuStab, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &   CFD%Udt, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%dUdt, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &   NSE%Uk, NSE%dUkdt, NSE%ArhoMassU, nuStab, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &   NSE%Udt, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -4543,100 +4543,100 @@
 ! PSPG
          call PSPGPress
      &   (
-     &   CFD%ED, CFD%AdimCoeff(5), CFD%P, CFD%BkGradPhiP, CFD%nbPhiP, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 ! TERME DE CONVECTION
 ! PSPG
          call PSPGConvectionU
      &   (
-     &   CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, 
-     &   CFD%BkGradPhiP, CFD%nbPhiP, CFD%Uk, CFD%GradUk, CFD%ArhoConvU, 
-     &   nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, CFD%elDim, 
-     &   buildmat, diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &   NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%GradUk, NSE%ArhoConvU, 
+     &   nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &   buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME VISQUEUX
 ! PSPG
          call PSPGViscous
      &   (
-     &   CFD%ED, CFD%U, CFD%BkHesPhiU, CFD%nbPhiU, CFD%BkGradPhiP, 
-     &   CFD%nbPhiP, CFD%Uk, CFD%AmuDiffU, nuStab, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &   CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
+     &   NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &   NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME DE FORCE
 ! PSPG
          call PSPGForce
      &   (
-     &   CFD%ED, CFD%BkGradPhiP, CFD%nbPhiP, CFD%Forcek, CFD%DForcek, 
-     &   CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &   CFD%elDim, buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, NSE%DForcek, 
+     &   NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME TRANSITOIRE
-         if(CFD%unsteady)then
+         if(NSE%unsteady)then
 ! PSPG      
             call PSPGMassU
      &      (
-     &      CFD%ED, CFD%dUdt, CFD%PhiU, CFD%nbPhiU, CFD%BkGradPhiP, 
-     &      CFD%nbPhiP, CFD%Uk, CFD%ArhoMassU, nuStab, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%Udt, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
+     &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%Udt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
 ! TERMES SUPPLEMENTAIRE POUR GALERKIN LEAST SQUARE ET DOUGLES-WANG
-         if(trim(CFD%UStabType)=='GLS'.or.trim(CFD%UStabType)=='DW')then
+         if(trim(NSE%UStabType)=='GLS'.or.trim(NSE%UStabType)=='DW')then
 ! TERME DE PRESSION
 ! GLSDW
             call GLSDWPress
      &      (
-     &      CFD%ED, CFD%AdimCoeff(5), CFD%BkHesPhiU, CFD%nbPhiU, CFD%P, 
-     &      CFD%BkGradPhiP, CFD%nbPhiP, CFD%Uk, nuStab, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%elMat, CFD%elRHS, CFD%UStabType, err
+     &      NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, NSE%P, 
+     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
      &      )
 ! TERME CONVECTION
 ! GLSDW
             call GLSDWConvectionU
      &      (
-     &      CFD%ED, CFD%U, CFD%PhiU, CFD%BkGradPhiU, CFD%BkHesPhiU, 
-     &      CFD%nbPhiU, CFD%Uk, CFD%GradUk, CFD%ArhoConvU, nuStab, 
-     &      CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, CFD%elDim, 
-     &      buildmat, diff, CFD%UstabType, CFD%elMat, CFD%elRHS, 
+     &      NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%BkHesPhiU, 
+     &      NSE%nbPhiU, NSE%Uk, NSE%GradUk, NSE%ArhoConvU, nuStab, 
+     &      NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &      err
      &      )
 ! TERME VISQUEUX
 ! GLSDW
             call GLSDWViscous
      &      (
-     &      CFD%ED, CFD%U, CFD%BkHesPhiU, CFD%nbPhiU, CFD%Uk, 
-     &      CFD%AmuDiffU, nuStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &      CFD%absJac3D, CFD%elDim, buildmat, diff, 
-     &      CFD%UStabType, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
+     &      NSE%AmuDiffU, nuStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &      NSE%UStabType, NSE%elMat, NSE%elRHS, err
      &      )
 ! TERME DE FORCE
 ! GLSDW
             call GLSDWForce
      &      (
-     &      CFD%ED, CFD%BkHesPhiU, CFD%nbPhiU, CFD%Forcek, CFD%DForcek, 
-     &      CFD%Uk, nuStab, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &      CFD%elDim, buildmat, diff, CFD%UStabType, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &      NSE%Uk, nuStab, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &      NSE%elDim, buildmat, diff, NSE%UStabType, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
 
 ! TERME DE MASSE
 ! GLSDW
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
                call GLSDWMassU
      &         (
-     &         CFD%ED, CFD%dUdt, CFD%PhiU, CFD%BkHesPhiU, CFD%nbPhiU, 
-     &         CFD%Uk, CFD%ArhoMassU, nuStab, CFD%nbGauss3D, 
-     &         CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &         diff, CFD%Udt, CFD%UstabType, CFD%elMat, CFD%elRHS, 
+     &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
+     &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbGauss3D, 
+     &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &         diff, NSE%Udt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
      &         )
             endif 
@@ -4644,85 +4644,85 @@
       endif 
 
 ! L'EQUATION D'ENERGIE 
-      if(CFD%thermic) then
+      if(NSE%thermic) then
 ! TERME DE CONVECTION
          call ConvectionT
      &   (
-     &   CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%Uk, CFD%T, CFD%PhiT, 
-     &   CFD%BkGradPhiT, CFD%nbPhiT, CFD%GradTk, CFD%ArhoCvConvT, 
-     &   CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &   diff, CFD%elMat, CFD%elRHS, err
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
+     &   NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, NSE%ArhoCvConvT, 
+     &   NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
 ! TERME DE DIFFUSION
          call DiffusionT
      &   (
-     &   CFD%ED, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, CFD%nbPhiT, 
-     &   CFD%GradTk, CFD%ACkDiffT, CFD%AdCkDiffT, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &   CFD%elRHS, err
+     &   NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
+     &   NSE%GradTk, NSE%ACkDiffT, NSE%AdCkDiffT, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &   NSE%elRHS, err
      &   )
 ! TERME DE DISSIPATION VISQUEUSE
-         if(CFD%isViscDiss)then
+         if(NSE%isViscDiss)then
             call ViscousDissipation
      &      (
-     &      CFD%ED, CFD%BkGradPhiU, CFD%nbPhiU, CFD%PhiT, CFD%nbPhiT, 
-     &      CFD%GammaUk, CFD%AViscDiss, CFD%AdViscDiss, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%dU, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, NSE%nbPhiT, 
+     &      NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%dU, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
-         if(CFD%unsteady)then 
+         if(NSE%unsteady)then 
 ! TERME DE MASSE
             call MassT
      &      (
-     &      CFD%ED, CFD%dTdt, CFD%PhiT, CFD%nbPhiT, CFD%ArhoCvMassT, 
-     &      CFD%Tdt, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, 
-     &      buildmat, diff, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
+     &      NSE%Tdt, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, 
+     &      buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
 
 ! STABILISATION DE L'EQUATION D'ENERGIE 
-         if(CFD%TStabilize)then
+         if(NSE%TStabilize)then
 ! STABILISATION DU TERME DE CONVECTION
             call SUPGConvectionT
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, 
-     &      CFD%nbPhiT, CFD%Uk, CFD%GradTk, CFD%ArhoCvConvT, alphaStab, 
-     &      CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, CFD%elDim, 
-     &      buildmat, diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvConvT, alphaStab, 
+     &      NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &      )
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%T, CFD%BkGradPhiT, 
-     &      CFD%BkHesPhiT, CFD%nbPhiT, CFD%Uk, CFD%DivGradTk, 
-     &      CFD%ACkDiffT, alphaStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &      CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%dU, 
-     &      CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%BkHesPhiT, NSE%nbPhiT, NSE%Uk, NSE%DivGradTk, 
+     &      NSE%ACkDiffT, alphaStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
 
 ! STABILISATION DU TERME DE DISSIPATION 
-            if(CFD%isViscDiss)then
+            if(NSE%isViscDiss)then
                call SUPGViscousDissipation
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%BkGradPhiU, CFD%nbPhiU, CFD%T, 
-     &         CFD%BkGradPhiT, CFD%nbPhiT, CFD%Uk, CFD%GammaUk, 
-     &         CFD%AViscDiss, alphaStab, CFD%nbGauss3D, CFD%Weight3D, 
-     &         CFD%absJac3D, CFD%elDim, buildmat, diff, CFD%dU, 
-     &         CFD%elMat, CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%T, 
+     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
+     &         NSE%AViscDiss, alphaStab, NSE%nbGauss3D, NSE%Weight3D, 
+     &         NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
+     &         NSE%elMat, NSE%elRHS, err
      &         )
             endif
 
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
 ! STABILISATION DU TERME DE MASSE
                call SUPGMassT
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%dTdt, CFD%PhiT, 
-     &         CFD%BkGradPhiT, CFD%nbPhiT, CFD%Uk, CFD%dTkdt,
-     &         CFD%ArhoCvMassT, alphaStab, CFD%Tdt, CFD%nbGauss3D, 
-     &         CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &         diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
+     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt,
+     &         NSE%ArhoCvMassT, alphaStab, NSE%Tdt, NSE%nbGauss3D, 
+     &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &         diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &         )
             endif 
          endif
@@ -4733,42 +4733,42 @@
 ! ATTENTION : UHalf CONTIENT 0.5D0*(U+Ui) SI ON EST EN TRANSITOIRE
 !             ET QUE SEULE L'EQUATION DE TRANSPORT UTILISE IMR. SI 
 !             SE N'EST PAS LE CAS, ALORS UHalf = U.
-      if(CFD%multiPhase) then
+      if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%UHalfk, CFD%F, CFD%PhiF, 
-     &   CFD%BkGradPhiF, CFD%nbPhiF, CFD%GradFk, CFD%nbGauss3D, 
-     &   CFD%Weight3D, CFD%absJac3D, buildmat, diff, CFD%elMat, 
-     &   CFD%elRHS, err
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%UHalfk, NSE%F, NSE%PhiF, 
+     &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbGauss3D, 
+     &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
+     &   NSE%elRHS, err
      &   )
 
-         if(CFD%unsteady) then
+         if(NSE%unsteady) then
             call MassF
      &      (
-     &      CFD%ED, CFD%dFdt, CFD%PhiF, CFD%nbPhiF, CFD%Fdt, 
-     &      CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D, buildmat, 
-     &      diff, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, NSE%Fdt, 
+     &      NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
+     &      diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
 ! STABILISATION DE L'EQUATION DE TRANSPORT
-         if(CFD%FStabilize)then
+         if(NSE%FStabilize)then
             call SUPGTransportF
      &      (
-     &      CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%F, CFD%BkGradPhiF, 
-     &      CFD%nbPhiF, CFD%UHalfk, CFD%GradFk, CFD%nbGauss3D, 
-     &      CFD%Weight3D, CFD%absJac3D, CFD%elDim, buildmat, 
-     &      diff, CFD%dU, CFD%elMat, CFD%elRHS, err
+     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
+     &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbGauss3D, 
+     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &      )
 
-            if(CFD%unsteady)then
+            if(NSE%unsteady)then
                call SUPGMassF
      &         (
-     &         CFD%ED, CFD%PhiU, CFD%nbPhiU, CFD%dFdt, CFD%PhiF, 
-     &         CFD%BkGradPhiF, CFD%nbPhiF, CFD%UHalfk, CFD%dFkdt, 
-     &         CFD%Fdt, CFD%nbGauss3D, CFD%Weight3D, CFD%absJac3D,  
-     &         CFD%elDim,buildmat, diff, CFD%dU, CFD%elMat, 
-     &         CFD%elRHS, err
+     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
+     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%UHalfk, NSE%dFkdt, 
+     &         NSE%Fdt, NSE%nbGauss3D, NSE%Weight3D, NSE%absJac3D,  
+     &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
+     &         NSE%elRHS, err
      &         )
             endif
          endif 
@@ -4780,14 +4780,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDAssembly
+      subroutine NSEAssembly
      &  (
-     &  CFD, time, UTFP, UTFPi, UTFPii, pkrylov, Uzawa, RUzawa, diff, 
+     &  NSE, time, UTFP, UTFPi, UTFPii, pkrylov, Uzawa, RUzawa, diff, 
      &  buildMat, PERM, AMat, PMat, dUTFP, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(inout):: UTFP
       double precision, dimension(:), intent(in)   :: UTFPi
@@ -4854,24 +4854,24 @@
 
 ! ACQUISITION D'INFORMATION 
 ! MODULE MESH
-      nbElement  = getMeshNbElement(CFD%MD, err)
-!       nbUnknown  = getMeshVarNbUnknown(CFD%MD,'',err)
+      nbElement  = getMeshNbElement(NSE%MD, err)
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
       PMatDim = 0
       if(pkrylov) PMatDim = getColDim(PMat)
       nbUnknown = MAX(AMatDim, PMatDim)
 
 ! MODULE ELEMENT
-      ELDOF  = getVarELDOF(CFD%ED,'',err)
-      BELDOF = getVarELDOF(CFD%ED,'P',err)
+      ELDOF  = getVarELDOF(NSE%ED,'',err)
+      BELDOF = getVarELDOF(NSE%ED,'P',err)
       AELDOF = ELDOF - BELDOF
 
-      degP = getDegVar(CFD%ED,'P',err)
+      degP = getDegVar(NSE%ED,'P',err)
 
 ! VERIFICATION    
       IF(ELDOF > 128) THEN
          WRITE(IOS_STDOUT,'(A)') 
-     & "LA MATRICE UZWMAT DE LA FONCTION CFDASSEMBLY EST"
+     & "LA MATRICE UZWMAT DE LA FONCTION NSEASSEMBLY EST"
          WRITE(IOS_STDOUT,'(A)') 
      & "DE DIMENSION INSUFFISANTE. VEILLEZ A L'AUGMENTER."
          STOP
@@ -4889,35 +4889,35 @@
       endif
 
 ! LA MASSE 
-      CFD%mass = 0.0d0
+      NSE%mass = 0.0d0
 
 ! LES VOLUMES
-      CFD%vols = 0.0d0
+      NSE%vols = 0.0d0
 
       ISO = getPseudoConcISO()
 
 ! ASSEMBLAGE
       do e = 1, nbElement
 ! INITIALISATION DES DONNES LOCALES
-         call CFDAssemblySetup
+         call NSEAssemblySetup
      &   (
-     &   CFD, e, time, UTFP, UTFPi, UTFPii, PERM, diff, dUTFP, err
+     &   NSE, e, time, UTFP, UTFPi, UTFPii, PERM, diff, dUTFP, err
      &   )
 
 ! CALCUL DE LA MASSE
-         do i = 1, CFD%nbGauss3D
-            CFD%mass=CFD%mass+CFD%rhok1(i)*CFD%Weight3D(i)*CFD%absJac3D
+         do i = 1, NSE%nbGauss3D
+            NSE%mass=NSE%mass+NSE%rhok1(i)*NSE%Weight3D(i)*NSE%absJac3D
          enddo
 
 ! CALCUL DES VOLUMES A BRAS AVEC UN ALGORITHME D'INTEGRATION DE TYPE
 ! MONTE-CARLO. ON PEUT AMELIORER L'INTEGRALE EN AUGMENTANT NN.
-         if(CFD%multiPhase)then
+         if(NSE%multiPhase)then
             NN = 1024
             MF = 0.0d0
-            do i = 1, CFD%nbPhiF
-               if(CFD%F(i) > ISO) MF = MF+1.0d0
+            do i = 1, NSE%nbPhiF
+               if(NSE%F(i) > ISO) MF = MF+1.0d0
             enddo
-            if(MF < 1.0d0*CFD%nbPhiF .and. MF > 0.0d0)then
+            if(MF < 1.0d0*NSE%nbPhiF .and. MF > 0.0d0)then
                do i = 1, NN 
                   call RANDOM_NUMBER(RV(2:4))
                   call DQSORT(RV,2,4)
@@ -4926,56 +4926,56 @@
                   RV(1:3) = RV(2:4)-RV(1:3)
                   RV(4)   = 1.0d0-RV(4)
    
-                  P1 = sum(CFD%F(1:4)*RV(1:4))
+                  P1 = sum(NSE%F(1:4)*RV(1:4))
                   if(P1 > ISO) MF = MF+1.0d0
                enddo
-               MF = MF/(NN+CFD%nbPhiF)
+               MF = MF/(NN+NSE%nbPhiF)
             else
-               MF = MF/CFD%nbPhiF
+               MF = MF/NSE%nbPhiF
             endif
 
 ! VOLUME F < 0.5 APPROX
-            CFD%vols(2) = CFD%vols(2) + (1.0d0-MF)*CFD%absJac3D/6.0d0
+            NSE%vols(2) = NSE%vols(2) + (1.0d0-MF)*NSE%absJac3D/6.0d0
 ! VOLUME F > 0.5 APPROX
-            CFD%vols(3) = CFD%vols(3) + MF*CFD%absJac3D/6.0d0
+            NSE%vols(3) = NSE%vols(3) + MF*NSE%absJac3D/6.0d0
          endif
           
 ! VOLUME TOTAL
-         CFD%vols(1) = CFD%vols(1) + CFD%absJac3D/6.0d0         
+         NSE%vols(1) = NSE%vols(1) + NSE%absJac3D/6.0d0         
 
 ! POUR LA RECCUPERATION DE LA RPESSION POUR UZAWA
-         if(Uzawa) call UzawaMethod(CFD, RUzawa, UTFP, dUTFP, err)
+         if(Uzawa) call UzawaMethod(NSE, RUzawa, UTFP, dUTFP, err)
 
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
-         select case(trim(CFD%problem))
+         select case(trim(NSE%problem))
          case ('STOKES')
-            call Stokes(CFD, time, buildmat, diff, err)
+            call Stokes(NSE, time, buildmat, diff, err)
 
          case ('NAVIER-STOKES')
-            call NavierStokes(CFD, time, buildmat, diff, err)
+            call NavierStokes(NSE, time, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
-            call WriteErrMessage(err,'CFDAssembly','Probleme inconnu')
+            call WriteErrMessage(err,'NSEAssembly','Probleme inconnu')
             return
          end select
 
 ! COMDENSATION STATIQUE
-! CFD%R est l'identite i.e. CFD%R(i) = i
-         R => CFD%R 
-         if(isStaticCond(CFD%ED,err)) then
-            II   = getNbCondDOF(CFD%ED,err)
+! NSE%R est l'identite i.e. NSE%R(i) = i
+         R => NSE%R 
+         if(isStaticCond(NSE%ED,err)) then
+            II   = getNbCondDOF(NSE%ED,err)
             JJ   = ELDOF - II + 1
 
             call ElMatStaticCond
      &      (
-     &      CFD%ED, CFD%elmat, CFD%elRHS, ELDOF, AELDOF, BELDOF, R, dB, 
-     &      B, nbB, CFD%SCEQNS(1:II,1:JJ,1), CFD%eldUTFP, err
+     &      NSE%ED, NSE%elmat, NSE%elRHS, ELDOF, AELDOF, BELDOF, R, dB, 
+     &      B, nbB, NSE%SCEQNS(1:II,1:JJ,1), NSE%eldUTFP, err
      &      )
 
 ! MISE A JOUR DES DDL DES BULLES CONDENSEES
             do i = 1, nbB
-               m = CFD%elNumbr(B(i))
+               m = NSE%elNumbr(B(i))
                
                dUTFP(m) = dUTFP(m) + dB(i)
                UTFP(m)  = UTFP(m) + dB(i)
@@ -4988,24 +4988,24 @@
          if(buildMat .and. pkrylov) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, ELDOF
-               numi = CFD%elNumbr(R(m))
+               numi = NSE%elNumbr(R(m))
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CFD%elRHS(m)
+                  RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, AELDOF
-                     numj = CFD%elNumbr(R(n))
+                     numj = NSE%elNumbr(R(n))
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
-                        if(isElMatNonZero(CFD%ED,m,n,err)) then
+                        if(isElMatNonZero(NSE%ED,m,n,err)) then
                            if(m <= AELDOF) then
                               call addMat
      &                        (
-     &                        AMat, numi, numj, CFD%elMat(m,n), err
+     &                        AMat, numi, numj, NSE%elMat(m,n), err
      &                        )
                            else
                               call addMat
      &                        (
-     &                        PMat, numi, numj, CFD%elMat(m,n), err
+     &                        PMat, numi, numj, NSE%elMat(m,n), err
      &                        )
                            endif
                            if(err/=OK()) STOP
@@ -5019,19 +5019,19 @@
 ! DANS CE CAS, ON A SEULEMENT BESOIN D'ASSEMBLER A.
          elseif(buildMat .and. Uzawa) then
             do m = 1, ELDOF
-               numi = CFD%elNumbr(R(m))
+               numi = NSE%elNumbr(R(m))
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CFD%elRHS(m)
+                  RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, AELDOF
-                     numj = CFD%elNumbr(R(n))
+                     numj = NSE%elNumbr(R(n))
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
-                        if(isElMatNonZero(CFD%ED,m,n,err)) then
+                        if(isElMatNonZero(NSE%ED,m,n,err)) then
                            if(m <= AELDOF) then
                               call addMat
      &                        (
-     &                        AMat, numi, numj, CFD%elMat(m,n), err
+     &                        AMat, numi, numj, NSE%elMat(m,n), err
      &                        )
                            endif
                            if(err/=OK()) STOP
@@ -5045,18 +5045,18 @@
          elseif(buildMat) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, ELDOF
-               numi = CFD%elNumbr(R(m))
+               numi = NSE%elNumbr(R(m))
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CFD%elRHS(m)
+                  RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, ELDOF
-                     numj = CFD%elNumbr(R(n))
+                     numj = NSE%elNumbr(R(n))
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
-                        if(isElMatNonZero(CFD%ED,m,n,err)) then
+                        if(isElMatNonZero(NSE%ED,m,n,err)) then
                            call addMat
      &                     (
-     &                     AMat, numi, numj, CFD%elMat(m,n), err
+     &                     AMat, numi, numj, NSE%elMat(m,n), err
      &                     )
                            if(err /= OK()) STOP
                         endif 
@@ -5068,10 +5068,10 @@
          else
 ! ICI ON ASSEMBLE SEULEMENT LE MEMBRE DE DROITE
             do m = 1, ELDOF
-               numi = CFD%elNumbr(R(m))
+               numi = NSE%elNumbr(R(m))
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-                  RHS(numi) = RHS(numi) + CFD%elRHS(m)
+                  RHS(numi) = RHS(numi) + NSE%elRHS(m)
                endif
             enddo
          endif
@@ -5111,23 +5111,23 @@
 
 ! ASSEMBLAGE DES CONTRAINTES 
 ! CAS DES POINTS DE CONTROLES
-      if(isCtrlPt(CFD%MD))then
-         call CtrlPtAssembly(CFD,UTFP,PERM,AMat,PMat,RHS,err)
+      if(isCtrlPt(NSE%MD))then
+         call CtrlPtAssembly(NSE,UTFP,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE DIRICHET DIRECTIONELLES
-      if(isDirCnd(CFD%MD))then
-         call DirCndAssembly(CFD,time,UTFP,PERM,AMat,PMat,RHS,err)
+      if(isDirCnd(NSE%MD))then
+         call DirCndAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE PERIODICITE
-      if(isPerCnd(CFD%MD))then
-         call PerCndAssembly(CFD,UTFP,PERM,AMat,PMat,RHS,err)
+      if(isPerCnd(NSE%MD))then
+         call PerCndAssembly(NSE,UTFP,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE DEBITS
-      if(isDebit(CFD%MD))then
-         call DebitAssembly(CFD,time,UTFP,PERM,AMat,PMat,RHS,err)
+      if(isDebit(NSE%MD))then
+         call DebitAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
       endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
@@ -5139,14 +5139,14 @@
 
       err = OK()
       return
-      end subroutine CFDAssembly
+      end subroutine NSEAssembly
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine UzawaMethod(CFD, RUzawa, UTFP, dUTFP, err)
+      subroutine UzawaMethod(NSE, RUzawa, UTFP, dUTFP, err)
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                 :: CFD
+      type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: RUzawa
       double precision, dimension(:), intent(inout):: UTFP
       double precision, dimension(:), intent(inout):: dUTFP
@@ -5176,16 +5176,16 @@
 
 
 ! MODULE ELEMENT
-      ELDOF  = getVarELDOF(CFD%ED,'',err)
-      BELDOF = getVarELDOF(CFD%ED,'P',err)
+      ELDOF  = getVarELDOF(NSE%ED,'',err)
+      BELDOF = getVarELDOF(NSE%ED,'P',err)
       AELDOF = ELDOF - BELDOF
 
-      degP = getDegVar(CFD%ED,'P',err)
+      degP = getDegVar(NSE%ED,'P',err)
 
 ! VERIFICATION    
       IF(ELDOF > 128) THEN
          WRITE(IOS_STDOUT,'(A)') 
-     & "LA MATRICE UZWMAT DE LA FONCTION CFDAssembly EST"
+     & "LA MATRICE UZWMAT DE LA FONCTION NSEAssembly EST"
          WRITE(IOS_STDOUT,'(A)') 
      & "DE DIMENSION INSUFFISANTE. VEILLEZ A L'AUGMENTER."
          STOP
@@ -5195,10 +5195,10 @@
       UZWMAT = 0.0d0
       call PressCont
      &  (
-     &  CFD%ED, CFD%AdimCoeff(5), CFD%U, CFD%PhiU, CFD%BkGradPhiU, 
-     &  CFD%nbPhiU, CFD%P, CFD%PhiP, CFD%nbPhiP, CFD%nbGauss3D, 
-     &  CFD%Weight3D, CFD%absJac3D, .true., .false., CFD%elMat, 
-     &  CFD%elRHS, err
+     &  NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
+     &  NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, NSE%nbGauss3D, 
+     &  NSE%Weight3D, NSE%absJac3D, .true., .false., NSE%elMat, 
+     &  NSE%elRHS, err
      &  )
 
 ! PARTITIONNEMENT DE INDICES
@@ -5207,49 +5207,49 @@
 
 ! CORRECTION DE LA PRESSION 
       do i = AELDOF + 1, AELDOF + BELDOF
-         numi = CFD%elNumbr(i)
+         numi = NSE%elNumbr(i)
          rBu  = 0.0d0
 
          do j = 1, AELDOF
-            rBu = rBu + Ruzawa*CFD%elMat(i,j)*CFD%U(j)
+            rBu = rBu + Ruzawa*NSE%elMat(i,j)*NSE%U(j)
          enddo
 
          j = i - AELDOF
          dUTFP(numi) = dUTFP(numi) + rBu
          UTFP(numi)  = UTFP(numi)  + rBu
-         CFD%P(j)    = UTFP(numi)
+         NSE%P(j)    = UTFP(numi)
       enddo
 
 ! BtB = GRAD*DIVH
       call DGEMM
      &  (
      &  'N', 'N', AELDOF, AELDOF, BELDOF, 1.0d0,  
-     &   CFD%elMat(1:AELDOF,m:n), AELDOF, CFD%elMat(m:n,1:AELDOF), 
+     &   NSE%elMat(1:AELDOF,m:n), AELDOF, NSE%elMat(m:n,1:AELDOF), 
      &   BELDOF, 0.0d0,  UZWMAT(1:AELDOF,1:AELDOF), AELDOF
      &  )
 
 ! REMISE A ZERO DU SYSTEME ELEMENTAIRE
-      CFD%elMat = 0.0d0
-      CFD%elRHS = 0.0d0
+      NSE%elMat = 0.0d0
+      NSE%elRHS = 0.0d0
 
 ! AJOUT DE LA PENALITE A LA MATRICE ELEMENTAIRE
       do i = 1, AELDOF
          do j = 1, AELDOF
-            CFD%elMat(i,j) = CFD%elMat(i,j) + Ruzawa*UZWMAT(i,j)
-            CFD%elRHS(i)   = CFD%elRHS(i) - Ruzawa*UZWMAT(i,j)*CFD%U(j)
+            NSE%elMat(i,j) = NSE%elMat(i,j) + Ruzawa*UZWMAT(i,j)
+            NSE%elRHS(i)   = NSE%elRHS(i) - Ruzawa*UZWMAT(i,j)*NSE%U(j)
          enddo 
       enddo
       end subroutine UzawaMethod      
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDWriteSolution
+      subroutine NSEWriteSolution
      &  (
-     &  CFD, filename, maxTimeStep, iterNb, time, UTFP, err, restart
+     &  NSE, filename, maxTimeStep, iterNb, time, UTFP, err, restart
      &  )
       implicit none 
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD
+      type(NSEData), intent(inout)                    :: NSE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(in)                             :: iterNb
@@ -5292,10 +5292,10 @@
       double precision                          :: a,b,c
  
 ! ALLOCATION
-      call newPhi(CFD%Gauss3D,CFD%nbGauss3D,'P1DISC',Psi,nbPsi,err)
+      call newPhi(NSE%Gauss3D,NSE%nbGauss3D,'P1DISC',Psi,nbPsi,err)
 
 ! INITIALISATION
-      call getElCoord(CFD%ED,elCoord,err)
+      call getElCoord(NSE%ED,elCoord,err)
       PsiVert(1,1:4)   = 1.0d0
       PsiVert(2:4,1:4) = elCoord(1:3,1:4) - 0.25d0 
       
@@ -5345,11 +5345,11 @@
       write(IOS_SOL, '(i0)')      iterNb
       
 ! LES DDLS
-      nbDOF = getMeshNbDOF(CFD%MD, err)
+      nbDOF = getMeshNbDOF(NSE%MD, err)
       write(IOS_SOL, '(i0)') nbDOF
            
 ! GESTION DU REDEMARRAGE
-      nbOptDOF = GetMeshNbOptDOF(CFD%MD)
+      nbOptDOF = GetMeshNbOptDOF(NSE%MD)
       if(present(restart))then
          if(restart) nbOptDOF = 0
       endif
@@ -5364,7 +5364,7 @@
 
 ! LES VARIABLES OPTIONNELLES
 ! GESTION DU REDEMARRAGE
-      nbOpt = getMeshNbOptional(CFD%MD)
+      nbOpt = getMeshNbOptional(NSE%MD)
       if(present(restart))then
          if(restart) nbOpt = 0
       endif
@@ -5379,92 +5379,92 @@
          call DLLTFACTORIZE(4,ProjMat,err)
          
 ! RECUPERATION DE DONNEES         
-         elNbVert  = getElNbVert(CFD%ED,err)
-         nbElement = getMeshNbElement(CFD%MD, err)
+         elNbVert  = getElNbVert(NSE%ED,err)
+         nbElement = getMeshNbElement(NSE%MD, err)
 
 ! BOUCLE SUR LES /L/MENTS
          do e = 1, nbElement
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
-            call getMeshElNumbr(CFD%MD,CFD%ED,e,CFD%elNumbr, err)
-            call getMeshElVertex(CFD%MD,CFD%ED,e,CFD%elVert,err)
-            call getMeshElVertInd(CFD%MD,CFD%ED,e,CFD%elVertInd,err)  
+            call getMeshElNumbr(NSE%MD,NSE%ED,e,NSE%elNumbr, err)
+            call getMeshElVertex(NSE%MD,NSE%ED,e,NSE%elVert,err)
+            call getMeshElVertInd(NSE%MD,NSE%ED,e,NSE%elVertInd,err)  
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
-            call BkMat(CFD%elVert, CFD%Bk, jac, err)
+            call BkMat(NSE%elVert, NSE%Bk, jac, err)
 
 
 !----------------------------------------------------------------------!
 !                       LE CHAMP DE VITESSE
 
 ! LES COEFFICIENTS 
-            call getElVarCoef(CFD%ED,'U',CFD%elNumbr,UTFP,CFD%U,err)
+            call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
 
 ! TRANSFORMATION DES DERIVEES 
             call evalBkGradPhi
      &      (
-     &      CFD%Bk, CFD%GradPhiU, CFD%nbPhiU, CFD%nbGauss3D, 
-     &      CFD%BkGradPhiU, err
+     &      NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbGauss3D, 
+     &      NSE%BkGradPhiU, err
      &      )
 
 ! INTERPOLATION DE GRADU EN TOUT POINT DE GAUSS
             call evalGradVar
      &      (
-     &      CFD%U,CFD%BkGradPhiU,CFD%nbPhiU,CFD%GradUk,err
+     &      NSE%U,NSE%BkGradPhiU,NSE%nbPhiU,NSE%GradUk,err
      &      )
 
 ! INTERPOLATION DE GAMMAU EN TOUT POINT DE GAUSS
             call evalGammaVar
      &      (
-     &      CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, CFD%GammaUk, err
+     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%GammaUk, err
      &      )
 
 ! INTERPOLATION DE OMEGA EN TOUT POINT DE GAUSS
             call evalOmegaVar
      &      (
-     &      CFD%U, CFD%BkGradPhiU, CFD%nbPhiU, CFD%OmegaUk, err
+     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%OmegaUk, err
      &      )  
      
 !----------------------------------------------------------------------!
 !                       LA PSEUDO-CONCENTRATION
 
-            if(CFD%multiPhase) then
+            if(NSE%multiPhase) then
 ! LES COEFFICIENTS
                call getElVarCoef
      &         (
-     &         CFD%ED,'F',CFD%elNumbr,CFD%UTFPSTAR,CFD%Fhat,err
+     &         NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err
      &         )
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
-               call evalVar(CFD%FHat,CFD%PhiF,CFD%nbPhiF,CFD%FHatk,err)
+               call evalVar(NSE%FHat,NSE%PhiF,NSE%nbPhiF,NSE%FHatk,err)
             endif     
 
          
 ! PROJECTION ET ECRITURE DES VARIABLES OPTIONNELLES
 ! LA VISCOSITE
-            if(CFD%OptVar(1))then 
+            if(NSE%OptVar(1))then 
 ! FLUIDE 1
                call Viscosity
      &         (
-     &         CFD%PD,CFD%nbGauss3D,1,CFD%GammaUk,CFD%muk1,err
+     &         NSE%PD,NSE%nbGauss3D,1,NSE%GammaUk,NSE%muk1,err
      &         )
 
 ! FLUIDE 2
-               if(CFD%multiPhase) then
+               if(NSE%multiPhase) then
                   call Viscosity
      &            (
-     &            CFD%PD,CFD%nbGauss3D,2,CFD%GammaUk,CFD%muk1,err
+     &            NSE%PD,NSE%nbGauss3D,2,NSE%GammaUk,NSE%muk1,err
      &            )
                   call PseudoConcMerge
      &            (
-     &            CFD%nbGauss3D,CFD%FHatk,CFD%muk1,CFD%muk2
+     &            NSE%nbGauss3D,NSE%FHatk,NSE%muk1,NSE%muk2
      &            )
                endif
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%muk1(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%muk1(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5482,24 +5482,24 @@
             endif 
             
 ! LA DENSITE            
-            if(CFD%OptVar(2))then 
+            if(NSE%OptVar(2))then 
 ! FLUIDE 1
-               call Density(CFD%PD, CFD%nbGauss3D, 1, CFD%rhok1, err) 
+               call Density(NSE%PD, NSE%nbGauss3D, 1, NSE%rhok1, err) 
 
 ! FLUIDE 2
-               if(CFD%multiPhase) then
-                  call Density(CFD%PD, CFD%nbGauss3D, 2, CFD%rhok2, err) 
+               if(NSE%multiPhase) then
+                  call Density(NSE%PD, NSE%nbGauss3D, 2, NSE%rhok2, err) 
                   call PseudoConcMerge
      &            (
-     &            CFD%nbGauss3D,CFD%FHatk,CFD%rhok1,CFD%rhok2
+     &            NSE%nbGauss3D,NSE%FHatk,NSE%rhok1,NSE%rhok2
      &            )
                endif
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%rhok1(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%rhok1(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5521,29 +5521,29 @@
             endif             
             
 ! LA VISCOSITE TURBULENTE 
-            if(CFD%OptVar(3))then 
+            if(NSE%OptVar(3))then 
 ! INTERPOLATION DES COEFFICIENTS DE LA VISCOTITE TURBULENTE.
-               do i = 1, CFD%nbPhiCD
-                  j = CFD%elVertInd(i)
-                  CFD%CD(i) = CFD%CD0(j)
+               do i = 1, NSE%nbPhiCD
+                  j = NSE%elVertInd(i)
+                  NSE%CD(i) = NSE%CD0(j)
                enddo
                call evalVar
      &         (
-     &         CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err
+     &         NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
      &         )
 
 ! CALCUL DE LA VISCOTITE TURBULENTE
                call EddyViscosity
      &         (
-     &         CFD%EddyType, CFD%nbGauss3D, CFD%CDk, CFD%delta,  
-     &         CFD%GammaUk, CFD%OmegaUk, CFD%nuTurbk, err
+     &         NSE%EddyType, NSE%nbGauss3D, NSE%CDk, NSE%delta,  
+     &         NSE%GammaUk, NSE%OmegaUk, NSE%nuTurbk, err
      &         )
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%nuTurbk(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%nuTurbk(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5561,31 +5561,31 @@
             endif                   
 
 ! CONDUCTIVITE THERMIQUE
-            if(CFD%OptVar(4))then 
+            if(NSE%OptVar(4))then 
 ! FLUIDE 1
                call ThermalConductivity
      &         (
-     &         CFD%PD,CFD%nbGauss3D,1,CFD%Ckk1,err
+     &         NSE%PD,NSE%nbGauss3D,1,NSE%Ckk1,err
      &         )
                
 
 ! FLUIDE 2
-               if(CFD%multiPhase) then
+               if(NSE%multiPhase) then
                   call ThermalConductivity
      &            (
-     &            CFD%PD,CFD%nbGauss3D,2,CFD%Ckk2,err
+     &            NSE%PD,NSE%nbGauss3D,2,NSE%Ckk2,err
      &            )
                   call PseudoConcMerge
      &            (
-     &            CFD%nbGauss3D,CFD%FHatk,CFD%Ckk1,CFD%Ckk2
+     &            NSE%nbGauss3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2
      &            )
                endif
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%Ckk1(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%Ckk1(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5603,31 +5603,31 @@
             endif            
             
 ! CHALEUR SPECIFIQUE
-            if(CFD%OptVar(5))then 
+            if(NSE%OptVar(5))then 
 ! FLUIDE 1
                call SpecificHeat
      &         (
-     &         CFD%PD,CFD%nbGauss3D,1,CFD%Cvk1,err
+     &         NSE%PD,NSE%nbGauss3D,1,NSE%Cvk1,err
      &         )
                
 
 ! FLUIDE 2
-               if(CFD%multiPhase) then
+               if(NSE%multiPhase) then
                   call SpecificHeat
      &            (
-     &            CFD%PD,CFD%nbGauss3D,2,CFD%Cvk2,err
+     &            NSE%PD,NSE%nbGauss3D,2,NSE%Cvk2,err
      &            )
                   call PseudoConcMerge
      &            (
-     &            CFD%nbGauss3D,CFD%FHatk,CFD%Cvk1,CFD%Cvk2
+     &            NSE%nbGauss3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2
      &            )
                endif
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%Cvk1(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%Cvk1(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5645,35 +5645,35 @@
             endif 
             
 ! LA DIFFUSIVITE THERMIQUE TURBULENTE 
-            if(CFD%OptVar(6))then 
+            if(NSE%OptVar(6))then 
 ! INTERPOLATION DES COEFFICIENTS DE LA VISCOTITE TURBULENTE.
-               do i = 1, CFD%nbPhiCD
-                  j = CFD%elVertInd(i)
-                  CFD%CD(i) = CFD%CD0(j)
+               do i = 1, NSE%nbPhiCD
+                  j = NSE%elVertInd(i)
+                  NSE%CD(i) = NSE%CD0(j)
                enddo
                call evalVar
      &         (
-     &         CFD%CD, CFD%PhiCD, CFD%nbPhiCD, CFD%CDk, err
+     &         NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
      &         )
 
 ! CALCUL DE LA VISCOTITE TURBULENTE
                call EddyViscosity
      &         (
-     &         CFD%EddyType, CFD%nbGauss3D, CFD%CDk, CFD%delta,  
-     &         CFD%GammaUk, CFD%OmegaUk, CFD%nuTurbk, err
+     &         NSE%EddyType, NSE%nbGauss3D, NSE%CDk, NSE%delta,  
+     &         NSE%GammaUk, NSE%OmegaUk, NSE%nuTurbk, err
      &         )
 
 ! DIFFUSIVITE THERMIQUE TURBULENTE
                call EddyThermalDiffusivity
      &         (
-     &         CFD%nuTurbk, CFD%Prt, CFD%aTurbk, err
+     &         NSE%nuTurbk, NSE%Prt, NSE%aTurbk, err
      &         )
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &                     + CFD%aTurbk(k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &                     + NSE%aTurbk(k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5691,26 +5691,26 @@
             endif 
             
 ! LA COURBURE
-            if(CFD%OptVar(7))then 
+            if(NSE%OptVar(7))then 
 ! INTERPOLATION DE LA COURBURE (J'UTILISE LA PREMIERE COMPOSANTE DU
 ! VECTEUR POUR FAIRE CA. CA EVITE D'ALLOUER....) 
                do i = 1, elNbVert
-                  k = CFD%elVertInd(i)
-                  CFD%CapForceCoef(1,i) = CFD%kappa(k)
+                  k = NSE%elVertInd(i)
+                  NSE%CapForceCoef(1,i) = NSE%kappa(k)
                enddo 
 
 ! CALCUL DE LA COURBURE
                call evalVar
      &         (
-     &         CFD%CapForceCoef(1,:), CFD%PhiP1, CFD%nbPhiP1, 
-     &         CFD%CapForcek(1,:), err
+     &         NSE%CapForceCoef(1,:), NSE%PhiP1, NSE%nbPhiP1, 
+     &         NSE%CapForcek(1,:), err
      &         )             
             
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + CFD%CapForcek(1,k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &          + NSE%CapForcek(1,k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5729,26 +5729,26 @@
             
             
 ! LA FORCE CAPILLAIRE
-            if(CFD%OptVar(8))then 
+            if(NSE%OptVar(8))then 
 ! INTERPOLATION DE LA FORCE CAPILLAIRE
                do i = 1, elNbVert
-                  k = CFD%elVertInd(i)
-                  CFD%CapForceCoef(:,i) = CFD%CapForce(:,k)
+                  k = NSE%elVertInd(i)
+                  NSE%CapForceCoef(:,i) = NSE%CapForce(:,k)
                enddo 
 
 ! CALCUL DE LA FORCE CAPILLAIRE
                call evalGradVar
      &         (
-     &         CFD%CapForceCoef, CFD%PhiP1, CFD%nbPhiP1, CFD%CapForcek, 
+     &         NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
      &         err
      &         )
                          
 ! INTEGRATION
                do i = 1,3 
                   RHS = 0.0d0
-                  do k = 1,CFD%nbGauss3D
+                  do k = 1,NSE%nbGauss3D
                      RHS(1:4) = RHS(1:4) 
-     &             + CFD%CapForcek(i,k)*Psi(1:4,k)*CFD%Weight3D(k)
+     &             + NSE%CapForcek(i,k)*Psi(1:4,k)*NSE%Weight3D(k)
                   enddo
             
 ! PROJECTION            
@@ -5767,14 +5767,14 @@
             endif  
             
 ! LA VORTICITE
-            if(CFD%OptVar(9))then 
+            if(NSE%OptVar(9))then 
 ! COMPOSANTE 1            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (CFD%gradUk(3,2,k)-CFD%gradUk(2,3,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + (NSE%gradUk(3,2,k)-NSE%gradUk(2,3,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5793,10 +5793,10 @@
 ! COMPOSANTE 2            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (CFD%gradUk(1,3,k)-CFD%gradUk(3,1,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + (NSE%gradUk(1,3,k)-NSE%gradUk(3,1,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5815,10 +5815,10 @@
 ! COMPOSANTE 3            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (CFD%gradUk(2,1,k)-CFD%gradUk(1,2,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + (NSE%gradUk(2,1,k)-NSE%gradUk(1,2,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5836,14 +5836,14 @@
             endif                    
             
 !  LE TENSEUR DU TAUX DES DEFORMATIONS
-            if(CFD%OptVar(10))then 
+            if(NSE%OptVar(10))then 
 ! COMPOSANTE 12            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + 0.5d0*(CFD%gradUk(1,2,k)+CFD%gradUk(2,1,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + 0.5d0*(NSE%gradUk(1,2,k)+NSE%gradUk(2,1,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5862,10 +5862,10 @@
 ! COMPOSANTE 13            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + 0.5d0*(CFD%gradUk(1,3,k)+CFD%gradUk(3,1,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + 0.5d0*(NSE%gradUk(1,3,k)+NSE%gradUk(3,1,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5884,10 +5884,10 @@
 ! COMPOSANTE 23            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          + 0.5d0*(CFD%gradUk(2,3,k)+CFD%gradUk(3,2,k))
-     &          *  Psi(1:4,k)*CFD%Weight3D(k)
+     &          + 0.5d0*(NSE%gradUk(2,3,k)+NSE%gradUk(3,2,k))
+     &          *  Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5905,13 +5905,13 @@
             endif  
             
 !  LA DIVERGENCE
-            if(CFD%OptVar(11))then            
+            if(NSE%OptVar(11))then            
 ! INTEGRATION
                RHS = 0.0d0
-               do k = 1,CFD%nbGauss3D
+               do k = 1,NSE%nbGauss3D
                   RHS(1:4) = RHS(1:4) 
-     &          +(CFD%gradUk(1,1,k)+CFD%gradUk(2,2,k)+CFD%gradUk(3,3,k))
-     &          * Psi(1:4,k)*CFD%Weight3D(k)
+     &          +(NSE%gradUk(1,1,k)+NSE%gradUk(2,2,k)+NSE%gradUk(3,3,k))
+     &          * Psi(1:4,k)*NSE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -5929,13 +5929,13 @@
             endif  
             
 ! L'ENVELOPPE DES POINTS DE CONTROL
-            if(CFD%OptVar(12))then
-               call getMeshCtrlPtHull(CFD%MD,CtrlPtHull,err)
-               idum = getMeshNbGeoNode(CFD%MD,err)
+            if(NSE%OptVar(12))then
+               call getMeshCtrlPtHull(NSE%MD,CtrlPtHull,err)
+               idum = getMeshNbGeoNode(NSE%MD,err)
 ! INTERPOLATION 
                idum = 0
                do i = 1, elNbVert
-                  k = CFD%elVertInd(i)
+                  k = NSE%elVertInd(i)
                   if(CtrlPtHull(k))then
                      idum = idum + 1
                   endif
@@ -5960,19 +5960,19 @@
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(CFD%TSD, dt0, dt1, err)
+      call getDT0DT1(NSE%TSD, dt0, dt1, err)
 
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt0
       write(IOS_SOL, '(E23.16)')  dt1
-      write(IOS_SOL, '(E23.16)')  CFD%mass
-      write(IOS_SOL, '(3E23.16)') CFD%vols
-      write(IOS_SOL, '(E23.16)')  CFD%FDISP 
+      write(IOS_SOL, '(E23.16)')  NSE%mass
+      write(IOS_SOL, '(3E23.16)') NSE%vols
+      write(IOS_SOL, '(E23.16)')  NSE%FDISP 
       
-      write(IOS_SOL, '(i0)') CFD%CDLENGTH
-      if(CFD%CDLENGTH > 0) then 
-         do i = 1, CFD%CDLENGTH
-           write(IOS_SOL, '(E23.16,1x,E23.16)') CFD%CD0(i), CFD%CD1(i)
+      write(IOS_SOL, '(i0)') NSE%CDLENGTH
+      if(NSE%CDLENGTH > 0) then 
+         do i = 1, NSE%CDLENGTH
+           write(IOS_SOL, '(E23.16,1x,E23.16)') NSE%CD0(i), NSE%CD1(i)
          enddo
       endif            
 
@@ -5982,17 +5982,17 @@
 
       err = OK()
       return 
-      end subroutine CFDWriteSolution
+      end subroutine NSEWriteSolution
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDReadSolution
+      subroutine NSEReadSolution
      &  (
-     &  CFD, filename, maxTimeStep, timeStep, time, dt0, dt1, 
+     &  NSE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
      &  UTFP, UTFPi, UTFPii, RESTART, err
      &  )
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD
+      type(NSEData), intent(inout)                    :: NSE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: timeStep
@@ -6026,7 +6026,7 @@
 
 ! INITIALISATION
       timeStep = 0
-      from     = 'CFDReadSolution'
+      from     = 'NSEReadSolution'
       message  = ''
       
 ! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
@@ -6046,7 +6046,7 @@
       read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-      if(nbDOF /= getMeshNbDOF(CFD%MD,err))then 
+      if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
          err = FAILURE()
          call WriteErrMessage(err, from,'file nbDOF /= nbDOF')
          return
@@ -6080,7 +6080,7 @@
       read(IOS_SOL,*) CDLENGTH
    
 ! VERIFICATION 
-      if(CDLENGTH /= CFD%CDLENGTH)then 
+      if(CDLENGTH /= NSE%CDLENGTH)then 
          err = FAILURE()
          call WriteErrMessage(err,from,'CDLENGTH')
          return
@@ -6088,16 +6088,16 @@
       
       if(CDLENGTH > 0)then
          do i = 1, CDLENGTH
-            read(IOS_SOL,*) CFD%CD0(i), CFD%CD1(i)
+            read(IOS_SOL,*) NSE%CD0(i), NSE%CD1(i)
          enddo
       endif  
       
 ! C'EST UN FICHIER DE REDEMARRAGE      
-      if(iterNb > 1 .and. CFD%unsteady)then
+      if(iterNb > 1 .and. NSE%unsteady)then
          timeStep = iterNb
-         CFD%mass  = mass
-         CFD%vols  = vols
-         CFD%FDISP = FDISP         
+         NSE%mass  = mass
+         NSE%vols  = vols
+         NSE%FDISP = FDISP         
          
 ! C'EST UN FICHIER DE REDEMARRAGE
          restart = .true.
@@ -6125,7 +6125,7 @@
          read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(CFD%MD,err))then 
+         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
             err = FAILURE()
             call 
      &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
@@ -6161,7 +6161,7 @@
          read(IOS_SOL,*) nbOptDOF
       
 ! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(CFD%MD,err))then 
+         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
             err = FAILURE()
             call 
      &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
@@ -6181,18 +6181,18 @@
       
       err = OK()
       return
-      end subroutine CFDReadSolution
+      end subroutine NSEReadSolution
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CFDSolutionInitialize
+      subroutine NSESolutionInitialize
      &  (
-     &  CFD, maxTimeStep, iterNb, time, dt0, dt1, UTFP, UTFPi, UTFPii, 
+     &  NSE, maxTimeStep, iterNb, time, dt0, dt1, UTFP, UTFPi, UTFPii, 
      &  RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD
+      type(NSEData), intent(inout)                    :: NSE
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: iterNb
       double precision, intent(inout)                 :: time
@@ -6210,10 +6210,10 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CFDSolutionInitialize'
+      from = 'NSESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
-      call SetInitialSolution(CFD%MD, CFD%ED, UTFP, err)
+      call SetInitialSolution(NSE%MD, NSE%ED, UTFP, err)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
@@ -6222,21 +6222,21 @@
       endif     
  
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
-      call CFDReadSolution
+      call NSEReadSolution
      &  (
-     &  CFD, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
+     &  NSE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
      &  UTFP, UTFPi, UTFPii, RESTART, err
      &  )     
       if(err /= 0) then
          err = FAILURE()
-         message = 'CFDReadSolution'
+         message = 'NSEReadSolution'
          call WriteErrMessage(err,from, message)
          return
       endif 
       
       if(.not. RESTART)then      
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call CFDBoundaryCondition(CFD, time, UTFP, err)
+         call NSEBoundaryCondition(NSE, time, UTFP, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
@@ -6245,18 +6245,18 @@
          endif
    
 ! INITIALISATION DE LA PSEUDO-CONCENTRATION
-         if(CFD%multiPhase)then
+         if(NSE%multiPhase)then
             call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-            call FreeSurfLocalize(CFD, UTFP, err)
-            call FreeSurfUpdate(CFD, UTFP, 0, err,.true.)
+            call FreeSurfLocalize(NSE, UTFP, err)
+            call FreeSurfUpdate(NSE, UTFP, 0, err,.true.)
             call cpu_time(time=tf)
             if(IOS_STATISTICS) 
      &      call runtime('Initialisation de F', ti, tf)
      
      
             call cpu_time(time=ti)
-            call CapForceLinFitting(CFD, UTFP, err)
+            call CapForceLinFitting(NSE, UTFP, err)
             if(err /= OK()) then 
                err = FAILURE()
                call WriteErrMessage(err, from, 'Force capillaire')
@@ -6271,14 +6271,14 @@
            
       err = OK()
       return
-      end subroutine CFDSolutionInitialize
+      end subroutine NSESolutionInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!            
-      subroutine CFDBoundaryCondition(CFD, time, UTFP, err)
+      subroutine NSEBoundaryCondition(NSE, time, UTFP, err)
       implicit none     
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD
+      type(NSEData), intent(inout)                    :: NSE
       double precision, intent(in)                    :: time
       double precision, dimension(:), intent(inout)   :: UTFP
       integer, intent(out)                            :: err
@@ -6288,10 +6288,10 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CFDBoundaryCondition'
+      from = 'NSEBoundaryCondition'
       
 ! IMPOSITION DES CONDITION DE DIRICHLET
-      call DirichletUpdate(CFD%MD, CFD%ED, UTFP, time, err)
+      call DirichletUpdate(NSE%MD, NSE%ED, UTFP, time, err)
       if(err /= 0) then 
          err = FAILURE()
          message = 'DirichletUpdate'
@@ -6301,14 +6301,14 @@
       
       err = OK()
       return
-      end subroutine CFDBoundaryCondition     
+      end subroutine NSEBoundaryCondition     
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CFDSolutionUpdate(CFD, UTFP, err)
+      subroutine NSESolutionUpdate(NSE, UTFP, err)
       implicit none     
 ! ARGUMENT(S)
-      type(CFDData), intent(inout)                    :: CFD
+      type(NSEData), intent(inout)                    :: NSE
       double precision, dimension(:), intent(inout)   :: UTFP
       integer, intent(out)                            :: err
 
@@ -6318,14 +6318,14 @@
       character(len=CST_BUFFLEN)                      :: message = ''
       
 ! INITIALISATION
-      from = 'CFDSolutionUpdate'
+      from = 'NSESolutionUpdate'
       
 ! ON EFFECTUE LES MISE A JOURS NECESSAIRE
 ! RECONSTRUCTION DES DERIVEES DE LA PSEUDO-CONCENTRATION SI NECESSAIRE
-      if(CFD%multiPhase)then
+      if(NSE%multiPhase)then
          call cpu_time(time=ti)
 
-         call CapForceLinFitting(CFD, UTFP, err)
+         call CapForceLinFitting(NSE, UTFP, err)
          if(err /= OK()) then 
             err = FAILURE()
             call WriteErrMessage(err, from, 'Force capillaire')
@@ -6339,17 +6339,17 @@
       
       err = OK()
       return
-      end subroutine CFDSolutionUpdate   
+      end subroutine NSESolutionUpdate   
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CFDTimeStepInitialize
+      subroutine NSETimeStepInitialize
      &   (
-     &   CFD, Dn, UTFP, UTFPi, UTFPii, UTFPp, err
+     &   NSE, Dn, UTFP, UTFPi, UTFPii, UTFPp, err
      &   )
       implicit none 
 ! ARGUMENTS
-      type(CFDData) , intent(inout)                :: CFD
+      type(NSEData) , intent(inout)                :: NSE
       double precision, dimension(:), intent(inout):: Dn
       double precision, dimension(:), intent(inout):: UTFP
       double precision, dimension(:), intent(inout):: UTFPi
@@ -6369,11 +6369,11 @@
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
-      from = 'CFDTimeStepInitialize'      
+      from = 'NSETimeStepInitialize'      
       
 ! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(CFD%MD, err)
-      nbUnknown = getMeshVarNbUnknown(CFD%MD, '', err)    
+      nbDOF     = getMeshNbDOF(NSE%MD, err)
+      nbUnknown = getMeshVarNbUnknown(NSE%MD, '', err)    
       
 ! INITIALISATION DE UTFP 
       LBND = 1
@@ -6381,42 +6381,42 @@
       N    = nbDOF
       call TimeSchemeUpdate
      &   (
-     &   CFD%TSD, N, 0, CFD%NSTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
+     &   NSE%TSD, N, 0, NSE%NSTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
      &   UTFPii, err
      &   )
 
 ! EQUATION DU MOUVEMENT DE TRANSPORT F
-      if(CFD%multiPhase)then
+      if(NSE%multiPhase)then
          call TimeSchemeUpdate
      &   (
-     &   CFD%TSD, N, 0, CFD%TRTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
+     &   NSE%TSD, N, 0, NSE%TRTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
      &   UTFPii, err
      &   )
       endif
       
 ! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER
-      if(trim(CFD%NSTIMESCHEME)=='BDF2' .or. 
-     &   trim(CFD%NSTIMESCHEME)=='ABDF2')
-     &   CFD%NSTIMESCHEME = 'EULER'
+      if(trim(NSE%NSTIMESCHEME)=='BDF2' .or. 
+     &   trim(NSE%NSTIMESCHEME)=='ABDF2')
+     &   NSE%NSTIMESCHEME = 'EULER'
      
-      if(trim(CFD%TRTIMESCHEME)=='BDF2' .or. 
-     &   trim(CFD%TRTIMESCHEME)=='ABDF2')
-     &   CFD%TRTIMESCHEME = 'EULER'      
+      if(trim(NSE%TRTIMESCHEME)=='BDF2' .or. 
+     &   trim(NSE%TRTIMESCHEME)=='ABDF2')
+     &   NSE%TRTIMESCHEME = 'EULER'      
       
       err = OK()
       return
-      end subroutine  CFDTimeStepInitialize         
+      end subroutine  NSETimeStepInitialize         
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine CFDTimeStepUpdate
+      subroutine NSETimeStepUpdate
      &   (
-     &   CFD, time, timeStep, Dn, UTFP, UTFPi, UTFPii, UTFPp, 
+     &   NSE, time, timeStep, Dn, UTFP, UTFPi, UTFPii, UTFPp, 
      &   reallocMat, err
      &   )
       implicit none 
 ! ARGUMENTS
-      type(CFDData) , intent(inout)                :: CFD
+      type(NSEData) , intent(inout)                :: NSE
       double precision, intent(in)                 :: time
       integer, intent(in)                          :: timeStep
       double precision, dimension(:), intent(inout):: Dn
@@ -6442,38 +6442,38 @@
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
-      from = 'CFDTimeStepUpdate'   
+      from = 'NSETimeStepUpdate'   
       
 ! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(CFD%MD, err)
-      nbUnknown = getMeshVarNbUnknown(CFD%MD, '', err)    
+      nbDOF     = getMeshNbDOF(NSE%MD, err)
+      nbUnknown = getMeshVarNbUnknown(NSE%MD, '', err)    
       
 ! MISE A JOURS DE LA PSEUDO-CONCENTRATION
-      if(CFD%multiPhase)then
+      if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-         call FreeSurfLocalize(CFD, UTFP, err)
-         call FreeSurfUpdate(CFD, UTFP, 1, err)
+         call FreeSurfLocalize(NSE, UTFP, err)
+         call FreeSurfUpdate(NSE, UTFP, 1, err)
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
      &   call runtime('Initialisation de F', ti, tf)
       endif      
       
 ! MISE-A-JOUR DU PAS DE TEMPS
-      call getMeshVarRange(CFD%MD,'U', LBND, UBND, err)
+      call getMeshVarRange(NSE%MD,'U', LBND, UBND, err)
       N = UBND - LBND + 1
 
-      if(trim(CFD%NSTIMESCHEME) == 'ABDF2' .and. N > 0) then
+      if(trim(NSE%NSTIMESCHEME) == 'ABDF2' .and. N > 0) then
          call evalUp
      &   (
-     &   CFD%TSD, N, UTFP(LBND:UBND), UTFPi(LBND:UBND), 
+     &   NSE%TSD, N, UTFP(LBND:UBND), UTFPi(LBND:UBND), 
      &   UTFPii(LBND:UBND), UTFPp(LBND:UBND), err
      &   )
 
          if(timeStep > 1)then
             call TimeStepUpdate
      &      (
-     &      CFD%TSD, N, Dn(LBND:UBND), UTFPp(LBND:UBND), 
+     &      NSE%TSD, N, Dn(LBND:UBND), UTFPp(LBND:UBND), 
      &      UTFP(LBND:UBND), err
      &      )
          endif
@@ -6481,31 +6481,31 @@
 
 ! MISE A JOUR DE UTFP AUX TEMPS n+1, n et n-1
 ! VARIABLES U ET T
-      call getMeshVarRange(CFD%MD,'U', LBND, IBND, err)
-      call getMeshVarRange(CFD%MD,'T', IBND, UBND, err)
+      call getMeshVarRange(NSE%MD,'U', LBND, IBND, err)
+      call getMeshVarRange(NSE%MD,'T', IBND, UBND, err)
       N   = UBND - LBND + 1
 
       call TimeSchemeUpdate
      &  (
-     &  CFD%TSD, N, timeStep, CFD%NSTIMESCHEME, Dn(LBND:UBND), 
+     &  NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
      &  UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
      &  UTFPii(LBND:UBND), err
      &  )
 
 ! VARIABLE F
-      if(CFD%multiPhase)then
-         call getMeshVarRange(CFD%MD,'F', LBND, UBND, err)
+      if(NSE%multiPhase)then
+         call getMeshVarRange(NSE%MD,'F', LBND, UBND, err)
          N = UBND - LBND + 1
 
          ddum = 0.0d0
          do i = LBND, UBND
             ddum = MAX(ddum, ABS(UTFP(i)-UTFPi(i)))
          enddo
-         CFD%FDISP = CFD%FDISP + ddum          
+         NSE%FDISP = NSE%FDISP + ddum          
          
          call TimeSchemeUpdate
      &   (
-     &   CFD%TSD, N, timeStep, CFD%TRTIMESCHEME, Dn(LBND:UBND), 
+     &   NSE%TSD, N, timeStep, NSE%TRTIMESCHEME, Dn(LBND:UBND), 
      &   UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
      &   UTFPii(LBND:UBND), err
      &   )
@@ -6513,7 +6513,7 @@
 
 ! SI ON CONDENSE LES BULLES, IL FAUT METTRE A JOUR LES CONNUES.
 ! C'EST LA OU SE TROUVENT LES BULLES.
-      if(isStaticCond(CFD%ED,err))then
+      if(isStaticCond(NSE%ED,err))then
          N = nbDOF - nbUnknown
          LBND = nbUnknown + 1
          UBND = nbDOF
@@ -6524,18 +6524,18 @@
 
 ! MISE-A-JOURS DES DOMAINES FICTIFS
       reallocMat = .false.
-      if(isCtrlPt(CFD%MD))then
-         reallocMat = CFDCtrlPtUpdate(CFD, time, err)
+      if(isCtrlPt(NSE%MD))then
+         reallocMat = NSECtrlPtUpdate(NSE, time, err)
       endif   
             
 ! MISE A JOURS DES COEFFICIENTS DYNAMIQUES
-      if(CFD%LES)then
-         call LESUpdate(CFD, UTFP, err)
+      if(NSE%LES)then
+         call LESUpdate(NSE, UTFP, err)
       endif    
       
 ! A VENIR
 ! MISE A JOUR  DES CONDITIONS FRONTIERES
-!       call CFDBoundaryCondition(CFD, time, UTFP, err)
+!       call NSEBoundaryCondition(NSE, time, UTFP, err)
 !       if(err /= 0) then
 !          err = FAILURE()
 !          message = 'SetInitialSolution'
@@ -6544,15 +6544,15 @@
 !       endif   
 
 ! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      CFD%NSTIMESCHEME = CFD%NSTIMESCHEME0
-      CFD%TRTIMESCHEME = CFD%TRTIMESCHEME0
+      NSE%NSTIMESCHEME = NSE%NSTIMESCHEME0
+      NSE%TRTIMESCHEME = NSE%TRTIMESCHEME0
       
       err = OK()
       return
-      end subroutine  CFDTimeStepUpdate
+      end subroutine  NSETimeStepUpdate
 !======================================================================!
 !                                                                      !
 !======================================================================!       
-      end module CFDProblemMod
+      end module NSEquationsMod
       
       

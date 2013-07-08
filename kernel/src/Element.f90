@@ -16,6 +16,7 @@
 !----------------------------------------------------------------------!
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
       integer, parameter                        :: MAXNBELDOF     = 64
+      integer, parameter                        :: MAXVARDOF      = 16
       integer, parameter                        :: MAXELVAR       = 16
 
 !======================================================================!
