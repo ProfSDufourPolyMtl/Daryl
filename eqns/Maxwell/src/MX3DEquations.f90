@@ -891,7 +891,7 @@
 
 
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
-      call MXVectCurlCurlH
+      call VectCurlCurlH
      &  (
      &  MXE%ED, MXE%H, MXE%BkCurlPsiH, MXE%CurlHk, MXE%nbPsiH, MXE%rhok, 
      &  MXE%drhok, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
@@ -900,7 +900,7 @@
      
 ! STABILISATIONS
       if(MXE%mixed)then
-         call MXVectMixedH
+         call VectMixedH
      &   (
      &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%Hk, MXE%nbPsiH, MXE%L, 
      &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk,  MXE%nbQuad3D,  
@@ -910,7 +910,7 @@
       endif
       
       if(MXE%regularized)then
-         call MXVectRegularizedH
+         call VectRegularizedH
      &   (
      &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%nbPsiH, MXE%rparam, 
      &   MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, buildMat, diff, 
@@ -920,7 +920,7 @@
 
 ! LE TERME TRANSITOIRE
       if(MXE%unsteady) then
-         call MXVectMassH
+         call VectMassH
      &   (
      &   MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH, MXE%Hdt, 
      &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
@@ -945,7 +945,7 @@
 
 
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
-      call MXNodalCurlCurlH
+      call NodalCurlCurlH
      &  (
      &  MXE%ED, MXE%H, MXE%BkGradPhiH, MXE%GradHk, MXE%nbPhiH, MXE%rhok, 
      &  MXE%drhok, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, buildMat, 
@@ -954,7 +954,7 @@
      
 ! STABILISATIONS
       if(MXE%mixed)then
-         call MXNodalMixedH
+         call NodalMixedH
      &   (
      &   MXE%ED, MXE%H, MXE%PhiH, MXE%Hk, MXE%nbPhiH, MXE%L, 
      &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk, MXE%nbQuad3D, 
@@ -964,7 +964,7 @@
       endif
       
       if(MXE%regularized)then
-         call MXNodalRegularizedH
+         call NodalRegularizedH
      &   (
      &   MXE%ED, MXE%H, MXE%PhiH, MXE%nbPhiH, MXE%rparam, MXE%nbQuad3D, 
      &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
@@ -974,7 +974,7 @@
 
 ! LE TERME TRANSITOIRE
       if(MXE%unsteady) then
-         call MXNodalMassH
+         call NodalMassH
      &   (
      &   MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, MXE%Hdt, 
      &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, 
