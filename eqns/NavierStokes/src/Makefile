@@ -1,15 +1,12 @@
 F90	= gfortran
 FFLAGS	= -O2 -m64 -ffixed-form
 
-LIBNAME = libmx3d
+LIBNAME = libns3d
 LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
 
-OBJS	=	MX3DDataIO.o \
-		MX3DEquations.o \
-		MX3DPhysics.o \
-		MX3DResidu.o
+OBJS	=	NS3DMultiphase.o
 
 FINCLUDE=	-I../../../global/include/ \
 		-I../../../kernel/include/ \
@@ -24,17 +21,10 @@ lib:  $(OBJS)
 	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)
 	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
 
-MX3DDataIO.o:./MX3DDataIO.f90
-	 $(F90) -c $(FFLAGS) ./MX3DDataIO.f90 $(FINCLUDE)
+NS3DMultiphase.o:./NS3DMultiphase.f90
+	 $(F90) -c $(FFLAGS) ./NS3DMultiphase.f90 $(FINCLUDE)
 
-MX3DEquations.o:./MX3DEquations.f90 MX3DPhysics.o MX3DResidu.o
-	 $(F90) -c $(FFLAGS) ./MX3DEquations.f90 $(FINCLUDE)
 
-MX3DPhysics.o:./MX3DPhysics.f90 
-	 $(F90) -c $(FFLAGS) ./MX3DPhysics.f90 $(FINCLUDE)
-	 
-MX3DResidu.o:./MX3DResidu.f90
-	 $(F90) -c $(FFLAGS) ./MX3DResidu.f90 $(FINCLUDE)
 
 clean:
 	 rm -f -r *.o *.mod
