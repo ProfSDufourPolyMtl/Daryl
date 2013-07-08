@@ -1,0 +1,34 @@
+F90	= gfortran
+FFLAGS 	= -O2 -m64 -ffixed-form
+
+LIBNAME = libnonlin
+LIBRARY = $(LIBNAME).a
+
+ARFLAGS = crsu
+
+OBJS	= NonLinSolver.o
+
+
+FINCLUDE= 	-I ../../global/include/ \
+		-I ../../linalg/include/ \
+		-I ../../tools/include/ \
+		-I ../../pblms/include/ \
+		-I ../../kernel/include/ \
+		-I ../../eqns/Maxwell/include/
+		
+INCLUDE = ../include/
+
+LIB	= ../lib/
+
+lib:  $(OBJS)
+	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)
+	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
+	
+NonLinSolver.o:./NonLinSolver.f90
+	 $(F90) -c $(FFLAGS) ./NonLinSolver.f90 $(FINCLUDE)
+
+clean:
+	 rm -f -r *.o *.mod
+
+purge: 
+	 rm -f -r *.o *.mod $(LIB)/*.a $(INCLUDE)/*.mod
