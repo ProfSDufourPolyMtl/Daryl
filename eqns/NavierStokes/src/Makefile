@@ -37,7 +37,7 @@ NS3DEquations.o:./NS3DEquations.f90 NS3DPhysics.o NS3DMultiphase.o \
 NS3DMultiphase.o:./NS3DMultiphase.f90
 	 $(F90) -c $(FFLAGS) ./NS3DMultiphase.f90 $(FINCLUDE)
 	 
-NS3DPhysics.o:./NS3DPhysicse.f90
+NS3DPhysics.o:./NS3DPhysics.f90
 	 $(F90) -c $(FFLAGS) ./NS3DPhysics.f90 $(FINCLUDE)
 	 
 NS3DResidu.o:./NS3DResidu.f90
