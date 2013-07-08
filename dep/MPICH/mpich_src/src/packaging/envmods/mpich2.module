@@ -4,7 +4,7 @@
 # 
 
 # Define prefix so PATH and MANPATH can be updated.
-setenv        prefix        /home/roland/Projects/Daryl/Dependencies/MPICH
+setenv        prefix        /Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH
 setenv        exec_prefix   ${prefix}
 prepend-path  PATH          ${exec_prefix}/bin
 prepend-path  MANPATH       ${prefix}/share/man

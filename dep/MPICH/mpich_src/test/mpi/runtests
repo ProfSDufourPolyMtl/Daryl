@@ -42,7 +42,7 @@ use File::Path;
 # Global variables
 $MPIMajorVersion = "2";
 $MPIMinorVersion = "2";
-$mpiexec = "/home/roland/Projects/Daryl/Dependencies/MPICH/bin/mpiexec";    # Name of mpiexec program (including path, if necessary)
+$mpiexec = "/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/bin/mpiexec";    # Name of mpiexec program (including path, if necessary)
 $testIsStrict = "false";
 $MPIhasMPIX   = "yes";
 $np_arg  = "-n";         # Name of argument to specify the number of processes
