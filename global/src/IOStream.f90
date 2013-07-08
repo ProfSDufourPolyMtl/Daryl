@@ -30,6 +30,7 @@
       character(len=16), parameter :: IOS_DATAFILE  ='Daryl.data'
       character(len=16), parameter :: IOS_MESHFILE  ='Daryl.mesh'
       character(len=16), parameter :: IOS_LOGFILE   ='Daryl.log'
+      character(len=16), parameter :: IOS_SOLFILE   ='Daryl.sol'
       character(len=16), parameter :: IOS_QUAD1DFILE='Quadrature1D.dat'
       character(len=16), parameter :: IOS_QUAD2DFILE='Quadrature2D.dat'
       character(len=16), parameter :: IOS_QUAD3DFILE='Quadrature3D.dat'

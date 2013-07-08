@@ -1,4 +1,4 @@
-      module FEMSolverMod
+      module NonLinSolverMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use IOStreamMod
@@ -15,8 +15,11 @@
       use ServiceFunctionMod
       use MX3DEquationsMod
       use MX3DPhysicsMod
-      use MX3DResiduMod
       use MX3DDataIOMod
+      use NS3DEquationsMod
+      use NS3DPhysicsMod
+      use NS3DDataIOMod
+      
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -35,18 +38,24 @@
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
 !======================================================================!   
-      type :: FEMData
+      type :: NLSData
       private   
 ! VERSION DU SOLVEUR ELEMENTS FINIS
       character(len=8)                          :: version     = ''
       
-! PROBLEME DE DYNAMIQUE DES FLUIDES  
-      type(MXEData), pointer                    :: MXE         => NULL()
+! NOYAUX (TRONC COMMUN)
       type(ElementData), pointer                :: ED          => NULL()
       type(MeshData), pointer                   :: MD          => NULL()
       type(QuadratureData), pointer             :: QD          => NULL()
-      type(MXPhysicsData), pointer              :: PD          => NULL()
-      type(TimeSchemeData), pointer             :: TSD         => NULL()
+      type(TimeSchemeData), pointer             :: TSD         => NULL()   
+ 
+! EQUATION DE NAVIER-STOKES
+      type(NSEData), pointer                    :: NSE         => NULL()
+      type(NSPhysicsData), pointer              :: NSPD        => NULL()
+      
+! EQUATIONS DE MAXWELL
+      type(MXEData), pointer                    :: MXE         => NULL()
+      type(MXPhysicsData), pointer              :: MXPD        => NULL()
       
 ! REDEMARRAGE 
       logical                                   :: RESTART      =.false.
@@ -107,20 +116,20 @@
 ! GESTION DE L'INITIALISATION
       logical                                   :: INITIALIZED  =.false.
       
-      end type FEMData
+      end type NLSData
 
 !======================================================================!
 ! LISTE DES FONCTIONS PRIVEES                                          !
 !======================================================================!
-      private                                   :: FEMAssembly
+      private                                   :: NLSAssembly
       private                                   :: StatusOfConvergence
-      private                                   :: FEMNonLinearSolve
-      private                                   :: FEMSolveUnsteady
-      private                                   :: FEMSolutionInitialize
-      private                                   :: FEMSolutionUpdate
-      private                                   :: FEMTimeStepInitialize
-      private                                   :: FEMTimeStepUpdate
-      private                                   :: FEMWriteSolution
+      private                                   :: NLSNonLinearSolve
+      private                                   :: NLSSolveUnsteady
+      private                                   :: NLSSolutionInitialize
+      private                                   :: NLSSolutionUpdate
+      private                                   :: NLSTimeStepInitialize
+      private                                   :: NLSTimeStepUpdate
+      private                                   :: NLSWriteSolution
 
       contains
       
@@ -132,28 +141,16 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!     
-      subroutine FEMInitialize(FEM, err)
+      subroutine NLSInitialize(NLS, err)
       implicit none 
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
       
-! VARIABLES
+! VARIABLES COMMUNES
       character(len=8)                          :: elType
       character(len=32)                         :: problem
       logical                                   :: unsteady
-      character(len=8)                          :: muType
-      double precision                          :: mu
-      character(len=8)                          :: rhoType
-      double precision                          :: rho
-      character(len=8)                          :: epsType
-      double precision                          :: eps
-      logical                                   :: mixed
-      logical                                   :: regularized
-      logical                                   :: thermic
-      logical                                   :: multiPhase
-      logical                                   :: DG
-      double precision                          :: rparam
       character(len=16)                         :: solver
       logical                                   :: krylov
       logical                                   :: pkrylov
@@ -182,14 +179,68 @@
       integer                                   :: i
       double precision                          :: ti, tf
       
+! VARIABLES NAVIER-STOKES            
+      integer                                   :: NSLEVEL
+      double precision                          :: NSeps
+      double precision                          :: NSFDIFFTOL
+      double precision                          :: NSepsP
+      double precision                          :: NSepsL
+      logical                                   :: NSGravity
+      logical                                   :: NSCentrifugal
+      logical                                   :: NSCoriolis
+      logical                                   :: NSSurfTens
+      logical                                   :: NSViscDiss
+      double precision                          :: NSgamma
+      character(len=8)                          :: NSRecType
+      character(len=16), dimension(2)           :: NSviscType 
+      double precision, dimension(2)            :: NSmu         
+      double precision, dimension(2)            :: NSeta         
+      double precision, dimension(2)            :: NSCYm         
+      double precision, dimension(2)            :: NSlambda      
+      double precision, dimension(2)            :: NSCYn        
+      logical                                   :: NSLES
+      character(len=16)                         :: NSEddyType 
+      double precision                          :: NSCs          
+      double precision                          :: NSdelta      
+      double precision                          :: NSPrt
+      double precision, dimension(2)            :: NSrho
+      double precision, dimension(2)            :: NSCv
+      double precision, dimension(2)            :: NSCk
+      double precision, dimension(16)           :: NSAdimCoeff
+      logical                                   :: NSUstabilize
+      character(len=8)                          :: NSUstabType
+      logical                                   :: NSTstabilize
+      character(len=8)                          :: NSTstabType
+      logical                                   :: NSFstabilize
+      character(len=8)                          :: NSFstabType
+      logical                                   :: NSPstabilize
+      character(len=8)                          :: NSPstabType      
+      logical                                   :: NSthermic
+      logical                                   :: NSmultiPhase
+      logical                                   :: NSDG
+      character(len=8)                          :: NStimeScheme
+      character(len=8)                          :: TRtimeScheme
+      logical, dimension(12)                    :: MSOptVar      
+      
+! VARIABLES MAXWELL      
+      character(len=8)                          :: MXmuType
+      double precision                          :: MXmu
+      character(len=8)                          :: MXrhoType
+      double precision                          :: MXrho
+      character(len=8)                          :: MXepsType
+      double precision                          :: MXeps      
+      logical                                   :: MXmixed
+      logical                                   :: MXregularized
+      double precision                          :: MXrparam
+      
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
       character(len=CST_BUFFLEN)                :: message = ''
       
-      from = 'FEMInitialize'
+      from = 'NLSInitialize'
       
 ! VERIFICATION 
-      if(FEM%INITIALIZED)then
+      if(NLS%INITIALIZED)then
          err = FAILURE()
          message = 'module deja initialise'
          call WriteErrMessage(err, from, message)
@@ -211,237 +262,349 @@
      &   '|                                                           |'
       write(IOS_STDOUT,'(a)') 
      &   "| Lecture du fichier data                                   |"
+     
+! ON VA VOIR DE QUEL TYPE DE PROBLEME IL S'AGIT
+      open(unit=IOS_DATA, file=trim(IOS_DATAFILE), action='read')
+      rewind(IOS_DATA)
+      read(IOS_DATA,*) buffer
+      read(IOS_DATA,*) buffer
+      read(IOS_DATA,*) buffer
+      rewind(IOS_DATA)
+      close(IOS_DATA)
+      
+      if(trim(buffer)=='NAVIER-STOKES' .or. trim(buffer)=='STOKES')then
+         NLS%version = 'NSE'
+      else
+         NLS%version = 'MXE'
+      endif
       
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
-!       call ReadDataFile
-!      &  (
-!      &  elType, problem, thermic, unsteady, multiPhase, 
-!      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
-!      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-!      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-!      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-!      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-!      &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
-!      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-!      &  duTol, resTol, du, precdeg, NSTIMESCHEME, TRTIMESCHEME, dt0, 
-!      &  dt1, dtTol, maxTimeStep, OptVar, err
-!      &  )
+      select case(trim(NLS%version))     
+      case('NSE')
+         call ReadDataFile
+     &   (
+     &   elType, problem, NSthermic, unsteady, NSmultiPhase, NSLEVEL, 
+     &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
+     &   NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, NSRecType, 
+     &   NSviscType, NSmu, NSeta, CNSYm, lNSambda, NSCYn, NSLES, 
+     &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
+     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
+     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
+     &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
+     &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
+     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NSTIMESCHEME, 
+     &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
+     &   )
+     
+! ALLOCATION ET INITIALISATION DES MODULES
+         write(IOS_STDOUT,'(a)') 
+     &   "| Initialisation des modules internes                       |"
+           
+! MODULE DE LA PHYSIQUE
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Proprietes physiques                                 |"
+     
+         allocate(NLS%NSPD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+     
+         call NSPhysicsInitialize
+     &   (
+     &   NLS%MSPD, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
+     &   NSrho, NSCv, NSCk, err
+     &   )
+         if(err /= 0) stop   
+          
+! MODULE D'INTEGRATION EN TEMPS
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Integration en temps                                 |"
+     
+         allocate(NLS%TSD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+      
+         call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
+         if(err /= 0) stop      
+ 
+! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
+! MODULE DE QUADRATURE
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Integration en espace                                |"
+     
+         allocate(NLS%QD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+         
+         call QuadratureInitialize(NLS%QD, precdeg, err)
+         if(err /= 0) stop 
+         
+! MODULE ELEMENT 
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Element de reference                                 |"
+         allocate(NLS%ED, stat=err)
+         
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
 
-!       elType         = 'P1BP1'
-!       problem        = 'NODAL_EDDY_CURRENT'
-      elType         = 'N1P1'
-      problem        = 'VECT_EDDY_CURRENT'
-      unsteady       = .TRUE.
-      muType         = 'CONSTANT'
-      mu             = 1.0D0
-      rhoType        = 'CONSTANT'
-      rho            = 1.0D0
-      epsType        = 'CONSTANT'
-      eps            = 1.0D0
-      mixed          = .FALSE.
-      regularized    = .FALSE.
-      thermic        = .FALSE.
-      multiphase     = .FALSE.
-      DG             = .FALSE.
-      rparam         = 1.0D-6
-      solver         = 'PMINRES'
-      krylov         = .FALSE.
-      pkrylov        = .TRUE.
-      LPrecond       = .FALSE.
-      LPType         = 'ILUO'
-      RPrecond       = .FALSE.
-      RPType         = 'ILUO'
-      Reordering     = .FALSE.
-      Maxfil         = 5
-      atol           = 1.0D-7
-      rtol           = 1.0D-6
-      maxTol         = 1.0D-8
-      maxPicard      = 20 
-      maxNewton      = 10
-      duTol          = 1.0D-5
-      resTol         = 1.0D-5
-      du             = 1.0D-6
-      precdeg        = 4
-      dt0            = 0.1D10
-      dt1            = 0.1D10
-      dtTol          = 0.1D0
-      maxTimeStep    = 5
-      TimeScheme     = 'EULER'
-      ProjDim        = 0
+         call ElementInitialize
+     &   (
+     &   NLS%ED, elType, problem, .false., NSthermic, NSmultiphase, 
+     &   NSDG, err
+     &   )
+         if(err /= 0) stop
+      
+! MODULE DE MAILLAGE
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Maillage                                             |"
+     
+         allocate(NLS%MD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
 
+         call meshInitialize(NLS%MD, NLS%ED, NLS%QD, err)
+         if(err /= 0) stop
+
+! MODULE DE LA DYNAMIQUE DES FLUIDES    
+      write(IOS_STDOUT,'(a)') 
+     &   "|    - Dynamique des fluides                                |" 
+      
+         allocate(NLS%NSE, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+
+         call NSEInitialize
+     &   (
+     &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%TSD, NLS%QD, problem, 
+     &   NSthermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
+     &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
+     &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
+     &   NSlambda, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt, 
+     &   NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, NSUstabType, 
+     &   NSTstabilize, NSTstabType, NSFstabilize, NSFstabType, 
+     &   NSPstabilize, NSPstabType, du, precdeg, unsteady, NStimeScheme, 
+     &   TRtimeScheme, NSOptVar, ProjDim, err
+     &   )
+         if(err /= 0) stop
+     
+      case('MXE')    
+
+!          elType         = 'P1BP1'
+!          problem        = 'NODAL_EDDY_CURRENT'
+         elType         = 'N1P1'
+         problem        = 'VECT_EDDY_CURRENT'
+         unsteady       = .TRUE.
+         solver         = 'PMINRES'
+         krylov         = .FALSE.
+         pkrylov        = .TRUE.
+         LPrecond       = .FALSE.
+         LPType         = 'ILUO'
+         RPrecond       = .FALSE.
+         RPType         = 'ILUO'
+         Reordering     = .FALSE.
+         Maxfil         = 5
+         atol           = 1.0D-7
+         rtol           = 1.0D-6
+         maxTol         = 1.0D-8
+         maxPicard      = 20 
+         maxNewton      = 10
+         duTol          = 1.0D-5
+         resTol         = 1.0D-5
+         du             = 1.0D-6
+         precdeg        = 4
+         dt0            = 0.1D10
+         dt1            = 0.1D10
+         dtTol          = 0.1D0
+         maxTimeStep    = 5
+         TimeScheme     = 'EULER'
+         ProjDim        = 0
+         
+         MXmuType         = 'CONSTANT'
+         MXmu             = 1.0D0
+         MXrhoType        = 'CONSTANT'
+         MXrho            = 1.0D0
+         MXepsType        = 'CONSTANT'
+         MXeps            = 1.0D0
+         MXmixed          = .FALSE.
+         MXregularized    = .FALSE.
+         MXrparam         = 1.0D-6       
 !      
 !       if(err /= 0)then 
 !          err = FAILURE()
 !          message = 'Erreur de lecture du fichier *.data.'
 !          call WriteErrMessage(err, from, message)
 !          return
-!       endif           
-      
+!       endif                 
+         
 ! ALLOCATION ET INITIALISATION DES MODULES
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "| Initialisation des modules internes                       |"
            
 ! MODULE DE LA PHYSIQUE
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Proprietes physiques                                 |"
      
-      allocate(FEM%PD, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
+         allocate(NLS%MXPD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
      
-      call MXPhysicsInitialize
-     &  (
-     &  FEM%PD, muType, mu, rhoType, rho, epsType, eps, err
-     &  )
-      if(err /= 0) stop   
-      
+         call MXPhysicsInitialize
+     &   (
+     &   NLS%MXPD, MXmuType, MXmu, MXrhoType, MXrho, MXepsType, MXeps, 
+     &   err
+     &   )
+         if(err /= 0) stop         
  
 ! MODULE D'INTEGRATION EN TEMPS
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Integration en temps                                 |"
      
-      allocate(FEM%TSD, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
-     
-      call TimeSchemeInitialize(FEM%TSD, dt0, dt1, dtTol, err)
-      if(err /= 0) stop      
+         allocate(NLS%TSD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+      
+         call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
+         if(err /= 0) stop      
  
 ! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
 ! MODULE DE QUADRATURE
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Integration en espace                                |"
      
-      allocate(FEM%QD, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
-      
-      call QuadratureInitialize(FEM%QD, precdeg, err)
-      if(err /= 0) stop 
+         allocate(NLS%QD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+         
+         call QuadratureInitialize(NLS%QD, precdeg, err)
+         if(err /= 0) stop 
       
 ! MODULE ELEMENT 
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Element de reference                                 |"
-      allocate(FEM%ED, stat=err)
-      
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
+         allocate(NLS%ED, stat=err)
+         
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
 
-      call ElementInitialize
-     & (
-     & FEM%ED, elType, problem, mixed, thermic, multiphase, DG, err
-     & )
-      if(err /= 0) stop
+         call ElementInitialize
+     &   (
+     &   NLS%ED, elType, problem, mixed, .FALSE., .FALSE., .FALSE., err
+     &   )
+         if(err /= 0) stop
       
 ! MODULE DE MAILLAGE
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Maillage                                             |"
      
-      allocate(FEM%MD, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
+         allocate(NLS%MD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
 
-      call meshInitialize(FEM%MD, FEM%ED, FEM%QD, err)
-      if(err /= 0) stop
-          
-! YANN MEING, C'EST ICI QUE CA COMMENCE...
-      FEM%version = 'MXE'
+         call meshInitialize(NLS%MD, NLS%ED, NLS%QD, err)
+         if(err /= 0) stop
 
 ! MODULE DE LA DYNAMIQUE DES FLUIDES    
-      write(IOS_STDOUT,'(a)') 
-     &   "|    - Dynamique des fluides                                |" 
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Electro-magnetisme                                   |" 
       
-      allocate(FEM%MXE, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
+         allocate(NLS%MXE, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
 
-
-      call MXEInitialize
-     &  (
-     &  FEM%MXE, FEM%MD, FEM%ED, FEM%PD, FEM%TSD, FEM%QD, 
-     &  problem, du, precdeg, unsteady, mixed, regularized, rparam, 
-     &  TimeScheme, ProjDim, err
-     &  )
-      if(err /= 0) stop
-       
+         call MXEInitialize
+     &   (
+     &   NLS%MXE, NLS%MD, NLS%ED, NLS%PD, NLS%TSD, NLS%QD, 
+     &   problem, du, precdeg, unsteady, MXmixed, MXregularized, 
+     &   MXrparam, TimeScheme, ProjDim, err
+     &   )
+         if(err /= 0) stop
+      end select
+     
 ! COPIE DES DONNES 
-!       FEM%elType         = elType
-!       FEM%problem        = problem
-      FEM%unsteady       = unsteady
-!       FEM%muType         = muType
-!       FEM%mu             = mu
-!       FEM%rhoType        = rhoType
-!       FEM%rho            = rho
-!       FEM%epsType        = epsType
-!       FEM%eps            = eps
-!       FEM%mixed          = mixed
-!       FEM%regularized    = regularized
-      FEM%solver         = solver
-      FEM%krylov         = krylov
-      FEM%pkrylov        = pkrylov
-      FEM%LPrecond       = LPrecond
-      FEM%LPType         = LPType
-      FEM%RPrecond       = RPrecond
-      FEM%RPType         = RPType
-      FEM%Reordering     = Reordering
-      FEM%Maxfil         = Maxfil
-      FEM%atol           = atol
-      FEM%rtol           = rtol
-      FEM%maxTol         = maxTol
-      FEM%maxPicard      = maxPicard
-      FEM%maxNewton      = maxNewton
-      FEM%duTol          = duTol
-      FEM%resTol         = resTol
-!       FEM%du             = du
-!       FEM%precdeg        = precdeg
-!       FEM%dt0            = dt0
-!       FEM%dt1            = dt1
-!       FEM%dtTol          = dtTol
-      FEM%maxTimeStep    = maxTimeStep
-!       FEM%TimeScheme     = TimeScheme
-      FEM%ProjDim        = 0
-      FEM%time           = 0.0d0
+      NLS%unsteady       = unsteady
+      NLS%solver         = solver
+      NLS%krylov         = krylov
+      NLS%pkrylov        = pkrylov
+      NLS%LPrecond       = LPrecond
+      NLS%LPType         = LPType
+      NLS%RPrecond       = RPrecond
+      NLS%RPType         = RPType
+      NLS%Reordering     = Reordering
+      NLS%Maxfil         = Maxfil
+      NLS%atol           = atol
+      NLS%rtol           = rtol
+      NLS%maxTol         = maxTol
+      NLS%maxPicard      = maxPicard
+      NLS%maxNewton      = maxNewton
+      NLS%duTol          = duTol
+      NLS%resTol         = resTol
+      NLS%maxTimeStep    = maxTimeStep
+      NLS%ProjDim        = 0
+      NLS%time           = 0.0d0
       
 ! CORRECTION 
-      if(FEM%pkrylov) FEM%ProjDim = ProjDim
+      if(NLS%pkrylov) NLS%ProjDim = ProjDim
 
 ! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL    
-      FEM%nbDOF     = getMeshNbDOF(FEM%MD, err)
-      FEM%nbUnknown = getMeshVarNbUnknown(FEM%MD,'', err)
+      NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)
+      NLS%nbUnknown = getMeshVarNbUnknown(NLS%MD,'', err)
 
 ! ON EN ALLOUE UN PEU PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
-      if(err == 0) allocate(FEM%SOL(FEM%nbDOF), stat=err)
-      if(err == 0) allocate(FEM%SOLi(FEM%nbDOF), stat=err)
-      if(err == 0) allocate(FEM%SOLii(FEM%nbDOF), stat=err)
-      if(err == 0) allocate(FEM%dSOL(FEM%nbDOF), stat=err)
-      if(err == 0) allocate(FEM%SOLp(FEM%nbDOF), stat=err)
-      if(err == 0) allocate(FEM%Dn(FEM%nbDOF), stat=err)     
-      if(err == 0) allocate(FEM%RHS(FEM%nbUnknown), stat=err)
-      if(err == 0) allocate(FEM%PERM(FEM%nbUnknown), stat=err)
+      if(err == 0) allocate(NLS%SOL(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLi(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLii(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLp(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%Dn(NLS%nbDOF), stat=err)     
+      if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
+      if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
@@ -450,42 +613,45 @@
       endif
       
 ! REDUCTION DE LA LARGEUR DE BANDE 
-      do i = 1, FEM%nbUnknown 
-         FEM%PERM(i)  = i
+      do i = 1, NLS%nbUnknown 
+         NLS%PERM(i)  = i
       enddo  
 
 
-      FEM%INITIALIZED  =.true.  
+      NLS%INITIALIZED  =.true.  
       
 ! ECRITUDE DE LA PARTIE STATIQUE DE LA SORTIE GENERIQUE DE DARYL   
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture de la table des coordonnees                 |'
-      call WriteCoord(FEM%MD,'iter',err)
+      call WriteCoord(NLS%MD,'iter',err)
 
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture de la table de connectivite                 |'      
-      call WriteConnect(FEM%MD,'iter',err)
+      call WriteConnect(NLS%MD,'iter',err)
  
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture des variables                               |'
-      call WriteVariable(FEM%MD,'iter',err)        
+      call WriteVariable(NLS%MD,'iter',err)        
       
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture du fichier Daryl.log                        |'    
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
-!       call WriteDataLog
-!      &  (
-!      &  FEM%MD, elType, problem, thermic, unsteady, multiPhase, 
-!      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
-!      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-!      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-!      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-!      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-!      &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
-!      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-!      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
-!      &  dt1, dtTol, maxTimeStep, OptVar, err
-!      &  )
+      select case(trim(NLS%version)=='NSE')
+         call NSEWriteDataLog
+     &   (
+     &   NLS%MD, elType, problem, NSthermic, unsteady, NSmultiPhase, 
+     &   NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, 
+     &   NSCentrifugal, NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, 
+     &   NSRecType, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
+     &   NSLES, NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
+     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
+     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
+     &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
+     &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
+     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NStimeScheme,
+     &   TRtimeScheme, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
+     &   )
+      end select
      
       write(IOS_STDOUT,'(a)') 
      &   '|                                                           |'
@@ -494,24 +660,24 @@
      
       err = OK()
       return
-      end subroutine FEMInitialize
+      end subroutine NLSInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isFEMInitialized(FEM)
+      logical function isNLSInitialized(NLS)
       implicit none 
 ! ARGUMENT
-      type(FEMData), intent(in)                 :: FEM
+      type(NLSData), intent(in)                 :: NLS
       
-      isFEMInitialized = FEM%INITIALIZED
+      isNLSInitialized = NLS%INITIALIZED
       return 
-      end function isFEMInitialized
+      end function isNLSInitialized
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMFinalize(FEM, err)
+      subroutine NLSFinalize(NLS, err)
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
       
 ! VARIABLES 
@@ -519,61 +685,81 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION 
-      from    = 'FEMFinalize'
+      from    = 'NLSFinalize'
       message = ''
       
 ! APPEL DES DESTRUCTEURS DES MODULES
-      call MXEFinalize(FEM%MXE,err)
-      call QuadratureFinalize(FEM%QD,err)
-      call TimeSchemeFinalize(FEM%TSD,err)
-      call MXPhysicsFinalize(FEM%PD,err)
-      call MeshFinalize(FEM%MD,err)
-      call ElementFinalize(FEM%ED,err)
+      select case(trim(NLS%version))
+      case('NSE')
+         call NSEFinalize(NLS%NSE,err)
+         call NSPhysicsFinalize(NLS%NSPD,err)
+         
+      case('MXE')
+         call MXEFinalize(NLS%MXE,err)
+         call MXPhysicsFinalize(NLS%MXPD,err)
+         
+      case default
+      
+      case default
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err, from)
+         return         
+      end select
+      
+      call QuadratureFinalize(NLS%QD,err)
+      call TimeSchemeFinalize(NLS%TSD,err)
+      call MeshFinalize(NLS%MD,err)
+      call ElementFinalize(NLS%ED,err)
 
 ! DESALLOCATION LOCALE
-      deallocate(FEM%MXE)
-      deallocate(FEM%QD)
-      deallocate(FEM%TSD)
-      deallocate(FEM%PD)
-      deallocate(FEM%MD)
-      deallocate(FEM%ED)
-      deallocate(FEM%SOL)
-      deallocate(FEM%SOLi)
-      deallocate(FEM%SOLii)
-      deallocate(FEM%dSOL)
-      deallocate(FEM%SOLp)
-      deallocate(FEM%Dn)
-      deallocate(FEM%RHS)
-      deallocate(FEM%PERM)
+      if(associated(NLS%QD))     deallocate(NLS%QD)
+      if(associated(NLS%TSD))    deallocate(NLS%TSD)
+      if(associated(NLS%MXE))    deallocate(NLS%MXE)
+      if(associated(NLS%MXPD))   deallocate(NLS%MXPD)
+      if(associated(NLS%NSE))    deallocate(NLS%NSE)
+      if(associated(NLS%NSPD))   deallocate(NLS%NSPD)
+      if(associated(NLS%MD))     deallocate(NLS%MD)
+      if(associated(NLS%ED))     deallocate(NLS%ED)
+      if(associated(NLS%SOL))    deallocate(NLS%SOL)
+      if(associated(NLS%SOLi))   deallocate(NLS%SOLi)
+      if(associated(NLS%SOLii))  deallocate(NLS%SOLii)
+      if(associated(NLS%dSO))    deallocate(NLS%dSOL)
+      if(associated(NLS%SOLp))   deallocate(NLS%SOLp)
+      if(associated(NLS%Dn))     deallocate(NLS%Dn)
+      if(associated(NLS%RH))     deallocate(NLS%RHS)
+      if(associated(NLS%PERM))   deallocate(NLS%PERM)
       
-      nullify(FEM%MXE)
-      nullify(FEM%QD)
-      nullify(FEM%TSD)
-      nullify(FEM%PD)
-      nullify(FEM%MD)
-      nullify(FEM%ED)
-      nullify(FEM%SOL)
-      nullify(FEM%SOLi)
-      nullify(FEM%SOLii)
-      nullify(FEM%dSOL)
-      nullify(FEM%SOLp)
-      nullify(FEM%Dn)
-      nullify(FEM%RHS)
-      nullify(FEM%PERM)
+      
+      nullify(NLS%QD)
+      nullify(NLS%TSD)
+      nullify(NLS%NSE)
+      nullify(NLS%NSPD)
+      nullify(NLS%MXE)
+      nullify(NLS%MXPD)
+      nullify(NLS%MD)
+      nullify(NLS%ED)
+      nullify(NLS%SOL)
+      nullify(NLS%SOLi)
+      nullify(NLS%SOLii)
+      nullify(NLS%dSOL)
+      nullify(NLS%SOLp)
+      nullify(NLS%Dn)
+      nullify(NLS%RHS)
+      nullify(NLS%PERM)
 
-      call delMat(FEM%AMat,err)
-      call delMat(FEM%PMat,err)
+      call delMat(NLS%AMat,err)
+      call delMat(NLS%PMat,err)
       
       err = OK()
       return
-      end subroutine FEMFinalize     
+      end subroutine NLSFinalize     
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMAssembly(FEM,err)
+      subroutine NLSAssembly(NLS,err)
       implicit none 
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
       
 ! VARIABLES
@@ -581,17 +767,25 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from = 'FEMAssembly'
+      from = 'NLSAssembly'
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
+      select case(trim(NLS%version))
+      case('NSE')
+         call NSEAssembly
+     &   (
+     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
+     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
+     &   NLS%RHS, err
+     &   )
+     
       case('MXE')
          call MXEAssembly
      &   (
-     &   FEM%MXE, FEM%time, FEM%SOL, FEM%SOLi, FEM%SOLii, FEM%pkrylov, 
-     &   FEM%diff, FEM%buildMat, FEM%PERM, FEM%AMat, FEM%PMat,FEM%dSOL, 
-     &   FEM%RHS, err
+     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
+     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
+     &   NLS%RHS, err
      &   )
       case default
          err = INVALID_ARG_ERR()
@@ -603,14 +797,14 @@
          
       err = OK()
       return
-      end subroutine FEMAssembly
+      end subroutine NLSAssembly
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMSolve(FEM, err)
+      subroutine NLSSolve(NLS, err)
       implicit none 
 ! ARGUMENT(S)
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -620,9 +814,9 @@
       character(len=8)                          :: cdum
 
 ! VERIFICATION
-      if(.not. FEM%INITIALIZED ) then
+      if(.not. NLS%INITIALIZED ) then
          err = FAILURE()
-         call WriteErrMessage(err,'FEMSolve')
+         call WriteErrMessage(err,'NLSSolve')
          return
       endif
 
@@ -640,96 +834,96 @@
 ! INITIALISATION
 !       write(IOS_STDOUT,'(a)') 
 !      &   "  -Solution initiale"
-      call FEMSolutionInitialize(FEM,err)
+      call NLSSolutionInitialize(NLS,err)
 
 ! REDUCTION DE LA LARGEUR DE BANDE
-      if(FEM%reordering)then              
+      if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
 
 ! OPTION DE RENUMEROTATION A LA COMPILATION
-!          FEM%ALGO = 'METIS'
-!          FEM%ALGO = 'SLOAN'
-         FEM%ALGO = 'RCM'
+!          NLS%ALGO = 'METIS'
+!          NLS%ALGO = 'SLOAN'
+         NLS%ALGO = 'RCM'
          cdum = 'DCRS'
-         if(trim(FEM%ALGO) /= 'METIS') cdum = 'DCCS'
+         if(trim(NLS%ALGO) /= 'METIS') cdum = 'DCCS'
          
 ! ALLOCATION DES MATRICES TEMPORAIRES
-         if(FEM%pkrylov) then
-            MatDim = FEM%nbUnknown - FEM%ProjDim
-            if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+         if(NLS%pkrylov) then
+            MatDim = NLS%nbUnknown - NLS%ProjDim
+            if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
-            MatDim = FEM%nbUnknown
-            if(err==0) call newMat(FEM%PMat,MatDim,MatDim,1,cdum,err)
+            MatDim = NLS%nbUnknown
+            if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
 
          else
-            MatDim = FEM%nbUnknown
-            if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+            MatDim = NLS%nbUnknown
+            if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
          endif
          
 ! IL FAUT MALHEUREUSEMENT ASSEMBLER 2 FOIS...         
-         call FEMAssembly(FEM, err)         
+         call NLSAssembly(NLS, err)         
      
 ! RENUMEROTATION
          call cpu_time(time=ti)
-         call ReduceBandwidth(FEM%AMat, FEM%ALGO, FEM%PERM, err)
+         call ReduceBandwidth(NLS%AMat, NLS%ALGO, NLS%PERM, err)
          call cpu_time(time=tf)
          if(IOS_STATISTICS)then 
             call runtime('Reordonnement des indices', ti, tf)
          endif
          if(err /= 0) then 
             err = FAILURE()
-            call WriteErrMessage(err,'FEMSolve')
+            call WriteErrMessage(err,'NLSSolve')
             return
          endif
 
 ! DESALLOCATION
-         call delMat(FEM%AMat, err)
-         call delMat(FEM%PMat, err)
+         call delMat(NLS%AMat, err)
+         call delMat(NLS%PMat, err)
       endif
 
       cdum = 'DCRS'
-      if(trim(FEM%solver)=='UMF') cdum = 'DCCS'
-      if(FEM%pkrylov) then
-         MatDim = FEM%nbUnknown - FEM%ProjDim
-         if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+      if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
+      if(NLS%pkrylov) then
+         MatDim = NLS%nbUnknown - NLS%ProjDim
+         if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
-         MatDim = FEM%nbUnknown        
-         if(err==0) call newMat(FEM%PMat,MatDim,MatDim,1,cdum,err)
+         MatDim = NLS%nbUnknown        
+         if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
 
       else
-         MatDim = FEM%nbUnknown        
-         if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+         MatDim = NLS%nbUnknown        
+         if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
       endif
 
 ! RESOLUTION
-      if(FEM%timeStep == 0) then 
-         call FEMWriteSolution(FEM, 'iter', err)
+      if(NLS%timeStep == 0) then 
+         call NLSWriteSolution(NLS, 'iter', err)
        
-         FEM%timeStep = 1
-         FEM%time     = 0.0d0
+         NLS%timeStep = 1
+         NLS%time     = 0.0d0
       endif
 
-      if(FEM%unsteady) then
-         call FEMSolveUnsteady(FEM, err)
+      if(NLS%unsteady) then
+         call NLSSolveUnsteady(NLS, err)
          if(err /= OK()) return
 
       else
          write(IOS_STDOUT,*)
 
          call cpu_time(time=ti)
-         call FEMNonLinearSolve(FEM, err)
+         call NLSNonLinearSolve(NLS, err)
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
      &   call runtime('Resolution  non-lineaire', ti, tf)
 
          if( err == CONVERGENCE .or. err == STATIONARY) then
-            call FEMWriteSolution(FEM, 'iter', err)
+            call NLSWriteSolution(NLS, 'iter', err)
 
          else
-            call FEMWriteSolution(FEM, 'error', err)
+            call NLSWriteSolution(NLS, 'error', err)
             err = FAILURE()
-            call WriteErrMessage(err,'FEMSolve')
+            call WriteErrMessage(err,'NLSSolve')
             return
          endif
 
@@ -738,17 +932,17 @@
 
       err = OK()
       return
-      end subroutine FEMSolve;
+      end subroutine NLSSolve;
 !======================================================================!
 !                                                                      !
 !======================================================================!     
       integer function StatusOfConvergence
      &  (
-     &   FEM, errReldU, dUNRMINF, ResNRM2, iterNb, maxIter
+     &   NLS, errReldU, dUNRMINF, ResNRM2, iterNb, maxIter
      &  )
       implicit none
 ! ARGUMENT(S)
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       double precision, intent(in)              :: errReldU
       double precision, intent(in)              :: dUNRMINF
       double precision, intent(in)              :: ResNRM2
@@ -759,7 +953,7 @@
       logical                                   :: ISNAN
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-      if (errReldU <= FEM%duTol .and. ResNRM2 <= FEM%resTol .and. 
+      if (errReldU <= NLS%duTol .and. ResNRM2 <= NLS%resTol .and. 
      &    iterNb <= maxIter)then
 !dUNRMINF <= 10.0d0*duTol .and. 
          write(IOS_STDOUT,'(a)')
@@ -793,10 +987,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMNonLinearSolve(FEM, err)
+      subroutine NLSNonLinearSolve(NLS, err)
       implicit none 
 ! ARGUMENT(S)
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -830,7 +1024,7 @@
      &  )
 1001  format(i0,t8,e12.4,1x,e12.4,4x,e12.4,1x,e12.4)
 
-      from    = 'FEMNonLinearSolve'
+      from    = 'NLSNonLinearSolve'
       message = ''
 
 !======================================================================!
@@ -840,33 +1034,33 @@
       write(IOS_STDOUT,'(a)') '--------------'
 
       iterNb      = 0
-      FEM%buildMat = .true.
+      NLS%buildMat = .true.
 
-      if(FEM%maxPicard > 0) then 
-         FEM%diff = .false.
+      if(NLS%maxPicard > 0) then 
+         NLS%diff = .false.
       else
-         FEM%diff = .true.
+         NLS%diff = .true.
       endif
 
 ! ASSEMBLAGE INITIAL
       call cpu_time(time=ti)
-      FEM%dSOL = 0.0d0
-      call FEMAssembly(FEM, err)
+      NLS%dSOL = 0.0d0
+      call NLSAssembly(NLS, err)
       if(err /= OK())then
          err = FAILURE()
          call WriteErrMessage(err, from, 'Assemblage')
          return
       endif
-!       call WriteMat(FEM%AMat,'AMAT')
+!       call WriteMat(NLS%AMat,'AMAT')
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES
       dUNRM2   = 0.0d0
       dUNRMINF = 0.0d0
-      ResNRM2  = DNRM2(FEM%nbUnknown, FEM%RHS, 1)
+      ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       Res0NRM2 = ResNRM2
-      UNRM2    = DNRM2(FEM%nbUnknown, FEM%SOL, 1)
+      UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
 
       resRel = ResNRM2
       if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
@@ -881,8 +1075,8 @@
 
       SOC = StatusOfConvergence
      &  (
-     &   FEM, errRel, dUNRMINF, ResNRM2, iterNb, 
-     &   FEM%maxPicard + FEM%maxNewton
+     &   NLS, errRel, dUNRMINF, ResNRM2, iterNb, 
+     &   NLS%maxPicard + NLS%maxNewton
      &  )
 
       if(SOC == CONVERGENCE)then
@@ -896,23 +1090,23 @@
 !======================================================================!
 !                          BOUCLE DE PICARD                            !
 !======================================================================!
-      if(FEM%maxPicard > 0) then
+      if(NLS%maxPicard > 0) then
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)') 'Iterations de Picard'
          write(IOS_STDOUT,'(a)') '--------------------'
          write(IOS_STDOUT,1000)
 
-         do while(SOC == GOON .and. iterNb < FEM%maxPicard)
+         do while(SOC == GOON .and. iterNb < NLS%maxPicard)
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
 
-            FEM%dSOL = 0.0d0
+            NLS%dSOL = 0.0d0
             call LinSolve
      &      (
-     &      FEM%AMat, FEM%PMat, FEM%dSOL, FEM%RHS, FEM%aTol,
-     &      FEM%maxTol, FEM%LPrecond, FEM%LPType, FEM%RPrecond, 
-     &      FEM%RPType, FEM%Maxfil, FEM%solver, FEM%pkrylov, 
-     &      FEM%krylov, err
+     &      NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
+     &      NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
+     &      NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
+     &      NLS%krylov, err
      &      )
             if(err /= OK())then
                err = FAILURE()
@@ -925,16 +1119,16 @@
      &      call runtime('Resolution lineaire', ti, tf)
 
 ! MISE-A-JOUR DE LA SOLUTION
-            call FEMSolutionUpdate(FEM,err)
+            call NLSSolutionUpdate(NLS,err)
 
 ! A LA DERNIERE ITERATION PREPARE LA BOUCLE DE NEWTON SI NECESSAIRE
-            if(iterNb == FEM%maxPicard -1 .and. FEM%maxNewton > 0) then 
-               FEM%diff = .true.
+            if(iterNb == NLS%maxPicard -1 .and. NLS%maxNewton > 0) then 
+               NLS%diff = .true.
             endif 
 
 ! ASSEMBLAGE
             call cpu_time(time=ti)
-            call FEMAssembly(FEM, err)
+            call NLSAssembly(NLS, err)
             if(err /= OK())then
                err = FAILURE()
                call WriteErrMessage(err, from, 'Assemblage')
@@ -944,10 +1138,10 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(FEM%nbDOF, FEM%dSOL, 1)
-            dUNRMINF = DNRMINF(FEM%nbDOF, FEM%dSOL)
-            UNRM2    = DNRM2(FEM%nbUnknown, FEM%SOL, 1)
-            ResNRM2  = DNRM2(FEM%nbUnknown, FEM%RHS, 1)
+            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
+            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
             if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
@@ -964,7 +1158,7 @@
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
             SOC = StatusOfConvergence
      &      (
-     &      FEM, errRel, dUNRMINF, ResNRM2, iterNb, FEM%maxPicard
+     &      NLS, errRel, dUNRMINF, ResNRM2, iterNb, NLS%maxPicard
      &      )
          enddo
 
@@ -980,27 +1174,27 @@
 !======================================================================!
 !                          BOUCLE DE NEWTON                            !
 !======================================================================!
-      if(FEM%maxNewton > 0) then 
+      if(NLS%maxNewton > 0) then 
          iterNb     = 0
-         FEM%diff    = .true.
-         FEM%buildMat= .true.
+         NLS%diff    = .true.
+         NLS%buildMat= .true.
 
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)') 'Iterations de Newton'
          write(IOS_STDOUT,'(a)') '--------------------'
          write(IOS_STDOUT,1000)
 
-         do while(SOC == GOON .and. iterNb < FEM%maxNewton)
+         do while(SOC == GOON .and. iterNb < NLS%maxNewton)
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
 
-            FEM%dSOL = 0.0d0
+            NLS%dSOL = 0.0d0
             call LinSolve
      &      (
-     &      FEM%AMat, FEM%PMat, FEM%dSOL, FEM%RHS, FEM%aTol,
-     &      FEM%maxTol, FEM%LPrecond, FEM%LPType, FEM%RPrecond, 
-     &      FEM%RPType, FEM%Maxfil, FEM%solver, FEM%pkrylov, 
-     &      FEM%krylov, err
+     &      NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
+     &      NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
+     &      NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
+     &      NLS%krylov, err
      &      )
             if(err /= OK())then
                err = FAILURE()
@@ -1015,11 +1209,11 @@
 
 
 ! MISE-A-JOUR DE LA SOLUTION
-            call FEMSolutionUpdate(FEM,err)
+            call NLSSolutionUpdate(NLS,err)
 
 ! ASSEMBLAGE DU SYSTEME GLOBALE POUR UK
             call cpu_time(time=ti)
-            call FEMAssembly(FEM, err)
+            call NLSAssembly(NLS, err)
             if(err /= OK())then
                err = FAILURE()
                call WriteErrMessage(err, from, 'Assemblage')
@@ -1029,10 +1223,10 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(FEM%nbDOF, FEM%dSOL, 1)
-            dUNRMINF = DNRMINF(FEM%nbDOF, FEM%dSOL)
-            UNRM2    = DNRM2(FEM%nbUnknown, FEM%SOL, 1)
-            ResNRM2  = DNRM2(FEM%nbUnknown, FEM%RHS, 1)
+            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
+            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             
             resRel = ResNRM2
             if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
@@ -1047,7 +1241,7 @@
      &      iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
             SOC = StatusOfConvergence
      &      (
-     &       FEM, errRel, dUNRMINF,  ResNRM2, iterNb, FEM%maxNewton
+     &       NLS, errRel, dUNRMINF,  ResNRM2, iterNb, NLS%maxNewton
      &      )
          enddo
 
@@ -1069,14 +1263,14 @@
 
       err = DIVERGENCE
       return
-      end subroutine FEMNonLinearSolve
+      end subroutine NLSNonLinearSolve
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMSolveUnsteady(FEM, err)
+      subroutine NLSSolveUnsteady(NLS, err)
       implicit none 
 ! ARGUMENT(S)
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
 
 ! VARIABLES
@@ -1087,15 +1281,15 @@
       character(len=CST_BUFFLEN)                :: message
       
 
-      from = 'FEMFEMSolveUnsteady'
+      from = 'NLSNLSSolveUnsteady'
       message = ''
       
 ! INITIALISATION
-      if(.not. FEM%RESTART) call FEMTimeStepInitialize(FEM, err)
+      if(.not. NLS%RESTART) call NLSTimeStepInitialize(NLS, err)
 
 ! BOUCLE TRANSITOIRE
-      do while (err == OK() .and. FEM%timeStep <= FEM%maxTimeStep)
-         if(.not. FEM%RESTART)then
+      do while (err == OK() .and. NLS%timeStep <= NLS%maxTimeStep)
+         if(.not. NLS%RESTART)then
 
 
             write(IOS_STDOUT,*)
@@ -1103,13 +1297,13 @@
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
             write(IOS_STDOUT,'(a,i0)')
-     &      'PAS DE TEMPS : ', FEM%timeStep
+     &      'PAS DE TEMPS : ', NLS%timeStep
             write(IOS_STDOUT,'(a)') 
      &   '============================================================='
 
 ! RESOLUTION 
             call cpu_time(time=ti)
-            call FEMNonLinearSolve(FEM, err)
+            call NLSNonLinearSolve(NLS, err)
             call cpu_time(time=tf)
             if(IOS_STATISTICS) 
      &      call runtime('Resolution  non-lineaire', ti, tf)
@@ -1120,57 +1314,57 @@
          if(err == CONVERGENCE) then
 ! TEMPORAIRE 
 ! CALCUL DU DEPLAMXEENT DE F
-            if(.not. FEM%RESTART)then
+            if(.not. NLS%RESTART)then
 ! RECCUPERATION DU PAS DE TEMPS COURANT
-               call getDT0DT1(FEM%TSD, dt0, dt1, err)
+               call getDT0DT1(NLS%TSD, dt0, dt1, err)
 
 ! MISE-A-JOUR DU TEMPS
-               FEM%time   = FEM%time + dt1
+               NLS%time   = NLS%time + dt1
             
 ! ECRITURE DE LA SOLUTION
-               call FEMWriteSolution(FEM, 'iter', err)
+               call NLSWriteSolution(NLS, 'iter', err)
             else
-               FEM%RESTART = .false.
+               NLS%RESTART = .false.
             endif
                
 ! APPEL DE LA MISE A JOUR 
-            call FEMTimeStepUpdate(FEM, err)
+            call NLSTimeStepUpdate(NLS, err)
 
 ! INCREMENTATION DU PAS DE TEMPS
-            FEM%timeStep = FEM%timeStep + 1
+            NLS%timeStep = NLS%timeStep + 1
 
             err = OK()
 
 ! SI ON A ATTEINT L'ETAT STATIONNAIRE
          elseif(err == STATIONARY)then
-            if(FEM%timeStep > 1)then 
+            if(NLS%timeStep > 1)then 
                write(IOS_STDOUT,'(a)')
      &         "Etat stationnaire atteint, fin des iterations."
             endif
 
-            call FEMWriteSolution(FEM, 'iter', err)
+            call NLSWriteSolution(NLS, 'iter', err)
             err = OK()
             return
 
          else
 ! ECRITURE DE LA SOLUTION ERRONEE
-            call FEMWriteSolution(FEM, 'error', err)
+            call NLSWriteSolution(NLS, 'error', err)
             
             err = FAILURE()
-            call WriteErrMessage(err,'FEMSolveUnsteady')
+            call WriteErrMessage(err,'NLSSolveUnsteady')
             return
          endif 
       enddo
 
       return
-      end subroutine FEMSolveUnsteady
+      end subroutine NLSSolveUnsteady
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMSolutionInitialize(FEM,err)
+      subroutine NLSSolutionInitialize(NLS,err)
       implicit none
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1180,20 +1374,32 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from = 'FEMSolutionInitialize'
+      from = 'NLSSolutionInitialize'
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
+      select case(trim(NLS%version))
+      case('NSE')
+         call NSESolutionInitialize
+     &   (
+     &   NLS%NSE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
+     &   )
+     
+         if(NLS%RESTART)then 
+            call setDT0DT1(NLS%TSD, dt0, dt1, err)
+         endif 
+         if(err /= 0) return
+         
       case('MXE')
          call MXESolutionInitialize
      &   (
-     &   FEM%MXE, FEM%maxTimeStep, FEM%timeStep, FEM%time, dt0, dt1, 
-     &   FEM%SOL, FEM%SOLi, FEM%SOLii, FEM%RESTART, err
+     &   NLS%MXE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
      &   )
      
-         if(FEM%RESTART)then 
-            call setDT0DT1(FEM%TSD, dt0, dt1, err)
+         if(NLS%RESTART)then 
+            call setDT0DT1(NLS%TSD, dt0, dt1, err)
          endif 
          if(err /= 0) return
          
@@ -1207,14 +1413,14 @@
          
       err = OK()
       return
-      end subroutine FEMSolutionInitialize     
+      end subroutine NLSSolutionInitialize     
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMSolutionUpdate(FEM,err)
+      subroutine NLSSolutionUpdate(NLS,err)
       implicit none
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1222,16 +1428,20 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from = 'FEMSolutionUpdate'
+      from = 'NLSSolutionUpdate'
       message = ''
       
 ! AJOUT DE LA CORRECTION 
-      call DAPERMXPY(FEM%nbUnknown,1.0d0,FEM%PERM,FEM%dSOL,FEM%SOL)
+      call DAPERMXPY(NLS%nbUnknown,1.0d0,NLS%PERM,NLS%dSOL,NLS%SOL)
       
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
+      select case(trim(NLS%version))
+       case('NSE')
+         call NSESolutionUpdate(NLS%NSE, NLS%SOL, err)
+         if(err /= 0) return
+      
       case('MXE')
-         call MXESolutionUpdate(FEM%MXE, FEM%SOL, err)
+         call MXESolutionUpdate(NLS%MXE, NLS%SOL, err)
          if(err /= 0) return
          
       case default
@@ -1244,14 +1454,14 @@
          
       err = OK()
       return
-      end subroutine FEMSolutionUpdate      
+      end subroutine NLSSolutionUpdate      
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMTimeStepInitialize(FEM,err)
+      subroutine NLSTimeStepInitialize(NLS,err)
       implicit none
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1259,15 +1469,23 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from = 'FEMTimeStepInitialize'
+      from = 'NLSTimeStepInitialize'
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
+      select case(trim(NLS%version))
+      case('NSE')
+         call NSETimeStepInitialize
+     &   (
+     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
+     &   err
+     &   )
+         if(err /= 0) return
+         
       case('MXE')
          call MXETimeStepInitialize
      &   (
-     &   FEM%MXE, FEM%Dn, FEM%SOL, FEM%SOLi, FEM%SOLii, FEM%SOLp, 
+     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
      &   err
      &   )
          if(err /= 0) return
@@ -1282,14 +1500,14 @@
          
       err = OK()
       return
-      end subroutine FEMTimeStepInitialize       
+      end subroutine NLSTimeStepInitialize       
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FEMTimeStepUpdate(FEM,err)
+      subroutine NLSTimeStepUpdate(NLS,err)
       implicit none
 ! ARGUMENTS
-      type(FEMData), intent(inout)              :: FEM
+      type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1300,39 +1518,71 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from = 'FEMTimeStepUpdate'
+      from = 'NLSTimeStepUpdate'
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
-      case('MXE')
-         call MXETimeStepUpdate
+      select case(trim(NLS%version))
+            case('NSE')
+         call NSETimeStepUpdate
      &   (
-     &   FEM%MXE, FEM%time, FEM%timeStep, FEM%Dn, FEM%SOL, FEM%SOLi, 
-     &   FEM%SOLii, FEM%SOLp, reallocMat, err
+     &   NLS%NSE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
+     &   NLS%SOLii, NLS%SOLp, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
          if(reallocMat)then 
             cdum = 'DCRS'
-            if(trim(FEM%solver)=='UMF') cdum = 'DCCS'
-            if(FEM%pkrylov) then
-               call delMat(FEM%AMat,err)
+            if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
+            if(NLS%pkrylov) then
+               call delMat(NLS%AMat,err)
             
-               MatDim = FEM%nbUnknown - FEM%ProjDim
-               if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+               MatDim = NLS%nbUnknown - NLS%ProjDim
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
-               MatDim = FEM%nbUnknown
-               if(FEM%pkrylov)then
-                  call delMat(FEM%PMat,err)
+               MatDim = NLS%nbUnknown
+               if(NLS%pkrylov)then
+                  call delMat(NLS%PMat,err)
                   if(err==0) 
-     &            call newMat(FEM%PMat,MatDim,MatDim,1,cdum,err)
+     &            call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
                endif
 
             else
-               MatDim = FEM%nbUnknown
-               call delMat(FEM%AMat,err)
-               if(err==0) call newMat(FEM%AMat,MatDim,MatDim,1,cdum,err)
+               MatDim = NLS%nbUnknown
+               call delMat(NLS%AMat,err)
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
+            endif        
+         endif 
+         if(err /= 0) return
+         
+      case('MXE')
+         call MXETimeStepUpdate
+     &   (
+     &   NLS%MXE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
+     &   NLS%SOLii, NLS%SOLp, reallocMat, err
+     &   )
+
+! REALLOCATION DES MATRICES SI NECESSAIRES
+         if(reallocMat)then 
+            cdum = 'DCRS'
+            if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
+            if(NLS%pkrylov) then
+               call delMat(NLS%AMat,err)
+            
+               MatDim = NLS%nbUnknown - NLS%ProjDim
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
+
+               MatDim = NLS%nbUnknown
+               if(NLS%pkrylov)then
+                  call delMat(NLS%PMat,err)
+                  if(err==0) 
+     &            call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
+               endif
+
+            else
+               MatDim = NLS%nbUnknown
+               call delMat(NLS%AMat,err)
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
             endif        
          endif 
          if(err /= 0) return
@@ -1346,14 +1596,14 @@
          
       err = OK()
       return
-      end subroutine FEMTimeStepUpdate         
+      end subroutine NLSTimeStepUpdate         
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine FEMWriteSolution(FEM, filename, err)
+      subroutine NLSWriteSolution(NLS, filename, err)
       implicit none 
 ! ARGUMENTS
-      type(FEMData)                             :: FEM
+      type(NLSData)                             :: NLS
       character(len=*), intent(in)              :: filename
       integer, intent(out)                      :: err 
       
@@ -1362,16 +1612,24 @@
       character(len=CST_BUFFLEN)                :: message
       
 ! INITIALISATION
-      from    = 'FEMWriteSolution'
+      from    = 'NLSWriteSolution'
       message = ''
 
 ! AIGUILLAGE 
-      select case(trim(FEM%version))
+      select case(trim(NLS%version))
+      case('MXE')
+         call NSEWriteSolution
+     &   (
+     &   NLS%NSE, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
+     &   NLS%time, NLS%SOL, err
+     &   )
+         if(err /= 0) return
+         
       case('MXE')
          call MXEWriteSolution
      &   (
-     &   FEM%MXE, trim(filename), FEM%maxTimeStep, FEM%timeStep, 
-     &   FEM%time, FEM%SOL, err
+     &   NLS%MXE, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
+     &   NLS%time, NLS%SOL, err
      &   )
          if(err /= 0) return
          
@@ -1384,9 +1642,9 @@
          
       err = OK()
       return 
-      end subroutine FEMWriteSolution
+      end subroutine NLSWriteSolution
 !======================================================================!
 !                                                                      !
 !======================================================================!            
-      end module FEMSolverMod   
+      end module NonLinSolverMod   
      

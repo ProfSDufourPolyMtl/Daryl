@@ -37,7 +37,7 @@
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
+     &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, err
@@ -87,8 +87,6 @@
       character(len=16), intent(out)                  :: solver
       logical, intent(out)                            :: krylov
       logical, intent(out)                            :: pkrylov
-      logical, intent(out)                            :: uzawa
-      double precision, intent(out)                   :: Ruzawa
       logical, intent(out)                            :: LPrecond
       character(len=8), intent(out)                   :: LPType
       logical, intent(out)                            :: RPrecond
@@ -188,8 +186,6 @@
       read(IOS_DATA, *) solver
       read(IOS_DATA, *) krylov
       read(IOS_DATA, *) pkrylov
-      read(IOS_DATA, *) uzawa
-      read(IOS_DATA, *) Ruzawa
       read(IOS_DATA, *) LPrecond
       read(IOS_DATA, *) LPType
       read(IOS_DATA, *) RPrecond
@@ -236,7 +232,7 @@
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
+     &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, err
@@ -256,7 +252,7 @@
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
+     &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, err
@@ -306,8 +302,6 @@
       character(len=16), intent(in)                   :: solver
       logical, intent(in)                             :: krylov
       logical, intent(in)                             :: pkrylov
-      logical, intent(in)                             :: uzawa
-      double precision, intent(in)                    :: Ruzawa
       logical, intent(in)                             :: LPrecond
       character(len=8), intent(in)                    :: LPType
       logical, intent(in)                             :: RPrecond
@@ -389,14 +383,14 @@
          isCnd = (isDirCnd .or. isPerCnd .or. isDebit .or. isCtrlPt)
       enddo 
      
-      if(isCnd .and. (pkrylov .or. uzawa))then 
+      if(isCnd .and. (pkrylov))then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
      & 'Les conditions directionnelles, periodiques, de debit et les'
          write(IOS_STDOUT,'(a)') 
      & 'points de controles sont incompatibles avec les methodes'
          write(IOS_STDOUT,'(a)') 
-     & 'iteratives projetees ou la methode d''Uzawa.'    
+     & 'iteratives projetees.'    
          write(IOS_STDOUT,'(a)') 'Too bad!'
          write(IOS_STDOUT,'(a)') 
         stop
@@ -407,68 +401,6 @@
          write(IOS_STDOUT,'(a)') 
      & 'Les methodes krylovs projetees sont incompatibles avec PSPG.'
          write(IOS_STDOUT,'(a)') 'Too bad!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if((trim(elType) == 'MINIC' .or. trim(elType) == 'P2PP1C')
-     &   .and. pkrylov)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'Les methodes krylovs projetees sont incompatibles avec'
-         write(IOS_STDOUT,'(a)') 'la condensation statique.'
-         write(IOS_STDOUT,'(a)') 'Too bad!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if((Ustabilize .or. Pstabilize) .and. uzawa)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'La methode de Uzawa est incompatible avec PSPG.'
-         write(IOS_STDOUT,'(a)') 'Too bad!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if((trim(elType) == 'MINIC'  .or.
-     &    trim(elType) == 'P2PP1C') .and. uzawa)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'La methode de Uzawa est incompatible avec'
-         write(IOS_STDOUT,'(a)') 'la condensation statique.'
-         write(IOS_STDOUT,'(a)') 'Too bad!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if(trim(elType) == 'P2PP1C' .and. Ustabilize)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     &   'La condensation statique avec stabilisation est un mode'
-         write(IOS_STDOUT,'(a)') 'non implemente pour P2PP1.'
-         write(IOS_STDOUT,'(a)') 'Au travail!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if((trim(elType) /= 'P1PP0' .and.
-     &    trim(elType) /= 'P2PP1') .and. uzawa)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 'La methode de Uzawa implementee est '
-         write(IOS_STDOUT,'(a)') 
-     &   'incompatible avec la pression continue.'
-         write(IOS_STDOUT,'(a)') 'Too bad!'
-         write(IOS_STDOUT,'(a)') 
-        stop
-      endif
-
-      if((pkrylov .or. krylov) .and. uzawa)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)')'La methode de Uzawa implementee est '
-         write(IOS_STDOUT,'(a)')
-     &   'incompatible avec les methodes krylovs.'
-         write(IOS_STDOUT,'(a)')'Too bad!'
          write(IOS_STDOUT,'(a)') 
         stop
       endif
@@ -536,7 +468,7 @@
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  uzawa, Ruzawa, solver, LPrecond, LPType, RPrecond, RPType, 
+     &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, err
@@ -587,8 +519,6 @@
       character(len=16), intent(in)                   :: solver
       logical, intent(in)                             :: krylov
       logical, intent(in)                             :: pkrylov
-      logical, intent(in)                             :: uzawa
-      double precision, intent(in)                    :: Ruzawa
       logical, intent(in)                             :: LPrecond
       character(len=8), intent(in)                    :: LPType
       logical, intent(in)                             :: RPrecond
@@ -1032,17 +962,6 @@
       write(IOS_LOG,'(a,1x,i0,t61,a)') 
      &   "| Maximum d'element par ligne  : ", Maxfil,                "|"   
          
-      write(IOS_LOG,'(a)') 
-     &   '|                                                           |'
-     
-      on_off = off
-      if(Uzawa) on_off = on    
-      write(IOS_LOG,'(a,1x,a,t61,a)') 
-     &   "| Methode de Uzawa             : ", trim(on_off),          "|"
-     
-      write(IOS_LOG,'(a,e13.6,t61,a)') 
-     &   "| Penalisation de Uzawa        : ", Ruzawa,                "|"
-     
       write(IOS_LOG,'(a)') 
      &   '|                                                           |'
      
