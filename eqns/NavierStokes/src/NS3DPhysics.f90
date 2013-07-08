@@ -295,14 +295,14 @@
       do k = 1, n
          do i = 1, 3*nbPhiU
 ! ON SHIFT A DROITE DE dU 
-            call VectShiftNIGamma
+            call VectShiftBkNIGamma
      &      (
      &      NIU, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
             GammaUkPdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON SHIFT A GAUCHE DE dU 
-            call VectShiftNIGamma
+            call VectShiftBkNIGamma
      &      (
      &      NIU, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
@@ -416,14 +416,14 @@
       do k = 1, n
           do i = 1, 3*nbPhiU
 ! ON SHIFT A DROITE DE dU 
-            call VectShiftNIGamma
+            call VectShiftBkNIGamma
      &      (
      &      NIU, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )     
             GammaUkPdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON SHIFT A GAUCHE DE dU 
-            call VectShiftNIGamma
+            call VectShiftBkNIGamma
      &      (
      &      NIU, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
