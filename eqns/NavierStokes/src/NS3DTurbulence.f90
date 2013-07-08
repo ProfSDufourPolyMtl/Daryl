@@ -2,7 +2,7 @@
       use IOStreamMod
       use ErrorMod
       use BlasAddonsMod
-      use NodalInterpolation
+      use NodalInterpolationMod
       implicit none 
 
 !======================================================================!
@@ -17,7 +17,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine EddyViscosity
+      subroutine NSEddyViscosity
      &  (
      &  EddyType, n, CSk, delta, GammaUk, OmegaUk, nuTurbk, err
      &  )
@@ -37,16 +37,16 @@
 ! EVALUATION DE LA VISCOSITE TURBULENTE
       select case(trim(EddyType))
       case('SMAGORINSKY') 
-         call SmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+         call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
 
       case('GERMANO') 
-         call SmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+         call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
 
       case('PIOMELLI') 
-         call SmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+         call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
 
       case('WALE') 
-         call WALEVisc(n, Csk, delta, GammaUk, OmegaUk, nuTurbk, err)
+         call NSWALEVisc(n, Csk, delta, GammaUk, OmegaUk, nuTurbk, err)
 
       case default
          err = INVALID_ARG_ERR()
@@ -54,14 +54,14 @@
       end select
 
       return
-      end subroutine EddyViscosity
+      end subroutine NSEddyViscosity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DEddyViscosity
+      subroutine NSDEddyViscosity
      &  (
      &  EddyType, n, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, 
-     &  dnuTurbk, dU, err
+     &  dnuTurbk, dU, NIU, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -75,34 +75,38 @@
       double precision, dimension(:,:,:), intent(in)  :: OmegaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
+      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 
 ! EVALUATION DE LA DERIVEE DE LA VISCOSITE TURBULENTE
       select case(trim(EddyType))
       case('SMAGORINSKY')
-         call DSmagVisc
+         call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, err
+     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, 
+     &   err
      &   )
 
       case('GERMANO')
-         call DSmagVisc
+         call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, err
+     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU,
+     &   err
      &   )
 
       case('PIOMELLI')
-         call DSmagVisc
+         call NSDSmagVisc
      &   (
-     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, err
+     &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, 
+     &   err
      &   )
 
       case('WALE')
-         call DWALEVisc
+         call NSDWALEVisc
      &   (
      &   n, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, dnuTurbk, 
-     &   dU, err
+     &   dU, NIU, err
      &   )
 
       case default
@@ -111,11 +115,11 @@
       end select
 
       return
-      end subroutine DEddyViscosity
+      end subroutine NSDEddyViscosity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine SmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+      subroutine NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
       implicit none 
 ! ARGUMENT(S)
       integer, intent(in)                             :: n
@@ -137,13 +141,13 @@
 
       err = OK()
       return
-      end subroutine SmagVisc
+      end subroutine NSSmagVisc
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DSmagVisc
+      subroutine NSDSmagVisc
      &  (
-     &  n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU,err
+     &  n, CSk, delta, GradPhiU, nbPhiU, GammaUk, dnuTurbk, dU, NIU, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -155,6 +159,7 @@
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
+      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -174,21 +179,17 @@
       do k = 1, n
          do i = 1, 3*nbPhiU
 ! ON SHIFT A DROITE DE dU 
-            call shiftGammaVar
+            call VectShiftBkNIGamma
      &      (
-     &      dU, GradPhiU, nbPhiU, GammaUk(1:3,1:3,k), i, k, 
-     &      GammaUkdUn(1:3,1:3), err
+     &      NIU, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
-
             GammaUkPdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON SHIFT A GAUCHE DE dU 
-            call shiftGammaVar
+            call VectShiftBkNIGamma
      &      (
-     &      -dU, GradPhiU, nbPhiU, GammaUk(1:3,1:3,k), i, k, 
-     &      GammaUkdUn(1:3,1:3), err
+     &      NIU, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
-
             GammaUkMdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE
@@ -199,11 +200,11 @@
 
       err = OK()
       return
-      end subroutine DSmagVisc
+      end subroutine NSDSmagVisc
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine WALEVisc
+      subroutine NSWALEVisc
      &  (
      &  nn, CSk, delta, GammaUk, OmegaUk, nuTurbk, err
      &  )
@@ -263,14 +264,14 @@
 
       err = OK()
       return
-      end subroutine WALEVisc
+      end subroutine NSWALEVisc
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DWALEVisc
+      subroutine NSDWALEVisc
      &  (
      &  nn, CSk, delta, GradPhiU, nbPhiU, GammaUk, OmegaUk, dnuTurbk, 
-     &  dU, err
+     &  dU, NIU, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -283,6 +284,7 @@
       double precision, dimension(:,:,:), intent(in)  :: OmegaUk
       double precision, dimension(:,:), intent(inout) :: dnuTurbk
       double precision, intent(in)                    :: dU
+      type(NodalInterp), intent(inout)                :: NIU
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -320,18 +322,14 @@
       do k = 1, nn
          do m = 1, 3*nbPhiU
 ! ON SHIFT A DROITE DE dU 
-            call shiftGammaVar
+            call VectShiftBkNIGamma
      &      (
-     &      dU, GradPhiU, nbPhiU,
-     &      GammaUk(1:3,1:3,k), m, k, GammaUkdUn(1:3,1:3),
-     &      err
+     &      NIU, dU, GammaUk(1:3,1:3,k), m, k, GammaUkdUn(1:3,1:3), err
      &      )
 
-            call shiftOmegaVar
+            call VectShiftBkNIOmega
      &      (
-     &      dU, GradPhiU, nbPhiU,
-     &      OmegaUk(1:3,1:3,k), m, k, OmegaUkdUn(1:3,1:3),
-     &      err
+     &      NIU, dU, OmegaUk(1:3,1:3,k), m, k, OmegaUkdUn(1:3,1:3), err
      &      )
 
 ! VARIATION A DROITE DE LA VISCOSITE
@@ -365,18 +363,14 @@
      &                +  SdijSdij**(5.0d0/4.0d0))
 
 ! ON SHIFT A GAUCHE DE dU 
-            call shiftGammaVar
+            call VectShiftBkNIGamma
      &      (
-     &      -dU, GradPhiU, nbPhiU, 
-     &      GammaUk(1:3,1:3,k), m, k, GammaUkdUn(1:3,1:3),
-     &      err
+     &      NIU, -dU, GammaUk(1:3,1:3,k), m, k, GammaUkdUn(1:3,1:3), err
      &      )
 
-            call shiftOmegaVar
+            call VectShiftBkNIOmega
      &      (
-     &      -dU, GradPhiU, nbPhiU, 
-     &      OmegaUk(1:3,1:3,k), m, k, OmegaUkdUn(1:3,1:3),
-     &      err
+     &      NIU, -dU, OmegaUk(1:3,1:3,k), m, k, OmegaUkdUn(1:3,1:3), err
      &      )
 
 
@@ -418,11 +412,11 @@
 
       err = OK()
       return
-      end subroutine DWALEVisc
+      end subroutine NSDWALEVisc
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine EddyThermalDiffusivity(nuTurbk, Prt, aTurbk, err)
+      subroutine NSEddyThermalDiffusivity(nuTurbk, Prt, aTurbk, err)
       implicit none 
 ! ARGUMENT(S)
       double precision, dimension(:), intent(in)      :: nuTurbk
@@ -438,11 +432,11 @@
 
       err = OK()
       return 
-      end subroutine EddyThermalDiffusivity
+      end subroutine NSEddyThermalDiffusivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DEddyThermalDiffusivity(dnuTurbk,Prt,daTurbk,err)
+      subroutine NSDEddyThermalDiffusivity(dnuTurbk,Prt,daTurbk,err)
       implicit none 
 ! ARGUMENT(S)
       double precision, dimension(:,:), intent(in)    :: dnuTurbk
@@ -458,11 +452,11 @@
 
       err = OK()
       return 
-      end subroutine DEddyThermalDiffusivity
+      end subroutine NSDEddyThermalDiffusivity
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Piomelli
+      double precision function NSPiomelli
      &  (
      &  delta, SijHat, UiUjHat, UiHat, CBijHat, err 
      &  )
@@ -519,15 +513,15 @@
       if(CD > 0.04d0)  CD = 0.04d0
       if(CD < 0.0d0)   CD = 0.0d0
 
-      Piomelli = CD
+      NSPiomelli = CD
 
       err = OK()
       return
-      end function Piomelli
+      end function NSPiomelli
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Germano
+      double precision function NSGermano
      &  (
      &  delta, SijHat, UiUjHat, UiHat, BijHat, err 
      &  )
@@ -586,11 +580,11 @@
       if(CD > 0.04d0)  CD = 0.04d0
       if(CD < 0.0d0)   CD = 0.0d0
 
-      Germano = CD
+      NSGermano = CD
 
       err = OK()
       return
-      end function Germano
+      end function NSGermano
 !======================================================================!
 !                                                                      !
 !======================================================================!

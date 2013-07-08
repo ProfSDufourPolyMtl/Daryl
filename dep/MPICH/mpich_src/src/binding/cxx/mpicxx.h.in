@@ -1316,15 +1316,15 @@ class Comm  {
         MPIX_CALLREF( this, MPI_Irsend( (void*)v1, v2, (MPI_Datatype)(v3.the_real_datatype), v4, v5, (MPI_Comm) the_real_comm, &(v7.the_real_request) ));
         return v7;
     }
+    virtual void Ssend( const void* v1, int v2, const Datatype &v3, int v4, int v5 ) const
+    {
+        MPIX_CALLREF( this, MPI_Ssend( (void*)v1, v2, (MPI_Datatype)(v3.the_real_datatype), v4, v5, (MPI_Comm) the_real_comm ));
+    }
     virtual Prequest Recv_init( void* v1, int v2, const Datatype &v3, int v4, int v5 ) const
     {
         Prequest v7;
         MPIX_CALLREF( this, MPI_Recv_init( v1, v2, (MPI_Datatype)(v3.the_real_datatype), v4, v5, (MPI_Comm) the_real_comm, &(v7.the_real_request) ));
         return v7;
-    }
-    virtual void Ssend( const void* v1, int v2, const Datatype &v3, int v4, int v5 ) const
-    {
-        MPIX_CALLREF( this, MPI_Ssend( (void*)v1, v2, (MPI_Datatype)(v3.the_real_datatype), v4, v5, (MPI_Comm) the_real_comm ));
     }
     virtual bool Iprobe( int v1, int v2, Status & v5 ) const
     {
@@ -2391,27 +2391,17 @@ class Cartcomm : public Intracomm {
     {
         MPIX_CALLREF( this, MPI_Cart_coords( (MPI_Comm) the_real_comm, v2, v3, v4 ));
     }
-    virtual int Get_dim( void ) const
-    {
-        int v2;
-        MPIX_CALLREF( this, MPI_Cartdim_get( (MPI_Comm) the_real_comm, &v2 ));
-        return v2;
-    }
-    virtual void Shift( int v2, int v3, int &v4, int &v5 ) const
-    {
-        MPIX_CALLREF( this, MPI_Cart_shift( (MPI_Comm) the_real_comm, v2, v3, &v4, &v5 ));
-    }
-    Cartcomm Dup( void ) const
-    {
-        Cartcomm v2;
-        MPIX_CALLREF( this, MPI_Comm_dup( (MPI_Comm) the_real_comm, &(v2.the_real_comm) ));
-        return v2;
-    }
     virtual int Get_cart_rank( const MPICH2_CONST int * v2 ) const
     {
         int v3;
         MPIX_CALLREF( this, MPI_Cart_rank( (MPI_Comm) the_real_comm, (MPICH2_CONST int *)v2, &v3 ));
         return v3;
+    }
+    virtual int Get_dim( void ) const
+    {
+        int v2;
+        MPIX_CALLREF( this, MPI_Cartdim_get( (MPI_Comm) the_real_comm, &v2 ));
+        return v2;
     }
     virtual void Get_topo( int v2, int * v3, bool v4[], int * v5 ) const
     {
@@ -2459,6 +2449,16 @@ class Cartcomm : public Intracomm {
 
             delete[] l2;
         return v3;
+    }
+    virtual void Shift( int v2, int v3, int &v4, int &v5 ) const
+    {
+        MPIX_CALLREF( this, MPI_Cart_shift( (MPI_Comm) the_real_comm, v2, v3, &v4, &v5 ));
+    }
+    Cartcomm Dup( void ) const
+    {
+        Cartcomm v2;
+        MPIX_CALLREF( this, MPI_Comm_dup( (MPI_Comm) the_real_comm, &(v2.the_real_comm) ));
+        return v2;
     }
     
 // If the compiler does not support variable return types, return a 

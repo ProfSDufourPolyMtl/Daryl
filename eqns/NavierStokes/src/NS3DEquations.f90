@@ -4,9 +4,8 @@
       use IOStreamMod
       use BlasAddonsMod
       use ElementMod
-      use EvaluationMod
       use FittingMod
-      use InterpolationMod
+      use NodalInterpolationMod
       use DataIOMod
       use LinearSolverMod
       use MatrixMod
@@ -17,9 +16,9 @@
       use UserDefineMod
       use ServiceFunctionMod
       use DerivativeRecoveryMod
-      use PhysicsMod
-      use MultiphaseMod
-      use TurbulenceMod
+      use NSPhysicsMod
+      use NSMultiphaseMod
+      use NSTurbulenceMod
       use NSEResiduMod
 
       implicit none 
@@ -40,7 +39,7 @@
       type(MeshData), pointer                   :: MD          => NULL()
 
 ! PROPRIETES PHYSIQUES
-      type(PhysicsData), pointer                :: PD          => NULL()
+      type(NSPhysicsData), pointer              :: PD          => NULL()
 
 ! SCHEMA EN TEMPS
       type(TimeSchemeData), pointer             :: TSD         => NULL()
@@ -178,6 +177,76 @@
       character(len=8)                          :: FstabType    ='SUPG'
       character(len=8)                          :: PstabType    ='PSPG'
 
+! INTERPOLATION
+! LE CHAMP DE VITESSE
+      double precision,dimension(:),pointer       :: U        => NULL()
+      double precision,dimension(:),pointer       :: UHalf    => NULL()
+      double precision,dimension(:),pointer       :: Ui       => NULL()
+      double precision,dimension(:),pointer       :: Uii      => NULL()
+
+! INTERPOLANT NODAL  
+      type(NodalInterp)                           :: UNI      
+      integer                                     :: nbPhiU    = 0
+      double precision, dimension(:,:), pointer   :: PhiU      => NULL()
+      double precision, dimension(:,:,:), pointer :: GradPhiU  => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiU => NULL()
+      double precision,dimension(:,:,:,:),pointer ::HesPhiU    => NULL()
+      double precision,dimension(:,:,:,:),pointer ::BkHesPhiU  => NULL()
+
+! LA TEMPERATURE
+      double precision,dimension(:),pointer       :: T        => NULL()
+      double precision,dimension(:),pointer       :: Ti       => NULL()
+      double precision,dimension(:),pointer       :: Tii      => NULL() 
+
+! INTERPOLANT NODAL
+      type(NodalInterp)                           :: TNI 
+      integer                                     :: nbPhiT    = 0
+      double precision, dimension(:,:), pointer   :: PhiT      => NULL()
+      double precision, dimension(:,:,:), pointer :: GradPhiT  => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiT => NULL()
+      double precision,dimension(:,:,:,:),pointer ::HesPhiT    => NULL()
+      double precision,dimension(:,:,:,:),pointer ::BkHesPhiT  => NULL()
+
+! LA CONCENTRATION
+      double precision,dimension(:),pointer       :: F        => NULL()
+      double precision,dimension(:),pointer       :: Fi       => NULL()
+      double precision,dimension(:),pointer       :: Fii      => NULL()
+
+! INTERPOLANT NODAL
+      type(NodalInterp)                           :: FNI    
+! JE SUIS RENDU LA 
+
+!       integer                                   :: nbPhiU   = 0
+      integer                                   :: nbPhiP   = 0
+!       integer                                   :: nbPhiT   = 0
+      integer                                   :: nbPhiF   = 0
+
+!       double precision, dimension(:,:), pointer :: PhiU     => NULL()
+      double precision, dimension(:,:), pointer :: PhiP     => NULL()
+!       double precision, dimension(:,:), pointer :: PhiT     => NULL()
+      double precision, dimension(:,:), pointer :: PhiF     => NULL()
+
+!       double precision, dimension(:,:,:), pointer :: GradPhiU  => NULL()
+      double precision, dimension(:,:,:), pointer :: GradPhiP  => NULL()
+!       double precision, dimension(:,:,:), pointer :: GradPhiT  => NULL()
+      double precision, dimension(:,:,:), pointer :: GradPhiF  => NULL()
+
+!       double precision, dimension(:,:,:), pointer ::BkGradPhiU => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
+!       double precision, dimension(:,:,:), pointer ::BkGradPhiT => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiF => NULL()
+
+
+!       double precision,dimension(:,:,:,:),pointer::HesPhiU     => NULL()
+!       double precision,dimension(:,:,:,:),pointer::BkHesPhiU   => NULL()
+
+!       double precision,dimension(:,:,:,:),pointer::HesPhiT     => NULL()
+!       double precision,dimension(:,:,:,:),pointer::BkHesPhiT   => NULL()
+
+      double precision,dimension(:,:,:,:),pointer::HesPhiF     => NULL()
+      double precision,dimension(:,:,:,:),pointer::BkHesPhiF   => NULL()
+
+
 ! SYSTEME LOCAL
       double precision,dimension(:,:),pointer   :: elMat     => NULL()
       double precision, dimension(:), pointer   :: elRHS     => NULL()
@@ -191,14 +260,14 @@
       double precision, dimension(3)            :: elDim     = 0.0d0
       double precision, dimension(3,3)          :: Bk        = 0.0d0
 
-      double precision,dimension(:),pointer     :: U        => NULL()
-      double precision,dimension(:),pointer     :: UHalf    => NULL()
-      double precision,dimension(:),pointer     :: Ui       => NULL()
-      double precision,dimension(:),pointer     :: Uii      => NULL()
+!       double precision,dimension(:),pointer     :: U        => NULL()
+!       double precision,dimension(:),pointer     :: UHalf    => NULL()
+!       double precision,dimension(:),pointer     :: Ui       => NULL()
+!       double precision,dimension(:),pointer     :: Uii      => NULL()
 
-      double precision,dimension(:),pointer     :: T        => NULL()
-      double precision,dimension(:),pointer     :: Ti       => NULL()
-      double precision,dimension(:),pointer     :: Tii      => NULL()
+!       double precision,dimension(:),pointer     :: T        => NULL()
+!       double precision,dimension(:),pointer     :: Ti       => NULL()
+!       double precision,dimension(:),pointer     :: Tii      => NULL()
 
       double precision,dimension(:),pointer     :: F        => NULL()
       double precision,dimension(:),pointer     :: Fi       => NULL()
@@ -209,37 +278,6 @@
 ! INFORMATIONS
       double precision                          :: mass
       double precision, dimension(3)            :: vols
-
-! INTERPOLATION
-      integer                                   :: nbPhiU   = 0
-      integer                                   :: nbPhiP   = 0
-      integer                                   :: nbPhiT   = 0
-      integer                                   :: nbPhiF   = 0
-
-      double precision, dimension(:,:), pointer :: PhiU     => NULL()
-      double precision, dimension(:,:), pointer :: PhiP     => NULL()
-      double precision, dimension(:,:), pointer :: PhiT     => NULL()
-      double precision, dimension(:,:), pointer :: PhiF     => NULL()
-
-      double precision, dimension(:,:,:), pointer :: GradPhiU  => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiP  => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiT  => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiF  => NULL()
-
-      double precision, dimension(:,:,:), pointer ::BkGradPhiU => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiT => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiF => NULL()
-
-
-      double precision,dimension(:,:,:,:),pointer::HesPhiU     => NULL()
-      double precision,dimension(:,:,:,:),pointer::BkHesPhiU   => NULL()
-
-      double precision,dimension(:,:,:,:),pointer::HesPhiT     => NULL()
-      double precision,dimension(:,:,:,:),pointer::BkHesPhiT   => NULL()
-
-      double precision,dimension(:,:,:,:),pointer::HesPhiF     => NULL()
-      double precision,dimension(:,:,:,:),pointer::BkHesPhiF   => NULL()
 
 
 ! POUR LA TENSION SUPERFICIELLE 

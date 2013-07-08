@@ -1,15 +1,15 @@
 
 ##### User configurable options #####
 
-MPI_CC      = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
+MPI_CC      = gcc  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER = $(MPI_CC)
 #
 MPI_CFLAGS  = 
 MPI_LIBS    = 
 CFLAGS      =    -O2
-MPE_INCDIR  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
-MPE_LIBDIR  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
-PROF_LIBS   = -L$(MPE_LIBDIR) -lmpe -lX11 $(MPI_LIBS) -lm
+MPE_INCDIR  = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+MPE_LIBDIR  = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+PROF_LIBS   = -L$(MPE_LIBDIR) -lmpe -L/usr/X11/lib -lX11 $(MPI_LIBS) -lm
 #
 INCLUDE_DIR = -I$(MPE_INCDIR)
 LDFLAGS     =  

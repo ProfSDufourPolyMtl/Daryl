@@ -29,7 +29,7 @@
 #
 # Directory locations: Fixed for any MPI implementation.
 # Set from the directory arguments to configure (e.g., --prefix=/usr/local)
-prefix=/home/roland/Projects/Daryl/Dependencies/MPICH
+prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH
 exec_prefix=${prefix}
 sysconfdir=${prefix}/etc
 includedir=${prefix}/include
@@ -42,14 +42,14 @@ F77="gfortran"
 F77CPP=""
 FFLAGS=" "
 LDFLAGS="  "
-LIBS="-lopa -lmpl  -lrt -lpthread   "
+LIBS="-lopa -lmpl  -lpthread   "
 MPICH2_VERSION="1.5"
 
 enable_wrapper_rpath="no"
 
 # MPICH2 ADDITION
 # Shared library suffix, including any period (normally "so").
-shrext=".so"
+shrext=".dylib"
 
 # How to pass a linker flag through the compiler.
 wl="-Wl,"
@@ -58,7 +58,7 @@ wl="-Wl,"
 libext="a"
 
 # Shared library suffix (normally "so").
-shlibext="so"
+shlibext="dylib"
 
 # Format of library name prefix.
 libname_spec="lib\$name"
@@ -68,7 +68,7 @@ library_names_spec="\$libname\$shrext"
 
 # Flag to hardcode $libdir into a binary during linking.
 # This must work even if $libdir does not exist.
-hardcode_libdir_flag_spec="\${wl}-rpath \${wl}\$libdir"
+hardcode_libdir_flag_spec=""
 
 # Whether we need a single -rpath flag with a separated argument.
 hardcode_libdir_separator=""
@@ -284,7 +284,7 @@ fi
 # Derived variables.  These are assembled from variables set from the
 # default, environment, configuration file (if any) and command-line
 # options (if any)
-mpilibs=" -lmpich"
+mpilibs="-lpmpich -lmpich"
 
 # Handle the case of a profile switch
 if [ -n "$profConf" ] ; then

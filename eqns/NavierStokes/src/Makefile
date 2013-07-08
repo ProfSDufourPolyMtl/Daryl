@@ -6,7 +6,8 @@ LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
 
-OBJS	=	NS3DMultiphase.o
+OBJS	=	NS3DMultiphase.o \
+			NS3DTurbulence.o
 
 FINCLUDE=	-I../../../global/include/ \
 		-I../../../kernel/include/ \
@@ -23,6 +24,9 @@ lib:  $(OBJS)
 
 NS3DMultiphase.o:./NS3DMultiphase.f90
 	 $(F90) -c $(FFLAGS) ./NS3DMultiphase.f90 $(FINCLUDE)
+
+NS3DTurbulence.o: ./NS3DTurbulence.f90
+	 $(F90) -c $(FFLAGS) ./NS3DTurbulence.f90 $(FINCLUDE)
 
 
 

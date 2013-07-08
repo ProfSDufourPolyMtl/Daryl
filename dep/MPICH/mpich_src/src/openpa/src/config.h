@@ -58,10 +58,10 @@
 #define HAVE_PTHREAD_H 1
 
 /* Define to 1 if you have the `pthread_yield' function. */
-#define HAVE_PTHREAD_YIELD 1
+/* #undef HAVE_PTHREAD_YIELD */
 
 /* Define to 1 if you have the `sched_yield' function. */
-/* #undef HAVE_SCHED_YIELD */
+#define HAVE_SCHED_YIELD 1
 
 /* Define to 1 if you have the <stddef.h> header file. */
 #define HAVE_STDDEF_H 1

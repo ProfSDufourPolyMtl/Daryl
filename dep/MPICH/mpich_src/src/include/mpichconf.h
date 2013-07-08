@@ -143,10 +143,10 @@
 /* #undef HAVE_CFUUIDCREATE */
 
 /* Define to 1 if you have the `clock_getres' function. */
-#define HAVE_CLOCK_GETRES 1
+/* #undef HAVE_CLOCK_GETRES */
 
 /* Define to 1 if you have the `clock_gettime' function. */
-#define HAVE_CLOCK_GETTIME 1
+/* #undef HAVE_CLOCK_GETTIME */
 
 /* Define to 1 if you have the <complex.h> header file. */
 #define HAVE_COMPLEX_H 1
@@ -158,7 +158,7 @@
 /* #undef HAVE_CPU_SET_MACROS */
 
 /* Define if cpu_set_t is defined in sched.h */
-#define HAVE_CPU_SET_T 1
+/* #undef HAVE_CPU_SET_T */
 
 /* Define to 1 if you have the <ctype.h> header file. */
 #define HAVE_CTYPE_H 1
@@ -173,7 +173,7 @@
 #define HAVE_CXX_EXCEPTIONS /**/
 
 /* Define if multiple __attribute__((alias)) are supported */
-#define HAVE_C_MULTI_ATTR_ALIAS 1
+/* #undef HAVE_C_MULTI_ATTR_ALIAS */
 
 /* Define if debugger support is included */
 /* #undef HAVE_DEBUGGER_SUPPORT */
@@ -200,7 +200,7 @@
 #define HAVE_DOUBLE__COMPLEX 1
 
 /* Define to 1 if you have the <endian.h> header file. */
-#define HAVE_ENDIAN_H 1
+/* #undef HAVE_ENDIAN_H */
 
 /* Define to 1 if you have the <errno.h> header file. */
 #define HAVE_ERRNO_H 1
@@ -333,7 +333,7 @@
 #define HAVE_LONG_LONG_INT 1
 
 /* Define to 1 if you have the `mach_absolute_time' function. */
-/* #undef HAVE_MACH_ABSOLUTE_TIME */
+#define HAVE_MACH_ABSOLUTE_TIME 1
 
 /* Define to 1 if you have the <mach-o/dyld.h> header file. */
 /* #undef HAVE_MACH_O_DYLD_H */
@@ -391,7 +391,7 @@
 #define HAVE_MPI_F_INIT_WORKS_WITH_C 1
 
 /* Define if multiple weak symbols may be defined */
-#define HAVE_MULTIPLE_PRAGMA_WEAK 1
+/* #undef HAVE_MULTIPLE_PRAGMA_WEAK */
 
 /* Define to 1 if you have the `munmap' function. */
 #define HAVE_MUNMAP 1
@@ -439,7 +439,7 @@
 /* #undef HAVE_PRAGMA_HP_SEC_DEF */
 
 /* Supports weak pragma */
-#define HAVE_PRAGMA_WEAK 1
+/* #undef HAVE_PRAGMA_WEAK */
 
 /* Define to 1 if you have the `pthread_cleanup_push' function. */
 /* #undef HAVE_PTHREAD_CLEANUP_PUSH */
@@ -454,10 +454,10 @@
 #define HAVE_PTHREAD_MUTEX_RECURSIVE 1
 
 /* Define if PTHREAD_MUTEX_RECURSIVE_NP is available in pthread.h */
-#define HAVE_PTHREAD_MUTEX_RECURSIVE_NP 1
+/* #undef HAVE_PTHREAD_MUTEX_RECURSIVE_NP */
 
 /* Define to 1 if you have the `pthread_yield' function. */
-#define HAVE_PTHREAD_YIELD 1
+/* #undef HAVE_PTHREAD_YIELD */
 
 /* Define to 1 if you have the `ptrace' function. */
 /* #undef HAVE_PTRACE */
@@ -482,13 +482,13 @@
 #define HAVE_RUNTIME_THREADCHECK 1
 
 /* Define to 1 if you have the `sched_getaffinity' function. */
-#define HAVE_SCHED_GETAFFINITY 1
+/* #undef HAVE_SCHED_GETAFFINITY */
 
 /* Define to 1 if you have the <sched.h> header file. */
 #define HAVE_SCHED_H 1
 
 /* Define to 1 if you have the `sched_setaffinity' function. */
-#define HAVE_SCHED_SETAFFINITY 1
+/* #undef HAVE_SCHED_SETAFFINITY */
 
 /* Define to 1 if you have the `sched_yield' function. */
 #define HAVE_SCHED_YIELD 1
@@ -599,7 +599,7 @@
 #define HAVE_STRUCT_IFREQ 1
 
 /* Define if sys/bitypes.h exists */
-#define HAVE_SYS_BITYPES_H 1
+/* #undef HAVE_SYS_BITYPES_H */
 
 /* Define to 1 if you have the <sys/ioctl.h> header file. */
 #define HAVE_SYS_IOCTL_H 1
@@ -629,7 +629,7 @@
 #define HAVE_SYS_SOCKET_H 1
 
 /* Define to 1 if you have the <sys/sockio.h> header file. */
-/* #undef HAVE_SYS_SOCKIO_H */
+#define HAVE_SYS_SOCKIO_H 1
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #define HAVE_SYS_STAT_H 1
@@ -656,7 +656,7 @@
 /* #undef HAVE_THREAD_H */
 
 /* Define to 1 if you have the `thread_policy_set' function. */
-/* #undef HAVE_THREAD_POLICY_SET */
+#define HAVE_THREAD_POLICY_SET 1
 
 /* Define to 1 if you have the `thr_yield' function. */
 /* #undef HAVE_THR_YIELD */
@@ -695,10 +695,10 @@
 #define HAVE_USLEEP 1
 
 /* Define to 1 if you have the `uuid_generate' function. */
-/* #undef HAVE_UUID_GENERATE */
+#define HAVE_UUID_GENERATE 1
 
 /* Define to 1 if you have the <uuid/uuid.h> header file. */
-/* #undef HAVE_UUID_UUID_H */
+#define HAVE_UUID_UUID_H 1
 
 /* Define if we have va_copy */
 #define HAVE_VA_COPY 1
@@ -871,7 +871,7 @@
 /* #undef MPIU_THREAD_SUPPRESS_PREDEFINED_REFCOUNTS */
 
 /* If the compiler supports a TLS storage class define it to that here */
-#define MPIU_TLS_SPECIFIER __thread
+/* #undef MPIU_TLS_SPECIFIER */
 
 /* Define if /bin must be in path */
 /* #undef NEEDS_BIN_IN_PATH */
@@ -1119,7 +1119,7 @@
 /* #undef USE_NOPOSIX_FOR_IFCONF */
 
 /* Define to use nothing to yield processor */
-#define USE_NOTHING_FOR_YIELD 1
+/* #undef USE_NOTHING_FOR_YIELD */
 
 /* Define if PMI2 API must be used */
 /* #undef USE_PMI2_API */
@@ -1132,7 +1132,7 @@
 /* #undef USE_PTHREAD_STDIN_REDIRECTION */
 
 /* Define to use sched_yield to yield processor */
-/* #undef USE_SCHED_YIELD_FOR_YIELD */
+#define USE_SCHED_YIELD_FOR_YIELD 1
 
 /* Define to use select to yield processor */
 /* #undef USE_SELECT_FOR_YIELD */
@@ -1165,7 +1165,7 @@
 /* #undef USE_USLEEP_FOR_YIELD */
 
 /* Define if weak symbols should be used */
-#define USE_WEAK_SYMBOLS 1
+/* #undef USE_WEAK_SYMBOLS */
 
 /* Define to use yield to yield processor */
 /* #undef USE_YIELD_FOR_YIELD */

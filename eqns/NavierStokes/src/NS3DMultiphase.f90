@@ -1,8 +1,4 @@
-<<<<<<< HEAD
       module NSMultiphaseMod
-=======
-      module NS3DMultiphaseMod
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
       use ConstantMod
       use BlasAddonsMod
       implicit none 
@@ -36,11 +32,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-<<<<<<< HEAD
-      double precision function PseudoConcentration(ord,Dist,eps)
-=======
       double precision function NSPseudoConcentration(ord,Dist,eps)
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
       implicit none 
 ! ARGUMENTS
       integer, intent(in)                       :: ord
@@ -70,49 +62,29 @@
 ! LA FONCTION
          case(0)
             if(Dist <= -eps)then 
-<<<<<<< HEAD
-              PseudoConcentration = PCMIN
-            elseif(Dist >= eps)then 
-              PseudoConcentration = PCMAX
-            else
-               PseudoConcentration = 
-=======
               NSPseudoConcentration = PCMIN
             elseif(Dist >= eps)then 
               NSPseudoConcentration = PCMAX
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         PCM*(Dist/eps + sin(Pi*Dist/eps)/Pi) + ISO
             endif
 
 ! SA DERIVEE PREMIERE
          case(1)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = 
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         PCM*(1.0d0 + cos(Pi*Dist/eps))/eps
             endif
 
 ! SA DERIVEE SECONDE
          case(2)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = 
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         -PCM*(Pi/(eps*eps))*sin(Pi*Dist/eps)
             endif
          end select
@@ -122,19 +94,11 @@
 ! LA FONCTION
          case(0)
             if(Dist <= -eps)then 
-<<<<<<< HEAD
-              PseudoConcentration = PCMIN
-            elseif(Dist >= eps)then 
-              PseudoConcentration = PCMAX
-            else
-               PseudoConcentration = 
-=======
               NSPseudoConcentration = PCMIN
             elseif(Dist >= eps)then 
               NSPseudoConcentration = PCMAX
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         PCM*((4.0d0*eps-2.0d0*Dist)*(Dist+eps)**2.0d0
      &          /(4.0d0*eps**3.0d0) - 1.0d0) + ISO
             endif
@@ -142,30 +106,18 @@
 ! SA DERIVEE PREMIERE
          case(1)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = 
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         -PCM*1.5d0*(Dist+eps)*(Dist-eps)/eps**3.0d0
             endif
 
 ! SA DERIVEE SECONDE
          case(2)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = 
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = 
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
      &         -PCM*3.0d0*Dist/eps**3.0d0
             endif
          end select
@@ -175,76 +127,31 @@
 ! LA FONCTION
          case(0)
             if(Dist <= -eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = PCMIN
-            elseif(Dist >= eps)then 
-               PseudoConcentration = PCMAX
-            else
-               PseudoConcentration = PCM*(Dist/eps) + ISO
-=======
                NSPseudoConcentration = PCMIN
             elseif(Dist >= eps)then 
                NSPseudoConcentration = PCMAX
             else
                NSPseudoConcentration = PCM*(Dist/eps) + ISO
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
             endif
 
 ! SA DERIVEE PREMIERE
          case(1)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = PCM*(1.0d0/eps)
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = PCM*(1.0d0/eps)
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
             endif
 
 ! SA DERIVEE SECONDE
          case(2)
             if(Dist <= -eps .or. Dist >= eps)then 
-<<<<<<< HEAD
-               PseudoConcentration = 0.0d0
-            else
-               PseudoConcentration = 0.0d0
-=======
                NSPseudoConcentration = 0.0d0
             else
                NSPseudoConcentration = 0.0d0
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
             endif
          end select
       end select
       return
-<<<<<<< HEAD
-      end function PseudoConcentration
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function getPseudoConcISO()
-      implicit none 
-
-      getPseudoConcISO = ISO
-      return
-      end function getPseudoConcISO
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function DeltaDirac()
-      implicit none 
-
-      DeltaDirac = 1.0d0/(PCMAX - PCMIN)
-      return
-      end function DeltaDirac
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine PseudoConcNormalize(N,F)
-=======
       end function NSPseudoConcentration
 !======================================================================!
 !                                                                      !
@@ -268,7 +175,6 @@
 !                                                                      !
 !======================================================================!
       subroutine NSPseudoConcNormalize(N,F)
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
       implicit none 
 ! ARGUMENTS
       integer, intent(in)                             :: N
@@ -278,19 +184,11 @@
       call NORMALIZE(N,F,PCMIN,PCMAX)
       
       return
-<<<<<<< HEAD
-      end subroutine PseudoConcNormalize
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine PseudoConcMerge(N,F,u,v)
-=======
       end subroutine NSPseudoConcNormalize
 !======================================================================!
 !                                                                      !
 !======================================================================!
       subroutine NSPseudoConcMerge(N,F,u,v)
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
       implicit none 
 ! ARGUMENTS
       integer, intent(in)                             :: N
@@ -326,16 +224,8 @@
       call DCOPY(n, u, 1, v, 1)
 
       return 
-<<<<<<< HEAD
-      end subroutine PseudoConcMerge
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      end module NSMultiphaseMod
-=======
       end subroutine NSPseudoConcMerge
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NS3DMultiphaseMod
->>>>>>> 489a6a56713f5b95272a87eeaea112bd6043f2d1
+      end module NSMultiphaseMod
