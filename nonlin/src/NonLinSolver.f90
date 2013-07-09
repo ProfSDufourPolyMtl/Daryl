@@ -150,6 +150,7 @@
 ! VARIABLES COMMUNES
       character(len=8)                          :: elType
       character(len=32)                         :: problem
+      character(len=32)                         :: buffer
       logical                                   :: unsteady
       character(len=16)                         :: solver
       logical                                   :: krylov
@@ -220,7 +221,7 @@
       logical                                   :: NSDG
       character(len=8)                          :: NStimeScheme
       character(len=8)                          :: TRtimeScheme
-      logical, dimension(12)                    :: MSOptVar      
+      logical, dimension(12)                    :: NSOptVar      
       
 ! VARIABLES MAXWELL      
       character(len=8)                          :: MXmuType
@@ -286,7 +287,7 @@
      &   elType, problem, NSthermic, unsteady, NSmultiPhase, NSLEVEL, 
      &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
      &   NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, NSRecType, 
-     &   NSviscType, NSmu, NSeta, CNSYm, lNSambda, NSCYn, NSLES, 
+     &   NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, NSLES, 
      &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
      &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
      &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
@@ -314,7 +315,7 @@
      
          call NSPhysicsInitialize
      &   (
-     &   NLS%MSPD, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
+     &   NLS%NSPD, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
      &   NSrho, NSCv, NSCk, err
      &   )
          if(err /= 0) stop   
@@ -527,7 +528,8 @@
 
          call ElementInitialize
      &   (
-     &   NLS%ED, elType, problem, mixed, .FALSE., .FALSE., .FALSE., err
+     &   NLS%ED, elType, problem, MXmixed, .FALSE., .FALSE., .FALSE., 
+     &   err
      &   )
          if(err /= 0) stop
       
@@ -560,7 +562,7 @@
 
          call MXEInitialize
      &   (
-     &   NLS%MXE, NLS%MD, NLS%ED, NLS%PD, NLS%TSD, NLS%QD, 
+     &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
      &   problem, du, precdeg, unsteady, MXmixed, MXregularized, 
      &   MXrparam, TimeScheme, ProjDim, err
      &   )
@@ -636,7 +638,8 @@
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture du fichier Daryl.log                        |'    
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
-      select case(trim(NLS%version)=='NSE')
+      select case(trim(NLS%version))
+      case('NSE')
          call NSEWriteDataLog
      &   (
      &   NLS%MD, elType, problem, NSthermic, unsteady, NSmultiPhase, 
@@ -651,6 +654,7 @@
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NStimeScheme,
      &   TRtimeScheme, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
      &   )
+
       end select
      
       write(IOS_STDOUT,'(a)') 
@@ -697,9 +701,7 @@
       case('MXE')
          call MXEFinalize(NLS%MXE,err)
          call MXPhysicsFinalize(NLS%MXPD,err)
-         
-      case default
-      
+               
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, from)
@@ -723,10 +725,10 @@
       if(associated(NLS%SOL))    deallocate(NLS%SOL)
       if(associated(NLS%SOLi))   deallocate(NLS%SOLi)
       if(associated(NLS%SOLii))  deallocate(NLS%SOLii)
-      if(associated(NLS%dSO))    deallocate(NLS%dSOL)
+      if(associated(NLS%dSOL))    deallocate(NLS%dSOL)
       if(associated(NLS%SOLp))   deallocate(NLS%SOLp)
       if(associated(NLS%Dn))     deallocate(NLS%Dn)
-      if(associated(NLS%RH))     deallocate(NLS%RHS)
+      if(associated(NLS%RHS))     deallocate(NLS%RHS)
       if(associated(NLS%PERM))   deallocate(NLS%PERM)
       
       
@@ -1617,7 +1619,7 @@
 
 ! AIGUILLAGE 
       select case(trim(NLS%version))
-      case('MXE')
+      case('NSE')
          call NSEWriteSolution
      &   (
      &   NLS%NSE, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
