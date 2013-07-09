@@ -1,4 +1,4 @@
-      module NSEquationsMod
+      module NS3DEquationsMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use IOStreamMod
@@ -6,7 +6,6 @@
       use ElementMod
       use FittingMod
       use NodalInterpolationMod
-      use NSDataIOMod
       use LinearSolverMod
       use MatrixMod
       use MeshMod
@@ -16,10 +15,11 @@
       use UserDefineMod
       use ServiceFunctionMod
       use DerivativeRecoveryMod
-      use NSPhysicsMod
-      use NSMultiphaseMod
-      use NSTurbulenceMod
-      use NSResiduMod
+      use NS3DPhysicsMod
+      use NS3DDataIOMod
+      use NS3DMultiphaseMod
+      use NS3DTurbulenceMod
+      use NS3DResiduMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -5944,6 +5944,6 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!       
-      end module NSEquationsMod
+      end module NS3DEquationsMod
       
       

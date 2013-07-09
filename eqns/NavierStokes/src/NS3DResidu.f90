@@ -1,4 +1,4 @@
-      module NSResiduMod
+      module NS3DResiduMod
       use ErrorMod
       use BlasAddonsMod
       use ElementMod
@@ -4843,4 +4843,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSResiduMod
+      end module NS3DResiduMod

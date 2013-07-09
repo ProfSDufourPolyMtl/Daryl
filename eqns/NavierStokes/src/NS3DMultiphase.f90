@@ -1,4 +1,4 @@
-      module NSMultiphaseMod
+      module NS3DMultiphaseMod
       use ConstantMod
       use BlasAddonsMod
       implicit none 
@@ -228,4 +228,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSMultiphaseMod
+      end module NS3DMultiphaseMod

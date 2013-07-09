@@ -1,4 +1,4 @@
-      module NSTurbulenceMod
+      module NS3DTurbulenceMod
       use IOStreamMod
       use ErrorMod
       use BlasAddonsMod
@@ -584,4 +584,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSTurbulenceMod
+      end module NS3DTurbulenceMod
