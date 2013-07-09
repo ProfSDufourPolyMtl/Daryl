@@ -3574,20 +3574,6 @@
       enddo
       call DZEROS(ELDOF, NSE%elRHS)
 
-! POUR LA RECCUPERATION DES BULLES
-      if(isStaticCond(NSE%ED,err)) then
-         idum = getMeshVarNbUnknown(NSE%MD,'',err)
-         do i = 1, ELDOF
-            j = NSE%elNumbr(i)
-            if(j <= idum)then
-               j = PERM(j)
-               NSE%eldUTFP(i) = dUTFP(j)
-            else
-               NSE%eldUTFP(i) = 0.0d0
-            endif
-         enddo
-      endif
-
       err = OK()
       return
       end subroutine NSEAssemblySetup
@@ -4345,7 +4331,7 @@
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, UTFP, UTFPi, UTFPii, pkrylov, Uzawa, RUzawa, diff, 
+     &  NSE, time, UTFP, UTFPi, UTFPii, pkrylov, diff, 
      &  buildMat, PERM, AMat, PMat, dUTFP, RHS, err
      &  )
       implicit none 
@@ -4356,8 +4342,6 @@
       double precision, dimension(:), intent(in)   :: UTFPi
       double precision, dimension(:), intent(in)   :: UTFPii
       logical, intent(in)                          :: pkrylov
-      logical, intent(in)                          :: Uzawa
-      double precision, intent(in)                 :: RUzawa
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
@@ -4376,11 +4360,6 @@
       integer                                   :: numj         = 0
 
 ! POUR LA CONDENSATION STATIQUE
-      integer, dimension(:), pointer            :: R         => NULL()
-      double precision, dimension(:), pointer   :: dB        => NULL()
-      integer, dimension(:), pointer            :: B         => NULL()
-      integer                                   :: nbB
-
       integer                                   :: AELDOF
       integer                                   :: BELDOF
       integer                                   :: ELDOF
@@ -4527,12 +4506,12 @@
          if(buildMat .and. pkrylov) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, ELDOF
-               numi = NSE%elNumbr(R(m))
+               numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, AELDOF
-                     numj = NSE%elNumbr(R(n))
+                     numj = NSE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
                         if(isElMatNonZero(NSE%ED,m,n,err)) then
@@ -4558,12 +4537,12 @@
          elseif(buildMat) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, ELDOF
-               numi = NSE%elNumbr(R(m))
+               numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, ELDOF
-                     numj = NSE%elNumbr(R(n))
+                     numj = NSE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
                         if(isElMatNonZero(NSE%ED,m,n,err)) then
@@ -4581,7 +4560,7 @@
          else
 ! ICI ON ASSEMBLE SEULEMENT LE MEMBRE DE DROITE
             do m = 1, ELDOF
-               numi = NSE%elNumbr(R(m))
+               numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)

@@ -95,14 +95,13 @@
       integer                                   :: nbFace
       integer, dimension(:,:), pointer          :: FaceVert     =>NULL()
 
-! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE (A VENIR)
-! J'AI UNE BONNE IDEE DE COMMENT REFAIRE CA. LAISSER DESACTIVE...
-!       integer                                   :: DebitNbDOF   = 0
-!       integer, dimension(:), pointer            :: Debitnumbr   =>NULL()
-!       integer                                   :: DebitnbData  = 0
-!       logical                                   :: isDebit      =.false.
-!       integer, dimension(:), pointer            :: DebitData    =>NULL()
-!       integer                                   :: DebitNbUnknown = 0
+! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE
+      integer                                   :: QNbDOF      = 0
+      integer, dimension(:), pointer            :: QNumbr      =>NULL()
+      integer                                   :: QNbData     = 0
+      logical                                   :: isDebit     =.false.
+      integer, dimension(:), pointer            :: QData       =>NULL()
+      integer                                   :: QNbUnknown  = 0
 
 ! NOMBRE DE DEGRES DE LIBERTE
       integer                                   :: nbDOF        = 0
@@ -468,10 +467,10 @@
 !      &   "|       * Initialisation des conditions periodiques         |"
 !       call PerCndInitialize(MD, err)
 ! 
-! ! INITIALISATION DES CONDITIONS DE DEBITS
-!       if(message) write(IOS_STDOUT,'(a)') 
-!      &   "|       * Initialisation des conditions de debits           |"
-!       call DebitInitialize(MD, err)
+! INITIALISATION DES CONDITIONS DE DEBITS
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Initialisation des conditions de debits           |"
+      call DebitInitialize(MD, err)
 
 ! CONSTRUCTION DES TABLES NUMER
       if(message) write(IOS_STDOUT,'(a)') 
@@ -599,15 +598,15 @@
          nullify(MD%elementList)
       endif
 
-!       if(associated(MD%Debitnumbr)) then 
-!          deallocate(MD%Debitnumbr)
-!          nullify(MD%Debitnumbr)
-!       endif
-!       
-!       if(associated(MD%DebitData)) then 
-!          deallocate(MD%DebitData)
-!          nullify(MD%DebitData)
-!       endif
+      if(associated(MD%QNumbr)) then 
+         deallocate(MD%QNumbr)
+         nullify(MD%QNumbr)
+      endif
+      
+      if(associated(MD%QData)) then 
+         deallocate(MD%QData)
+         nullify(MD%QData)
+      endif
       
       if(associated(MD%EdgeVert)) then 
          deallocate(MD%EdgeVert)
@@ -1160,6 +1159,9 @@
 
       case('D')
          varNumbr  => MD%Dnumbr
+         
+      case('Q')
+         varNumbr  => MD%Qnumbr
 
       case default               
          ID = getVarID(var,err)
@@ -1210,6 +1212,9 @@
 
       case('D')
          getMeshVarNbDOF = MD%DNbDOF
+         
+      case('Q')
+         getMeshVarNbDOF = MD%QNbDOF   
 
       case default
          ID = getVarID(var, err)
@@ -1262,6 +1267,9 @@
 
       case('D')
          getMeshVarNbUnknown = MD%DnbUnknown
+         
+      case('Q')
+         getMeshVarNbUnknown = MD%QnbUnknown  
 
       case default
          ID = getVarID(var, err)
@@ -1605,25 +1613,34 @@
 
 ! EVALUATION 
       err = OK()
-      select case(trim(var))      
-      case('D')
-         LBND = 0        
-         do i = 1, MAXELVAR
-            LBND = LBND + MD%Var(i)%nbUnknown
-         enddo
-         LBND = LBND + 1
-         UBND = UBND + MD%DnbUnknown
-         err = OK()
-         
+      select case(trim(var))  
       case('C')
          LBND = 0        
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
          
-         LBND = LBND + MD%DnbUnknown + 1
-         UBND = UBND + MD%DnbUnknown + MD%CnbUnknown
+         LBND = LBND + 1
+         UBND = UBND + MD%CnbUnknown 
          err = OK()   
+      
+      case('D')
+         LBND = 0        
+         do i = 1, MAXELVAR
+            LBND = LBND + MD%Var(i)%nbUnknown
+         enddo
+         LBND = LBND + MD%CnbUnknown + 1
+         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown
+         err = OK()
+         
+      case('Q')
+         LBND = 0        
+         do i = 1, MAXELVAR
+            LBND = LBND + MD%Var(i)%nbUnknown
+         enddo
+         LBND = LBND + MD%CnbUnknown + MD%DnbUnknown + 1
+         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
+         err = OK()         
       
       case default      
          ID  = getVarID(var,err)
@@ -2160,131 +2177,131 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-!       subroutine DebitInitialize(MD, err)
-!       implicit none 
-! ! ARGUMENT
-!       type(MeshData), intent(inout)             :: MD
-!       integer, intent(out)                      :: err
-! 
-! ! VARIABLES
-!       integer                                   :: i
-!       double precision                          :: ddum
-! 
-!       integer, dimension(3)                     :: vert
-!       integer                                   :: tag
-!       integer                                   :: flag
-!       double precision, dimension(3)            :: N
-!       integer                                   :: el
-!       
-! 
-! ! COMPTEUR DU NOMBRE DE CONTRAINTES
-!       integer, dimension(MAXDEBIT)              :: Counter
-!       
-! ! ALLOCATION
-!       allocate(MD%DebitData(MD%nbSurfEL), stat=err)
-!       if(err /= 0) then 
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err, 'DebitInitialize')
-!          stop
-!       endif      
-! 
-! ! INITIALISATION
-!       Counter    = 0
-!       MD%DebitNbDOF = 0
-!       MD%DebitNbData = 0
-!       MD%isDebit = .false.
-! 
-!       flag = 0 
-!       N = (/0.0d0, 0.0d0, 0.0d0/)
-! 
-! 
-! ! CALCUL DU NOMBRE DE DONNEES
-!       do i = 1 , MD%nbSurfEL
-!          vert(1:3) = MD%SurfElTag(1:3,i)
-!          el        = MD%SurfElTag(4,i)
-!          tag       = MD%SurfElTag(5,i)
-!          ddum      = Debit(tag, 0.0d0, N, flag)
-! 
-! ! VERIFICATION
-!          if(flag > MAXDEBIT)then
-!             WRITE(IOS_STDOUT,'(A)') 
-!      &      'DEPASSEMENT DU MAXIMUM DE DEBITS!'
-!             WRITE(IOS_STDOUT,'(A)') 
-!      &      'IL FAUT CHANGER LA VALEUR MAXIMALE DANS LE MODULE MESH.'
-!             stop
-!          endif
-! 
-!          if(flag > 0)then
-!             MD%DebitNbDOF = MAX(MD%DebitNbDOF, flag)
-!             Counter(flag) = Counter(flag) + 1
-!             MD%DebitNbData    = MD%DebitNbData + 1
-!             MD%DebitData(MD%DebitNbData) = i
-!          endif
-!       enddo
-!       MD%isDebit = (MD%DebitNbDOF > 0)
-!       
-! ! TEST DE CONSISTENCE      
-!       do i = 1, MD%DebitNbDOF
-!          if(counter(i) == 0)then 
-!             err = FAILURE()
-!             write(IOS_STDOUT,'(a,1x,i0,1x,a)') 
-!      &      "Le flag", i, "n'est pas utilise."
-!             write(IOS_STDOUT,*) counter
-!             stop
-!          endif
-!       enddo       
-! 
-! ! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
-! ! LE MULTIPLICATEUR DE LAGRANGE D.
-! 
-!       err = OK()
-!       return
-!       end subroutine DebitInitialize
-! !======================================================================!
-! !                                                                      !
-! !======================================================================!
-!       logical function isDebit(MD)
-!       implicit none 
-! ! ARGUMENT
-!       type(MeshData), intent(in)                :: MD
-! 
-!       isDebit = MD%isDebit
-!       return
-!       end function isDebit
-! !======================================================================!
-! !                                                                      !
-! !======================================================================!
-!       integer function GetMeshDebitNbData(MD)
-!       implicit none 
-! ! ARGUMENT
-!       type(MeshData), intent(in)                :: MD
-! 
-!       GetMeshDebitNbData = MD%DebitNbData
-!       return
-!       end function GetMeshDebitNbData
-! !======================================================================!
-! !                                                                      !
-! !======================================================================!
-!       subroutine getMeshDebitData(MD, DebitData, err)
-! ! ARGUMENTS
-!       type(MeshData), intent(in)                      :: MD
-!       integer, dimension(:), pointer, intent(out)     :: DebitData
-!       integer, intent(out)                            :: err
-!       
-! ! VERIFICATION
-!       if(.not. MD%INITIALIZED)then
-!          nullify(DebitData)
-!          err = FAILURE()
-!          call WriteErrMessage(err, 'getMeshDebitData')
-!          return 
-!       endif
-! 
-! ! PASSAGE DU TABLEAU PAR REFERENCE
-!       DebitData => MD%DebitData
-! 
-!       err = OK()
-!       return 
-!       end subroutine getMeshDebitData      
+      subroutine DebitInitialize(MD, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: i
+      double precision                          :: ddum
+
+      integer, dimension(3)                     :: vert
+      integer                                   :: tag
+      integer                                   :: flag
+      double precision, dimension(3)            :: N
+      integer                                   :: el
+      
+
+! COMPTEUR DU NOMBRE DE CONTRAINTES
+      integer, dimension(MAXDEBIT)              :: Counter
+      
+! ALLOCATION
+      allocate(MD%QData(MD%nbSurfEL), stat=err)
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DebitInitialize')
+         stop
+      endif      
+
+! INITIALISATION
+      Counter    = 0
+      MD%QNbDOF = 0
+      MD%QNbData = 0
+      MD%isDebit = .false.
+
+      flag = 0 
+      N = (/0.0d0, 0.0d0, 0.0d0/)
+
+
+! CALCUL DU NOMBRE DE DONNEES
+      do i = 1 , MD%nbSurfEL
+         vert(1:3) = MD%SurfElTag(1:3,i)
+         el        = MD%SurfElTag(4,i)
+         tag       = MD%SurfElTag(5,i)
+         ddum      = Debit(tag, 0.0d0, N, flag)
+
+! VERIFICATION
+         if(flag > MAXDEBIT)then
+            WRITE(IOS_STDOUT,'(A)') 
+     &      'DEPASSEMENT DU MAXIMUM DE DEBITS!'
+            WRITE(IOS_STDOUT,'(A)') 
+     &      'IL FAUT CHANGER LA VALEUR MAXIMALE DANS LE MODULE MESH.'
+            stop
+         endif
+
+         if(flag > 0)then
+            MD%QNbDOF = MAX(MD%QNbDOF, flag)
+            Counter(flag) = Counter(flag) + 1
+            MD%QNbData    = MD%QNbData + 1
+            MD%QData(MD%QNbData) = i
+         endif
+      enddo
+      MD%isDebit = (MD%QNbDOF > 0)
+      
+! TEST DE CONSISTENCE      
+      do i = 1, MD%QNbDOF
+         if(counter(i) == 0)then 
+            err = FAILURE()
+            write(IOS_STDOUT,'(a,1x,i0,1x,a)') 
+     &      "Le flag", i, "n'est pas utilise."
+            write(IOS_STDOUT,*) counter
+            stop
+         endif
+      enddo       
+
+! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
+! LE MULTIPLICATEUR DE LAGRANGE D.
+
+      err = OK()
+      return
+      end subroutine DebitInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isDebit(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      isDebit = MD%isDebit
+      return
+      end function isDebit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function GetMeshDebitNbData(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      GetMeshDebitNbData = MD%QNbData
+      return
+      end function GetMeshDebitNbData
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDebitData(MD, QData, err)
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:), pointer, intent(out)     :: QData
+      integer, intent(out)                            :: err
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(QData)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDebitData')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      QData => MD%QData
+
+      err = OK()
+      return 
+      end subroutine getMeshDebitData      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2691,13 +2708,13 @@
 
 ! LES MULTIPLICATEUR DE LAGRANGE (POUR LE DEBIT)
 !       if(MD%isDebit)then
-!          allocate(MD%Debitnumbr(MD%DebitNbDOF+1), stat=err)
+!          allocate(MD%QNumbr(MD%QNbDOF+1), stat=err)
 !          if(err /= OK()) then 
 !             err = MEMORY_ERR()
 !             call WriteErrMessage(err, 'AllocNumbrTbl')
 !             return 
 !          endif
-!          MD%Debitnumbr = 0
+!          MD%QNumbr = 0
 !       endif
 
       err = OK()
@@ -2728,7 +2745,7 @@
          ID = getVarID(MD%VarName(n), err)
          MD%nbDOF = MD%nbDOF + MD%Var(ID)%nbDOF
       enddo 
-      MD%nbDOF =  MD%nbDOF !+ MD%DebitNbDOF
+      MD%nbDOF =  MD%nbDOF !+ MD%QNbDOF
       
       currDOF = MD%nbDOF
 
@@ -2777,20 +2794,9 @@
          enddo 
       enddo
 
-! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
+! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
-      if(MD%isDirCnd .and. getVarDOF(MD%ED, 'U1', err) > 0) then
-! D      
-         MD%DnbUnknown = 0
-         do i =1, MD%DNbDOF
-            MD%nbUnknown  = MD%nbUnknown  + 1
-            MD%DnbUnknown = MD%DnbUnknown + 1
-            MD%Dnumbr(i)  = MD%nbUnknown
-         enddo
-      endif
-
-! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
       if(MD%isCtrlPt .and. getVarDOF(MD%ED, 'U1', err) > 0) then
          MD%CnbUnknown = 0
 ! C1
@@ -2814,6 +2820,32 @@
             MD%C3numbr(i) = MD%nbUnknown
          enddo
       endif
+      
+! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
+! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
+!          VARIABLES
+      if(MD%isDirCnd .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+! D      
+         MD%DnbUnknown = 0
+         do i =1, MD%DNbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%DnbUnknown = MD%DnbUnknown + 1
+            MD%Dnumbr(i)  = MD%nbUnknown
+         enddo
+      endif      
+      
+! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DE DEBIT)
+! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
+!          VARIABLES
+      if(MD%isDebit .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+! Q      
+         MD%QnbUnknown = 0
+         do i =1, MD%QNbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%QnbUnknown = MD%QnbUnknown + 1
+            MD%Qnumbr(i)  = M%nbUnknown
+         enddo
+      endif       
 
       err = OK()
       return
