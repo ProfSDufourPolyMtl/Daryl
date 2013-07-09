@@ -399,14 +399,14 @@
 
 ! INITIALISATION
       invDu = 0.5d0/dU
-
-      do k= 1, n
-         call DZEROS(3*nbPhiU, dmuk(:,k))
-      enddo 
       
 ! RECUPERATION DU NOMBRE DE FONCTIONS D'INTERPOLATION
       nbPhiU = getNbNI(NIU)
-
+      
+!       do k= 1, n
+!          call DZEROS(3*nbPhiU, dmuk(:,k))
+!       enddo 
+      
 ! CALCUL DE LA DERIVEE DE LA VISCOSITE DE LA LOI DE CARREAU-YASUDA
       if(PD%Cym(fluidNb) == 1.0d0) then
          err = OK()

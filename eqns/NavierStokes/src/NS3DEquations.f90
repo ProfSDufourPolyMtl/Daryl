@@ -92,7 +92,6 @@
       double precision                          :: alpha        = 0.0d0
       integer                                   :: CDLENGTH     = 0
 
-      integer, dimension(:), pointer            :: elVertInd    =>NULL()
       double precision, dimension(:), pointer   :: CD           =>NULL()
       double precision, dimension(:,:), pointer :: PhiCD        =>NULL()
       integer                                   :: nbPhiCD      = 0
@@ -100,62 +99,62 @@
       character(len=16)                         :: CDPhiType    = ''
 
 ! DONNEES DES RESIDUS
-      double precision,dimension(:,:,:),pointer :: HesFk        =>NULL()
-      double precision,dimension(:,:,:),pointer :: GradUk       =>NULL()
-      double precision,dimension(:,:,:),pointer :: GammaUk      =>NULL()
-      double precision,dimension(:,:,:),pointer :: OmegaUk      =>NULL()
-      double precision,dimension(:,:,:),pointer :: DForcek      =>NULL()
+      double precision,dimension(3,3,MAXQUAD)         :: HesFk        
+      double precision,dimension(3,3,MAXQUAD)         :: GradUk       
+      double precision,dimension(3,3,MAXQUAD)         :: GammaUk      
+      double precision,dimension(3,3,MAXQUAD)         :: OmegaUk      
+      double precision,dimension(3,MAXNBELDOF,MAXQUAD):: DForcek      
 
-      double precision,dimension(:,:),pointer   :: dmuk1        =>NULL()
-      double precision,dimension(:,:),pointer   :: dmuk2        =>NULL()
-      double precision,dimension(:,:),pointer   :: dnuTurbk     =>NULL()
-      double precision,dimension(:,:),pointer   :: daTurbk      =>NULL()
-      double precision,dimension(:,:),pointer   :: Uk           =>NULL()
-      double precision,dimension(:,:),pointer   :: UHalfk       =>NULL()
-      double precision,dimension(:,:),pointer   :: DivGammaUk   =>NULL()
-      double precision,dimension(:,:),pointer   :: Forcek       =>NULL()
-      double precision,dimension(:,:),pointer   :: DUkDt        =>NULL()
-      double precision,dimension(:,:),pointer   :: GradFk       =>NULL()
-      double precision,dimension(:,:),pointer   :: GradTk       =>NULL()
-      double precision,dimension(:,:),pointer   :: GradPk       =>NULL()
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dmuk1        
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dmuk2        
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dnuTurbk     
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: daTurbk      
+      double precision,dimension(3,MAXQUAD)           :: Uk           
+      double precision,dimension(3,MAXQUAD:)          :: UHalfk       
+      double precision,dimension(3,MAXQUAD)           :: DivGammaUk   
+      double precision,dimension(3,MAXQUAD)           :: Forcek       
+      double precision,dimension(3,MAXQUAD)           :: DUkDt        
+      double precision,dimension(3,MAXQUAD)           :: GradFk       
+      double precision,dimension(3,MAXQUAD)           :: GradTk       
+      double precision,dimension(3,MAXQUAD)           :: GradPk       
 
-      double precision,dimension(:),pointer     :: dUdt         =>NULL()
-      double precision,dimension(:),pointer     :: dFdt         =>NULL()
-      double precision,dimension(:),pointer     :: dTdt         =>NULL()
-      double precision,dimension(:),pointer     :: rhok1        =>NULL()
-      double precision,dimension(:),pointer     :: rhok2        =>NULL()
-      double precision,dimension(:),pointer     :: muk1         =>NULL()
-      double precision,dimension(:),pointer     :: muk2         =>NULL()
-      double precision,dimension(:),pointer     :: nuTurbk      =>NULL()
-      double precision,dimension(:),pointer     :: Cvk1         =>NULL()
-      double precision,dimension(:),pointer     :: Cvk2         =>NULL()
-      double precision,dimension(:),pointer     :: Ckk1         =>NULL()
-      double precision,dimension(:),pointer     :: Ckk2         =>NULL()
-      double precision,dimension(:),pointer     :: aTurbk       =>NULL()
-      double precision,dimension(:),pointer     :: Fk           =>NULL()
-      double precision,dimension(:),pointer     :: FHatk        =>NULL()
-      double precision,dimension(:),pointer     :: Tk           =>NULL()
-      double precision,dimension(:),pointer     :: DivGradTk    =>NULL()
-      double precision,dimension(:),pointer     :: dFkdt        =>NULL()
-      double precision,dimension(:),pointer     :: dTkdt        =>NULL()
+      double precision,dimension(MAXNBELDOF)          :: dUdt         
+      double precision,dimension(MAXNBELDOF)          :: dFdt         
+      double precision,dimension(MAXNBELDOF)          :: dTdt         
+      double precision,dimension(MAXNBELDOF)          :: rhok1        
+      double precision,dimension(MAXNBELDOF)          :: rhok2        
+      double precision,dimension(MAXNBELDOF)          :: muk1         
+      double precision,dimension(MAXNBELDOF)          :: muk2         
+      double precision,dimension(MAXNBELDOF)          :: nuTurbk      
+      double precision,dimension(MAXNBELDOF)          :: Cvk1         
+      double precision,dimension(MAXNBELDOF)          :: Cvk2         
+      double precision,dimension(MAXNBELDOF)          :: Ckk1         
+      double precision,dimension(MAXNBELDOF)          :: Ckk2         
+      double precision,dimension(MAXNBELDOF)          :: aTurbk       
+      double precision,dimension(MAXNBELDOF)          :: Fk           
+      double precision,dimension(MAXNBELDOF)          :: FHatk        
+      double precision,dimension(MAXNBELDOF)          :: Tk           
+      double precision,dimension(MAXNBELDOF)          :: DivGradTk    
+      double precision,dimension(MAXNBELDOF)          :: dFkdt        
+      double precision,dimension(MAXNBELDOF)          :: dTkdt        
       
-      double precision,dimension(:),pointer     :: ArhoMassU    =>NULL()
-      double precision,dimension(:),pointer     :: ArhoConvU    =>NULL()
-      double precision,dimension(:),pointer     :: AmuDiffU     =>NULL()
-      double precision,dimension(:,:),pointer   :: AdmuDiffU    =>NULL()
-      double precision,dimension(:),pointer     :: ArhoCvMassT  =>NULL()
-      double precision,dimension(:),pointer     :: ArhoCvConvT  =>NULL()
-      double precision,dimension(:),pointer     :: ACkDiffT     =>NULL()
-      double precision,dimension(:,:),pointer   :: AdCkDiffT    =>NULL()
-      double precision,dimension(:),pointer     :: AGravity     =>NULL()
-      double precision,dimension(:),pointer     :: ACentrifugal =>NULL()
-      double precision,dimension(:),pointer     :: ACoriolis    =>NULL()
-      double precision,dimension(:),pointer     :: ASurfTens    =>NULL()
-      double precision,dimension(:),pointer     :: AViscDiss    =>NULL()
-      double precision,dimension(:,:),pointer   :: AdViscDiss   =>NULL()
+      double precision,dimension(MAXQUAD)             :: ArhoMassU    
+      double precision,dimension(MAXQUAD)             :: ArhoConvU    
+      double precision,dimension(MAXQUAD)             :: AmuDiffU     
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: AdmuDiffU    
+      double precision,dimension(MAXQUAD)             :: ArhoCvMassT  
+      double precision,dimension(MAXQUAD)             :: ArhoCvConvT  
+      double precision,dimension(MAXQUAD)             :: ACkDiffT     
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: AdCkDiffT    
+      double precision,dimension(MAXQUAD)             :: AGravity     
+      double precision,dimension(MAXQUAD)             :: ACentrifugal 
+      double precision,dimension(MAXQUAD)             :: ACoriolis    
+      double precision,dimension(MAXQUAD)             :: ASurfTens    
+      double precision,dimension(MAXQUAD:)            :: AViscDiss    
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: AdViscDiss   
       
-      double precision,dimension(:,:),pointer   :: dCkk1        =>NULL()
-      double precision,dimension(:,:),pointer   :: dCkk2        =>NULL()
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dCkk1        
+      double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dCkk2        
 
       double precision                          :: Udt
       double precision                          :: Tdt
@@ -179,10 +178,10 @@
 
 ! INTERPOLATION
 ! LE CHAMP DE VITESSE
-      double precision,dimension(:),pointer       :: U        => NULL()
-      double precision,dimension(:),pointer       :: UHalf    => NULL()
-      double precision,dimension(:),pointer       :: Ui       => NULL()
-      double precision,dimension(:),pointer       :: Uii      => NULL()
+      double precision,dimension(MAXNBELDOF)      :: U        
+      double precision,dimension(MAXNBELDOF)      :: UHalf    
+      double precision,dimension(MAXNBELDOF)      :: Ui       
+      double precision,dimension(MAXNBELDOF)      :: Uii      
 
 ! INTERPOLANT NODAL  
       type(NodalInterp)                           :: UNI      
@@ -194,9 +193,9 @@
       double precision,dimension(:,:,:,:),pointer ::BkHesPhiU  => NULL()
 
 ! LA TEMPERATURE
-      double precision,dimension(:),pointer       :: T        => NULL()
-      double precision,dimension(:),pointer       :: Ti       => NULL()
-      double precision,dimension(:),pointer       :: Tii      => NULL() 
+      double precision,dimension(MAXNBELDOF)      :: T        
+      double precision,dimension(MAXNBELDOF)      :: Ti       
+      double precision,dimension(MAXNBELDOF)      :: Tii       
 
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: TNI 
@@ -208,9 +207,9 @@
       double precision,dimension(:,:,:,:),pointer ::BkHesPhiT  => NULL()
 
 ! LA CONCENTRATION
-      double precision,dimension(:),pointer       :: F         => NULL()
-      double precision,dimension(:),pointer       :: Fi        => NULL()
-      double precision,dimension(:),pointer       :: Fii       => NULL()
+      double precision,dimension(MAXNBELDOF)      :: F         
+      double precision,dimension(MAXNBELDOF)      :: Fi        
+      double precision,dimension(MAXNBELDOF)      :: Fii       
 
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: FNI    
@@ -222,7 +221,7 @@
       double precision,dimension(:,:,:,:),pointer ::BkHesPhiF  => NULL()
 
 ! LA PRESSION
-      double precision,dimension(:),pointer       :: P         => NULL()
+      double precision,dimension(MAXNBELDOF)      :: P         
 
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: PNI 
@@ -233,14 +232,14 @@
 
 
 ! SYSTEME LOCAL
-      double precision,dimension(:,:),pointer   :: elMat     => NULL()
-      double precision, dimension(:), pointer   :: elRHS     => NULL()
-      double precision, dimension(:), pointer   :: eldUTFP   => NULL()
-      integer, dimension(:), pointer            :: elNumbr   => NULL()
-      integer                                   :: elNb      = 0
-      double precision,dimension(:,:),pointer   :: elVert    => NULL()
-      integer, dimension(:), pointer            :: R         => NULL()
-      integer, dimension(:), pointer            :: B         => NULL()
+      double precision,dimension(MAXNBELDOF,MAXNBELDOF)  :: elMat     
+      double precision, dimension(MAXNBELDOF)            :: elRHS     
+      double precision, dimension(MAXNBELDOF)            :: eldUTFP   
+      integer, dimension(MAXNBELDOF)                     :: elNumbr   
+      integer, dimension(MAXNBELDOF)                     :: elVertInd          
+      integer                                            :: elNb     = 0
+      double precision,dimension(3,MAXNBELDOF)           :: elVert    
+
 
       double precision, dimension(3)            :: elDim     = 0.0d0
       double precision, dimension(3,3)          :: Bk        = 0.0d0
@@ -255,6 +254,7 @@
       integer                                   :: nbKappa     = 0
       double precision                          :: gamma       = 1.0d0
       double precision, dimension(:), pointer   :: kappa       =>NULL()
+      
       double precision, dimension(:,:), pointer :: CapForce    =>NULL()
       double precision, dimension(:,:), pointer :: CapForcek   =>NULL()
       double precision, dimension(:,:), pointer :: CapForceCoef=>NULL()
@@ -299,7 +299,7 @@
       double precision                          :: absJac2D     = 0
       
 ! POINTS DE Quad SUR L'ELEMENT COURANT 
-      double precision, dimension(:,:), pointer :: Quad3DK     =>NULL()
+      double precision, dimension(3,MAXQUAD)    :: Quad3DK
       
 ! GESTION D'INITIALISATION
       logical                                   :: INITIALIZED  =.false.
@@ -312,7 +312,7 @@
       private                                   :: NSEAssemblySetup
       private                                   :: CtrlPtAssembly
       private                                   :: DirCndAssembly
-      private                                   :: PerCndAssembly
+!       private                                   :: PerCndAssembly
       private                                   :: DebitAssembly
       private                                   :: NSEReadSolution
 
@@ -409,43 +409,14 @@
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
-      integer                                   :: degU
-      integer                                   :: degT
-      integer                                   :: degF
-      integer                                   :: degP
-
       character(len=16)                         :: UPhiType
       character(len=16)                         :: TPhiType
       character(len=16)                         :: FPhiType
       character(len=16)                         :: PPhiType
 
-      integer                                   :: UELDOF
-      integer                                   :: TELDOF
-      integer                                   :: FELDOF
-      integer                                   :: PELDOF
-      integer                                   :: ELDOF
-
-      integer                                   :: UnbUnknown
-      integer                                   :: TnbUnknown
-      integer                                   :: FnbUnknown
-      integer                                   :: PnbUnknown
-      integer                                   :: LnbUnknown
-      integer                                   :: DnbUnknown
-      integer                                   :: PCnbUnknown
-      integer                                   :: QnbUnknown
-      integer                                   :: nbUnknown
-
-      integer                                   :: UiNbNode
-      integer                                   :: TnbNode
-      integer                                   :: FnbNode
-      integer                                   :: PnbNode
-
-      integer                                   :: nbElement
       integer                                   :: nbNode
       integer                                   :: nbGeoNode
       integer                                   :: nbDOF
-
-      integer                                   :: elNbVert
 
       double precision                          :: ti
       double precision                          :: tf
@@ -482,28 +453,14 @@
       endif
 
 ! RECUPERATION DE DONNEES
-      UnbUnknown  = getMeshVarNbUnknown(NSE%MD,'U',err)
-      TnbUnknown  = getMeshVarNbUnknown(NSE%MD,'T',err)
-      FnbUnknown  = getMeshVarNbUnknown(NSE%MD,'F',err)
-      PnbUnknown  = getMeshVarNbUnknown(NSE%MD,'P',err)
-      LnbUnknown  = getMeshVarNbUnknown(NSE%MD,'L',err)
-      DnbUnknown  = getMeshVarNbUnknown(NSE%MD,'D',err)
-      PCnbUnknown = getMeshVarNbUnknown(NSE%MD,'PC',err)
-      QnbUnknown  = getMeshVarNbUnknown(NSE%MD,'Q',err)
-      nbUnknown   = getMeshVarNbUnknown(NSE%MD,'',err)
       nbNode      = getMeshNbNode(NSE%MD,err)
-      nbElement   = getMeshNbElement(NSE%MD,err)
       nbDOF       = getMeshNbDOF(NSE%MD,err)
       nbGeoNode   = getMeshNbGeoNode(NSE%MD, err)
-      UinbNode    = getMeshVarNbDOF(NSE%MD,'U',err)
-      TnbNode     = getMeshVarNbDOF(NSE%MD,'T',err)
-      FnbNode     = getMeshVarNbDOF(NSE%MD,'F',err)
-      PnbNode     = getMeshVarNbDOF(NSE%MD,'P',err)   
-      
+     
 ! TAILLE DE LA PROJECTION I.E. LA DIMENSION RANGEE DE B
 ! CETTE VALEUR SERT POUR LES METHODES PROJETEES ET POUR LE 
 ! PRECONDITIONNEUR PROJETE.
-      ProjDim = PnbUnknown 
+      ProjDim =  getMeshVarNbUnknown(NSE%MD,'P',err)
 
 ! CONNECTION A L'ELEMENT DE REFERENCE
       if(associated(ED))then 
@@ -583,8 +540,8 @@
 ! INITIALISATION DES INTERPOLANTS
 ! ATTENTION : JE CONSIDERE QUE TOUTES LES COMPSANTES DE LA VITESSE ONT 
 !             LE MEME INTERPOLANT
-      if(getVarDOF(NSE%ED,'U',err)>0)then
-            UPhiType = getVarInterpType(NSE%ED,'U',err)
+      if(getVarDOF(NSE%ED,'U1',err)>0)then
+            UPhiType = getVarInterpType(NSE%ED,'U1',err)
             call newNI(NSE%UNI, NSE%Quad3D,NSE%nbQuad3D,UPhiType,err)
       end if
 
@@ -602,23 +559,7 @@
             PPhiType = getVarInterpType(NSE%ED,'P',err)
             call newNI(NSE%PNI, NSE%Quad3D,NSE%nbQuad3D,PPhiType,err)
       end if
-
-
-! RECUPERATION DES INFOS NECESSAIRES
-      degU = getNIDeg(NSE%UNI)
-      degT = getNIDeg(NSE%TNI)
-      degF = getNIDeg(NSE%FNI)
-      degP = getNIDeg(NSE%PNI)
-
-      UELDOF = getVarDOF(NSE%ED,'U',err)
-      TELDOF = getVarDOF(NSE%ED,'T',err)
-      FELDOF = getVarDOF(NSE%ED,'F',err)
-      PELDOF = getVarDOF(NSE%ED,'P',err)
-      ELDOF  = UELDOF + TELDOF + FELDOF + PELDOF
-
-      elNbVert = getElNbVert(NSE%ED,err)      
-
-
+      
 ! PARAMETRE DU PROBLEME
       NSE%problem    = problem
       NSE%thermic    = thermic
@@ -707,13 +648,6 @@
          allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CDk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%nuTurbk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dnuTurbk(ELDOF,NSE%nbQuad3D),stat=err)
-         if(thermic)then
-            if(err==0) allocate(NSE%aTurbk(NSE%nbQuad3D), stat=err)
-            if(err==0) 
-     &         allocate(NSE%daTurbk(ELDOF,NSE%nbQuad3D), stat=err)
-         endif
          if(err==0) 
      &      call newPhi
      &      (
@@ -752,10 +686,6 @@
          nullify(NSE%Cdk)
          nullify(NSE%PhiCD)
          nullify(NSE%CD)
-         nullify(NSE%aTurbk)
-         nullify(NSE%daTurbk)
-         nullify(NSE%nuTurbk)
-         nullify(NSE%dnuTurbk)
       endif
 
 ! STABILISATION DES EQUATIONS 
@@ -772,100 +702,18 @@
 ! DERIVATION DE GATEAUX
       NSE%dU = dU
 
-! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
-! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-      allocate(NSE%elVertInd(elNbVert), stat=err)
-      if(err==0) allocate(NSE%elVert(3,elNbVert), stat=err)
-      if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
-
-
-! POUR LA CONSTRUCTION DES RESIDUS
-      if(err==0) allocate(NSE%Quad3DK(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%Forcek(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DForcek(3,ELDOF,NSE%nbQuad3D), stat=err)
-
-! LES PROPRIETES PHYSIQUES DU FLUIDE 1
-      if(err==0) allocate(NSE%rhok1(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%muk1(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk1(ELDOF,NSE%nbQuad3D), stat=err)
-
-! LES PROPRIETES PHYSIQUES DU FLUIDE 2
-      if(err==0) allocate(NSE%rhok2(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%muk2(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk2(ELDOF, NSE%nbQuad3D), stat=err)
-      
-! LES PROPRIETES PHYSIQUES GLOBALES
-      if(err==0) allocate(NSE%ArhoMassU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ArhoConvU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AmuDiffU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AGravity(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ACentrifugal(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ACoriolis(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AdmuDiffU(ELDOF, NSE%nbQuad3D), stat=err) 
-
-! POUR L'INTERPOLATION DES VARIABLES
-! LA VITESSE
-      if(err==0) allocate(NSE%DUDT(UELDOF), stat=err) 
-      if(err==0) allocate(NSE%DUkDT(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%U(UELDOF), stat=err)
-      if(err==0) allocate(NSE%Ui(UELDOF), stat=err)
-      if(err==0) allocate(NSE%Uii(UELDOF), stat=err)
-      if(err==0) allocate(NSE%UHalf(UELDOF), stat=err)
-      if(err==0) allocate(NSE%Uk(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%UHalfk(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%GradUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%GammaUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbQuad3D), stat=err)
-
-
 ! LA TEMPERATURE
-      if(thermic) then 
-         if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
-         if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%T(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbQuad3D), stat=err)                 
-         if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ACkDiffT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%AViscDiss(NSE%nbQuad3D), stat=err)
-         if(err==0) 
-     &   allocate(NSE%AdCkDiffT(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) 
-     &   allocate(NSE%AdViscDiss(ELDOF,NSE%nbQuad3D), stat=err)      
-
-      else
-         NSE%nbPhiT = 0
-      endif 
+      NSE%nbPhiT = 0
+      if(thermic)  NSE%nbPhiT = getNbNI(TNI)
 
 ! LA PSEUDO-CONCENTRATION
       NSE%NBUTFPSTAR = 0
       NSE%nbKappa    = 0
       NSE%nbPhiF     = 0
       if(multiPhase) then 
+         NSE%nbPhiF     = getNbNI(FNI)
          NSE%NBUTFPSTAR = nbDOF
-         if(err==0) allocate(NSE%DFDT(FELDOF), stat=err)
-         if(err==0) allocate(NSE%DFkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%F(FELDOF), stat=err)
-         if(err==0) allocate(NSE%FHat(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fi(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fii(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%FHatk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%GradFk(3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%HesFk(3,3,NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
-         if(err==0) allocate(NSE%ASurfTens(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          
 ! PARI
@@ -880,7 +728,7 @@
             if(err==0) allocate(NSE%CapForcek(3,NSE%nbQuad3D),stat=err)
             if(err==0) allocate(NSE%GradFHat(3,nbGeoNode), stat=err)
             if(err==0) allocate(NSE%HesFHat(3,3,nbGeoNode), stat=err)
-            if(err==0) allocate(NSE%CapForceCoef(3,ELDOF), stat=err)
+            if(err==0) allocate(NSE%CapForceCoef(3,MAXNBELDOF),stat=err)
 
             call DZEROS(nbGeoNode, NSE%kappa)
             call DZEROS(nbGeoNode, NSE%CapForce(1,:))
@@ -888,27 +736,6 @@
             call DZEROS(nbGeoNode, NSE%CapForce(3,:))
          endif
       endif 
-
-! LA PRESSION
-      if(err==0) allocate(NSE%P(PELDOF), stat=err)
-      if(err==0) allocate(NSE%GradPk(3,NSE%nbQuad3D), stat=err)
-
-
-! LE SYSTEME ELEMENTAIRE
-! LA MATRICE
-      if(err==0) allocate(NSE%elMat(ELDOF,ELDOF), stat=err)
-
-! LE MEMBRE DE DROITE
-      if(err==0) allocate(NSE%elRHS(ELDOF), stat=err)
-
-! LES VARIABLES
-      if(err==0) allocate(NSE%eldUTFP(ELDOF), stat=err)
-      if(err==0) allocate(NSE%R(ELDOF), stat=err)
-      if(err==0) allocate(NSE%B(ELDOF), stat=err)
-
-      do i = 1, ELDOF
-         NSE%R(i) = i
-      enddo
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
       if(err /= 0) then 
@@ -955,175 +782,33 @@
       call delNI(NSE%FNI,err)
       call delNI(NSE%PNI,err)
 
-      if(associated(NSE%elVertInd))    deallocate(NSE%elVertInd)
-      if(associated(NSE%elVert))       deallocate(NSE%elVert)
       if(associated(NSE%Cd0))          deallocate(NSE%Cd0)
       if(associated(NSE%Cd1))          deallocate(NSE%Cd1)
       if(associated(NSE%Cdk))          deallocate(NSE%Cdk)
-      if(associated(NSE%CD))           deallocate(NSE%CD)
-      if(associated(NSE%Forcek))       deallocate(NSE%Forcek) 
-      if(associated(NSE%DivGammaUk))   deallocate(NSE%DivGammaUk) 
-      if(associated(NSE%DUDT))         deallocate(NSE%DUDT)
-      if(associated(NSE%DFDT))         deallocate(NSE%DFDT) 
-      if(associated(NSE%DTDT))         deallocate(NSE%DTDT) 
-      if(associated(NSE%rhok1))        deallocate(NSE%rhok1) 
-      if(associated(NSE%Cvk1))         deallocate(NSE%Cvk1) 
-      if(associated(NSE%Ckk1))         deallocate(NSE%Ckk1) 
-      if(associated(NSE%dCkk2))        deallocate(NSE%dCkk2)
-      if(associated(NSE%GradUk))       deallocate(NSE%GradUk)
-      if(associated(NSE%GammaUk))      deallocate(NSE%GammaUk) 
-      if(associated(NSE%OmegaUk))      deallocate(NSE%OmegaUk) 
-      if(associated(NSE%GradPk))       deallocate(NSE%GradPk) 
-      if(associated(NSE%dmuk1))        deallocate(NSE%dmuk1) 
-      if(associated(NSE%muk1))         deallocate(NSE%muk1)
-      if(associated(NSE%Uk))           deallocate(NSE%Uk) 
-      if(associated(NSE%DUkDt))        deallocate(NSE%DUkDt) 
-      if(associated(NSE%DTkDT))        deallocate(NSE%DTkDT)
-      if(associated(NSE%DFkDT))        deallocate(NSE%DFkDT) 
-      if(associated(NSE%GradFk))       deallocate(NSE%GradFk)
-      if(associated(NSE%GradTk))       deallocate(NSE%GradTk) 
-      if(associated(NSE%Fk))           deallocate(NSE%Fk)
-      if(associated(NSE%FHatk))        deallocate(NSE%FHatk)
-      if(associated(NSE%dmuk2))        deallocate(NSE%dmuk2)
-      if(associated(NSE%muk2))         deallocate(NSE%muk2)
-      if(associated(NSE%rhok2))        deallocate(NSE%rhok2)
-      if(associated(NSE%Cvk2))         deallocate(NSE%Cvk2) 
-      if(associated(NSE%Ckk2))         deallocate(NSE%Ckk2)
-      if(associated(NSE%Tk))           deallocate(NSE%Tk)
-      if(associated(NSE%F))            deallocate(NSE%F)
-      if(associated(NSE%FHat))         deallocate(NSE%FHat)
+      if(associated(NSE%CD))           deallocate(NSE%CD)      
       if(associated(NSE%CapForce))     deallocate(NSE%CapForce)
       if(associated(NSE%CapForcek))    deallocate(NSE%CapForcek)
       if(associated(NSE%CapForceCoef)) deallocate(NSE%CapForceCoef)
-      if(associated(NSE%Fi))           deallocate(NSE%Fi)
-      if(associated(NSE%Fii))          deallocate(NSE%Fii)
-      if(associated(NSE%T))            deallocate(NSE%T)
-      if(associated(NSE%Ti))           deallocate(NSE%Ti)
-      if(associated(NSE%Tii))          deallocate(NSE%Tii)
-      if(associated(NSE%P))            deallocate(NSE%P)
-      if(associated(NSE%Uii))          deallocate(NSE%Uii)
-      if(associated(NSE%Ui))           deallocate(NSE%Ui)
-      if(associated(NSE%UHalf))        deallocate(NSE%UHalf)
-      if(associated(NSE%UHalfk))       deallocate(NSE%UHalfk)
-      if(associated(NSE%U))            deallocate(NSE%U)
-      if(associated(NSE%Quad3DK))     deallocate(NSE%Quad3DK)
-      if(associated(NSE%elMat))        deallocate(NSE%elMat)
-      if(associated(NSE%eldUTFP))      deallocate(NSE%eldUTFP)
-      if(associated(NSE%R))            deallocate(NSE%R)
-      if(associated(NSE%B))            deallocate(NSE%B)
-      if(associated(NSE%elRHS))        deallocate(NSE%elRHS)
-      if(associated(NSE%elNumbr))      deallocate(NSE%elNumbr)
       if(associated(NSE%UTFPSTAR))     deallocate(NSE%UTFPSTAR)
       if(associated(NSE%GradFHat))     deallocate(NSE%GradFHat)
       if(associated(NSE%HesFHat))      deallocate(NSE%HesFHat)
-      if(associated(NSE%HesFk))        deallocate(NSE%HesFk)
-      if(associated(NSE%DForcek))      deallocate(NSE%DForcek)
-      if(associated(NSE%nuTurbk))      deallocate(NSE%nuTurbk)
-      if(associated(NSE%dnuTurbk))     deallocate(NSE%dnuTurbk)
-      if(associated(NSE%aTurbk))       deallocate(NSE%aTurbk)
-      if(associated(NSE%daTurbk))      deallocate(NSE%daTurbk)
-      if(associated(NSE%DivGradTk))    deallocate(NSE%DivGradTk)
       if(associated(NSE%kappa))        deallocate(NSE%kappa)
-      if(associated(NSE%ArhoMassU))    deallocate(NSE%ArhoMassU)
-      if(associated(NSE%ArhoConvU))    deallocate(NSE%ArhoConvU)
-      if(associated(NSE%AmuDiffU))     deallocate(NSE%AmuDiffU)
-      if(associated(NSE%AdmuDiffU))    deallocate(NSE%AdmuDiffU)
-      if(associated(NSE%ArhoCvMassT))  deallocate(NSE%ArhoCvMassT)
-      if(associated(NSE%ArhoCvConvT))  deallocate(NSE%ArhoCvConvT)
-      if(associated(NSE%ACkDiffT))     deallocate(NSE%ACkDiffT)
-      if(associated(NSE%AdCkDiffT))    deallocate(NSE%AdCkDiffT)
-      if(associated(NSE%AGravity))     deallocate(NSE%AGravity)
-      if(associated(NSE%ACoriolis))    deallocate(NSE%ACoriolis)
-      if(associated(NSE%ACentrifugal)) deallocate(NSE%ACentrifugal)
-      if(associated(NSE%ASurfTens))    deallocate(NSE%ASurfTens)
-      if(associated(NSE%AViscDiss))    deallocate(NSE%AViscDiss)
       if(associated(NSE%SignedDist))   deallocate(NSE%SignedDist)
       if(associated(NSE%ISOCoord))     deallocate(NSE%ISOCoord)
 
       nullify(NSE%Quad3D)
       nullify(NSE%Weight3D)
-      nullify(NSE%OmegaUk)
-      nullify(NSE%GammaUk)
-      nullify(NSE%GradUk)
-      nullify(NSE%Ckk1)
-      nullify(NSE%dCkk2)
-      nullify(NSE%Cvk1)
-      nullify(NSE%rhok1)
-      nullify(NSE%DTDT)
-      nullify(NSE%DUDT)
-      nullify(NSE%DivGammaUk)
       nullify(NSE%CD)
       nullify(NSE%Cdk)
       nullify(NSE%Cd0)
       nullify(NSE%Cd1)
-      nullify(NSE%elVert)
-      nullify(NSE%elVertInd)
-      nullify(NSE%Forcek)
-      nullify(NSE%DFDT)
-      nullify(NSE%GradPk)
-      nullify(NSE%dmuk1)
-      nullify(NSE%muk1)
-      nullify(NSE%Uk)
-      nullify(NSE%DUkDt)
-      nullify(NSE%DTkDT)
-      nullify(NSE%DFkDT)
-      nullify(NSE%GradFk)
-      nullify(NSE%GradTk)
-      nullify(NSE%Fk)
-      nullify(NSE%FHatk)
-      nullify(NSE%dmuk2)
-      nullify(NSE%muk2)
-      nullify(NSE%rhok2)
-      nullify(NSE%Cvk2)
-      nullify(NSE%Ckk2)
-      nullify(NSE%Tk)
-      nullify(NSE%F)
-      nullify(NSE%FHat)
       nullify(NSE%CapForce)
       nullify(NSE%CapForcek)
-      nullify(NSE%CapForceCoef)
-      nullify(NSE%Fi)
-      nullify(NSE%Fii)
-      nullify(NSE%T)
-      nullify(NSE%Ti)
-      nullify(NSE%Tii)
-      nullify(NSE%P)
-      nullify(NSE%Uii)
-      nullify(NSE%Ui)
-      nullify(NSE%UHalf)
-      nullify(NSE%UHalfk)
-      nullify(NSE%U)
-      nullify(NSE%Quad3DK)
-      nullify(NSE%elMat)
-      nullify(NSE%eldUTFP)
-      nullify(NSE%R)
-      nullify(NSE%B)
-      nullify(NSE%elRHS)
-      nullify(NSE%elNumbr)
+      nullify(NSE%CapForceCoef)      
       nullify(NSE%UTFPSTAR)
       nullify(NSE%GradFHat)
       nullify(NSE%HesFHat)
-      nullify(NSE%HesFk)
-      nullify(NSE%DForcek)
-      nullify(NSE%nuTurbk)
-      nullify(NSE%dnuTurbk)
-      nullify(NSE%aTurbk)
-      nullify(NSE%daTurbk)
-      nullify(NSE%DivGradTk)
-      nullify(NSE%kappa)
-      nullify(NSE%ArhoMassU)
-      nullify(NSE%ArhoConvU)
-      nullify(NSE%AmuDiffU)
-      nullify(NSE%AdmuDiffU)
-      nullify(NSE%ArhoCvMassT)
-      nullify(NSE%ArhoCvConvT)
-      nullify(NSE%ACkDiffT)
-      nullify(NSE%AdCkDiffT)
-      nullify(NSE%AGravity)
-      nullify(NSE%ACoriolis)
-      nullify(NSE%ACentrifugal)
-      nullify(NSE%ASurfTens)
-      nullify(NSE%AViscDiss)
+      nullify(NSE%kappa)      
       nullify(NSE%ISOCoord)
       nullify(NSE%SignedDist)
       nullify(NSE%MD)
@@ -2359,10 +2044,10 @@
       integer                                   :: pnumj        = 0
 
       integer, dimension(:), pointer            :: CtrlPtEl    => NULL()
-      integer, dimension(:), pointer            :: L1Numbr     => NULL()
-      integer, dimension(:), pointer            :: L2Numbr     => NULL()
-      integer, dimension(:), pointer            :: L3Numbr     => NULL()
-      integer                                   :: LiNbNode
+      integer, dimension(:), pointer            :: C1Numbr     => NULL()
+      integer, dimension(:), pointer            :: C2Numbr     => NULL()
+      integer, dimension(:), pointer            :: C3Numbr     => NULL()
+      integer                                   :: CNbDOF
       
       double precision, dimension(:,:), pointer :: CtrlPtCoord => NULL()
       double precision, dimension(:,:), pointer :: CtrlPtVel   => NULL()      
@@ -2391,12 +2076,12 @@
 ! RECCUPERATION DE DONNEES DU MAILLAGE
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim (AMat)
-      LiNbNode   = getMeshVarNbDOF(NSE%MD, 'L', err)
+      CNbDOF     = getMeshVarNbDOF(NSE%MD, 'C', err)
       PNbNode    = getMeshVarNbDOF(NSE%MD, 'P', err)
 
-      call getMeshVarNumbr(NSE%MD, 'L1', L1Numbr, err)
-      call getMeshVarNumbr(NSE%MD, 'L2', L2Numbr, err)
-      call getMeshVarNumbr(NSE%MD, 'L3', L3Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'C1', C1Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'C2', C2Numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'C3', C3Numbr, err)
       call getMeshVarNumbr(NSE%MD, 'P', PNumbr, err)
       call getMeshCtrlPtEl(NSE%MD, CtrlPtEl, err)
       call getMeshCtrlPtCoord(NSE%MD, CtrlPtCoord, err)
@@ -2409,7 +2094,7 @@
       call newPhi(UPhiType, PhiU, nbPhiU, err)
 
 ! DEBUT DE L'ASSEMBLAGE
-      do m = 1, LiNbNode
+      do m = 1, CNbDOF
          e = CtrlPtEl(m)
          x = CtrlPtCoord(1:3,m)
          Ustar = CtrlPtVel(1:3,m)
@@ -2421,22 +2106,22 @@
             call evalPhi(xi, UPhiType, PhiU, err)
 
 ! IMPOSITION DES CONDITIONS DE DIRICHLET AUX POINTS DE CONTROLES
-            numi  = L1Numbr(m)
+            numi  = C1Numbr(m)
             pnumi = PERM(numi)
             RHS(pnumi) = RHS(pnumi) + Ustar(1)
 
-            numi  = L2Numbr(m)
+            numi  = C2Numbr(m)
             pnumi = PERM(numi)
             RHS(pnumi) = RHS(pnumi) + Ustar(2)
 
-            numi  = L3Numbr(m)
+            numi  = C3Numbr(m)
             pnumi = PERM(numi)
             RHS(pnumi) = RHS(pnumi) + Ustar(3)
 
 ! AJOUT DE KLU ET KLUT AU SYSTEME GLOBAL
             do n = 1, nbPhiU
 ! UL1
-               numi  = L1Numbr(m)
+               numi  = C1Numbr(m)
                numj  = NSE%elNumbr(n)
                pnumi = PERM(numi)
 
@@ -2453,7 +2138,7 @@
                RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
 
 ! VL2
-               numi  = L2Numbr(m)
+               numi  = C2Numbr(m)
                numj  = NSE%elNumbr(n + nbPhiU)
                pnumi = PERM(numi)
 
@@ -2470,7 +2155,7 @@
                RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
 
 ! WL3
-               numi  = L3Numbr(m)
+               numi  = C3Numbr(m)
                numj  = NSE%elNumbr(n + 2*nbPhiU)
                pnumi = PERM(numi)
 
@@ -2488,7 +2173,7 @@
             enddo
 
 ! PENALISATION
-            numj  = L1Numbr(m) 
+            numj  = C1Numbr(m) 
             pnumj = PERM(numj)
 
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
@@ -2496,7 +2181,7 @@
 
 !                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
 
-            numj  = L2Numbr(m) 
+            numj  = C2Numbr(m) 
             pnumj = PERM(numj)
 
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
@@ -2504,7 +2189,7 @@
 
 !                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
 
-            numj  = L3Numbr(m) 
+            numj  = C3Numbr(m) 
             pnumj = PERM(numj)
 
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
@@ -2513,19 +2198,19 @@
 !                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
          else
 ! POUR LES POINTS DE CONTROLES NON UTILISES
-            numj  = L1Numbr(m) 
+            numj  = C1Numbr(m) 
             pnumj = PERM(numj)
             call addMat(AMat, pnumj, pnumj, 1.0d0, err)
             if(err /= OK()) stop
             RHS(pnumj) = 0.0d0
 
-            numj  = L2Numbr(m) 
+            numj  = C2Numbr(m) 
             pnumj = PERM(numj)
             call addMat(AMat, pnumj, pnumj, 1.0d0, err)
             if(err /= OK()) stop
             RHS(pnumj) = 0.0d0
 
-            numj  = L3Numbr(m) 
+            numj  = C3Numbr(m) 
             pnumj = PERM(numj)
             call addMat(AMat, pnumj, pnumj, 1.0d0, err)
             if(err /= OK()) stop
@@ -2716,465 +2401,465 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PerCndAssembly(NSE, UTFP, PERM, AMat, PMat, RHS, err)
-      implicit none 
-! ARGUMENT(S)
-      type(NSEData), intent(inout)                 :: NSE
-      double precision, dimension(:), intent(in)   :: UTFP
-      integer, dimension(:), intent(in)            :: PERM
-      type(Matrix), intent(inout)                  :: AMat
-      type(Matrix), intent(inout)                  :: PMat
-      double precision, dimension(:), intent(inout):: RHS
-      integer, intent(out)                         :: err
-
-! VARIABLES
-      integer                                   :: i            = 0
-      integer                                   :: nodeNbx      = 0
-      integer                                   :: nodeNbxt     = 0
-      integer                                   :: numi         = 0
-      integer                                   :: numj         = 0
-      integer                                   :: pnumi        = 0
-      integer                                   :: pnumj        = 0
-
-      integer, dimension(:), pointer            :: UPCNumbr    => NULL()
-      integer                                   :: UPCNbNode 
-
-      integer, dimension(:), pointer            :: VPCNumbr    => NULL()
-      integer                                   :: VPCNbNode 
-
-      integer, dimension(:), pointer            :: WPCNumbr    => NULL()
-      integer                                   :: WPCNbNode 
-
-      integer, dimension(:), pointer            :: TPCNumbr    => NULL()
-      integer                                   :: TPCNbNode 
-
-      integer, dimension(:), pointer            :: FPCNumbr    => NULL()
-      integer                                   :: FPCNbNode 
-
-      integer, dimension(:), pointer            :: PPCNumbr    => NULL()
-      integer                                   :: PPCNbNode 
-
-      integer, dimension(:), pointer            :: UNumbr      => NULL()
-      integer                                   :: UNbNode 
-
-      integer, dimension(:), pointer            :: VNumbr      => NULL()
-      integer                                   :: VNbNode 
-
-      integer, dimension(:), pointer            :: WNumbr      => NULL()
-      integer                                   :: WNbNode 
-
-      integer, dimension(:), pointer            :: TNumbr      => NULL()
-      integer                                   :: TNbNode 
-
-      integer, dimension(:), pointer            :: FNumbr      => NULL()
-      integer                                   :: FNbNode 
-
-      integer, dimension(:), pointer            :: PNumbr      => NULL()
-      integer                                   :: PNbNode
-
-      double precision, dimension(:,:), pointer :: coord       => NULL()
-      
-      integer, dimension(:,:), pointer          :: UPCData     => NULL()
-      integer, dimension(:,:), pointer          :: TPCData     => NULL()
-      integer, dimension(:,:), pointer          :: FPCData     => NULL()
-      integer, dimension(:,:), pointer          :: PPCData     => NULL()
-
-      integer                                   :: AMatDim     = 0
-
-      logical                                   :: LOZ
-
-
-! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
-! LE MOMENT.
-
-! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
-! GLOBALE.
-
-! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
-      AMatDim = getColDim(AMat)
-
-      UPCNbNode = getMeshVarNbDOF(NSE%MD, 'UPC', err)
-      call getMeshVarNumbr(NSE%MD, 'UPC', UPCNumbr, err)
-
-      VPCNbNode = getMeshVarNbDOF(NSE%MD, 'VPC', err)
-      call getMeshVarNumbr(NSE%MD, 'VPC', VPCNumbr, err)
-
-      WPCNbNode = getMeshVarNbDOF(NSE%MD, 'WPC', err)
-      call getMeshVarNumbr(NSE%MD, 'WPC', WPCNumbr, err)
-
-      TPCNbNode = getMeshVarNbDOF(NSE%MD, 'TPC', err)
-      call getMeshVarNumbr(NSE%MD, 'TPC', TPCNumbr, err)
-
-      FPCNbNode = getMeshVarNbDOF(NSE%MD, 'FPC', err)
-      call getMeshVarNumbr(NSE%MD, 'FPC', FPCNumbr, err)
-
-      PPCNbNode = getMeshVarNbDOF(NSE%MD, 'PPC', err)
-      call getMeshVarNumbr(NSE%MD, 'PPC', PPCNumbr, err)
-
-      UNbNode = getMeshVarNbDOF(NSE%MD, 'U', err)
-      call getMeshVarNumbr(NSE%MD, 'U', UNumbr, err)
-
-      VNbNode = getMeshVarNbDOF(NSE%MD, 'V', err)
-      call getMeshVarNumbr(NSE%MD, 'V', VNumbr, err)
-
-      WNbNode = getMeshVarNbDOF(NSE%MD, 'W', err)
-      call getMeshVarNumbr(NSE%MD, 'W', WNumbr, err)
-
-      TNbNode = getMeshVarNbDOF(NSE%MD, 'T', err)
-      call getMeshVarNumbr(NSE%MD, 'T', TNumbr, err)
-
-      FNbNode = getMeshVarNbDOF(NSE%MD, 'F', err)
-      call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
-
-      PNbNode = getMeshVarNbDOF(NSE%MD, 'P', err)
-      call getMeshVarNumbr(NSE%MD, 'P', PNumbr, err)
-
-      call getMeshCoord(NSE%MD, coord, err)
-      
-      call getVarPerCndData(NSE%MD, 'U', UPCData, err)
-      call getVarPerCndData(NSE%MD, 'T', TPCData, err)
-      call getVarPerCndData(NSE%MD, 'F', FPCData, err)
-      call getVarPerCndData(NSE%MD, 'P', PPCData, err)
-
-! COMPOSANTE U
-      do i = 1, UPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-         nodeNbx  = UPCData(1,i)
-         nodeNbxt = UPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = UPCNumbr(i)
-         pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-         LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-         numj  = UNumbr(nodeNbx)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-
-            call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-         numj = UNumbr(nodeNbxt)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-
-            call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-! PERTURBATION
-         call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-         if(err /= OK()) stop
-
-! LIGNE DE ZEROS
-         call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-         if(err /= OK()) stop
-         RHS(pnumi) = 0.0d0
-      enddo 
-! -------------------------------------------------------------------- !
-! COMPOSANTE V
-      do i = 1, UPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-         nodeNbx  = UPCData(1,i)
-         nodeNbxt = UPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = VPCNumbr(i)
-         pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-         LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-         numj  = VNumbr(nodeNbx)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-
-            call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-         numj  = VNumbr(nodeNbxt)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-
-            call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-
-! PERTURBATION
-         call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-         if(err /= OK()) stop
-
-
-! LIGNE DE ZEROS
-         call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-         if(err /= OK()) stop
-         RHS(pnumi) = 0.0d0
-      enddo 
-! -------------------------------------------------------------------- !
-! COMPOSANTE W
-      do i = 1, UPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-         nodeNbx  = UPCData(1,i)
-         nodeNbxt = UPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = WPCNumbr(i)
-         pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-         LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-         numj  = WNumbr(nodeNbx)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-
-            call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-         numj  = WNumbr(nodeNbxt)
-         if(numj <= AMatDim)then
-            LOZ = .false.
-            pnumj  = PERM(numj)
-           
-            call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-            if(err /= OK()) stop
-
-            RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-         endif
-         RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-! PERTURBATION
-         call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-         if(err /= OK()) stop
-         
-! LIGNE DE ZEROS
-         call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-         if(err /= OK()) stop
-         RHS(pnumi) = 0.0d0
-      enddo 
-! -------------------------------------------------------------------- !
-! COMPOSANTE T
-      if(TPCnbNode > 0)then
-         do i = 1, TPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-            nodeNbx  = TPCData(1,i)
-            nodeNbxt = TPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-            numi  = TPCNumbr(i)
-            pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-            LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-            numj  = TNumbr(nodeNbx)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-               if(err /= OK()) stop
-
-               RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-            numj  = TNumbr(nodeNbxt)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-! PERTURBATION
-            call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-            if(err /= OK()) stop
-            
-! LIGNE DE ZEROS
-            call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-            RHS(pnumi) = 0.0d0
-         enddo 
-      endif
-
-! -------------------------------------------------------------------- !
-! COMPOSANTE F
-      if(FPCnbNode > 0)then
-         do i = 1, FPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-            nodeNbx  = FPCData(1,i)
-            nodeNbxt = FPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-            numi  = FPCNumbr(i)
-            pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-            LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-            numj  = FNumbr(nodeNbx)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-               if(err /= OK()) stop
-               
-               RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-            numj  = FNumbr(nodeNbxt)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-! PERTURBATION
-            call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-            if(err /= OK()) stop
-            
-! LIGNE DE ZEROS
-            call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-            RHS(pnumi) = 0.0d0
-         enddo
-      endif
-
-! -------------------------------------------------------------------- !
-! COMPOSANTE P
-      if(PPCnbNode > 0)then
-         do i = 1, PPCnbNode
-! LES POINTS POUR LES CONTRAINTES 
-            nodeNbx  = PPCData(1,i)
-            nodeNbxt = PPCData(2,i)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-            numi  = PPCNumbr(i)
-            pnumi = PERM(numi)
-
-! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
-            LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-            numj  = PNumbr(nodeNbx)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, 1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, 1.0d0, err)
-               if(err /= OK()) stop
-               
-               RHS(pnumj) = RHS(pnumj) - UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) - UTFP(numj)
-
-
-            numj  = PNumbr(nodeNbxt)
-            if(numj <= AMatDim)then
-               LOZ = .false.
-               pnumj  = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, -1.0d0, err)
-               if(err /= OK()) stop
-               
-               RHS(pnumj) = RHS(pnumj) + UTFP(numi)
-            endif
-            RHS(pnumi) = RHS(pnumi) + UTFP(numj)
-
-! PERTURBATION
-            call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
-            if(err /= OK()) stop
-            
-! LIGNE DE ZEROS
-            call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
-            RHS(pnumi) = 0.0d0
-         enddo 
-      endif
-
-
-      err = OK()
-      return
-      end subroutine PerCndAssembly
+!       subroutine PerCndAssembly(NSE, UTFP, PERM, AMat, PMat, RHS, err)
+!       implicit none 
+! ! ARGUMENT(S)
+!       type(NSEData), intent(inout)                 :: NSE
+!       double precision, dimension(:), intent(in)   :: UTFP
+!       integer, dimension(:), intent(in)            :: PERM
+!       type(Matrix), intent(inout)                  :: AMat
+!       type(Matrix), intent(inout)                  :: PMat
+!       double precision, dimension(:), intent(inout):: RHS
+!       integer, intent(out)                         :: err
+! 
+! ! VARIABLES
+!       integer                                   :: i            = 0
+!       integer                                   :: nodeNbx      = 0
+!       integer                                   :: nodeNbxt     = 0
+!       integer                                   :: numi         = 0
+!       integer                                   :: numj         = 0
+!       integer                                   :: pnumi        = 0
+!       integer                                   :: pnumj        = 0
+! 
+!       integer, dimension(:), pointer            :: UPCNumbr    => NULL()
+!       integer                                   :: UPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: VPCNumbr    => NULL()
+!       integer                                   :: VPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: WPCNumbr    => NULL()
+!       integer                                   :: WPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: TPCNumbr    => NULL()
+!       integer                                   :: TPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: FPCNumbr    => NULL()
+!       integer                                   :: FPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: PPCNumbr    => NULL()
+!       integer                                   :: PPCNbNode 
+! 
+!       integer, dimension(:), pointer            :: UNumbr      => NULL()
+!       integer                                   :: UNbNode 
+! 
+!       integer, dimension(:), pointer            :: VNumbr      => NULL()
+!       integer                                   :: VNbNode 
+! 
+!       integer, dimension(:), pointer            :: WNumbr      => NULL()
+!       integer                                   :: WNbNode 
+! 
+!       integer, dimension(:), pointer            :: TNumbr      => NULL()
+!       integer                                   :: TNbNode 
+! 
+!       integer, dimension(:), pointer            :: FNumbr      => NULL()
+!       integer                                   :: FNbNode 
+! 
+!       integer, dimension(:), pointer            :: PNumbr      => NULL()
+!       integer                                   :: PNbNode
+! 
+!       double precision, dimension(:,:), pointer :: coord       => NULL()
+!       
+!       integer, dimension(:,:), pointer          :: UPCData     => NULL()
+!       integer, dimension(:,:), pointer          :: TPCData     => NULL()
+!       integer, dimension(:,:), pointer          :: FPCData     => NULL()
+!       integer, dimension(:,:), pointer          :: PPCData     => NULL()
+! 
+!       integer                                   :: AMatDim     = 0
+! 
+!       logical                                   :: LOZ
+! 
+! 
+! ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
+! ! LE MOMENT.
+! 
+! ! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
+! ! GLOBALE.
+! 
+! ! RECCUPERATION DE DONNEES DU MAILLAGE
+! !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
+!       AMatDim = getColDim(AMat)
+! 
+!       UPCNbNode = getMeshVarNbDOF(NSE%MD, 'UPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'UPC', UPCNumbr, err)
+! 
+!       VPCNbNode = getMeshVarNbDOF(NSE%MD, 'VPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'VPC', VPCNumbr, err)
+! 
+!       WPCNbNode = getMeshVarNbDOF(NSE%MD, 'WPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'WPC', WPCNumbr, err)
+! 
+!       TPCNbNode = getMeshVarNbDOF(NSE%MD, 'TPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'TPC', TPCNumbr, err)
+! 
+!       FPCNbNode = getMeshVarNbDOF(NSE%MD, 'FPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'FPC', FPCNumbr, err)
+! 
+!       PPCNbNode = getMeshVarNbDOF(NSE%MD, 'PPC', err)
+!       call getMeshVarNumbr(NSE%MD, 'PPC', PPCNumbr, err)
+! 
+!       UNbNode = getMeshVarNbDOF(NSE%MD, 'U', err)
+!       call getMeshVarNumbr(NSE%MD, 'U', UNumbr, err)
+! 
+!       VNbNode = getMeshVarNbDOF(NSE%MD, 'V', err)
+!       call getMeshVarNumbr(NSE%MD, 'V', VNumbr, err)
+! 
+!       WNbNode = getMeshVarNbDOF(NSE%MD, 'W', err)
+!       call getMeshVarNumbr(NSE%MD, 'W', WNumbr, err)
+! 
+!       TNbNode = getMeshVarNbDOF(NSE%MD, 'T', err)
+!       call getMeshVarNumbr(NSE%MD, 'T', TNumbr, err)
+! 
+!       FNbNode = getMeshVarNbDOF(NSE%MD, 'F', err)
+!       call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
+! 
+!       PNbNode = getMeshVarNbDOF(NSE%MD, 'P', err)
+!       call getMeshVarNumbr(NSE%MD, 'P', PNumbr, err)
+! 
+!       call getMeshCoord(NSE%MD, coord, err)
+!       
+!       call getVarPerCndData(NSE%MD, 'U', UPCData, err)
+!       call getVarPerCndData(NSE%MD, 'T', TPCData, err)
+!       call getVarPerCndData(NSE%MD, 'F', FPCData, err)
+!       call getVarPerCndData(NSE%MD, 'P', PPCData, err)
+! 
+! ! COMPOSANTE U
+!       do i = 1, UPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!          nodeNbx  = UPCData(1,i)
+!          nodeNbxt = UPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!          numi  = UPCNumbr(i)
+!          pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!          LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!          numj  = UNumbr(nodeNbx)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+! 
+!             call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!          numj = UNumbr(nodeNbxt)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+! 
+!             call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! ! PERTURBATION
+!          call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!          if(err /= OK()) stop
+! 
+! ! LIGNE DE ZEROS
+!          call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!          if(err /= OK()) stop
+!          RHS(pnumi) = 0.0d0
+!       enddo 
+! ! -------------------------------------------------------------------- !
+! ! COMPOSANTE V
+!       do i = 1, UPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!          nodeNbx  = UPCData(1,i)
+!          nodeNbxt = UPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!          numi  = VPCNumbr(i)
+!          pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!          LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!          numj  = VNumbr(nodeNbx)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+! 
+!             call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!          numj  = VNumbr(nodeNbxt)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+! 
+!             call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! 
+! ! PERTURBATION
+!          call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!          if(err /= OK()) stop
+! 
+! 
+! ! LIGNE DE ZEROS
+!          call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!          if(err /= OK()) stop
+!          RHS(pnumi) = 0.0d0
+!       enddo 
+! ! -------------------------------------------------------------------- !
+! ! COMPOSANTE W
+!       do i = 1, UPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!          nodeNbx  = UPCData(1,i)
+!          nodeNbxt = UPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!          numi  = WPCNumbr(i)
+!          pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!          LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!          numj  = WNumbr(nodeNbx)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+! 
+!             call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!          numj  = WNumbr(nodeNbxt)
+!          if(numj <= AMatDim)then
+!             LOZ = .false.
+!             pnumj  = PERM(numj)
+!            
+!             call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!             if(err /= OK()) stop
+!             
+!             call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!             if(err /= OK()) stop
+! 
+!             RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!          endif
+!          RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! ! PERTURBATION
+!          call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!          if(err /= OK()) stop
+!          
+! ! LIGNE DE ZEROS
+!          call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!          if(err /= OK()) stop
+!          RHS(pnumi) = 0.0d0
+!       enddo 
+! ! -------------------------------------------------------------------- !
+! ! COMPOSANTE T
+!       if(TPCnbNode > 0)then
+!          do i = 1, TPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!             nodeNbx  = TPCData(1,i)
+!             nodeNbxt = TPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!             numi  = TPCNumbr(i)
+!             pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!             LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!             numj  = TNumbr(nodeNbx)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!                if(err /= OK()) stop
+! 
+!                RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!             numj  = TNumbr(nodeNbxt)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! ! PERTURBATION
+!             call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!             if(err /= OK()) stop
+!             
+! ! LIGNE DE ZEROS
+!             call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+!             RHS(pnumi) = 0.0d0
+!          enddo 
+!       endif
+! 
+! ! -------------------------------------------------------------------- !
+! ! COMPOSANTE F
+!       if(FPCnbNode > 0)then
+!          do i = 1, FPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!             nodeNbx  = FPCData(1,i)
+!             nodeNbxt = FPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!             numi  = FPCNumbr(i)
+!             pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!             LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!             numj  = FNumbr(nodeNbx)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!             numj  = FNumbr(nodeNbxt)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! ! PERTURBATION
+!             call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!             if(err /= OK()) stop
+!             
+! ! LIGNE DE ZEROS
+!             call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+!             RHS(pnumi) = 0.0d0
+!          enddo
+!       endif
+! 
+! ! -------------------------------------------------------------------- !
+! ! COMPOSANTE P
+!       if(PPCnbNode > 0)then
+!          do i = 1, PPCnbNode
+! ! LES POINTS POUR LES CONTRAINTES 
+!             nodeNbx  = PPCData(1,i)
+!             nodeNbxt = PPCData(2,i)
+! 
+! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+!             numi  = PPCNumbr(i)
+!             pnumi = PERM(numi)
+! 
+! ! AJOUT DE PCDU ET PCDUT AU SYSTEME GLOBAL
+!             LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+! 
+!             numj  = PNumbr(nodeNbx)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, 1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, 1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                RHS(pnumj) = RHS(pnumj) - UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) - UTFP(numj)
+! 
+! 
+!             numj  = PNumbr(nodeNbxt)
+!             if(numj <= AMatDim)then
+!                LOZ = .false.
+!                pnumj  = PERM(numj)
+! 
+!                call addMat(AMat, pnumi, pnumj, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, -1.0d0, err)
+!                if(err /= OK()) stop
+!                
+!                RHS(pnumj) = RHS(pnumj) + UTFP(numi)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) + UTFP(numj)
+! 
+! ! PERTURBATION
+!             call addMat(AMat, pnumi, pnumi, 1.0d-15, err)
+!             if(err /= OK()) stop
+!             
+! ! LIGNE DE ZEROS
+!             call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+!             if(err /= OK()) stop
+!             RHS(pnumi) = 0.0d0
+!          enddo 
+!       endif
+! 
+! 
+!       err = OK()
+!       return
+!       end subroutine PerCndAssembly
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -4949,9 +4634,9 @@
       endif
 
 ! CONTRAITES DE PERIODICITE
-      if(isPerCnd(NSE%MD))then
-         call PerCndAssembly(NSE,UTFP,PERM,AMat,PMat,RHS,err)
-      endif
+!       if(isPerCnd(NSE%MD))then
+!          call PerCndAssembly(NSE,UTFP,PERM,AMat,PMat,RHS,err)
+!       endif
 
 ! CONTRAITES DE DEBITS
       if(isDebit(NSE%MD))then
