@@ -156,12 +156,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function NSgetPseudoConcISO()
+      double precision function getNSPseudoConcISO()
       implicit none 
 
-      NSgetPseudoConcISO = ISO
+      getNSPseudoConcISO = ISO
       return
-      end function NSgetPseudoConcISO
+      end function getNSPseudoConcISO
 !======================================================================!
 !                                                                      !
 !======================================================================!
