@@ -2707,15 +2707,38 @@
       enddo
 
 ! LES MULTIPLICATEUR DE LAGRANGE (POUR LE DEBIT)
-!       if(MD%isDebit)then
-!          allocate(MD%QNumbr(MD%QNbDOF+1), stat=err)
-!          if(err /= OK()) then 
-!             err = MEMORY_ERR()
-!             call WriteErrMessage(err, 'AllocNumbrTbl')
-!             return 
-!          endif
-!          MD%QNumbr = 0
-!       endif
+      if(MD%isDebit)then
+         allocate(MD%Qnumbr(MD%QNbDOF+1), stat=err)
+         if(err /= OK()) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+         MD%Qnumbr = 0
+      endif
+
+! LES MULTIPLICATEUR DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
+      if(MD%isDirCnd)then
+         allocate(MD%Dnumbr(MD%DNbDOF), stat=err)
+         if(err /= OK()) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+      endif
+      
+! LES MULTIPLICATEUR DE LAGRANGE (DOMAINES FICTIFS)
+      if(MD%isCtrlPt)then
+         allocate(MD%C1numbr(MD%CNbDOF), stat=err)
+         if(err==0) allocate(MD%C2numbr(MD%CNbDOF), stat=err)
+         if(err==0) allocate(MD%C3numbr(MD%CNbDOF), stat=err)
+
+         if(err /= OK()) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+      endif        
 
       err = OK()
       return
@@ -2843,7 +2866,7 @@
          do i =1, MD%QNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
             MD%QnbUnknown = MD%QnbUnknown + 1
-            MD%Qnumbr(i)  = M%nbUnknown
+            MD%Qnumbr(i)  = MD%nbUnknown
          enddo
       endif       
 
