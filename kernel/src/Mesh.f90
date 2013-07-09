@@ -95,12 +95,13 @@
       integer                                   :: nbFace
       integer, dimension(:,:), pointer          :: FaceVert     =>NULL()
 
-! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE
+! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE (A VENIR)
+! J'AI UNE BONNE IDEE DE COMMENT REFAIRE CA. LAISSER DESACTIVE...
 !       integer                                   :: DebitNbDOF   = 0
 !       integer, dimension(:), pointer            :: Debitnumbr   =>NULL()
-!       integer                                   :: DebitnbData     = 0
-!       logical                                   :: isDebit     =.false.
-!       integer, dimension(:), pointer            :: DebitData   =>NULL()
+!       integer                                   :: DebitnbData  = 0
+!       logical                                   :: isDebit      =.false.
+!       integer, dimension(:), pointer            :: DebitData    =>NULL()
 !       integer                                   :: DebitNbUnknown = 0
 
 ! NOMBRE DE DEGRES DE LIBERTE
@@ -122,6 +123,34 @@
 ! LES INCONNUS
       integer                                   :: nbUnknown    = 0
       
+! MULTIPLICATEURS DE LAGRANGE POUR LES CONDITIONS DIRECTIONNELLES
+      integer                                   :: DNbDOF       = 0
+      integer                                   :: DnbUnknown   =0
+      integer, dimension(:), pointer            :: Dnumbr       =>NULL()
+            
+      double precision, dimension(:,:), pointer :: DirCndCoord  =>NULL()
+      integer, dimension(:), pointer            :: DirCndTag    =>NULL()
+      integer, dimension(:), pointer            :: DirCndNodeNb =>NULL()
+
+      logical                                   :: isDirCnd     =.false.
+
+! MULTIPLICATEURS DE LAGRANGE POUR LES DOMAINES FICTIFS
+      integer                                   :: CNbDOF       = 0
+      integer                                   :: CnbUnknown   = 0
+      integer, dimension(:), pointer            :: C1numbr      =>NULL()
+      integer, dimension(:), pointer            :: C2numbr      =>NULL()
+      integer, dimension(:), pointer            :: C3numbr      =>NULL()
+ 
+! COORDONNEES ET CONDITION EN VITESSE AUX POINTS DE CONTROLE 
+      double precision, dimension(:,:), pointer :: CtrlPtCoord  =>NULL()
+      double precision, dimension(:,:), pointer :: CtrlPtVel    =>NULL()
+
+! LISTE DES ELEMENTS CONTENANT LES POINTS DE Control
+      integer, dimension(:), pointer            :: CtrlPtEl     =>NULL()
+      logical, dimension(:), pointer            :: CtrlPtOn     =>NULL()
+      logical, dimension(:), pointer            :: CtrlPtHull   =>NULL()
+      logical                                   :: isCtrlPt     =.false.
+
 ! VARIABLES OPTIONELLES DU SYSTEME
       character(len=32), dimension(MAXOPTIONAL) :: OptName        = ''
       integer                                   :: nbOptDOF       = 0
@@ -602,6 +631,66 @@
          deallocate(MD%FaceGraph)
          nullify(MD%FaceGraph)
       endif
+            
+      if(associated(MD%Dnumbr)) then 
+         deallocate(MD%Dnumbr)
+         nullify(MD%Dnumbr)
+      endif
+      
+      if(associated(MD%DirCndCoord)) then 
+         deallocate(MD%DirCndCoord)
+         nullify(MD%DirCndCoord)
+      endif
+
+      if(associated(MD%DirCndTag)) then 
+         deallocate(MD%DirCndTag)
+         nullify(MD%DirCndTag)
+      endif
+
+      if(associated(MD%DirCndNodeNb)) then 
+         deallocate(MD%DirCndNodeNb)
+         nullify(MD%DirCndNodeNb)
+      endif
+
+      if(associated(MD%CtrlPtEl)) then 
+         deallocate(MD%CtrlPtEl)
+         nullify(MD%CtrlPtEl)
+      endif
+
+      if(associated(MD%CtrlPtHull)) then 
+         deallocate(MD%CtrlPtHull)
+         nullify(MD%CtrlPtHull)
+      endif
+
+      if(associated(MD%CtrlPtOn)) then 
+         deallocate(MD%CtrlPtOn)
+         nullify(MD%CtrlPtOn)
+      endif
+      
+      if(associated(MD%CtrlPtCoord)) then 
+         deallocate(MD%CtrlPtCoord)
+         nullify(MD%CtrlPtCoord)
+      endif
+
+      if(associated(MD%CtrlPtVel)) then 
+         deallocate(MD%CtrlPtVel)
+         nullify(MD%CtrlPtVel)
+      endif
+
+      if(associated(MD%C1numbr)) then 
+         deallocate(MD%C1numbr)
+         nullify(MD%C1numbr)
+      endif
+
+      if(associated(MD%C2numbr)) then 
+         deallocate(MD%C2numbr)
+         nullify(MD%C2numbr)
+      endif
+
+      if(associated(MD%C3numbr)) then 
+         deallocate(MD%C3numbr)
+         nullify(MD%C3numbr)
+      endif
       
       MD%OptName        = ''
       MD%nbOptDOF       = 0
@@ -1060,8 +1149,17 @@
       err = OK()
       
       select case(trim(var))         
-      case('Q')
-!          varNumbr  => MD%Debitnumbr
+      case('C1')
+         varNumbr  => MD%C1numbr
+
+      case('C2')
+         varNumbr  => MD%C2numbr
+
+      case('C3')
+         varNumbr  => MD%C3numbr
+
+      case('D')
+         varNumbr  => MD%Dnumbr
 
       case default               
          ID = getVarID(var,err)
@@ -1070,7 +1168,6 @@
 
       return
       end subroutine getMeshVarNumbr
-
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1099,8 +1196,20 @@
       case('')
          getMeshVarNbDOF = MD%nbDOF
 
-      case('Q')
-!          getMeshVarNbDOF = MD%DebitNbDOF
+      case('C')
+         getMeshVarNbDOF = MD%CNbDOF   
+         
+      case('C1')
+         getMeshVarNbDOF = MD%CNbDOF
+
+      case('C2')
+         getMeshVarNbDOF = MD%CNbDOF
+
+      case('C3')
+         getMeshVarNbDOF = MD%CNbDOF
+
+      case('D')
+         getMeshVarNbDOF = MD%DNbDOF
 
       case default
          ID = getVarID(var, err)
@@ -1138,9 +1247,21 @@
       select case(trim(var))
       case('')
          getMeshVarNbUnknown = MD%nbUnknown
+ 
+      case('C')
+         getMeshVarNbUnknown = MD%CnbUnknown
+         
+      case('C1')
+         getMeshVarNbUnknown = MD%CnbUnknown
+         
+      case('C2')
+         getMeshVarNbUnknown = MD%CnbUnknown  
+         
+      case('C3')
+         getMeshVarNbUnknown = MD%CnbUnknown 
 
-      case('Q')
-!          getMeshVarNbUnknown = MD%DebitnbUnknown
+      case('D')
+         getMeshVarNbUnknown = MD%DnbUnknown
 
       case default
          ID = getVarID(var, err)
@@ -1484,14 +1605,25 @@
 
 ! EVALUATION 
       err = OK()
-      select case(trim(var))
-      case('Q')      
-!          LBND = 0        
-!          do i = 1, MAXELVAR
-!             LBND = LBND + MD%Var(i)%nbUnknown
-!          enddo
-!          LBND = LBND + 1
-!          UBND = UBND + MD%DebitNbUnknown
+      select case(trim(var))      
+      case('D')
+         LBND = 0        
+         do i = 1, MAXELVAR
+            LBND = LBND + MD%Var(i)%nbUnknown
+         enddo
+         LBND = LBND + 1
+         UBND = UBND + MD%DnbUnknown
+         err = OK()
+         
+      case('C')
+         LBND = 0        
+         do i = 1, MAXELVAR
+            LBND = LBND + MD%Var(i)%nbUnknown
+         enddo
+         
+         LBND = LBND + MD%DnbUnknown + 1
+         UBND = UBND + MD%DnbUnknown + MD%CnbUnknown
+         err = OK()   
       
       case default      
          ID  = getVarID(var,err)
@@ -2007,7 +2139,7 @@
             enddo
 
             if(toFill(m))then
-               call El2ElK
+               call el2ElK
      &         (
      &         elCoord(:,j),elVert(1:3,1:elNbVert),MD%coord(:,m),err
      &         )
@@ -2645,17 +2777,43 @@
          enddo 
       enddo
 
-! MULTIPLICATEURS DE LAGRANGE (POUR LE DEBIT)
+! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
-!       if(MD%isDebit) then
-! ! Q
-!          do i =1, MD%DebitNbDOF
-!             MD%nbUnknown      = MD%nbUnknown      + 1
-!             MD%DebitnbUnknown = MD%DebitnbUnknown + 1
-!             MD%Debitnumbr(i)  = MD%nbUnknown
-!          enddo
-!       endif
+      if(MD%isDirCnd .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+! D      
+         MD%DnbUnknown = 0
+         do i =1, MD%DNbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%DnbUnknown = MD%DnbUnknown + 1
+            MD%Dnumbr(i)  = MD%nbUnknown
+         enddo
+      endif
+
+! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
+      if(MD%isCtrlPt .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+         MD%CnbUnknown = 0
+! C1
+         do i =1, MD%CnbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%CnbUnknown = MD%CnbUnknown + 1
+            MD%C1numbr(i) = MD%nbUnknown
+         enddo
+
+! C2
+         do i =1, MD%CnbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%CnbUnknown = MD%CnbUnknown + 1
+            MD%C2numbr(i) = MD%nbUnknown
+         enddo
+
+! C3
+         do i =1, MD%CnbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%CnbUnknown = MD%CnbUnknown + 1
+            MD%C3numbr(i) = MD%nbUnknown
+         enddo
+      endif
 
       err = OK()
       return
@@ -3565,11 +3723,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      recursive subroutine qsortTbl1_Tbl2(tbl1, tbl2, left,right)
+      recursive subroutine qsortTbl1_Tbl2(Tbl1, Tbl2, left,right)
       implicit none  
 ! ARGUMENTS
-      integer, dimension(:)                      :: tbl1
-      integer, dimension(:)                      :: tbl2
+      integer, dimension(:)                      :: Tbl1
+      integer, dimension(:)                      :: Tbl2
       integer                                    :: left
       integer                                    :: right
 
@@ -3583,44 +3741,44 @@
       if( left < right) then
          i = left
          j = right
-         pivot = tbl1((i+j)/2)
+         pivot = Tbl1((i+j)/2)
 
          do while (i <= j)
-            do while (tbl1(i) < pivot) 
+            do while (Tbl1(i) < pivot) 
                i = i+1
             enddo
 
-            do while (tbl1(j) > pivot)
+            do while (Tbl1(j) > pivot)
                j = j-1
             enddo
 
 ! PERMUTATIONS
             if(i <= j) then
 ! table 1
-               itmp    = tbl1(i)
-               tbl1(i) = tbl1(j)
-               tbl1(j) = itmp
+               itmp    = Tbl1(i)
+               Tbl1(i) = Tbl1(j)
+               Tbl1(j) = itmp
 ! table2
-               itmp    = tbl2(i)
-               tbl2(i) = tbl2(j)
-               tbl2(j) = itmp
+               itmp    = Tbl2(i)
+               Tbl2(i) = Tbl2(j)
+               Tbl2(j) = itmp
 
                i = i+1
                j = j-1
             endif
          enddo
-         call qsortTbl1_Tbl2(tbl1, tbl2, left, j)
-         call qsortTbl1_Tbl2(tbl1, tbl2, i, right)
+         call qsortTbl1_Tbl2(Tbl1, Tbl2, left, j)
+         call qsortTbl1_Tbl2(Tbl1, Tbl2, i, right)
       endif
       end subroutine qsortTbl1_Tbl2
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      recursive subroutine dqsortTbl1_Tbl2(tbl1, tbl2, left,right)
+      recursive subroutine dqsortTbl1_Tbl2(Tbl1, Tbl2, left,right)
       implicit none  
 ! ARGUMENTS
-      double precision, dimension(:)             :: tbl1
-      double precision, dimension(:)             :: tbl2
+      double precision, dimension(:)             :: Tbl1
+      double precision, dimension(:)             :: Tbl2
       integer                                    :: left
       integer                                    :: right
 
@@ -3635,34 +3793,34 @@
       if( left < right) then
          i = left
          j = right
-         pivot = tbl1((i+j)/2)
+         pivot = Tbl1((i+j)/2)
 
          do while (i <= j)
-            do while (tbl1(i) < pivot) 
+            do while (Tbl1(i) < pivot) 
                i = i+1
             enddo
 
-            do while (tbl1(j) > pivot)
+            do while (Tbl1(j) > pivot)
                j = j-1
             enddo
 
 ! PERMUTATIONS
             if(i <= j) then
 ! table 1
-               dtmp    = tbl1(i)
-               tbl1(i) = tbl1(j)
-               tbl1(j) = dtmp
+               dtmp    = Tbl1(i)
+               Tbl1(i) = Tbl1(j)
+               Tbl1(j) = dtmp
 ! table2
-               dtmp    = tbl2(i)
-               tbl2(i) = tbl2(j)
-               tbl2(j) = dtmp
+               dtmp    = Tbl2(i)
+               Tbl2(i) = Tbl2(j)
+               Tbl2(j) = dtmp
 
                i = i+1
                j = j-1
             endif
          enddo
-         call dqsortTbl1_Tbl2(tbl1, tbl2, left, j)
-         call dqsortTbl1_Tbl2(tbl1, tbl2, i, right)
+         call dqsortTbl1_Tbl2(Tbl1, Tbl2, left, j)
+         call dqsortTbl1_Tbl2(Tbl1, Tbl2, i, right)
       endif
       end subroutine dqsortTbl1_Tbl2
 !======================================================================!
@@ -3727,4 +3885,521 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine MeshCtrlPtInitialize(MD,ED,err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      type(ElementData), intent(in)             :: ED
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: D
+      logical                                   :: ldum
+
+! INITIALISATION
+      MD%CNbDOF = NbControlPoint()
+      MD%isCtrlPt = (MD%CNbDOF > 0)
+
+      if(.not. MD%isCtrlPt)then 
+         MD%CNbDOF = 0
+         err = OK()
+         return
+      endif
+
+! ALLOCATION
+      allocate(MD%CtrlPtEl(MD%CNbDOF), stat=err)
+      if(err == 0) allocate(MD%CtrlPtOn(MD%CNbDOF), stat=err)
+      if(err == 0) allocate(MD%CtrlPtHull(MD%nbGeoNode), stat=err)
+      if(err == 0) allocate(MD%CtrlPtCoord(3,MD%CNbDOF), stat=err)
+      if(err == 0) allocate(MD%CtrlPtVel(3,MD%CNbDOF), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'MeshCtrlPtInitialize')
+         return
+      endif
+
+! INITIALISATION
+      ldum = ControlPointUpdate(0.0d0, MD%CtrlPtCoord, MD%CtrlPtVel)
+
+! LOCALISATION DES POINTS
+      call MeshCtrlPtLocalize(MD,ED,err)
+      if(err /= OK()) return
+
+      err = OK()
+      return
+      end subroutine MeshCtrlPtInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function MeshCtrlPtUpdate(MD, ED, t, err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)                   :: MD
+      type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: t
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: CnbUnknown
+
+! VERIFICATION
+      if(.not. MD%isCtrlPt)then 
+        err    = OK()
+        return
+      endif
+
+! MISE-A-JOURS DE LA POSITION DES POINTS DE CONTROL
+      MeshCtrlPtUpdate = 
+     &   ControlPointUpdate(t,MD%CtrlPtCoord,MD%CtrlPtVel)
+      if(.not. MeshCtrlPtUpdate)then
+         err = OK()
+         return
+      endif
+
+! LOCALISATION DES POINTS
+      call MeshCtrlPtLocalize(MD,ED,err)
+      if(err /= OK()) return
+
+      err = OK()
+      return
+      end function MeshCtrlPtUpdate
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MeshCtrlPtLocalize(MD,ED,err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      type(ElementData), intent(in)             :: ED
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: idum
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: e
+      double precision, dimension(3)            :: x
+      integer                                   :: nbElVert
+      integer, dimension(:), pointer            :: nbCtrlPtEL   =>NULL()
+      integer                                   :: nbCtrlPt
+      integer                                   :: MaxCtrlPtEl
+
+! ALLOCALION
+      allocate(nbCtrlPtEL(MD%nbElement), stat=err)
+      if(err/= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'MeshCtrlPtLocalize')
+         return
+      endif 
+
+! INITIALISATION DE CtrlPtEl
+! ON FAIT APPEL A ANN POUR LOCALISER LES POINTS LES PLUS PRES
+      call neighbor_list
+     &   (
+     &   MD%CNbDOF, MD%CtrlPtCoord, MD%nbGeoNode, MD%coord, 
+     &   MD%CtrlPtEl, err
+     &   )
+
+! IDENTIFICATION DE L'ELEMENT DE DEPART
+      do i = 1, MD%CNbDOF
+         j              = MD%nodePtr(MD%CtrlPtEl(i))
+         MD%CtrlPtEl(i) = MD%elementList(j)
+      enddo 
+
+! RECCUPERATION DU NOMBRE DE SOMMETS D'UN ELEMENT
+      nbElVert = getElNbVert(ED, err)
+
+! INITIALISATION 
+      MaxCtrlPtEl = 1 ! CA SEMBLE ETRE LE MEILLEUR CHOIX
+
+      call IZEROS(MD%nbElement, nbCtrlPtEL)
+      MD%CtrlPtOn   = .true.
+      MD%CtrlPtHull = .false.
+
+! DEBUT DE LA LOCALISATION
+! INITIALISATION DU GENERATEUR DE NOMBRES ALEATOIRES
+      nbCtrlPt = 0
+
+      do i = 1, MD%CNbDOF
+! LECTURE DU POINT A LOCALISER
+         x = MD%CtrlPtCoord(1:3,i)
+
+! RECHERCHE D'UN ELEMENT CONTENANT x
+         e = MeshPointLocalize(MD, x, MD%CtrlPtEl(i), err)
+
+! VERIFICATION QU'ON EN A BIEN TROUVE UN 
+         if(e /= 0) then 
+            MD%CtrlPtEl(i) = e
+            nbCtrlPtEL(e) = nbCtrlPtEL(e) + 1
+
+! AJOUT DES SOMMETS A L'ENVELOPPE DES POINTS DE CONTROLE
+            do j = 1, nbElVert
+               MD%CtrlPtHull(MD%connect(j,e)) = .true.
+            enddo 
+         else
+            err = DOMAIN_ERR()
+            call WriteErrMessage(err, 'MeshCtrlPtLocalize')
+            stop
+         endif
+
+! CONTROLE DU NOMBRE DE POINTS DE CONTROLE A L'INTERIEUR D'UN ELEMENT.
+         if(nbCtrlPtEL(e) > MaxCtrlPtEl) then
+            MD%CtrlPtOn(i) = .false.
+         else
+            nbCtrlPt = nbCtrlPt + 1
+         endif
+      enddo
+
+      deallocate(nbCtrlPtEL)
+      nullify(nbCtrlPtEL)
+
+      err = OK()
+      return
+      end subroutine MeshCtrlPtLocalize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isCtrlPt(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      isCtrlPt = MD%isCtrlPt
+      return
+      end function isCtrlPt
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isCtrlPtOn(MD,i)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: i
+
+      isCtrlPtOn = MD%CtrlPtOn(i)
+      return
+      end function isCtrlPtOn
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCtrlPtEl(MD, CtrlPtEl, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:), pointer, intent(out)     :: CtrlPtEl
+      integer, intent(out)                            :: err 
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(CtrlPtEl)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshCtrlPtEl')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      CtrlPtEl => MD%CtrlPtEl
+
+      err = OK()
+      return
+      end subroutine getMeshCtrlPtEl
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCtrlPtOn(MD, CtrlPtOn, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      logical, dimension(:), pointer, intent(out)     :: CtrlPtOn
+      integer, intent(out)                            :: err 
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(CtrlPtOn)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshCtrlPtOn')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      CtrlPtOn => MD%CtrlPtOn
+
+      err = OK()
+      return
+      end subroutine getMeshCtrlPtOn
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCtrlPtCoord(MD, CtrlPtCoord, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      double precision,dimension(:,:),pointer,intent(out):: CtrlPtCoord
+      integer, intent(out)                               :: err 
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(CtrlPtCoord)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshCtrlPtCoord')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      CtrlPtCoord => MD%CtrlPtCoord
+
+      err = OK()
+      return
+      end subroutine getMeshCtrlPtCoord
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCtrlPtVel(MD, CtrlPtVel, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      double precision,dimension(:,:),pointer,intent(out):: CtrlPtVel
+      integer, intent(out)                               :: err 
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(CtrlPtVel)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshCtrlPtVel')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      CtrlPtVel => MD%CtrlPtVel
+
+      err = OK()
+      return
+      end subroutine getMeshCtrlPtVel
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshCtrlPtHull(MD, CtrlPtHull, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      logical, dimension(:), pointer, intent(out)     :: CtrlPtHull
+      integer, intent(out)                            :: err 
+
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(CtrlPtHull)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshCtrlPtHull')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      CtrlPtHull => MD%CtrlPtHull
+
+      err = OK()
+      return
+      end subroutine getMeshCtrlPtHull
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DirCndInitialize(MD,ED,err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      type(ElementData), intent(in)             :: ED
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: n
+      integer                                   :: idum
+      integer                                   :: counter
+      double precision                          :: ddum
+
+      integer, dimension(3)                     :: vert
+      integer                                   :: tag
+      integer                                   :: flag
+      integer                                   :: el
+
+      integer, dimension(:), pointer            :: UELDOFIND=>NULL()
+      integer                                   :: UnbElNode
+
+      logical, dimension(:), pointer            :: unused   =>NULL()
+      double precision, dimension(3)            :: x
+      double precision, dimension(3)            :: NN
+
+
+! INITIALISATION
+      MD%DNbDOF  = 0
+      MD%isDirCnd = .false.
+
+      UnbElNode = getVarNBELDOF(ED, 'U', err)
+      call getVarELDOFIND(ED,'U',UELDOFIND,err)
+
+      flag = 0 
+      NN   = (/0.0d0, 0.0d0, 0.0d0/)
+
+! ALLOCATIONS    
+! SUREVALUATION DU NOMBRE DE CONDITIONS
+      idum = MD%nbSurfEL*UnbElNode
+      allocate(unused(MD%nbNode), stat=err)
+      if(err==0) allocate(MD%DirCndCoord(3,idum), stat=err)
+      if(err==0) allocate(MD%DirCndTag(idum), stat=err)
+      if(err==0) allocate(MD%DirCndNodeNb(idum), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,  'DirCndInitialize')
+         return
+      endif
+      unused = .true.
+
+! CALCUL DU NOMBRE DE CONDITIONS DIRECTIONNELLES
+      do i = 1 , MD%nbSurfEL
+         vert(1:3) = MD%SurfElTag(1:3,i)
+         el        = MD%SurfElTag(4,i)
+         tag       = MD%SurfElTag(5,i)
+
+         x = MD%coord(:,vert(1))
+     &     + MD%coord(:,vert(2))
+     &     + MD%coord(:,vert(3))
+
+         x = x/3.0d0
+
+         ddum = DirectionalCondition(tag, x, 0.0d0, NN, flag)
+
+         if(flag > 0)then
+            do j = 1,UnbElNode 
+               k = MD%connect(UELDOFIND(j),el)
+               x = MD%coord(:,k)
+               if(unused(k)) then
+                  n = 1
+                  flag = 0
+                  do while(n <= MD%nbNodeTag(k) .and. flag==0) 
+                     tag = MD%nodeTag(n,k)
+                     ddum = DirectionalCondition(tag,x,0.0d0,NN,flag)
+                     n = n + 1
+                  enddo
+
+                  if(flag > 0)then
+                     unused(k) = .false.
+                     MD%DNbDOF = MD%DNbDOF + 1
+                     MD%DirCndCoord(1:3,MD%DNbDOF)  = x
+                     MD%DirCndTag(MD%DNbDOF)        = tag
+                     MD%DirCndNodeNb(MD%DNbDOF)     = k
+                  endif
+               endif
+            enddo
+         endif
+      enddo
+      MD%isDirCnd = (MD%DNbDOF > 0) 
+      
+! DESALLOCATION
+      deallocate(unused)
+      nullify(unused)
+
+! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
+! LE MULTIPLICATEUR DE LAGRANGE D.
+
+      err = OK()
+      return
+      end subroutine DirCndInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndCoord(MD, DirCndCoord, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      double precision,dimension(:,:),pointer,intent(out):: DirCndCoord
+      integer, intent(out)                               :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndCoord)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndCoord')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndCoord => MD%DirCndCoord
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndCoord      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndTag(MD, DirCndTag, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer,dimension(:),pointer,intent(out)  :: DirCndTag
+      integer, intent(out)                      :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndTag)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndTag')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndTag => MD%DirCndTag
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndTag 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndNodeNb(MD, DirCndNodeNb, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer,dimension(:),pointer,intent(out)  :: DirCndNodeNb
+      integer, intent(out)                      :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndNodeNb)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndNodeNb')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndNodeNb => MD%DirCndNodeNb
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndNodeNb 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isDirCnd(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      isDirCnd = MD%isDirCnd
+      return
+      end function isDirCnd
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine setDirCnd(MD, DirCnd)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      logical                                   :: DirCnd
+
+      MD%isDirCnd = DirCnd
+      return
+      end subroutine setDirCnd
+!======================================================================!
+!                                                                      !
       end module MeshMod

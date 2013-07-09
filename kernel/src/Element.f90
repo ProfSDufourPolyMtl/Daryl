@@ -2462,6 +2462,95 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      logical function isElMatNonZero(ED, m,n,err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      integer, intent(in)                       :: m
+      integer, intent(in)                       :: n
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: UELDOF
+      integer                                   :: UTELDOF
+      integer                                   :: UTFELDOF
+      integer                                   :: ELDOF
+
+! BYPASS TEMPORAIRE // DE TOUTE MANIERE CA FOUT LA M****.
+! AVEC UNE IDEE GENIALE PEUT-ETRE QU'ON POURRA FAIRE MIEUX...
+      isElMatNonZero = .true.
+      return
+
+! INITIALISATION
+      UELDOF   = getVarNBELDOF(ED, 'U', err)
+      UTELDOF  = UELDOF + getVarNBELDOF(ED, 'T', err)
+      UTFELDOF = UTELDOF + getVarNBELDOF(ED, 'F', err)
+      ELDOF    = getVarNBELDOF(ED, '', err)
+
+! ON REVOIT TRUE SI L'ELEMENT elMat_mn DE LA MATRICE ELEMENTAIRE 
+! EST NON NUL
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         isElMatNonZero = .false.
+         err = FAILURE()
+         call WriteErrMessage(err,'isElMatNonZero')
+         return
+      endif
+
+      if(m < 1 .or. n < 1 .or. m >  ELDOF .or. n >  ELDOF) then
+         isElMatNonZero = .false.
+         return
+      endif
+
+
+
+! elMat = [ A   0  0  Bt ]
+!         [ DT  T  0  *  ]
+!         [ DF  0  F  *  ]
+!         [ B   0  0  C  ]
+!
+! * : PRESENT SEULEMENT S'IL Y A CONDENSATION STATIQUE ET QU'ON EST 
+!     DANS LES ITERATIONS DE NEWTON
+
+! elMat11
+      isElMatNonZero = (m <= UELDOF .and. n <= UELDOF)
+      if(isElMatNonZero) return
+
+! elMat14
+      isElMatNonZero = isElMatNonZero .or.
+     &                 (m <= UELDOF .and. n >  UTFELDOF)
+      if(isElMatNonZero) return
+
+! elMat21 et elMat22
+      isElMatNonZero = isElMatNonZero .or.
+     &              ((m > UELDOF .and. m <= UTELDOF) .and. n <= UTELDOF)
+      if(isElMatNonZero) return
+
+! elMat31
+      isElMatNonZero = isElMatNonZero .or.
+     &             ((m > UTELDOF .and. m <= UTFELDOF) .and. n <= UELDOF)
+      if(isElMatNonZero) return
+
+! elMat33
+      isElMatNonZero = isElMatNonZero .or.
+     &            ((m >  UTELDOF .and. m <= UTFELDOF) .and.
+     &             (n >  UTELDOF .and. n <= UTFELDOF))
+      if(isElMatNonZero) return
+
+! elMat41
+      isElMatNonZero = isElMatNonZero .or.
+     &                 (m > UTFELDOF .and. n <= UELDOF)
+      if(isElMatNonZero) return
+
+! elMat44 POUR LA STABILISATION
+      isElMatNonZero = isElMatNonZero .or.
+     &                 (m >  UTFELDOF .and. n >  UTFELDOF)
+
+      return
+      end function isElMatNonZero
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine RefineElement
      &  (
      &  ED, LEVEL, Coord, nbCoord, Connect, nbElement, err
