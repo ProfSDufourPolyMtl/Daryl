@@ -40,8 +40,8 @@
 !======================================================================!   
       type :: NLSData
       private   
-! VERSION DU SOLVEUR ELEMENTS FINIS
-      character(len=8)                          :: version     = ''
+! EQUATIONS A RESOUDRE PAR LE SOLVEUR ELEMENTS FINIS
+      character(len=8)                          :: equation    = ''
       
 ! NOYAUX (TRONC COMMUN)
       type(ElementData), pointer                :: ED          => NULL()
@@ -264,7 +264,7 @@
       write(IOS_STDOUT,'(a)') 
      &   "| Lecture du fichier data                                   |"
      
-! ON VA VOIR DE QUEL TYPE DE PROBLEME IL S'AGIT
+! ON VA VOIR DE QUELLES EQUATIONS IL S'AGIT
       open(unit=IOS_DATA, file=trim(IOS_DATAFILE), action='read')
       rewind(IOS_DATA)
       read(IOS_DATA,*) buffer
@@ -274,13 +274,13 @@
       close(IOS_DATA)
       
       if(trim(buffer)=='NAVIER-STOKES' .or. trim(buffer)=='STOKES')then
-         NLS%version = 'NSE'
+         NLS%equation = 'NSE'
       else
-         NLS%version = 'MXE'
+         NLS%equation = 'MXE'
       endif
       
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
-      select case(trim(NLS%version))     
+      select case(trim(NLS%equation))     
       case('NSE')
          call ReadDataFile
      &   (
@@ -365,7 +365,7 @@
 
          call ElementInitialize
      &   (
-     &   NLS%ED, elType, problem, .false., NSthermic, NSmultiphase, 
+     &   NLS%ED, elType, NLS%equation, .false., NSthermic, NSmultiphase, 
      &   NSDG, err
      &   )
          if(err /= 0) stop
@@ -528,8 +528,8 @@
 
          call ElementInitialize
      &   (
-     &   NLS%ED, elType, problem, MXmixed, .FALSE., .FALSE., .FALSE., 
-     &   err
+     &   NLS%ED, elType, NLS%equation, MXmixed, .FALSE., .FALSE., 
+     &   .FALSE., err
      &   )
          if(err /= 0) stop
       
@@ -638,7 +638,7 @@
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture du fichier Daryl.log                        |'    
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSEWriteDataLog
      &   (
@@ -693,7 +693,7 @@
       message = ''
       
 ! APPEL DES DESTRUCTEURS DES MODULES
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSEFinalize(NLS%NSE,err)
          call NSPhysicsFinalize(NLS%NSPD,err)
@@ -773,7 +773,7 @@
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSEAssembly
      &   (
@@ -1380,7 +1380,7 @@
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSESolutionInitialize
      &   (
@@ -1437,7 +1437,7 @@
       call DAPERMXPY(NLS%nbUnknown,1.0d0,NLS%PERM,NLS%dSOL,NLS%SOL)
       
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
        case('NSE')
          call NSESolutionUpdate(NLS%NSE, NLS%SOL, err)
          if(err /= 0) return
@@ -1475,7 +1475,7 @@
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSETimeStepInitialize
      &   (
@@ -1524,7 +1524,7 @@
       message = ''
       
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
             case('NSE')
          call NSETimeStepUpdate
      &   (
@@ -1618,7 +1618,7 @@
       message = ''
 
 ! AIGUILLAGE 
-      select case(trim(NLS%version))
+      select case(trim(NLS%equation))
       case('NSE')
          call NSEWriteSolution
      &   (
