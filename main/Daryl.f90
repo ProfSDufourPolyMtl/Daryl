@@ -1,12 +1,12 @@
       program Daryl
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod 
-      use FEMSolverMod
+      use NonLinSolverMod
 
       implicit none 
 
 ! VARIABLE(S)
-      type(FEMData)                                      :: FEM
+      type(NLSData)                                      :: NLS
       integer                                            :: err 
       double precision                                   :: ti, tf
 
@@ -17,12 +17,12 @@
       call SplashScreen()
 
 ! INITIALISATION     
-      call FEMInitialize(FEM, err)
+      call NLSInitialize(NLS, err)
 
 ! LANCEMENT DE LA SIMULATION (APOCALYPSE NOW!!!!!)
       call cpu_time(time=ti)
 
-      call FEMSolve(FEM, err)
+      call NLSSolve(NLS, err)
 
       call cpu_time(time=tf)
       call runtime('', ti, tf)
@@ -31,7 +31,7 @@
       if(err /= 0) stop
 
       write(IOS_STDOUT,'(a)') 'DESTRUCTION DU SOLVEUR'
-      call FEMFinalize(FEM, err)
+      call NLSFinalize(NLS, err)
       if(err /= 0) stop
 
       write(IOS_STDOUT,*)

@@ -20,6 +20,7 @@ default:
 	(cd kernel/src; make)
 	(cd tools/src; make)
 	(cd eqns/Maxwell/src; make)
+	(cd eqns/NavierStokes/src; make)
 	(cd nonlin/src; make)
 # 	(cd src; make; make install)
 
@@ -51,6 +52,7 @@ clean:
 	(cd kernel/src; make clean)
 	(cd tools/src; make clean)
 	(cd eqns/Maxwell/src; make clean)
+	(cd eqns/NavierStokes/src; make clean)
 	(cd nonlin/src; make clean)
 # 	(cd src; make clean)
 
@@ -71,5 +73,6 @@ purge:
 	(cd kernel/src; make purge)
 	(cd tools/src; make purge)
 	(cd eqns/Maxwell/src; make purge)
+	(cd eqns/NavierStokes/src; make purge)
 	(cd nonlin/src; make purge)
 # 	(cd src; make clean)
