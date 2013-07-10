@@ -13,7 +13,7 @@
 #ifndef MPICH2INFO_H_INCLUDED
 #define MPICH2INFO_H_INCLUDED
 
-#define MPICH2_CONFIGURE_ARGS_CLEAN "CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/ --no-create --no-recursion"
+#define MPICH2_CONFIGURE_ARGS_CLEAN "CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/"
 #define MPICH2_VERSION_DATE "Mon Oct  8 14:00:48 CDT 2012"
 #define MPICH2_DEVICE "ch3:nemesis"
 #define MPICH2_COMPILER_CC "gcc    -O2"

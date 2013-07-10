@@ -3127,79 +3127,123 @@
 
 !----------------------------------------------------------------------!
 !                       LE CHAMP DE VITESSE
+      if(getVarDOF(NSE%ED, 'U1', err)>0)then
+            NSE%nbPhiU = getNbNI(NSE%UNI)
 
 ! LES COEFFICIENTS 
-      call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
+         i = 1
+         j = NSE%nbPhiU
+         call getElVarCoef(NSE%ED,'U1',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+         
+         i =   NSE%nbPhiU + 1
+         j = 2*NSE%nbPhiU
+         call getElVarCoef(NSE%ED,'U2',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+         
+         i = 2*NSE%nbPhiU + 1
+         j = 3*NSE%nbPhiU
+         call getElVarCoef(NSE%ED,'U3',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+
+! TRANSFORMATION DES INTERPOLANTS
+         call evalBkNIGrad(NSE%UNI, NSE%Bk, err)
+         call evalBkNIHes(NSE%UNI, NSE%Bk, err)
+         call getNI(NSE%UNI, NSE%PhiU, err)
+         call getBkNIGrad(NSE%UNI, NSE%BkGradPhiU, err)
+         call getBKNIHes(NSE%UNI, NSE%BkHesPhiU, err)
+
 
 ! CAS TRANSITOIRE
       if(NSE%unsteady)then
-         call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFPi,NSE%Ui,err)
-
-         if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
-     &      trim(NSE%NSTIMESCHEME) == 'ABDF2')then
+            i = 1
+            j = NSE%nbPhiU
             call getElVarCoef
      &      (
-     &      NSE%ED,'U',NSE%elNumbr,UTFPii,NSE%Uii,err
+     &      NSE%ED, 'U1', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
      &      )
-         endif
+         
+            i =   NSE%nbPhiU + 1
+            j = 2*NSE%nbPhiU
+            call getElVarCoef
+     &      (
+     &      NSE%ED, 'U2', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
+     &      )
+         
+            i = 2*NSE%nbPhiU + 1
+            j = 3*NSE%nbPhiU
+            call getElVarCoef
+     &      (
+     &      NSE%ED, 'U3', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
+     &      )
+
+            if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
+     &         trim(NSE%NSTIMESCHEME) == 'ABDF2')then
+               i = 1
+               j = NSE%nbPhiU
+               call getElVarCoef
+     &         (
+     &         NSE%ED, 'U1', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
+     &         )
+         
+               i =   NSE%nbPhiU + 1
+               j = 2*NSE%nbPhiU
+               call getElVarCoef
+     &         (
+     &         NSE%ED, 'U2', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
+     &         )
+         
+               i = 2*NSE%nbPhiU + 1
+               j = 3*NSE%nbPhiU
+               call getElVarCoef
+     &         (
+     &         NSE%ED, 'U3', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
+     &         )
+            endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-         call getElVarRange(NSE%ED, 'U', LBND, UBND, err)
-         N = UBND - LBND + 1
-         call TimeDiff
-     &   (
-     &   NSE%TSD, N, NSE%U, NSE%Ui, NSE%Uii, NSE%NSTIMESCHEME, NSE%DUDT, 
-     &   NSE%Udt, err
-     &   )
+          call TimeDiff
+     &      (
+     &      NSE%TSD, 3*NSE%nbPhiU, NSE%U, NSE%Ui, NSE%Uii, 
+     &      NSE%NSTIMESCHEME, NSE%DUDT, NSE%Udt, err
+     &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-         call evalVar(NSE%dUdt,NSE%PhiU,NSE%nbPhiU,NSE%dUkdt,err)
+          call VectInterpNI(NSE%UNI,NSE%dUdt,NSE%dUkdt,err)
       endif
 
-! TRANSFORMATION DES DERIVEES 
-      call evalBkGradPhi
-     &  (
-     &  NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbQuad3D, 
-     &  NSE%BkGradPhiU, err
-     &  )
-
-      call evalBkHesPhi
-     &   (
-     &   NSE%Bk, NSE%HesPhiU, NSE%nbPhiU, NSE%nbQuad3D, 
-     &   NSE%BkHesPhiU, err
-     &   )
-
 ! INTERPOLATION DE U EN TOUT POINT DE GAUSS
-      call evalVar(NSE%U, NSE%PhiU, NSE%nbPhiU, NSE%Uk, err)
+      call VectInterpNI(NSE%UNI, NSE%U, NSE%Uk, err)
+
 
 ! INTERPOLATION DE GRADU EN TOUT POINT DE GAUSS
-      call evalGradVar(NSE%U,NSE%BkGradPhiU,NSE%nbPhiU,NSE%GradUk,err)
+      call VectInterpBkNIGrad(NSE%UNI,NSE%U,NSE%GradUk,err)
 
 ! INTERPOLATION DE GAMMAU EN TOUT POINT DE GAUSS
-      call evalGammaVar
-     &  (
-     &  NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%GammaUk, err
-     &  )
+      call VectInterpBkNIGamma(NSE%UNI,NSE%U,NSE%GammaUk,err)
 
 ! INTERPOLATION DE OMEGA EN TOUT POINT DE GAUSS
-      call evalOmegaVar
-     &  (
-     &  NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%OmegaUk, err
-     &  )
+      call VectInterpBkNIOmega(NSE%UNI, NSE%U,NSE%OmegaUk,err)
 
 ! INTERPOLATION DE DIVGAMMA
-      call evalDivGammaVar
+      call VectInterpBkNIDivGamma
      &   (
-     &   NSE%U, NSE%HesPhiU, NSE%nbPhiU, NSE%DivGammaUk,err
+     &   NSE%UNI, NSE%U, NSE%DivGammaUk,err
      &   )
 
+      endif 
 
 !----------------------------------------------------------------------!
 !                       LA TEMPERATURE 
 
-      if(NSE%thermic) then
+      if(getVarDOF(NSE%ED,'T',err)>0)then
+            NSE%nbPhiT = getNbNI(NSE%TNI)
 ! LES COEFFICIENTS 
          call getElVarCoef(NSE%ED,'T',NSE%elNumbr,UTFP,NSE%T,err)
+
+! TRANSFORMATION DES INTERPOLANTS
+         call evalBkNIGrad(NSE%TNI, NSE%Bk, err)
+         call evalBkNIHes(NSE%TNI, NSE%Bk, err)
+         call getNI(NSE%TNI, NSE%PhiT, err)
+         call getBkNIGrad(NSE%TNI, NSE%BkGradPhiT, err)
+         call getBKNIHes(NSE%TNI, NSE%BkHesPhiT, err)
 
 ! CAS TRANSITOIRE
          if(NSE%unsteady)then
@@ -3217,56 +3261,44 @@
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call getElVarRange(NSE%ED, 'T', LBND, UBND, err)
-            N = UBND - LBND + 1
             call TimeDiff
      &      (
-     &      NSE%TSD, N, NSE%T, NSE%Ti, NSE%Tii, NSE%NSTIMESCHEME, 
-     &      NSE%DTDT, NSE%Tdt, err
+     &      NSE%TSD, NSE%nbPhiT, NSE%T, NSE%Ti, NSE%Tii, 
+     &      NSE%NSTIMESCHEME, NSE%DTDT, NSE%Tdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-            call evalVar(NSE%dTdt,NSE%PhiT,NSE%nbPhiT,NSE%dTkdt,err)
+            call InterpNI(NSE%TNI,NSE%dTdt,NSE%dTkdt,err)
          endif
 
-! TRANSFORMATION DES DERIVEES
-         call evalBkGradPhi
-     &   (
-     &   NSE%Bk, NSE%GradPhiT, NSE%nbPhiT, NSE%nbQuad3D, 
-     &   NSE%BkGradPhiT, err
-     &   )
-
-         call evalBkHesPhi
-     &   (
-     &   NSE%Bk, NSE%HesPhiT, NSE%nbPhiT, NSE%nbQuad3D, 
-     &   NSE%BkHesPhiT, err
-     &   )
-
 ! INTERPOLATION DE LA TEMPERATURE
-         call evalVar(NSE%T, NSE%PhiT, NSE%nbPhiT, NSE%Tk, err)
+         call InterpNI(NSE%TNI, NSE%T, NSE%Tk, err)
 
 ! INTERPOLATION DU GRADIENT DE TEMPERATURE
-         call evalGradVar
-     &   (
-     &   NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, err
-     &   )
+         call InterpBkNIGrad(NSE%TNI, NSE%T, NSE%GradTk, err)
 
 ! INTERPOLATION DU LAPLACIEN 
-         call evalDivGradVar
-     &   (
-     &   NSE%T, NSE%BkHesPhiT, NSE%nbPhiT, NSE%DivGradTk, err
-     &   )
+         call InterpBkNIDivGrad(NSE%TNI,NSE%T,NSE%DivGradTk,err)
+
       endif
-
-
 !----------------------------------------------------------------------!
 !                       LA PSEUDO-CONCENTRATION
 
-      if(NSE%multiPhase) then
+      if(getVarDOF(NSE%ED,'F',err)>0)then
+         NSE%nbPhiF = getNbNI(NSE%FNI)
+
 ! LES COEFFICIENTS
          call getElVarCoef(NSE%ED,'F',NSE%elNumbr,UTFP,NSE%F,err)
          call 
      &   getElVarCoef(NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err)
+
+! TRANSFORMATION DES INTERPOLANTS
+         call evalBkNIGrad(NSE%FNI, NSE%Bk, err)
+         call evalBkNIHes(NSE%FNI, NSE%Bk, err)
+         call getNI(NSE%FNI, NSE%PhiF, err)
+         call getBkNIGrad(NSE%FNI, NSE%BkGradPhiF, err)
+! TENSION SUPERFICIELLE AVEC DERIVEES NON RECONSTRUITES
+         call getBKNIHes(NSE%FNI, NSE%BkHesPhiF, err)
 
 ! SUPPORT POUR L'UTILISATION DE SCHEMAS DE TEMPS DIFFERENTS
 ! POUR NAVIER-Stokes ET L'EQUATION DE TRANSPORT
@@ -3292,12 +3324,10 @@
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call getElVarRange(NSE%ED, 'F', LBND, UBND, err)
-            N = UBND - LBND + 1
             call TimeDiff
      &      (
-     &      NSE%TSD, N, NSE%F, NSE%Fi, NSE%Fii, NSE%TRTIMESCHEME, 
-     &      NSE%dFdt, NSE%Fdt, err
+     &      NSE%TSD, NSE%nbPhiF, NSE%F, NSE%Fi, NSE%Fii, 
+     &      NSE%TRTIMESCHEME, NSE%dFdt, NSE%Fdt, err
      &      )
 
 ! ON POSE U_(N+1/2) = (U_(N+1) + U_N)/2
@@ -3308,29 +3338,15 @@
                call DSCAL(UELDOF, 0.5d0, NSE%UHalf, 1)
             endif
 ! INTERPOLATION DE LA DERIVEE 
-            call evalVar(NSE%dFdt,NSE%PhiF,NSE%nbPhiF,NSE%dFkdt,err)
+            call InterpNI(NSE%FNI,NSE%dFdt,NSE%dFkdt,err)
          endif
 
 ! INTERPOLATION DE UHalfk
-         call evalVar(NSE%UHalf,NSE%PhiU,NSE%nbPhiU,NSE%UHalfk,err)
-
-! TRANSFORMATION DES DERIVEES
-         call evalBkGradPhi
-     &   (
-     &   NSE%Bk, NSE%GradPhiF, NSE%nbPhiF, NSE%nbQuad3D, 
-     &   NSE%BkGradPhiF, err
-     &   )
-
-! TENSION SUPERFICIELLE AVEC DERIVEES NON RECONSTRUITES
-         call evalBkHesPhi
-     &   (
-     &   NSE%Bk, NSE%HesPhiF, NSE%nbPhiF, NSE%nbQuad3D, 
-     &   NSE%BkHesPhiF, err
-     &   )
+         call VectInterpNI(NSE%UNI,NSE%UHalf,NSE%UHalfk,err)
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
-         call evalVar(NSE%F, NSE%PhiF, NSE%nbPhiF, NSE%Fk, err)
-         call evalVar(NSE%FHat, NSE%PhiF, NSE%nbPhiF, NSE%FHatk, err)
+         call InterpNI(NSE%FNI,NSE%F,NSE%Fk,err)
+         call InterpNI(NSE%FNI,NSE%FHat,NSE%FHatk,err)
 
 ! INTERPOLATION DU GRADIENT DE LA PSEUDO CONCENTRATION
          if(NSE%isSurfTens)then
@@ -3341,24 +3357,20 @@
             enddo 
 
 ! CALCUL DE LA FORCE CAPILLAIRE
-            call evalGradVar
-     &      (
-     &      NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
-     &      err
-     &      )
+!       ON CONSIDERE QUE F EST TJRS P1 LOUCHE!!!!!!!!
+            call InterpNI2(NSE%FNI,NSE%CapForceCoef,NSE%CapForcek,err)
+!             call evalGradVar
+!      &      (
+!      &      NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
+!      &      err
+!      &      )
          endif
 
 ! INTERPOLATION DU GRADIENT DE LA PSEUDO CONCENTRATION
-         call evalGradVar
-     &   (
-     &   NSE%F, NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, err
-     &   )
+         call InterpBkNIGrad(NSE%FNI, NSE%F, NSE%GradFk, err)
 
 ! INTERPOLATION DU HESSIEN DE LA PSEUDO CONCENTRATION
-         call evalHesVar
-     &   (
-     &   NSE%F, NSE%BkHesPhiF, NSE%nbPhiF, NSE%HesFk, err
-     &   )
+         call InterpBkNIHes(NSE%FNI, NSE%F, NSE%HesFk, err)
 
 ! NORMALISATION DE F AFIN D'EVITER DES PROPRIETES NON-PHYSIQUE.
 ! E.G. : DENSITE ET/OU VISCOSITE NEGATIVE
@@ -3368,23 +3380,19 @@
 
 !----------------------------------------------------------------------!
 !                        LA PRESSION
-
+      if(getVarDOF(NSE%ED,'P',err)>0)then
 ! LES COEFFICIENTS
-      call getElVarCoef(NSE%ED,'P',NSE%elNumbr,UTFP,NSE%P,err)
+         call getElVarCoef(NSE%ED,'P',NSE%elNumbr,UTFP,NSE%P,err)
 
 ! TRANSFORMATION DES DERIVEES
-      call evalBkGradPhi
-     &  (
-     &  NSE%Bk, NSE%GradPhiP, NSE%nbPhiP, NSE%nbQuad3D, 
-     &  NSE%BkGradPhiP, err
-     &  )
+         call evalBkNIGrad(NSE%PNI, NSE%Bk, err)
+         call getNI(NSE%PNI, NSE%PhiP, err)
+         call getBkNIGrad(NSE%PNI, NSE%BkGradPhiP, err)
 
 ! INTERPOLATION DU GRADIENT DE PRESSION
-       call evalGradVar
-     &  (
-     &  NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%GradPk, err
-     &  )
+         call InterpBkNIGrad(NSE%PNI, NSE%P, NSE%GradPk, err)
 
+      endif
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 

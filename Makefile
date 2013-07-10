@@ -31,6 +31,7 @@ daryl:
 	(cd kernel/src; make clean; make)
 	(cd tools/src; make clean; make)
 	(cd eqns/Maxwell/src; make clean; make)
+	(cd eqns/NavierStokes/src; make clean; make)
 	(cd nonlin/src; make clean; make)
 
 clean:

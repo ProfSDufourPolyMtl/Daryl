@@ -144,7 +144,7 @@ sharedlib_from_linklib_cmd="printf %s\\n"
 AR="ar"
 
 # Flags to create an archive.
-AR_FLAGS="cru"
+AR_FLAGS="Scr"
 
 # How to feed a file listing to the archiver.
 archiver_list_spec=""

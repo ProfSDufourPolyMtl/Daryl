@@ -256,7 +256,7 @@ CCDEPMODE = depmode=gcc3
 CFLAGS = $(WRAPPER_CFLAGS)
 CMB_1INT_ALIGNMENT = 
 CMB_STATUS_ALIGNMENT = 
-CONFIGURE_ARGS_CLEAN = CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/ --no-create --no-recursion
+CONFIGURE_ARGS_CLEAN = CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/
 CONFIGURE_ARGUMENTS =  'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/'
 CPP = gcc -E
 CPPFLAGS = $(WRAPPER_CPPFLAGS)

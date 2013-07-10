@@ -30,8 +30,8 @@ Kernel configured for up to 8 processors.
 Processor type: i486 (Intel 80486)
 Processors active: 0 1 2 3 4 5 6 7
 Primary memory available: 16.00 gigabytes
-Default processor set: 86 tasks, 379 threads, 8 processors
-Load average: 2.25, Mach factor: 5.74
+Default processor set: 99 tasks, 398 threads, 8 processors
+Load average: 2.82, Mach factor: 5.16
 /bin/machine           = unknown
 /usr/bin/oslevel       = unknown
 /bin/universe          = unknown
@@ -175,19 +175,19 @@ Using built-in specs.
 Target: x86_64-apple-darwin11
 Thread model: posix
 gcc version 4.6.2 20111019 (prerelease) (GCC) 
- /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/f951 conftest.f -ffixed-form -fPIC -quiet -dumpbase conftest.f -mmacosx-version-min=10.7.4 -mtune=core2 -auxbase conftest -O2 -version -fintrinsic-modules-path /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/finclude -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//cctjrlBA.s
+ /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/f951 conftest.f -ffixed-form -fPIC -quiet -dumpbase conftest.f -mmacosx-version-min=10.7.4 -mtune=core2 -auxbase conftest -O2 -version -fintrinsic-modules-path /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/finclude -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//cclUVVMC.s
 GNU Fortran (GCC) version 4.6.2 20111019 (prerelease) (x86_64-apple-darwin11)
 	compiled by GNU C version 4.6.2 20111019 (prerelease), GMP version 5.0.2, MPFR version 3.0.1-p4, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
 GNU Fortran (GCC) version 4.6.2 20111019 (prerelease) (x86_64-apple-darwin11)
 	compiled by GNU C version 4.6.2 20111019 (prerelease), GMP version 5.0.2, MPFR version 3.0.1-p4, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
- as -arch x86_64 -force_cpusubtype_ALL -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccBIBFVn.o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//cctjrlBA.s
+ as -arch x86_64 -force_cpusubtype_ALL -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccTU2iwb.o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//cclUVVMC.s
 Reading specs from /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../../libgfortran.spec
 rename spec lib to liborig
- /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/collect2 -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccBIBFVn.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
+ /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/collect2 -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccTU2iwb.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
 collect2 version 4.6.2 20111019 (prerelease) (x86_64 Darwin)
-/usr/bin/ld -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccBIBFVn.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
+/usr/bin/ld -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccTU2iwb.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
 @(#)PROGRAM:ld  PROJECT:ld64-133.3
 configured to support archs: armv6 armv7 i386 x86_64
 Library search paths:
@@ -211,19 +211,19 @@ Using built-in specs.
 Target: x86_64-apple-darwin11
 Thread model: posix
 gcc version 4.6.2 20111019 (prerelease) (GCC) 
- /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/f951 conftest.f -ffixed-form -fPIC -quiet -dumpbase conftest.f -mmacosx-version-min=10.7.4 -mtune=core2 -auxbase conftest -O2 -version -fintrinsic-modules-path /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/finclude -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccrfLnKC.s
+ /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/f951 conftest.f -ffixed-form -fPIC -quiet -dumpbase conftest.f -mmacosx-version-min=10.7.4 -mtune=core2 -auxbase conftest -O2 -version -fintrinsic-modules-path /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/finclude -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccasiwGH.s
 GNU Fortran (GCC) version 4.6.2 20111019 (prerelease) (x86_64-apple-darwin11)
 	compiled by GNU C version 4.6.2 20111019 (prerelease), GMP version 5.0.2, MPFR version 3.0.1-p4, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
 GNU Fortran (GCC) version 4.6.2 20111019 (prerelease) (x86_64-apple-darwin11)
 	compiled by GNU C version 4.6.2 20111019 (prerelease), GMP version 5.0.2, MPFR version 3.0.1-p4, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
- as -arch x86_64 -force_cpusubtype_ALL -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccAFS7LG.o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccrfLnKC.s
+ as -arch x86_64 -force_cpusubtype_ALL -o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccbl1aoW.o /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccasiwGH.s
 Reading specs from /usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../../libgfortran.spec
 rename spec lib to liborig
- /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/collect2 -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccAFS7LG.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
+ /usr/local/gfortran/libexec/gcc/x86_64-apple-darwin11/4.6.2/collect2 -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccbl1aoW.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
 collect2 version 4.6.2 20111019 (prerelease) (x86_64 Darwin)
-/usr/bin/ld -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccAFS7LG.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
+/usr/bin/ld -dynamic -arch x86_64 -macosx_version_min 10.7.4 -weak_reference_mismatches non-weak -o conftest -lcrt1.10.5.o -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. /var/folders/rl/8g_bt76d75g7994sy6wkp3780000gs/T//ccbl1aoW.o -lgfortran -no_compact_unwind -lSystem -lgcc_ext.10.5 -lgcc -lquadmath -lm -lgcc_ext.10.5 -lgcc -lSystem -v
 @(#)PROGRAM:ld  PROJECT:ld64-133.3
 configured to support archs: armv6 armv7 i386 x86_64
 Library search paths:
@@ -271,7 +271,7 @@ configure:5183: $? = 0
 configure:5211: gcc -o conftest    -O2  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c fconftestf.o  -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. -lgfortran -lquadmath -lm -lpthread   >&5
 Undefined symbols for architecture x86_64:
   "_my_name", referenced from:
-      _main in ccBbEscT.o
+      _main in ccQc8utp.o
      (maybe you meant: _my_name_)
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
