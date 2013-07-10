@@ -1018,6 +1018,10 @@
 ! VARIABLE(S)
       character(len=16)                         :: ISOFilename  = ""
 
+      type(NodalInterp)                         :: Fv1IN
+      type(NodalInterp)                         :: Fv2IN
+      type(NodalInterp)                         :: FtIN
+
       integer                                   :: LBND
       integer                                   :: UBND
 
@@ -1051,13 +1055,13 @@
       double precision, dimension(:), pointer   :: PhiFi     =>NULL()
       double precision, dimension(:,:), pointer :: GradPhiF =>NULL()
 
-      double precision, dimension(3)            :: xt
+      double precision, dimension(3,2)          :: xt
       double precision, dimension(3)            :: dxtdt
       double precision                          :: t
       double precision                          :: tol
-      double precision                          :: Ft
-      double precision                          :: Fv1
-      double precision                          :: Fv2
+      double precision,dimension(2)             :: Ft
+      double precision,dimension(2)             :: Fv1
+      double precision,dimension(2)             :: Fv2
       double precision, dimension(3)            :: GradF
       double precision                          :: dFtdt
       double precision                          :: ISO
@@ -1181,16 +1185,18 @@
          if(ISOINF .and. ISOSUP)then
 ! INITIALISATION DU PARCOURS DU GRAPHE DU RAFFINEMENT
             call POPEdgeInit(G,err)
-
+            FPhiType = getNIType(NSE%FNI)
 ! LE PARCOURS PROPREMENT DIT
             do k = 1, nbEdge
                call POPEdge(G,v1,v2,err)
 ! SOMMET 1
-               call evalPhi(SCoord(:,v1), FPhiType, PhiFi ,err)
-               call evalVar(NSE%F, PhiFi, nbPhiF, Fv1, err)
-               Fv1 = Fv1 - iso
+               call newNI(Fv1IN, SCoord(:,:),1,FPhiType,err)
+               call InterpNI(Fv1IN, NSE%F,Fv1,err)
+!                call evalPhi(SCoord(:,v1), FPhiType, PhiFi ,err)
+!                call evalVar(NSE%F, PhiFi, nbPhiF, Fv1, err)
+               Fv1(1) = Fv1(1) - iso
 
-               if(ABS(Fv1) <= tol)then
+               if(ABS(Fv1(1)) <= tol)then
                   call El2ElK(SCoord(:,v1), NSE%elVert, ISOCoord,err)
 
                   if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
@@ -1228,11 +1234,14 @@
                endif 
 
 ! SOMMET 2
-               call evalPhi(SCoord(:,v2), FPhiType, PhiFi ,err)
-               call evalVar(NSE%F, PhiFi, nbPhiF, Fv2, err)
-               Fv2 = Fv2 - iso
+               call newNI(Fv2IN, SCoord(:,:),1,FPhiType,err)
+               call InterpNI(Fv2IN, NSE%F,Fv2,err)
 
-               if(ABS(Fv2) <= tol)then
+!                call evalPhi(SCoord(:,v2), FPhiType, PhiFi ,err)
+!                call evalVar(NSE%F, PhiFi, nbPhiF, Fv2, err)
+               Fv2(1) = Fv2(1) - iso
+
+               if(ABS(Fv2(1)) <= tol)then
                   call El2ElK(SCoord(:,v2), NSE%elVert, ISOCoord,err)
 
                   if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
@@ -1270,33 +1279,36 @@
                endif 
 
 ! ON UTILISE LE THEOREME DE LA VALEUR INTERMEDIAIRE.
-               if(MIN(Fv1,Fv2) < tol .and. MAX(Fv1,Fv2) > tol)then
+               if(MIN(Fv1(1),Fv2(1))< tol .and. 
+     &                          MAX(Fv1(1),Fv2(1))>tol)then
 ! MINI NEWTON
 ! INITIALISATION
-                  n     = 0
-                  t     = 0.5d0
-                  xt    = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
-                  dxtdt = SCoord(:,v2) - SCoord(:,v1)
+                  n       = 0
+                  t       = 0.5d0
+                  xt(:,1) = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
+                  dxtdt   = SCoord(:,v2) - SCoord(:,v1)
 
 ! EVALUATION DE Ft = F(xt) = F(t*v2 + (1-t)*v1)
-                  call evalPhi(xt, FPhiType, PhiFi ,err)
-                  call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
-                  Ft = Ft - ISO
+                  call newNI(FtIN, xt, 1, FPhiType, err)
+                  call InterpNI(FtIN, NSE%F,Ft,err) 
+!                   call evalPhi(xt, FPhiType, PhiFi ,err)
+!                   call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
+                  Ft(1) = Ft(1) - ISO
 
-                  do while(ABS(Ft) > tol .and. n <= 10 .and. 
+                  do while(ABS(Ft(1)) > tol .and. n <= 10 .and. 
      &                     0.0d0 < t     .and. t < 1.0d0    )
                      n = n + 1
 
 ! EVALUATION DE GradF = (dFdx, dFdy, dFdz)^T
-                     call evalGradPhi
-     &               (
-     &               xt, FPhiType, GradPhiF, err
-     &               )
-
-                     call evalGradVar
-     &               (
-     &               NSE%F, GradPhiF, nbPhiF, GradF, err
-     &               )
+!                      call evalGradPhi
+!      &               (
+!      &               xt, FPhiType, GradPhiF, err
+!      &               )
+                     call InterpNI(NSE%FNI, NSE%F, GradF, err)
+!                      call evalGradVar
+!      &               (
+!      &               NSE%F, GradPhiF, nbPhiF, GradF, err
+!      &               )
 
 
 ! EVALUATION DE dFtdt = <GradF, dxtdt> 
@@ -1310,19 +1322,23 @@
                      endif
 
 ! MISE-A-JOURS DE t 
-                     t = t - Ft/dFtdt
+                     t = t - Ft(1)/dFtdt
 
 ! MISE-A-JOURS DE xt
-                     xt = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
+                     xt(:,1) = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
 
 ! EVALUATION DE Ft
-                     call evalPhi(xt, FPhiType, PhiFi ,err)
-                     call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
-                     Ft = Ft - iso
+                     call newNI(FtIN, xt, 1,FPhiType,err)
+!                      call evalNI(FtIN, xt, NSE%nbPhiF, err) 
+                     call InterpNI(FtIN, NSE%F,Ft,err)
+!                      call evalPhi(xt, FPhiType, PhiFi ,err)
+!                      call evalVar(NSE%F, PhiFi, nbPhiF, Ft, err)
+                     Ft(1) = Ft(1) - iso
                   enddo
 
-                  if(ABS(Ft) <= tol .and. t > 0.0d0 .and. t < 1.0d0)then
-                     call El2ElK(xt, NSE%elVert, ISOCoord, err)
+                  if(ABS(Ft(1)) <= tol .and. t > 0.0d0 .and. 
+     &                         t < 1.0d0)then
+                     call El2ElK(xt(:,1), NSE%elVert, ISOCoord, err)
 
                      if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
                         allocate
@@ -1368,8 +1384,11 @@
      &  call runtime('Localisation de la surface libre', ti,tf)
      
 ! DESALLOCATION
-      call delPhi(PhiFi, err)
-      call delGradPhi(GradPhiF, err)
+      call delNI(Fv1IN,err)
+      call delNI(Fv2IN,err)
+      call delNI(FtIN,err)
+!       call delPhi(PhiFi, err)
+!       call delGradPhi(GradPhiF, err)
 
       call delEdgeGraph(G,err)
 
