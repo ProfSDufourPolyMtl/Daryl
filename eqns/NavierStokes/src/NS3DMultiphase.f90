@@ -1,4 +1,4 @@
-      module NSMultiphaseMod
+      module NS3DMultiphaseMod
       use ConstantMod
       use BlasAddonsMod
       implicit none 
@@ -156,12 +156,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function NSgetPseudoConcISO()
+      double precision function getNSPseudoConcISO()
       implicit none 
 
-      NSgetPseudoConcISO = ISO
+      getNSPseudoConcISO = ISO
       return
-      end function NSgetPseudoConcISO
+      end function getNSPseudoConcISO
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -228,4 +228,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSMultiphaseMod
+      end module NS3DMultiphaseMod

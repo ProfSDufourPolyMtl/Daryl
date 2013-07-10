@@ -1,4 +1,4 @@
-      module NSDataIOMod
+      module NS3DDataIOMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod
       use ConstantMod
@@ -1033,4 +1033,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSDataIOMod
+      end module NS3DDataIOMod

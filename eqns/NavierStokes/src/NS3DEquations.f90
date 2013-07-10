@@ -1,4 +1,4 @@
-      module NSEquationsMod
+      module NS3DEquationsMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use IOStreamMod
@@ -6,7 +6,6 @@
       use ElementMod
       use FittingMod
       use NodalInterpolationMod
-      use NSDataIOMod
       use LinearSolverMod
       use MatrixMod
       use MeshMod
@@ -16,10 +15,11 @@
       use UserDefineMod
       use ServiceFunctionMod
       use DerivativeRecoveryMod
-      use NSPhysicsMod
-      use NSMultiphaseMod
-      use NSTurbulenceMod
-      use NSResiduMod
+      use NS3DPhysicsMod
+      use NS3DDataIOMod
+      use NS3DMultiphaseMod
+      use NS3DTurbulenceMod
+      use NS3DResiduMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -110,7 +110,7 @@
       double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dnuTurbk     
       double precision,dimension(MAXNBELDOF,MAXQUAD)  :: daTurbk      
       double precision,dimension(3,MAXQUAD)           :: Uk           
-      double precision,dimension(3,MAXQUAD:)          :: UHalfk       
+      double precision,dimension(3,MAXQUAD)           :: UHalfk       
       double precision,dimension(3,MAXQUAD)           :: DivGammaUk   
       double precision,dimension(3,MAXQUAD)           :: Forcek       
       double precision,dimension(3,MAXQUAD)           :: DUkDt        
@@ -150,7 +150,7 @@
       double precision,dimension(MAXQUAD)             :: ACentrifugal 
       double precision,dimension(MAXQUAD)             :: ACoriolis    
       double precision,dimension(MAXQUAD)             :: ASurfTens    
-      double precision,dimension(MAXQUAD:)            :: AViscDiss    
+      double precision,dimension(MAXQUAD)             :: AViscDiss    
       double precision,dimension(MAXNBELDOF,MAXQUAD)  :: AdViscDiss   
       
       double precision,dimension(MAXNBELDOF,MAXQUAD)  :: dCkk1        
@@ -238,7 +238,8 @@
       integer, dimension(MAXNBELDOF)                     :: elNumbr   
       integer, dimension(MAXNBELDOF)                     :: elVertInd          
       integer                                            :: elNb     = 0
-      double precision,dimension(3,MAXNBELDOF)           :: elVert    
+      double precision,dimension(3,4)                    :: elVert    
+!       double precision,dimension(3,MAXNBELDOF)           :: elVert    
 
 
       double precision, dimension(3)            :: elDim     = 0.0d0
@@ -332,7 +333,9 @@
       private                                   :: CapForceLinFitting
 
 ! POINTS DE CONTROL
-      private                                   :: NSECtrlPtUpdate    
+      private                                   :: NSECtrlPtUpdate  
+
+!   
 
       contains
 
@@ -423,6 +426,9 @@
       
       integer                                   :: i
 
+      type(NodalInterp)                         :: TNI
+      type(NodalInterp)                         :: FNI
+
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
@@ -490,7 +496,7 @@
 
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
-         if(isPhysicsInitialized(PD))then 
+         if(isNSPhysicsInitialized(PD))then 
             NSE%PD => PD
          else
             err     = FAILURE()
@@ -880,7 +886,7 @@
       FnbNode  = getMeshVarNbDOF(NSE%MD, 'F', err)
       nbNode   = getMeshNbNode(NSE%MD, err)
 
-      iso = getPseudoConcISO()
+      iso = getNSPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
@@ -965,7 +971,7 @@
       FnbNode  = getMeshVarNbDOF(NSE%MD, 'F', err)
       nbNode   = getMeshNbNode(NSE%MD, err)
 
-      iso = NSgetPseudoConcISO()
+      iso = getNSPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
@@ -1077,10 +1083,10 @@
       elNbEdge = getElNbEdge(NSE%ED, err)
       call getElEdgeGraph(NSE%ED, elGraph, err)
 
-      FPhiType = getVarPhiType(NSE%ED,'F',err)
-      degF  = getDegVar(NSE%ED, 'F', err)
+      FPhiType = getNIType(NSE%FNI)
+      degF  = getNIDeg(NSE%FNI)
 
-      iso = getPseudoConcISO()
+      iso = getNSPseudoConcISO()
       
 ! RECUPERATION DE DONNEE DU MAILLAGE 
       nbNode = getMeshNbNode(NSE%MD, err)
@@ -1149,10 +1155,10 @@
 
       do e = 1, nbElement
 ! ON VA CHERCHER LA NUMEROTATION LOCALE DE L'ELEMENT COURANT
-         call getMeshElNumbr(NSE%MD,NSE%ED,e,NSE%elNumbr, err)
+         call getMeshElNumbr(NSE%MD,e,NSE%elNumbr, err)
 
 ! ON VA CHERCHER LES SOMMETS DE L'ELEMENT COURANT
-         call getMeshElVertex(NSE%MD,NSE%ED,e,NSE%elVert,err)
+         call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
 
 ! POUR L'UTILISATION DU THEOREME DE LA VALEUR INTERMEDIAIRE
          ISOSUP = .false.
@@ -1427,9 +1433,9 @@
       nbElement = getMeshNbElement(NSE%MD,err)
       nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
       elNbVert  = getElNbVert(NSE%ED,err)
-      deg       = getDegVar(NSE%ED,'F',err)
-      PhiType   = getVarPhiType(NSE%ED,'F',err)
-      ISO       = getPseudoConcISO()
+      deg       = getNIDeg(NSE%FNI)
+      PhiType   = getNIType(NSE%FNI)
+      ISO       = getNSPseudoConcISO()
 
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
       call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
@@ -1451,7 +1457,7 @@
       
 ! LISTE DES POINTS D'ECHANTILLONNAGE
       do e = 1, nbElement
-         call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
          call El2ElK(Barycenter, NSE%elVert, SamplePt(:,e), err)
       enddo 
 
@@ -1474,7 +1480,7 @@
 
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
-         call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+         call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
          GradF = 0.0d0
          HesF  = 0.0d0
 
@@ -1485,7 +1491,7 @@
             HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i)
          enddo
 
-         Dist(e) = Curvature(NSE%PD, GradF,HesF,NSE%eps)
+         Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
       enddo 
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
@@ -1493,7 +1499,7 @@
 ! EVALUATION DE LA FORCE CAPILLAIRE
       do i = 1, nbGeoNode
          NSE%CapForce(:,i) = 
-     &   NSE%gamma*NSE%kappa(i)*NSE%GradFHat(:,i)*DeltaDirac()
+     &   NSE%gamma*NSE%kappa(i)*NSE%GradFHat(:,i)*NSDeltaDirac()
       enddo
 
 
@@ -1597,8 +1603,10 @@
       double precision, external                :: DNRM2
 
 ! POUR RESPECTER LES NOTATIONS DU BOUQUIN DE SAGAUT
-      Sij => NSE%GammaUk
-      Ui  => NSE%Uk
+!       Sij => NSE%GammaUk
+!       Ui  => NSE%Uk
+      Sij = NSE%GammaUk
+      Ui  = NSE%Uk
 
 ! RECUPERATION DU GRAPHE DES VOISINS
       nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
@@ -1635,9 +1643,9 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
-            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
-            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
+            call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
+            call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
 
 ! PREPARATION DE LA CONVOLUTION
 ! ON CALCUL LA MATRICE DE CHANGEMENT DE BASE VERS L'ELEMENT DE REFERENCE
@@ -1721,7 +1729,7 @@
          UiHat   = UiHat/Volume
          SijHat  = SijHat/Volume
 
-         NSE%CD0(n) = Piomelli(Delta1,SijHat,UiUjHat,UiHat,CBijHat,err)
+         NSE%CD0(n) =NSPiomelli(Delta1,SijHat,UiUjHat,UiHat,CBijHat,err)
       enddo 
 
 ! MOYENNE TEMPORELLE
@@ -1737,8 +1745,8 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
-            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
             jac   = ABS(Jacobian(NSE%elVert,err))
             elVol = elVol + jac
 
@@ -1830,8 +1838,10 @@
 
 
 ! POUR RESPECTER LES NOTATIONS DU BOUQUIN DE SAGAUT
-      Sij => NSE%GammaUk
-      Ui  => NSE%Uk
+!       Sij => NSE%GammaUk
+!       Ui  => NSE%Uk
+      Sij = NSE%GammaUk
+      Ui  = NSE%Uk
 
 ! RECUPERATION DU GRAPHE DES VOISINS
       nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
@@ -1869,9 +1879,9 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
-            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
-            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
+            call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
+            call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
 
 ! PREPARATION DE LA CONVOLUTION
 ! ON CALCUL LA MATRICE DE TRANSFORMATION DES DERIVEES
@@ -1940,7 +1950,7 @@
          UiHat   = UiHat/Volume
          SijHat  = SijHat/Volume
 
-         NSE%CD0(n) = Germano(Delta1,SijHat,UiUjHat,UiHat,BijHat,err)
+         NSE%CD0(n) = NSGermano(Delta1,SijHat,UiUjHat,UiHat,BijHat,err)
       enddo 
 
 ! MOYENNE TEMPORELLE
@@ -1956,8 +1966,8 @@
             e = elList(l)
 
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
-            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
-            call getMeshElVertInd(NSE%MD, NSE%ED, e, NSE%elVertInd, err)
+            call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+            call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
             jac   = ABS(Jacobian(NSE%elVert,err))
             elVol = elVol + jac
 
@@ -2088,8 +2098,8 @@
       call getMeshCtrlPtVel(NSE%MD, CtrlPtVel, err)
 
 ! ALLOCATION
-      UPhiType = getVarPhiType(NSE%ED,'U',err)
-      degU     = getDegVar(NSE%ED, 'U', err)
+      UPhiType = getNIType(NSE%UNI)
+      degU     = getNIDeg(NSE%UNI)
 
       call newPhi(UPhiType, PhiU, nbPhiU, err)
 
@@ -2100,8 +2110,8 @@
          Ustar = CtrlPtVel(1:3,m)
 
          if(isCtrlPtOn(NSE%MD,m))then
-            call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
-            call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+            call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
+            call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
             call elK2el(x, NSE%elVert, xi, err)
             call evalPhi(xi, UPhiType, PhiU, err)
 
@@ -2922,17 +2932,17 @@
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(NSE%MD, 'Q', err)
-      QNbData    = GetMeshQNbData(NSE%MD)
+      QNbData    = GetMeshDebitNbData(NSE%MD)
 
       call getMeshVarNumbr(NSE%MD, 'Q', QNumbr, err)
       call getMeshCoord(NSE%MD, Coord, err)
       
       call getMeshSurfElTag(NSE%MD, SurfElTag, err)
-      call getMeshQData(NSE%MD, QDataList, err)
+      call getMeshDebitData(NSE%MD, QDataList, err)
 
 ! ALLOCATION
-      UPhiType = getVarPhiType(NSE%ED,'U',err)
-      degU     = getDegVar(NSE%ED, 'U', err)
+      UPhiType = getNIType(NSE%UNI)
+      degU     = getNIDeg(NSE%UNI)
 
       allocate(Quad2D3D(3,NSE%nbQuad2D), stat=err)
       if(err == 0) call newPhi
@@ -2958,8 +2968,8 @@
          tag  = QData(5)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
-         call getMeshElNumbr(NSE%MD, NSE%ED, e, NSE%elNumbr, err)
-         call getMeshElVertex(NSE%MD, NSE%ED, e, NSE%elVert, err)
+         call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
+         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
 
 ! PREPARATION DE L'INTEGRATIONO
          tetraVert = NSE%elVert
@@ -3095,13 +3105,13 @@
 
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
       elNbVert = getElNbVert(NSE%ED,err)
-      call getMeshElNumbr(NSE%MD,NSE%ED,e,NSE%elNumbr, err)
-      call getMeshElVertex(NSE%MD,NSE%ED,e,NSE%elVert,err)
-      call getMeshElVertInd(NSE%MD,NSE%ED,e,NSE%elVertInd,err)
+      call getMeshElNumbr(NSE%MD,e,NSE%elNumbr, err)
+      call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
+      call getMeshElVertInd(NSE%MD,e,NSE%elVertInd,err)
 
-      FELDOF = getVarELDOF(NSE%ED,'F',err)
-      UELDOF = getVarELDOF(NSE%ED,'U',err)
-      ELDOF  = getVarELDOF(NSE%ED,'',err)     
+      FELDOF = getVarNBELDOF(NSE%ED,'F',err)
+      UELDOF = getVarNBELDOF(NSE%ED,'U',err)
+      ELDOF  = getVarNBELDOF(NSE%ED,'',err)     
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
       call BkMat(NSE%elVert, NSE%Bk, jac, err)
@@ -3555,15 +3565,15 @@
 
          if(NSE%isGravity) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) +
-     &   NSE%AGravity*Gravity(time)
-        
+     &   NSE%AGravity(k)*Gravity(time)
+! &   NSE%AGravity*Gravity(time)  
          if(NSE%isCentrifugal) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) -
-     &   NSE%ACentrifugal*Centrifugal(Omega,NSE%Quad3DK(:,k)) 
+     &   NSE%ACentrifugal(k)*Centrifugal(Omega,NSE%Quad3DK(:,k)) 
      
          if(NSE%isSurfTens .and. NSE%multiPhase)
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) + 
-     &   NSE%ASurfTens*NSE%CapForcek(:,k)
+     &   NSE%ASurfTens(k)*NSE%CapForcek(:,k)
       enddo
 
 !----------------------------------------------------------------------!
@@ -4436,7 +4446,7 @@
 ! LES VOLUMES
       NSE%vols = 0.0d0
 
-      ISO = NSgetPseudoConcISO()
+      ISO = getNSPseudoConcISO()
 
 ! ASSEMBLAGE
       do e = 1, nbElement
@@ -5934,6 +5944,6 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!       
-      end module NSEquationsMod
+      end module NS3DEquationsMod
       
       

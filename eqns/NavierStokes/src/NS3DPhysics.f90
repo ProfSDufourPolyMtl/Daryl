@@ -1,4 +1,4 @@
-      module NSPhysicsMod
+      module NS3DPhysicsMod
       use ErrorMod
       use BlasAddonsMod
       use NodalInterpolationMod
@@ -714,4 +714,4 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      end module NSPhysicsMod
+      end module NS3DPhysicsMod

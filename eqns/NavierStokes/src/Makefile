@@ -9,7 +9,7 @@ ARFLAGS = crsu
 OBJS	=	NS3DDataIO.o \
 		NS3DEquations.o \
 		NS3DMultiphase.o \
-		NS3DPhysics \
+		NS3DPhysics.o \
 		NS3DResidu.o \
 		NS3DTurbulence.o 
 

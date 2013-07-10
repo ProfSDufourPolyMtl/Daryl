@@ -14,7 +14,8 @@ FINCLUDE= 	-I ../../global/include/ \
 		-I ../../tools/include/ \
 		-I ../../pblms/include/ \
 		-I ../../kernel/include/ \
-		-I ../../eqns/Maxwell/include/
+		-I ../../eqns/Maxwell/include/ \
+		-I ../../eqns/NavierStokes/include/
 		
 INCLUDE = ../include/
 
