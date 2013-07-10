@@ -264,7 +264,7 @@
       write(IOS_STDOUT,'(a)') 
      &   "| Lecture du fichier data                                   |"
      
-! ON VA VOIR DE QUEL TYPE DE PROBLEME IL S'AGIT
+! ON VA VOIR DE QUELLES EQUATIONS IL S'AGIT
       open(unit=IOS_DATA, file=trim(IOS_DATAFILE), action='read')
       rewind(IOS_DATA)
       read(IOS_DATA,*) buffer

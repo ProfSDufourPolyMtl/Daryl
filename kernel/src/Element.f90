@@ -333,13 +333,13 @@
 !======================================================================!
       subroutine ElementInitialize
      &  (
-     &  ED, elType, problem, mixed, thermic, multiphase, DG, err
+     &  ED, elType, equation, mixed, thermic, multiphase, DG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
       character(len=*), intent(in)              :: elType
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -362,25 +362,25 @@
 ! INITIALISATION DE L'ELEMENT DE REFERENCE
       select case(trim(ED%elType))
       case('N1P1')
-         call N1P1(ED, problem, mixed, thermic, multiphase, DG, err)
+         call N1P1(ED, equation, mixed, thermic, multiphase, DG, err)
          
       case('P1BP1')
-         call P1BP1(ED, problem, mixed, thermic, multiphase, DG, err)
+         call P1BP1(ED, equation, mixed, thermic, multiphase, DG, err)
          
       case('P1PP0')
-         call P1PP0(ED, problem, mixed, thermic, multiphase, DG, err)   
+         call P1PP0(ED, equation, mixed, thermic, multiphase, DG, err)   
          
       case('P1P1')
-         call P1P1(ED, problem, mixed, thermic, multiphase, DG, err)
+         call P1P1(ED, equation, mixed, thermic, multiphase, DG, err)
          
       case('P2P1')
-         call P2P1(ED, problem, mixed, thermic, multiphase, DG, err)  
+         call P2P1(ED, equation, mixed, thermic, multiphase, DG, err)  
          
       case('H2P1')
-         call H2P1(ED, problem, mixed, thermic, multiphase, DG, err)    
+         call H2P1(ED, equation, mixed, thermic, multiphase, DG, err)    
          
       case('P2PP1')
-         call P2PP1(ED, problem, mixed, thermic, multiphase, DG, err)
+         call P2PP1(ED, equation, mixed, thermic, multiphase, DG, err)
          
       case default
          err = INVALID_ARG_ERR()
@@ -522,11 +522,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine N1P1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine N1P1(ED, equation, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -546,7 +546,8 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
       
-      if(trim(problem) == 'VECT_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMPS MAGNETIQUE VECTORIEL 
          call SetVar
      &   (
@@ -563,55 +564,11 @@
      &      ) 
          endif
 
-!       elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-!      &       trim(problem) == 'STOKES') then 
-!    
-! ! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
-! ! CHAMPS DE VITESSE VECTORIEL
-!          call SetVar
-!      &   (
-!      &   ED, 'U', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
-!      &   1, 0, .false., err
-!      &   ) 
-!      
-! ! TEMPERATURE
-!          if(thermic)then
-!             call SetVar
-!      &      (
-!      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-!      &      0, .false., err
-!      &      ) 
-!          endif 
-!          
-! ! LA PSEUDO-CONCENTRATION 
-!          if(multiphase)then
-!             if(DG)then
-!                call SetVar
-!      &         (
-!      &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
-!      &         0, 0, .false., err
-!      &         ) 
-!             else
-!                call SetVar
-!      &         (
-!      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-!      &         0, 0, .false., err
-!      &         )
-!             endif
-!          endif
-!      
-! ! PRESSION
-!          call SetVar
-!      &   (
-!      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-!      &   .false., err
-!      &   ) 
-!      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'N1P1')
          return
-      endif
+      end select
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -659,11 +616,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1P1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine P1P1(ED, equation, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -677,7 +634,8 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -706,8 +664,7 @@
      &      ) 
          endif
       
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE')
    
 ! CHAMPS DE VITESSE NODAL
          call SetVar
@@ -761,11 +718,11 @@
      &   .false., err
      &   ) 
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'P1P1')
          return
-      endif
+      end select
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -812,11 +769,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2P1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine P2P1(ED, equation, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -830,7 +787,8 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -859,8 +817,7 @@
      &      ) 
          endif
       
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE')
    
 ! CHAMPS DE VITESSE 
          call SetVar
@@ -914,11 +871,11 @@
      &   .false., err
      &   ) 
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'P1P1')
          return
-      endif      
+      end select      
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -974,11 +931,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine H2P1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine H2P1(ED, equation, mixed, thermic, multiphase, DG, err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -992,7 +949,8 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1021,10 +979,9 @@
      &      ) 
          endif
       
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE')
    
-! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE PROBLEME DE L'UTILISATEUR!
+! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE equationE DE L'UTILISATEUR!
 ! CHAMPS DE VITESSE 
          call SetVar
      &   (
@@ -1077,11 +1034,11 @@
      &   .false., err
      &   ) 
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'H2P1')
          return
-      endif      
+      end select      
 
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -1137,11 +1094,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1BP1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine P1BP1(ED, equation, mixed, thermic, multiphase, DG,err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -1155,7 +1112,8 @@
       call TETRAGraph(ED, err)
       if(err /= OK()) return
 
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1184,8 +1142,7 @@
      &      ) 
          endif
          
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE') 
    
 ! CHAMPS DE VITESSE 
          call SetVar
@@ -1239,11 +1196,11 @@
      &   .false., err
      &   ) 
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'P1BP1')
          return
-      endif      
+      end select      
       
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -1291,11 +1248,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1PP0(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine P1PP0(ED, equation, mixed, thermic, multiphase, DG,err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -1312,7 +1269,8 @@
       
       switch = .false.
 ! LES VARIABLES
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1342,8 +1300,7 @@
             switch = .true.
          endif
          
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE')
    
 ! CHAMPS DE VITESSE 
         call SetVar
@@ -1398,11 +1355,11 @@
      &   )
         switch = .true.
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'P1PP0')
          return
-      endif   
+      end select   
               
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
       ED%NBELDOF = 0
@@ -1465,11 +1422,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2PP1(ED, problem, mixed, thermic, multiphase, DG, err)
+      subroutine P2PP1(ED, equation, mixed, thermic, multiphase, DG,err)
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
-      character(len=*), intent(in)              :: problem
+      character(len=*), intent(in)              :: equation
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
@@ -1486,7 +1443,8 @@
       
       switch = .false.
 ! LES VARIABLES
-      if(trim(problem) == 'NODAL_EDDY_CURRENT')then
+      select case(trim(equation))
+      case('MXE')
 ! CHAMP MAGNETIQUE
          call SetVar
      &   (
@@ -1516,8 +1474,7 @@
             switch = .true.
          endif
          
-      elseif(trim(problem) == 'NAVIER-STOKES' .or. 
-     &       trim(problem) == 'STOKES') then 
+      case('NSE')
    
 ! CHAMPS DE VITESSE 
         call SetVar
@@ -1572,11 +1529,11 @@
      &   )
          switch = .true.
      
-      else
+      case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err,'P1PP0')
          return
-      endif            
+      end select            
          
       
 ! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
