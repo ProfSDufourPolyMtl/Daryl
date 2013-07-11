@@ -92,6 +92,7 @@
       double precision                          :: alpha        = 0.0d0
       integer                                   :: CDLENGTH     = 0
 
+      type(NodalInterp)                         :: CDNI
       double precision, dimension(:), pointer   :: CD           =>NULL()
       double precision, dimension(:,:), pointer :: PhiCD        =>NULL()
       integer                                   :: nbPhiCD      = 0
@@ -230,7 +231,6 @@
       double precision, dimension(:,:,:), pointer :: GradPhiP  => NULL()
       double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
 
-
 ! SYSTEME LOCAL
       double precision,dimension(MAXNBELDOF,MAXNBELDOF)  :: elMat     
       double precision, dimension(MAXNBELDOF)            :: elRHS     
@@ -238,8 +238,8 @@
       integer, dimension(MAXNBELDOF)                     :: elNumbr   
       integer, dimension(MAXNBELDOF)                     :: elVertInd          
       integer                                            :: elNb     = 0
-      double precision,dimension(3,4)                    :: elVert    
-!       double precision,dimension(3,MAXNBELDOF)           :: elVert    
+!       double precision,dimension(3,4)                    :: elVert    
+      double precision,dimension(3,MAXNBELDOF)           :: elVert    
 
 
       double precision, dimension(3)            :: elDim     = 0.0d0
@@ -252,6 +252,8 @@
 
 ! POUR LA TENSION SUPERFICIELLE 
 ! RECONSTRUCTION DES DERIVEES PREMIERE ER SECONDE DE F
+      type(NodalInterp)                         :: P1NI
+      type(NodalInterp)                         :: P2NI
       integer                                   :: nbKappa     = 0
       double precision                          :: gamma       = 1.0d0
       double precision, dimension(:), pointer   :: kappa       =>NULL()
@@ -420,10 +422,6 @@
       double precision                          :: tf
       
       integer                                   :: i
-
-      type(NodalInterp)                         :: TNI
-      type(NodalInterp)                         :: FNI
-
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
@@ -586,7 +584,11 @@
       
 ! ADIMENSIONALISATION
       NSE%AdimCoeff = AdimCoeff
-      
+
+! Projection
+      call newNI(NSE%P1NI,NSE%Quad3D,NSE%nbQuad3D,'P1LAGR',err)
+      call newNI(NSE%P2NI,NSE%Quad3D,NSE%nbQuad3D,'P2LAGR',err)
+
 ! IMPRESSION DES VARIABLES OPTIONNELLES
       NSE%OptVar(1)  = OptVar(1)
       NSE%OptVar(2)  = OptVar(2)
@@ -649,12 +651,12 @@
          allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CDk(NSE%nbQuad3D), stat=err)
-         if(err==0) 
-     &      call newPhi
+         if(err==0) call newNI
      &      (
-     &      NSE%Quad3D, NSE%nbQuad3D, trim(NSE%CDPhiType), NSE%PhiCD, 
-     &      NSE%nbPhiCD, err
+     &      NSE%CDNI,NSE%Quad3D,NSE%nbQuad3D,trim(NSE%CDPhiType),err
      &      )
+         call getNI(NSE%CDNI, NSE%PhiCD, err)
+
          if(err==0) allocate(NSE%CD(NSE%nbPhiCD), stat=err)
          if(err /= 0)then
             err = MEMORY_ERR()
@@ -705,14 +707,14 @@
 
 ! LA TEMPERATURE
       NSE%nbPhiT = 0
-      if(thermic)  NSE%nbPhiT = getNbNI(TNI)
+      if(thermic)  NSE%nbPhiT = getNbNI(NSE%TNI)
 
 ! LA PSEUDO-CONCENTRATION
       NSE%NBUTFPSTAR = 0
       NSE%nbKappa    = 0
       NSE%nbPhiF     = 0
       if(multiPhase) then 
-         NSE%nbPhiF     = getNbNI(FNI)
+         NSE%nbPhiF     = getNbNI(NSE%FNI)
          NSE%NBUTFPSTAR = nbDOF
          if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
@@ -778,10 +780,13 @@
          return
       endif
 
+      call delNI(NSE%CDNI,err)
       call delNI(NSE%UNI,err)
       call delNI(NSE%TNI,err)
       call delNI(NSE%FNI,err)
       call delNI(NSE%PNI,err)
+      call delNI(NSE%P1NI,err)
+      call delNI(NSE%P2NI,err)
 
       if(associated(NSE%Cd0))          deallocate(NSE%Cd0)
       if(associated(NSE%Cd1))          deallocate(NSE%Cd1)
@@ -1119,22 +1124,23 @@
 
       nbEdge = getGraphNbEdge(G)
 
-! FONCTIONS D'INTERPOLATION 
-      call newPhi(FPhiType, PhiFi, nbPhiF, err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err,from, message)
-         return
-      endif
+! FONCTIONS D'INTERPOLATION
 
-      call newGradPhi(FPhiType, GradPhiF, nbPhif, err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err,from, message)
-         return
-      endif
+!       call newPhi(FPhiType, PhiFi, nbPhiF, err)
+!       if(err /= 0)then
+!          err = MEMORY_ERR()
+!          message = 'memoire insuffisante'
+!          call WriteErrMessage(err,from, message)
+!          return
+!       endif
+
+!       call newGradPhi(FPhiType, GradPhiF, nbPhif, err)
+!       if(err /= 0)then
+!          err = MEMORY_ERR()
+!          message = 'memoire insuffisante'
+!          call WriteErrMessage(err,from, message)
+!          return
+!       endif
 
 
       NSE%nbISOCoord = 0
@@ -1996,6 +2002,8 @@
       double precision, dimension(16)           :: Q
       double precision, dimension(3)            :: Nx
 
+      type(NodalInterp)                         :: UTempNI
+
 ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
 ! LE MOMENT.
 
@@ -2019,10 +2027,11 @@
       degU     = getNIDeg(NSE%UNI)
 
       allocate(Quad2D3D(3,NSE%nbQuad2D), stat=err)
-      if(err == 0) call newPhi
-     &     (
-     &     Quad2D3D,NSE%nbQuad2D, UPhiType,PhiU,nbPhiU,err
-     &     )
+      if(err == 0) call newNI
+     &             (
+     &             UTempNI,Quad2D3D,NSE%nbQuad2D,UPhiType, err
+     &             ) 
+
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
@@ -2046,7 +2055,7 @@
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
 
 ! PREPARATION DE L'INTEGRATIONO
-         tetraVert = NSE%elVert
+         tetraVert = NSE%elVert(1:3,1:4)
          AreaJac   = AreaJacobian(triaVert)
 
 ! TRANSFERE DES POINTS DE GAUSS DU TRIANGLE DE REFERENCE DANS LE 
@@ -2057,10 +2066,7 @@
      &   NSE%Quad2D, NSE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
      &   )
 
-         call evalPhi
-     &   (
-     &   Quad2D3D, NSE%nbQuad2D, UPhiType, PhiU, err
-     &   )
+         call getNI(UTempNI, PhiU, err)
 
          Qx = Debit(tag, time, Nx, flag)
          Q(flag) = Qx
@@ -2117,7 +2123,7 @@
       deallocate(NxPhiU)
       nullify(NxPhiU)
 
-      call delPhi(PhiU, err)
+      call delNI(UTempNI, err)
 
       err = OK()
       return
@@ -2431,8 +2437,7 @@
             enddo 
 
 ! CALCUL DE LA FORCE CAPILLAIRE
-!       ON CONSIDERE QUE F EST TJRS P1 LOUCHE!!!!!!!!
-            call InterpNI2(NSE%FNI,NSE%CapForceCoef,NSE%CapForcek,err)
+            call InterpNI2(NSE%P1NI,NSE%CapForceCoef,NSE%CapForcek,err)
 !             call evalGradVar
 !      &      (
 !      &      NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
@@ -2472,45 +2477,49 @@
 
 ! FLUIDE 1
 ! EQUATION DU MOUVEMENT 
-      call Density(NSE%PD, NSE%nbQuad3D, 1, NSE%rhok1, err)
-      call Viscosity(NSE%PD,NSE%nbQuad3D,1,NSE%GammaUk,NSE%muk1,err)
+      call NSDensity(NSE%PD, NSE%nbQuad3D, 1, NSE%rhok1, err)
+      call NSViscosity(NSE%PD,NSE%nbQuad3D,1,NSE%GammaUk,NSE%muk1,err)
 
       NSE%dmuk1 = 0.0d0
       if(diff)then
-         call DViscosity
+         call NSDViscosity
      &   (
-     &   NSE%PD, NSE%nbQuad3D, 1, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &   NSE%PD, NSE%nbQuad3D, 1, NSE%UNI, 
      &   NSE%GammaUk, NSE%dmuk1, NSE%dU, err
      &   )
       endif
 
 ! EQUATION D'ENERGIE
       if(NSE%thermic)then
-         call SpecificHeat(NSE%PD, NSE%nbQuad3D, 1, NSE%Cvk1, err)
-         call ThermalConductivity(NSE%PD,NSE%nbQuad3D,1,NSE%Ckk1,err)
+         call NSSpecificHeat(NSE%PD, NSE%nbQuad3D, 1, NSE%Cvk1, err)
+         call NSThermalConductivity(NSE%PD,NSE%nbQuad3D,1,NSE%Ckk1,err)
       endif
 
 ! FLUIDE 2
       if(NSE%multiPhase) then
-         call Density(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2, err)
-         call Viscosity(NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk2,err)
+         call NSDensity(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2, err)
+         call NSViscosity
+     &   (
+     &   NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk2,err
+     &   )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
          call 
-     &   PseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%rhok1,NSE%rhok2)
-         call PseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%muk1,NSE%muk2)
+     &   NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%rhok1,NSE%rhok2)
+         call 
+     &   NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%muk1,NSE%muk2)
 
          NSE%dmuk2 = 0.0d0
          if(diff)then
-            call DViscosity
+            call NSDViscosity
      &      (
-     &      NSE%PD, NSE%nbQuad3D, 2, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &      NSE%PD, NSE%nbQuad3D, 2, NSE%UNI, 
      &      NSE%GammaUk, NSE%dmuk2, NSE%dU, err
      &      )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
             do n = 1, 3*NSE%nbPhiU
-               call PseudoConcMerge
+               call NSPseudoConcMerge
      &         (
      &         NSE%nbQuad3D,NSE%FHatk,NSE%dmuk1(n,:),NSE%dmuk2(n,:)
      &         )
@@ -2519,17 +2528,17 @@
 
 ! EQUATION D'ENERGIE
          if(NSE%thermic)then
-            call SpecificHeat(NSE%PD, NSE%nbQuad3D, 2, NSE%Cvk2, err)
-            call ThermalConductivity
+            call NSSpecificHeat(NSE%PD, NSE%nbQuad3D, 2, NSE%Cvk2, err)
+            call NSThermalConductivity
      &      (
      &      NSE%PD, NSE%nbQuad3D, 2, NSE%Ckk2, err
      &      )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
             call 
-     &      PseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2)
+     &      NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2)
             call 
-     &      PseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2)
+     &      NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2)
          endif
       endif
 
@@ -2540,33 +2549,33 @@
             j = NSE%elVertInd(i)
             NSE%CD(i) = NSE%CD0(j)
          enddo
-         call evalVar(NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err)
+         call InterpNI(NSE%CDNI,NSE%CD, NSE%CDk,err)
 
 ! CALCUL DE LA VISCOTITE TURBULENTE ET DE SA DERIVEE
-         call EddyViscosity
+         call NSEddyViscosity
      &   (
      &   NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta, NSE%GammaUk, 
      &   NSE%OmegaUk, NSE%nuTurbk, err
      &   )
 
          if(diff)then
-            call DEddyViscosity
+            call NSDEddyViscosity
      &      (
      &      NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta, 
-     &      NSE%GradPhiU, NSE%nbPhiU, NSE%GammaUk, NSE%OmegaUk, 
+     &      NSE%UNI, NSE%GammaUk, NSE%OmegaUk, 
      &      NSE%dnuTurbk, NSE%dU, err
      &      )
          endif
 
 ! CALCUL DE LA DIFFUSIVITE THERMIQUE TURBULENTE ET DE SA DERIVEE
          if(NSE%thermic)then
-            call EddyThermalDiffusivity
+            call NSEddyThermalDiffusivity
      &      (
      &      NSE%nuTurbk, NSE%Prt, NSE%aTurbk, err
      &      )
   
             if(diff)then
-               call DEddyThermalDiffusivity
+               call NSDEddyThermalDiffusivity
      &         (NSE%dnuTurbk,NSE%Prt,NSE%daTurbk,err)
             endif
          endif
@@ -2936,7 +2945,7 @@
      &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvMassT, 
      &      alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
-     &      NSE%elMat, NSE%elRHS, err
+     &      NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
@@ -3003,7 +3012,7 @@
      &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
      &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, err
+     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
 
             if(NSE%unsteady)then
@@ -3145,7 +3154,7 @@
      &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
      &  NSE%GradUk, NSE%ArhoConvU, nuStab, NSE%nbQuad3D, 
      &  NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
-     &  NSE%dU, NSE%elMat, NSE%elRHS, err
+     &  NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &  )
 
 ! LE TERME VISQUEUX
@@ -3195,7 +3204,7 @@
      &   NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
      &   NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%GradUk, NSE%ArhoConvU, 
      &   nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
-     &   buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, err
+     &   buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &   )
 
 ! TERME VISQUEUX
@@ -3331,7 +3340,7 @@
      &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
      &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvConvT, alphaStab, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
-     &      buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, err
+     &      buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
@@ -3399,7 +3408,7 @@
      &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
      &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, err
+     &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
 
             if(NSE%unsteady)then
@@ -3774,9 +3783,10 @@
       double precision, dimension(4,4)          :: PsiVert
       double precision, dimension(4)            :: Coeff
       double precision                          :: a,b,c
- 
+      type(NodalInterp)                         :: PsiNI
 ! ALLOCATION
-      call newPhi(NSE%Quad3D,NSE%nbQuad3D,'P1DISC',Psi,nbPsi,err)
+      call newNI(PsiNI, NSE%Quad3D, NSE%nbQuad3D,'P1DISC',err)
+!       call newPhi(NSE%Quad3D,NSE%nbQuad3D,'P1DISC',Psi,nbPsi,err)
 
 ! INITIALISATION
       call getElCoord(NSE%ED,elCoord,err)
@@ -3879,47 +3889,56 @@
 
 !----------------------------------------------------------------------!
 !                       LE CHAMP DE VITESSE
-
+            if(getVarDOF(NSE%ED, 'U1', err) > 0)then
 ! LES COEFFICIENTS 
-            call getElVarCoef(NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err)
+                  call getElVarCoef
+     &            (
+     &            NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err
+     &            )
 
 ! TRANSFORMATION DES DERIVEES 
-            call evalBkGradPhi
-     &      (
-     &      NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbQuad3D, 
-     &      NSE%BkGradPhiU, err
-     &      )
+                  call evalBkNIGrad(NSE%UNI, NSE%Bk, err)
+                  call getBkNIGrad(NSE%UNI, NSE%BkGradPhiU, err)
+!             call evalBkGradPhi
+!      &      (
+!      &      NSE%Bk, NSE%GradPhiU, NSE%nbPhiU, NSE%nbQuad3D, 
+!      &      NSE%BkGradPhiU, err
+!      &      )
 
 ! INTERPOLATION DE GRADU EN TOUT POINT DE Quad
-            call evalGradVar
-     &      (
-     &      NSE%U,NSE%BkGradPhiU,NSE%nbPhiU,NSE%GradUk,err
-     &      )
+                  call VectInterpNIGrad
+     &            (
+     &            NSE%UNI, NSE%U, NSE%GradUk, err
+     &            )
 
 ! INTERPOLATION DE GAMMAU EN TOUT POINT DE Quad
-            call evalGammaVar
-     &      (
-     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%GammaUk, err
-     &      )
+                  call VectInterpNIGamma
+     &            (
+     &            NSE%UNI, NSE%U, NSE%GammaUk,err
+     &            )
+!             call evalGammaVar
+!      &      (
+!      &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%GammaUk, err
+!      &      )
 
 ! INTERPOLATION DE OMEGA EN TOUT POINT DE Quad
-            call evalOmegaVar
-     &      (
-     &      NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, NSE%OmegaUk, err
-     &      )  
-     
+                  call VectInterpNIOmega
+     &            (
+     &            NSE%UNI, NSE%U, NSE%OmegaUk, err
+     &            )
+            end if
 !----------------------------------------------------------------------!
 !                       LA PSEUDO-CONCENTRATION
 
-            if(NSE%multiPhase) then
+            if(NSE%multiPhase)then
 ! LES COEFFICIENTS
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err
-     &         )
+                  call getElVarCoef
+     &            (
+     &            NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err
+     &            )
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
-               call evalVar(NSE%FHat,NSE%PhiF,NSE%nbPhiF,NSE%FHatk,err)
+               call InterpNI(NSE%FNI, NSE%FHat, NSE%FHatk, err)
             endif     
 
          
@@ -3927,18 +3946,18 @@
 ! LA VISCOSITE
             if(NSE%OptVar(1))then 
 ! FLUIDE 1
-               call Viscosity
+               call NSViscosity
      &         (
      &         NSE%PD,NSE%nbQuad3D,1,NSE%GammaUk,NSE%muk1,err
      &         )
 
 ! FLUIDE 2
                if(NSE%multiPhase) then
-                  call Viscosity
+                  call NSViscosity
      &            (
      &            NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk1,err
      &            )
-                  call PseudoConcMerge
+                  call NSPseudoConcMerge
      &            (
      &            NSE%nbQuad3D,NSE%FHatk,NSE%muk1,NSE%muk2
      &            )
@@ -3968,12 +3987,12 @@
 ! LA DENSITE            
             if(NSE%OptVar(2))then 
 ! FLUIDE 1
-               call Density(NSE%PD, NSE%nbQuad3D, 1, NSE%rhok1, err) 
+               call NSDensity(NSE%PD, NSE%nbQuad3D, 1, NSE%rhok1, err) 
 
 ! FLUIDE 2
                if(NSE%multiPhase) then
-                  call Density(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2, err) 
-                  call PseudoConcMerge
+                  call NSDensity(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2,err) 
+                  call NSPseudoConcMerge
      &            (
      &            NSE%nbQuad3D,NSE%FHatk,NSE%rhok1,NSE%rhok2
      &            )
@@ -4011,13 +4030,11 @@
                   j = NSE%elVertInd(i)
                   NSE%CD(i) = NSE%CD0(j)
                enddo
-               call evalVar
-     &         (
-     &         NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
-     &         )
+
+               call InterpNI(NSE%CDNI,NSE%CD,NSE%CDk,err)
 
 ! CALCUL DE LA VISCOTITE TURBULENTE
-               call EddyViscosity
+               call NSEddyViscosity
      &         (
      &         NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta,  
      &         NSE%GammaUk, NSE%OmegaUk, NSE%nuTurbk, err
@@ -4047,7 +4064,7 @@
 ! CONDUCTIVITE THERMIQUE
             if(NSE%OptVar(4))then 
 ! FLUIDE 1
-               call ThermalConductivity
+               call NSThermalConductivity
      &         (
      &         NSE%PD,NSE%nbQuad3D,1,NSE%Ckk1,err
      &         )
@@ -4055,11 +4072,11 @@
 
 ! FLUIDE 2
                if(NSE%multiPhase) then
-                  call ThermalConductivity
+                  call NSThermalConductivity
      &            (
      &            NSE%PD,NSE%nbQuad3D,2,NSE%Ckk2,err
      &            )
-                  call PseudoConcMerge
+                  call NSPseudoConcMerge
      &            (
      &            NSE%nbQuad3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2
      &            )
@@ -4089,7 +4106,7 @@
 ! CHALEUR SPECIFIQUE
             if(NSE%OptVar(5))then 
 ! FLUIDE 1
-               call SpecificHeat
+               call NSSpecificHeat
      &         (
      &         NSE%PD,NSE%nbQuad3D,1,NSE%Cvk1,err
      &         )
@@ -4097,11 +4114,11 @@
 
 ! FLUIDE 2
                if(NSE%multiPhase) then
-                  call SpecificHeat
+                  call NSSpecificHeat
      &            (
      &            NSE%PD,NSE%nbQuad3D,2,NSE%Cvk2,err
      &            )
-                  call PseudoConcMerge
+                  call NSPseudoConcMerge
      &            (
      &            NSE%nbQuad3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2
      &            )
@@ -4135,20 +4152,17 @@
                   j = NSE%elVertInd(i)
                   NSE%CD(i) = NSE%CD0(j)
                enddo
-               call evalVar
-     &         (
-     &         NSE%CD, NSE%PhiCD, NSE%nbPhiCD, NSE%CDk, err
-     &         )
+               call InterpNI(NSE%CDNI,NSE%CD,NSE%CDk,err)
 
 ! CALCUL DE LA VISCOTITE TURBULENTE
-               call EddyViscosity
+               call NSEddyViscosity
      &         (
      &         NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta,  
      &         NSE%GammaUk, NSE%OmegaUk, NSE%nuTurbk, err
      &         )
 
 ! DIFFUSIVITE THERMIQUE TURBULENTE
-               call EddyThermalDiffusivity
+               call NSEddyThermalDiffusivity
      &         (
      &         NSE%nuTurbk, NSE%Prt, NSE%aTurbk, err
      &         )
@@ -4184,11 +4198,10 @@
                enddo 
 
 ! CALCUL DE LA COURBURE
-               call evalVar
+               call InterpNI
      &         (
-     &         NSE%CapForceCoef(1,:), NSE%PhiP1, NSE%nbPhiP1, 
-     &         NSE%CapForcek(1,:), err
-     &         )             
+     &         NSE%P1NI,NSE%CapForceCoef(1,:),NSE%CapForcek(1,:),err
+     &         )        
             
 ! INTEGRATION
                RHS = 0.0d0
@@ -4221,10 +4234,9 @@
                enddo 
 
 ! CALCUL DE LA FORCE CAPILLAIRE
-               call evalGradVar
+               call InterpNI2
      &         (
-     &         NSE%CapForceCoef, NSE%PhiP1, NSE%nbPhiP1, NSE%CapForcek, 
-     &         err
+     &         NSE%P1NI,NSE%CapForceCoef,NSE%CapForcek,err
      &         )
                          
 ! INTEGRATION
@@ -4462,7 +4474,7 @@
 
       close(IOS_SOL)
       
-      call delPhi(Psi,err)
+      call delNI(PsiNI,err)
 
       err = OK()
       return 
@@ -4999,12 +5011,7 @@
       reallocMat = .false.
       if(isCtrlPt(NSE%MD))then
          reallocMat = NSECtrlPtUpdate(NSE, time, err)
-      endif   
-            
-! MISE A JOURS DES COEFFICIENTS DYNAMIQUES
-      if(NSE%LES)then
-         call LESUpdate(NSE, UTFP, err)
-      endif    
+      endif     
       
 ! A VENIR
 ! MISE A JOUR  DES CONDITIONS FRONTIERES

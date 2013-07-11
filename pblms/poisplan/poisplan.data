@@ -1,5 +1,5 @@
 Daryl_DataFile_Version 2.1
-P2P1
+MINI
 STOKES
 .true.
 .false.
@@ -65,7 +65,7 @@ PDS
 .false.
 .false.
 .false.
-1.0d10
+1.0D10
 .false.
 ILU0
 .false.
@@ -79,13 +79,13 @@ ILUO
 10
 1.0d-5
 1.0d-6
-1.0d-6
+1.0D-6
 8
 BDF2
 BDF2
 1.0d-1
 1.0d-1
-1.0d-1
+1.0D-1
 10
 .FALSE.
 .FALSE.
@@ -99,4 +99,5 @@ BDF2
 .FALSE.
 .FALSE.
 .FALSE.
+END
 END

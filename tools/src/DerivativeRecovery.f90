@@ -88,15 +88,15 @@
 
       case('DLF')
          call DoubleLinearFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('QF')
-!          call QuadraticFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('MR')
-!          call MarchandiseRemacle(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('DL2P')
-!          call DoubleL2Projection(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('QF')
+         call QuadraticFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('MR')
+         call MarchandiseRemacle(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('DL2P')
+         call DoubleL2Projection(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case default
          err = INVALID_ARG_ERR()
@@ -1554,202 +1554,201 @@
       err = OK()
       return
       end subroutine DoubleL2Projection
+
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine LinearRegression(MD,ED,G,SP,Gk,err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      type(ElementData), intent(in)                   :: ED
+      double precision, dimension(:), intent(in)      :: G
+      double precision, dimension(:,:), intent(in)    :: SP
+      double precision, dimension(:), intent(out)     :: Gk
+      integer, intent(out)                            :: err
+
+! PARAMETRE
+      integer, parameter                              :: deg = 1
+! VARIABLES
+      type(RegressionData)                      :: RD
+      integer, dimension(:), pointer            :: elVertInd    =>NULL()
+      double precision, dimension(:,:), pointer :: elVert       =>NULL()
+      integer, dimension(:), pointer            :: nodePtr      =>NULL()
+      integer, dimension(:), pointer            :: elList       =>NULL()
+      double precision, dimension(:,:), pointer :: coord        =>NULL()
+      double precision, dimension(:), pointer   :: GPi          =>NULL()
+      double precision, dimension(:,:), pointer :: Pi           =>NULL()
+
+      integer                                   :: e
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: l
+      integer                                   :: n
+
+      integer                                   :: FIND
+      integer                                   :: LIND
+
+      integer                                   :: elNbVert
+      integer                                   :: nbGeoNode
+      integer                                   :: nbElement
+      integer                                   :: nbPi
+
+      integer                                   :: MinNbPi
+      integer                                   :: MaxNbPi
+
+      integer                                   :: MaxNbNeighbor
+      integer                                   :: MinNbNeighbor
+
+      logical, dimension(:), pointer            :: inPatch      =>NULL()
+      integer, dimension(:), pointer            :: Patch        =>NULL()
+      integer                                   :: PatchLength  
+      integer                                   :: MaxPatchLength
+      integer                                   :: MinPatchLength
+
+      integer                                   :: idum
+      integer                                   :: m1
+      integer                                   :: m2
+
+
+! INITIALISATION
+      MinNbPi = getRegressionBaseDim(deg)
+
+! RECUPERATION DE DONNEES DU MAILLAGE
+      nbGeoNode = getMeshNbGeoNode(MD,err)
+      nbElement = getMeshNbElement(MD,err)
+      call getMeshNodeElement(MD,nodePtr, elList, err)
+      call getMeshCoord(MD, coord, err)
+
+      elNbVert = getElNbVert(ED,err)
+
+! ANALYSE POUR ALLOCATION 
+      MaxNbNeighbor = nodePtr(2) - nodePtr(1) 
+      MinNbNeighbor = nodePtr(2) - nodePtr(1) 
+
+      do n = 2, nbGeoNode
+         idum          = nodePtr(n+1) - nodePtr(n) 
+         MaxNbNeighbor = MAX(MaxNbNeighbor, idum)
+         MinNbNeighbor = MIN(MinNbNeighbor, idum)
+      enddo 
+
+! C'EST TRES MAL ESTIME
+      MaxPatchLength = elNbVert*MaxNbNeighbor*MaxNbNeighbor
+      MaxPatchLength = MIN(MaxPatchLength, nbElement)
+      MinPatchLength = 2
+
+! NOMBRE DE POINTS D'ECHANTILLONNAGE GLOBAUX ET LOCAUX
+      m1      = 2*(MinNbPi/MinPatchLength + 1)*MinPatchLength
+      m2      = 2*(MinNbPi/MaxPatchLength + 1)*MaxPatchLength
+      MaxNbPi = MAX(m1,m2)
+
+! ALLOCATION 
+      allocate(GPi(2*MaxNbPi), stat=err)
+      if(err==0) allocate(Pi(3,2*MaxNbPi), stat=err)
+      if(err==0) allocate(inPatch(nbElement), stat=err)
+      if(err==0) allocate(Patch(MaxPatchLength+10), stat=err)
+      if(err==0) allocate(elVert(3,elNbVert), stat=err)
+      if(err==0) allocate(elVertInd(elNbVert), stat=err)
+
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'LinearRegression')
+         return
+      endif
+
+! RECONSTRUCTION DES DERIVEES DE G AVEC L'APPROXIMATION QUADRATIQUE
+      do n = 1, nbGeoNode
+! CONSTRUCTION DE LA PATCH AUGMENTEE
+         inPatch = .false.
+
+         PatchLength = nodePtr(n+1) - nodePtr(n)
+         FIND = nodePtr(n)
+         LIND = nodePtr(n+1) - 1
+
+! PREMIERE COUCHE 
+         Patch(1:PatchLength) = elList(FIND:LIND)
+
+         do i = nodePtr(n), nodePtr(n+1) - 1
+            e = elList(i)
+            inPatch(e) = .true.
+         enddo 
+
+! SECONDE COUCHE
+        if(PatchLength < 2*MinNbPi)then
+!          do i = nodePtr(n), nodePtr(n+1) - 1
+            i = nodePtr(n) - 1
+            do while(i < nodePtr(n+1)-1 .and. PatchLength < 2*MinNbPi)
+               i = i + 1
+               e = elList(i)
+               call getMeshElVertInd(MD, e, elVertInd, err)
+
+               do j = 1, elNbVert
+                  k = elVertInd(j)
+                  do l = nodePtr(k), nodePtr(k+1) - 1
+                     e = elList(l)
+                     if(.not. inPatch(e))then
+                        inPatch(e)  = .true.
+                        PatchLength = PatchLength + 1
+                        Patch(PatchLength) = e
+                     endif
+                  enddo 
+               enddo 
+            enddo
+!          enddo 
+        endif
+
+! CONSTRUCTION DE L'ECHANTILLON
+        Pi   = 0.0d0
+        GPi  = 0.0d0
+        FIND = 0
+        LIND = 0
+
+
+        do l = 1, PatchLength
+            e = Patch(l)
+! POINTS D'ECHANTIONNAGE 
+            Pi(:,l) = SP(:,e)
+            GPi(l)  = G(e)
+         enddo
+         nbPi = PatchLength
+
+! INITIALISATION DU SYSTEME DES MOINDRES CARRES POUR LA Regression
+         call RegressionInitialize(RD, deg, Pi, nbPi, err)
+         if(err /= 0) return
+
+! RECONSTRUCTION DES DERIVEES AU POINT Nj = coord(:,n) AUX MOINDRES CARRES
+         call RegressionSolve(RD, GPi, coord(:,n), Gk(n), err)
+
+! FINALISATION DE LA Regression AUX MOINDRES CARRES
+         call RegressionFinalize(RD,err) 
+      enddo 
+
+
+! DESALLOCATION
+      if(associated(GPi))       deallocate(GPi)
+      if(associated(Pi))        deallocate(Pi)
+      if(associated(inPatch))   deallocate(inPatch)
+      if(associated(Patch))     deallocate(Patch)
+      if(associated(elVertInd)) deallocate(elVertInd)
+      if(associated(elVert) )   deallocate(elVert)
+
+
+! DESTRUCTION REFERENCES RESTANTES
+      nullify(GPi)
+      nullify(Pi)
+      nullify(inPatch)
+      nullify(Patch)
+      nullify(nodePtr)
+      nullify(elList)
+      nullify(coord)
+      nullify(elVertInd)
+      nullify(elVert)
+
+      err = OK()
+      return
+      end subroutine LinearRegression
 !======================================================================!
 !                                                                      !
 !======================================================================!
       end module DerivativeRecoveryMod
-      
-! non utilisee et non modifiee      
-!======================================================================!
-!                                                                      !
-!======================================================================!
-!       subroutine LinearRegression(MD,ED,G,SP,Gk,err)
-!       implicit none 
-! ! ARGUMENT(S)
-!       type(MeshData), intent(in)                      :: MD
-!       type(ElementData), intent(in)                   :: ED
-!       double precision, dimension(:), intent(in)      :: G
-!       double precision, dimension(:,:), intent(in)    :: SP
-!       double precision, dimension(:), intent(out)     :: Gk
-!       integer, intent(out)                            :: err
-! 
-! ! PARAMETRE
-!       integer, parameter                              :: deg = 1
-! ! VARIABLES
-!       type(RegressionData)                      :: RD
-!       integer, dimension(:), pointer            :: elVertInd    =>NULL()
-!       double precision, dimension(:,:), pointer :: elVert       =>NULL()
-!       integer, dimension(:), pointer            :: nodePtr      =>NULL()
-!       integer, dimension(:), pointer            :: elList       =>NULL()
-!       double precision, dimension(:,:), pointer :: coord        =>NULL()
-!       double precision, dimension(:), pointer   :: GPi          =>NULL()
-!       double precision, dimension(:,:), pointer :: Pi           =>NULL()
-! 
-!       integer                                   :: e
-!       integer                                   :: i
-!       integer                                   :: j
-!       integer                                   :: k
-!       integer                                   :: l
-!       integer                                   :: n
-! 
-!       integer                                   :: FIND
-!       integer                                   :: LIND
-! 
-!       integer                                   :: elNbVert
-!       integer                                   :: nbGeoNode
-!       integer                                   :: nbElement
-!       integer                                   :: nbPi
-! 
-!       integer                                   :: MinNbPi
-!       integer                                   :: MaxNbPi
-! 
-!       integer                                   :: MaxNbNeighbor
-!       integer                                   :: MinNbNeighbor
-! 
-!       logical, dimension(:), pointer            :: inPatch      =>NULL()
-!       integer, dimension(:), pointer            :: Patch        =>NULL()
-!       integer                                   :: PatchLength  
-!       integer                                   :: MaxPatchLength
-!       integer                                   :: MinPatchLength
-! 
-!       integer                                   :: idum
-!       integer                                   :: m1
-!       integer                                   :: m2
-! 
-! 
-! ! INITIALISATION
-!       MinNbPi = getRegressionBaseDim(deg)
-! 
-! ! RECUPERATION DE DONNEES DU MAILLAGE
-!       nbGeoNode = getMeshNbGeoNode(MD,err)
-!       nbElement = getMeshNbElement(MD,err)
-!       call getMeshNodeElement(MD,nodePtr, elList, err)
-!       call getMeshCoord(MD, coord, err)
-! 
-!       elNbVert = getElNbVert(ED,err)
-! 
-! ! ANALYSE POUR ALLOCATION 
-!       MaxNbNeighbor = nodePtr(2) - nodePtr(1) 
-!       MinNbNeighbor = nodePtr(2) - nodePtr(1) 
-! 
-!       do n = 2, nbGeoNode
-!          idum          = nodePtr(n+1) - nodePtr(n) 
-!          MaxNbNeighbor = MAX(MaxNbNeighbor, idum)
-!          MinNbNeighbor = MIN(MinNbNeighbor, idum)
-!       enddo 
-! 
-! ! C'EST TRES MAL ESTIME
-!       MaxPatchLength = elNbVert*MaxNbNeighbor*MaxNbNeighbor
-!       MaxPatchLength = MIN(MaxPatchLength, nbElement)
-!       MinPatchLength = 2
-! 
-! ! NOMBRE DE POINTS D'ECHANTILLONNAGE GLOBAUX ET LOCAUX
-!       m1      = 2*(MinNbPi/MinPatchLength + 1)*MinPatchLength
-!       m2      = 2*(MinNbPi/MaxPatchLength + 1)*MaxPatchLength
-!       MaxNbPi = MAX(m1,m2)
-! 
-! ! ALLOCATION 
-!       allocate(GPi(2*MaxNbPi), stat=err)
-!       if(err==0) allocate(Pi(3,2*MaxNbPi), stat=err)
-!       if(err==0) allocate(inPatch(nbElement), stat=err)
-!       if(err==0) allocate(Patch(MaxPatchLength+10), stat=err)
-!       if(err==0) allocate(elVert(3,elNbVert), stat=err)
-!       if(err==0) allocate(elVertInd(elNbVert), stat=err)
-! 
-!       if(err /= 0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err,'LinearRegression')
-!          return
-!       endif
-! 
-! ! RECONSTRUCTION DES DERIVEES DE G AVEC L'APPROXIMATION QUADRATIQUE
-!       do n = 1, nbGeoNode
-! ! CONSTRUCTION DE LA PATCH AUGMENTEE
-!          inPatch = .false.
-! 
-!          PatchLength = nodePtr(n+1) - nodePtr(n)
-!          FIND = nodePtr(n)
-!          LIND = nodePtr(n+1) - 1
-! 
-! ! PREMIERE COUCHE 
-!          Patch(1:PatchLength) = elList(FIND:LIND)
-! 
-!          do i = nodePtr(n), nodePtr(n+1) - 1
-!             e = elList(i)
-!             inPatch(e) = .true.
-!          enddo 
-! 
-! ! SECONDE COUCHE
-!         if(PatchLength < 2*MinNbPi)then
-! !          do i = nodePtr(n), nodePtr(n+1) - 1
-!             i = nodePtr(n) - 1
-!             do while(i < nodePtr(n+1)-1 .and. PatchLength < 2*MinNbPi)
-!                i = i + 1
-!                e = elList(i)
-!                call getMeshElVertInd(MD, e, elVertInd, err)
-! 
-!                do j = 1, elNbVert
-!                   k = elVertInd(j)
-!                   do l = nodePtr(k), nodePtr(k+1) - 1
-!                      e = elList(l)
-!                      if(.not. inPatch(e))then
-!                         inPatch(e)  = .true.
-!                         PatchLength = PatchLength + 1
-!                         Patch(PatchLength) = e
-!                      endif
-!                   enddo 
-!                enddo 
-!             enddo
-! !          enddo 
-!         endif
-! 
-! ! CONSTRUCTION DE L'ECHANTILLON
-!         Pi   = 0.0d0
-!         GPi  = 0.0d0
-!         FIND = 0
-!         LIND = 0
-! 
-! 
-!         do l = 1, PatchLength
-!             e = Patch(l)
-! ! POINTS D'ECHANTIONNAGE 
-!             Pi(:,l) = SP(:,e)
-!             GPi(l)  = G(e)
-!          enddo
-!          nbPi = PatchLength
-! 
-! ! INITIALISATION DU SYSTEME DES MOINDRES CARRES POUR LA Regression
-!          call RegressionInitialize(RD, deg, Pi, nbPi, err)
-!          if(err /= 0) return
-! 
-! ! RECONSTRUCTION DES DERIVEES AU POINT Nj = coord(:,n) AUX MOINDRES CARRES
-!          call RegressionSolve(RD, GPi, coord(:,n), Gk(n), err)
-! 
-! ! FINALISATION DE LA Regression AUX MOINDRES CARRES
-!          call RegressionFinalize(RD,err) 
-!       enddo 
-! 
-! 
-! ! DESALLOCATION
-!       if(associated(GPi))       deallocate(GPi)
-!       if(associated(Pi))        deallocate(Pi)
-!       if(associated(inPatch))   deallocate(inPatch)
-!       if(associated(Patch))     deallocate(Patch)
-!       if(associated(elVertInd)) deallocate(elVertInd)
-!       if(associated(elVert) )   deallocate(elVert)
-! 
-! 
-! ! DESTRUCTION REFERENCES RESTANTES
-!       nullify(GPi)
-!       nullify(Pi)
-!       nullify(inPatch)
-!       nullify(Patch)
-!       nullify(nodePtr)
-!       nullify(elList)
-!       nullify(coord)
-!       nullify(elVertInd)
-!       nullify(elVert)
-! 
-!       err = OK()
-!       return
-!       end subroutine LinearRegression
