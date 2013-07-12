@@ -88,15 +88,15 @@
 
       case('DLF')
          call DoubleLinearFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('QF')
-!          call QuadraticFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('MR')
-!          call MarchandiseRemacle(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
-! 
-!       case('DL2P')
-!          call DoubleL2Projection(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('QF')
+         call QuadraticFitting(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('MR')
+         call MarchandiseRemacle(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
+
+      case('DL2P')
+         call DoubleL2Projection(QD,MD,ED,Var,SOL,GradGk,HesGk,err)
 
       case default
          err = INVALID_ARG_ERR()
