@@ -30,8 +30,8 @@ Kernel configured for up to 8 processors.
 Processor type: i486 (Intel 80486)
 Processors active: 0 1 2 3 4 5 6 7
 Primary memory available: 16.00 gigabytes
-Default processor set: 109 tasks, 455 threads, 8 processors
-Load average: 2.50, Mach factor: 5.49
+Default processor set: 108 tasks, 446 threads, 8 processors
+Load average: 3.41, Mach factor: 4.58
 /bin/machine           = unknown
 /usr/bin/oslevel       = unknown
 /bin/universe          = unknown
@@ -1382,7 +1382,7 @@ configure:14893: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheD
 conftest.c:92: warning: conflicting types for built-in function 'alloca'
 Undefined symbols for architecture x86_64:
   "_alloca", referenced from:
-      _main in ccoL1XKL.o
+      _main in ccucUXhN.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:14893: $? = 1
@@ -8460,7 +8460,7 @@ configure:20987: checking for clz
 configure:20987: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_clz", referenced from:
-      _main in cc5OtVKN.o
+      _main in cc3VJsuF.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:20987: $? = 1
@@ -8665,7 +8665,7 @@ configure:21033: checking for clzl
 configure:21033: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_clzl", referenced from:
-      _main in ccCCjhKh.o
+      _main in ccdrJQoR.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21033: $? = 1
@@ -8870,7 +8870,7 @@ configure:21080: checking for openat
 configure:21080: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_openat", referenced from:
-      _main in cckwLkFS.o
+      _main in ccRhYKKk.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21080: $? = 1
@@ -9442,7 +9442,7 @@ configure:21105: checking for memalign
 configure:21105: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_memalign", referenced from:
-      _main in ccXQ6EIa.o
+      _main in ccndDShK.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21105: $? = 1
@@ -10595,7 +10595,7 @@ configure:21243: checking for sched_setaffinity
 configure:21243: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_sched_setaffinity", referenced from:
-      _main in ccxb6xHI.o
+      _main in ccs5CQsE.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21243: $? = 1
@@ -10978,7 +10978,7 @@ configure:21263: checking for cpuset_setaffinity
 configure:21263: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_cpuset_setaffinity", referenced from:
-      _main in ccANzBCE.o
+      _main in cc3A3Zrr.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21263: $? = 1
@@ -11189,7 +11189,7 @@ configure:21272: checking for library containing pthread_getthrds_np
 configure:21303: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c  >&5
 Undefined symbols for architecture x86_64:
   "_pthread_getthrds_np", referenced from:
-      _main in cc8SUHvx.o
+      _main in ccn16P6C.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21303: $? = 1
@@ -11375,7 +11375,7 @@ configure: failed program was:
 configure:21303: gcc -o conftest    -O2   -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include -D_DARWIN_C_SOURCE  conftest.c -lpthread   >&5
 Undefined symbols for architecture x86_64:
   "_pthread_getthrds_np", referenced from:
-      _main in cctHYPEP.o
+      _main in cc1y8ln3.o
 ld: symbol(s) not found for architecture x86_64
 collect2: ld returned 1 exit status
 configure:21303: $? = 1
