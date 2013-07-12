@@ -27,9 +27,6 @@ lib:  $(OBJS)
 	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)
 	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
 
-ANNWrapper.o:./ANNWrapper.cpp
-	 $(CPP) -c $(FFLAGS) ./ANNWrapper.cpp $(CPPINCLUDE)
-
 DerivativeRecovery.o:./DerivativeRecovery.f90 Fitting.o 
 	 $(F90) -c $(FFLAGS) ./DerivativeRecovery.f90 $(FINCLUDE)
 
