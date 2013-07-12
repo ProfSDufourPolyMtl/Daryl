@@ -16,9 +16,8 @@ LIBRARY = $(LIBNAME).a
 
 ARFLAGS = crsu
 
-OBJS	=	ANNWrapper.o \
-		DerivativeRecovery.o \
-		Fitting.o 
+OBJS	=	DerivativeRecovery.o \
+			Fitting.o 
 
 INCLUDE = ../include/
 

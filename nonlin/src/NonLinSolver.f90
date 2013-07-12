@@ -218,10 +218,12 @@
       character(len=8)                          :: NSPstabType      
       logical                                   :: NSthermic
       logical                                   :: NSmultiPhase
-      logical                                   :: NSDG
       character(len=8)                          :: NStimeScheme
       character(len=8)                          :: TRtimeScheme
-      logical, dimension(12)                    :: NSOptVar      
+      logical, dimension(12)                    :: NSOptVar  
+      logical                                   :: NSDG
+      character(len=8)                          :: NSElementType
+      character(len=8)                          :: NSFluxType    
       
 ! VARIABLES MAXWELL      
       character(len=8)                          :: MXmuType
@@ -282,7 +284,7 @@
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
       select case(trim(NLS%equation))     
       case('NSE')
-         call ReadDataFile
+         call NSReadDataFile
      &   (
      &   elType, problem, NSthermic, unsteady, NSmultiPhase, NSLEVEL, 
      &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
@@ -294,7 +296,8 @@
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NSTIMESCHEME, 
-     &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
+     &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, 
+     &   NSElementType, NSFluxType, err
      &   )
      
 ! ALLOCATION ET INITIALISATION DES MODULES
@@ -640,7 +643,7 @@
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
       select case(trim(NLS%equation))
       case('NSE')
-         call NSEWriteDataLog
+         call NSWriteDataLog
      &   (
      &   NLS%MD, elType, problem, NSthermic, unsteady, NSmultiPhase, 
      &   NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, 

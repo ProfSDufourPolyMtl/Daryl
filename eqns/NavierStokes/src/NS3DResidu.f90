@@ -3,6 +3,7 @@
       use BlasAddonsMod
       use ElementMod
       use QuadratureMod
+      use NodalInterpolationMod
       implicit none 
 !----------------------------------------------------------------------!
 !                 VARIABLES, CONSTANTES ET STRUCTURES                  !
@@ -2030,7 +2031,7 @@
       subroutine SUPGConvectionU
      &  (
      &  ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, rhok, nu, nbGauss,  
-     &  weight,jac, elDim, buildMat, diff, dU, elMat, elRHS, err
+     &  weight,jac, elDim, buildMat, diff, dU, elMat, elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -2052,6 +2053,7 @@
       double precision, intent(in)                    :: dU
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
+      type(NodalInterp), intent(in)                   :: UNI
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -2121,29 +2123,29 @@
             call DZEROS(3*nbPhiU,RESIDU(1:3*nbPhiU))
             do k = 1, nbGauss
 ! VARIATION A DROITE DU GRADIENT
-               call shiftGradVar
+               call VectShiftNIGrad
      &         (
-     &         dU, GradPhiU, nbPhiU, 
-     &         GradUk(1:3,1:3,k), n, k, GradUkpdUn,err
+     &         UNI, dU, GradUk(1:3,1:3,k), n, k, GradUkpdUn, err
      &         )
+ 
 ! VARIATION A GAUCHE DU GRADIENT
-               call shiftGradVar
+               call VectShiftNIGrad
      &         (
-     &         -dU, GradPhiU, nbPhiU, 
-     &         GradUk(1:3,1:3,k), n, k, GradUkmdUn,err
+     &         UNI, -dU, GradUk(1:3,1:3,k), n, k, GradUkmdUn, err
      &         )
+
 ! VARIATION A DROITE DE U
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkpdUn,err
+     &         UNI, dU, Uk(1:3,k), n, k, UkpdUn, err
      &         )
+
 ! VARIATION A GAUCHE DE U
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         -dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkmdUn,err
+     &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
+
 ! RESIDU
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
@@ -2359,7 +2361,7 @@
      &  (
      &  ED, U, PhiU, GradPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, GradUk, 
      &  rhok, nu, nbGauss, weight,jac, elDim, buildMat, diff, dU, 
-     &  elMat, elRHS, err
+     &  elMat, elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -2383,6 +2385,7 @@
       double precision, intent(in)                    :: dU
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
+      type(NodalInterp), intent(in)                   :: UNI
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -2457,29 +2460,29 @@
 
             do k = 1, nbGauss
 ! VARIATION A DROITE DU GRADIENT
-               call shiftGradVar
+               call VectShiftNIGrad
      &         (
-     &         dU, GradPhiU, nbPhiU, 
-     &         GradUk(1:3,1:3,k), n, k, GradUkpdUn,err
+     &         UNI, dU, GradUk(1:3,1:3,k), n, k, GradUkpdUn, err
      &         )
+ 
 ! VARIATION A GAUCHE DU GRADIENT
-               call shiftGradVar
+               call VectShiftNIGrad
      &         (
-     &         -dU, GradPhiU, nbPhiU, 
-     &         GradUk(1:3,1:3,k), n, k, GradUkmdUn,err
+     &         UNI, -dU, GradUk(1:3,1:3,k), n, k, GradUkmdUn, err
      &         )
+
 ! VARIATION A DROITE DE U
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkpdUn,err
+     &         UNI, dU, Uk(1:3,k), n, k, UkpdUn, err
      &         )
+
 ! VARIATION A GAUCHE DE U
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         -dU, PhiU, nbPhiU, Uk(1:3,k), n,
-     &         k, UkmdUn,err
+     &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
+
 ! RESIDU
                do i = 1, 3
                   RESIDU(1:nbPhiP) = 
@@ -3923,7 +3926,7 @@
      &  (
      &  ED, PhiU, nbPhiU, T, GradPhiT, nbPhiT, Uk, GradTk, rhoCvk,
      &  alpha, nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, 
-     &  elRHS, err
+     &  elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -3946,6 +3949,7 @@
       double precision, intent(in)                    :: dU
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
+      type(NodalInterp), intent(in)                   :: UNI
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -4012,16 +4016,15 @@
             call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
 ! INTEGRATION
             do k = 1, nbGauss
-               call shiftVar
+
+               call VectShiftNI
      &         (
-     &         dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkpdUn,err
+     &         UNI, dU, Uk(1:3,k), n, k, UkpdUn, err
      &         )
 
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         -dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkmdUn,err
+     &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
                RESIDU(1:nbPhiT) = 
@@ -4450,7 +4453,7 @@
       subroutine SUPGTransportF
      &  (
      &  ED, PhiU, nbPhiU, F, GradPhiF, nbPhiF, Uk, GradFk, nbGauss, 
-     &  weight, jac, elDim, buildMat, diff, dU, elMat, elRHS, err
+     &  weight, jac, elDim, buildMat, diff, dU, elMat, elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -4471,6 +4474,7 @@
       double precision, intent(in)                    :: dU
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
+      type(NodalInterp), intent(in)                   :: UNI
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -4534,16 +4538,15 @@
             call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
 ! INTEGRATION
             do k = 1, nbGauss
-               call shiftVar
+
+               call VectShiftNI
      &         (
-     &         dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkpdUn,err
+     &         UNI, dU, Uk(1:3,k), n, k, UkpdUn, err
      &         )
 
-               call shiftVar
+               call VectShiftNI
      &         (
-     &         -dU, PhiU, nbPhiU, Uk(1:3,k), n, 
-     &         k, UkmdUn,err
+     &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
                RESIDU(1:nbPhiF) = 

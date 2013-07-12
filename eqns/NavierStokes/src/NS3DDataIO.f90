@@ -40,7 +40,7 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
-     &  dt1, dtTol, maxTimeStep, OptVar, err
+     &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -109,6 +109,9 @@
       double precision, intent(out)                   :: dtTol
       integer, intent(out)                            :: maxTimeStep
       logical, dimension(12), intent(out)             :: OptVar
+      logical, intent(out)                            :: DG
+      character(len=8)                                :: ElementType
+      character(len=8)                                :: FluxType
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -219,7 +222,10 @@
       read(IOS_DATA, *) OptVar(10)
       read(IOS_DATA, *) OptVar(11)
       read(IOS_DATA, *) OptVar(12)
-      
+      read(IOS_DATA, *) DG
+      read(IOS_DATA, *) ElementType
+      read(IOS_DATA, *) FluxType
+
       close(IOS_DATA)
  
 ! VERIFICATION DES DONNEES, CA ARRETE SAUVAGEMENT LE CODE POUR CERTAINES
@@ -235,7 +241,7 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
-     &  dt1, dtTol, maxTimeStep, OptVar, err
+     &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
      
       err = OK()
@@ -255,7 +261,7 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
-     &  dt1, dtTol, maxTimeStep, OptVar, err
+     &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -324,6 +330,9 @@
       double precision, intent(in)                    :: dtTol
       integer, intent(inout)                          :: maxTimeStep
       logical, dimension(12), intent(in)              :: OptVar
+      logical, intent(out)                            :: DG
+      character(len=8)                                :: ElementType
+      character(len=8)                                :: FluxType
       integer, intent(out)                            :: err
       
 ! VARIABLES
@@ -449,6 +458,14 @@
          write(IOS_STDOUT,'(a)') 
      & '            Il y a du travail a faire...'
       endif 
+      if ((trim(ElementType) /= 'P1') .and. DG)then
+         write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
+     & 'Seulement P1 est fonctionnel avec DG pour le moment'
+         write(IOS_STDOUT,'(a)') 'Coming soon on computer!'
+         write(IOS_STDOUT,'(a)')
+        stop 
+      endif
 
       if(.not. unsteady)then
          maxTimeStep = 1

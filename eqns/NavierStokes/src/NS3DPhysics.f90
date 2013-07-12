@@ -163,16 +163,16 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DNSViscosity
+      subroutine NSDViscosity
      &  (
-     &  PD, n, fluidNb, NIU, GammaUk, dmuk, dU, err
+     &  PD, n, fluidNb, UNI, GammaUk, dmuk, dU, err
      &  )
       implicit none 
 ! ARGUMENTS
       type(NSPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       integer, intent(in)                             :: fluidNb
-      type(NodalInterp), intent(inout)                :: NIU
+      type(NodalInterp), intent(inout)                :: UNI
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:), intent(out)   :: dmuk
       double precision, intent(in)                    :: dU
@@ -194,13 +194,13 @@
       case('CARREAU-YASUDA')
          call DCarrYasVisc
      &   (
-     &   PD, n, fluidNb, NIU, GammaUk, dmuk, dU, err
+     &   PD, n, fluidNb, UNI, GammaUk, dmuk, dU, err
      &   )
 
       case('POWER_LAW')
          call DPowerLawVisc
      &   (
-     &   PD, n, fluidNb, NIU, GammaUk, dmuk, dU, err
+     &   PD, n, fluidNb, UNI, GammaUk, dmuk, dU, err
      &   )
 
       case default 
@@ -211,7 +211,7 @@
       end select
 
       return
-      end subroutine DNSViscosity
+      end subroutine NSDViscosity
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -255,14 +255,14 @@
 !======================================================================!
       subroutine DPowerLawVisc
      &  (
-     &  PD, n, fluidNb, NIU, GammaUk, dmuk, dU, err
+     &  PD, n, fluidNb, UNI, GammaUk, dmuk, dU, err
      &  )
       implicit none 
 ! ARGUMENTS
       type(NSPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       integer, intent(in)                             :: fluidNb
-      type(NodalInterp), intent(inout)                :: NIU
+      type(NodalInterp), intent(inout)                :: UNI
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:), intent(out)   :: dmuk
       double precision, intent(in)                    :: dU
@@ -284,7 +284,7 @@
       enddo 
       
 ! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
-      nbPhiU = getNbNI(NIU)
+      nbPhiU = getNbNI(UNI)
       
 ! CALCUL DE LA DERIVEE DE LA VISCOSITE DE LA LOI DE PUISSANCE
       if(PD%Cym(fluidNb) == 1.0d0) then
@@ -297,14 +297,14 @@
 ! ON SHIFT A DROITE DE dU 
             call VectShiftBkNIGamma
      &      (
-     &      NIU, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
+     &      UNI, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
             GammaUkPdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON SHIFT A GAUCHE DE dU 
             call VectShiftBkNIGamma
      &      (
-     &      NIU, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
+     &      UNI, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
             GammaUkMdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
@@ -375,14 +375,14 @@
 !======================================================================!
       subroutine DCarrYasVisc
      &  (
-     &  PD, n, fluidNb, NIU, GammaUk, dmuk, dU, err
+     &  PD, n, fluidNb, UNI, GammaUk, dmuk, dU, err
      &  )
       implicit none 
 ! ARGUMENTS
       type(NSPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: n
       integer, intent(in)                             :: fluidNb
-      type(NodalInterp), intent(inout)                :: NIU
+      type(NodalInterp), intent(inout)                :: UNI
       double precision, dimension(:,:,:), intent(in)  :: GammaUk
       double precision, dimension(:,:), intent(out)   :: dmuk
       double precision, intent(in)                    :: dU
@@ -401,7 +401,7 @@
       invDu = 0.5d0/dU
       
 ! RECUPERATION DU NOMBRE DE FONCTIONS D'INTERPOLATION
-      nbPhiU = getNbNI(NIU)
+      nbPhiU = getNbNI(UNI)
       
 !       do k= 1, n
 !          call DZEROS(3*nbPhiU, dmuk(:,k))
@@ -418,14 +418,14 @@
 ! ON SHIFT A DROITE DE dU 
             call VectShiftBkNIGamma
      &      (
-     &      NIU, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
+     &      UNI, dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )     
             GammaUkPdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 
 ! ON SHIFT A GAUCHE DE dU 
             call VectShiftBkNIGamma
      &      (
-     &      NIU, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
+     &      UNI, -dU, GammaUk(1:3,1:3,k), i, k, GammaUkdUn(1:3,1:3), err
      &      )
             GammaUkMdUnNorm = DFRONORM(3, GammaUkdUn(1:3,1:3))
 

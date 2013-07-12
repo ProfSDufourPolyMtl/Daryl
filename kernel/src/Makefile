@@ -7,6 +7,9 @@ CFLAGS	= -O2 -m64
 LIBNAME = libkernel
 LIBRARY = $(LIBNAME).a
 
+CPP	= g++
+CPPFLAGS= -O2 -m64 
+CPPINCLUDE= -I../../dep/ANN/include/
 ARFLAGS = crsu
 
 OBJS	=	Element.o \
@@ -15,7 +18,8 @@ OBJS	=	Element.o \
 		Quadrature.o \
 		TimeScheme.o \
 		Transform.o \
-		VectorialInterpolation.o 
+		VectorialInterpolation.o \
+		ANNWrapper.o
 
 FINCLUDE=	-I ../../global/include/ \
 		-I ../../linalg/include/ \
@@ -52,6 +56,9 @@ Transform.o:./Transform.f90
 VectorialInterpolation.o:./VectorialInterpolation.f90 \
 			NodalInterpolation.o
 	 $(F90) -c $(FFLAGS) ./VectorialInterpolation.f90 $(FINCLUDE)
+
+ANNWrapper.o:./ANNWrapper.cpp
+	 $(CPP) -c $(CPPFLAGS) ./ANNWrapper.cpp $(CPPINCLUDE)
 
 clean:
 	 rm -f -r *.o *.mod
