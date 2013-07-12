@@ -3,6 +3,7 @@ FFLAGS 	= -O2 -m64 -ffixed-form
 LDFLAGS	= -lstdc++ -lgcc_eh \
 	-L../../nonlin/lib/ -lnonlin \
 	-L../../eqns/Maxwell/lib/ -lmx3d \
+	-L../../eqns/NavierStokes/lib/ -lns3d \
 	-L../../tools/lib/ -ltools \
 	-L../../kernel/lib/ -lkernel \
 	-L../../graph/lib/ -lgraph \
