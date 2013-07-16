@@ -239,7 +239,7 @@
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
       character(len=CST_BUFFLEN)                :: message = ''
-      
+
       from = 'NLSInitialize'
       
 ! VERIFICATION 
