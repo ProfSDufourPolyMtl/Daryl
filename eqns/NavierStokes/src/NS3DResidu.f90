@@ -21,9 +21,9 @@
       double precision,dimension(MAXNBELDOF),private         :: RESIDU
       double precision,dimension(MAXNBELDOF,3),private       :: VRESIDU
       double precision,dimension(MAXNBELDOF,MAXQUAD),private :: DVRESIDU
-      double precision,dimension(MAXVARDOF,MAXQUAD),private  :: ETA
-      double precision,dimension(MAXVARDOF,3,MAXQUAD),private::GRADETA
-      double precision,dimension(MAXVARDOF,3,3,MAXQUAD),private::HESETA
+      double precision,dimension(MAXNBELDOF,MAXQUAD),private  :: ETA
+      double precision,dimension(MAXNBELDOF,3,MAXQUAD),private::GRADETA
+      double precision,dimension(MAXNBELDOF,3,3,MAXQUAD),private::HESETA
       double precision, dimension(MAXQUAD), private          :: TAU
 
 !======================================================================!

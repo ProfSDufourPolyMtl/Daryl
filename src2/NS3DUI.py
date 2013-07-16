@@ -927,7 +927,7 @@ class DarylDisplay:
 		elType5 = self.create_radio_button(ELTYPE, 'P2P2', self.elType=='P2P2', self.set_elType_event)
 		self.elType_buttons.append( elType5 )
                 
-                elType6 = self.create_radio_button(ELTYPE, 'MINIC', self.elType=='MINIC', self.set_elType_event)
+                elType6 = self.create_radio_button(ELTYPE, 'P1BP1C', self.elType=='P1BP1C', self.set_elType_event)
                 self.elType_buttons.append( elType6 )
 		
 		elType7 = self.create_radio_button(ELTYPE, 'P2P1P2', self.elType=='P2P1P2', self.set_elType_event)

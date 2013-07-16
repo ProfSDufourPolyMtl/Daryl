@@ -24,7 +24,7 @@
 ! CONSTANTES PROPRE AU MODULE                                          !
 !======================================================================!
       integer, parameter, private               :: MAXTAG       = 16
-      integer, parameter, private               :: MAXDEBIT     = 16
+      integer, parameter, private               :: MAXDEBIT     = 64
       integer, parameter, private               :: MAXOPTIONAL  = 64
 
 !======================================================================!
@@ -121,6 +121,11 @@
 
 ! LES INCONNUS
       integer                                   :: nbUnknown    = 0
+      
+! TRANSFORMATION TOPOLOGIQUE POUR LES CONDITIONS PERIODIQUES
+      logical                                   :: isPeriodic   =.false.
+      integer, dimension(:), pointer            :: MergedNode   =>NULL()
+      integer, dimension(:), pointer            :: MergedVect   =>NULL()
       
 ! MULTIPLICATEURS DE LAGRANGE POUR LES CONDITIONS DIRECTIONNELLES
       integer                                   :: DNbDOF       = 0
@@ -463,9 +468,9 @@
       if(err /= OK()) return
 
 ! INITIALISATION DES CONDITIONS DIRECTIONNELLES
-!       if(message) write(IOS_STDOUT,'(a)') 
-!      &   "|       * Initialisation des conditions periodiques         |"
-!       call PerCndInitialize(MD, err)
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Initialisation des conditions periodiques         |"
+      call PeriodicInitialize(MD, err)
 ! 
 ! INITIALISATION DES CONDITIONS DE DEBITS
       if(message) write(IOS_STDOUT,'(a)') 
@@ -629,6 +634,16 @@
       if(associated(MD%FaceGraph))then 
          deallocate(MD%FaceGraph)
          nullify(MD%FaceGraph)
+      endif
+      
+      if(associated(MD%MergedNode)) then 
+         deallocate(MD%MergedNode)
+         nullify(MD%MergedNode)
+      endif
+      
+      if(associated(MD%MergedVect)) then 
+         deallocate(MD%MergedVect)
+         nullify(MD%MergedVect)
       endif
             
       if(associated(MD%Dnumbr)) then 
@@ -1943,11 +1958,13 @@
 
       integer                                   :: elNbEdgeNode = 0 
       integer                                   :: EdgeId       = 0
+      integer                                   :: EdgeVectId   = 0
       integer, dimension(:,:), pointer          :: elEdgeGraph  =>NULL()
       integer                                   :: elNbEdge     = 0
 
       integer                                   :: elNbFaceNode = 0
       integer                                   :: FaceId       = 0
+      integer                                   :: FaceVectId   = 0
       integer, dimension(:,:), pointer          :: elFaceGraph  =>NULL()
       integer                                   :: elNbFace     = 0
       integer                                   :: elNbFaceVert = 0
@@ -2010,7 +2027,7 @@
       FaceNodeOffset   = EdgeNodeOffset + MD%nbEdgeNode
       IntNodeOffset    = FaceNodeOffset + MD%nbFaceNode
       
-      EdgeVectOffset   = IntNodeOffset  + MD%nbIntNode
+      EdgeVectOffset   = 0
       FaceVectOffset   = EdgeVectOffset + MD%nbEdgeVect
 
       elEdgeNodeOffset = elNbVert
@@ -2040,14 +2057,27 @@
                endif 
 ! LES VECTEURS               
                if(elNbEdgeVect > 0)then
-                  m = elEdgeVectOffset + j
-                  MD%connect(m,i) = EdgeId     
-                  if(MD%EdgeVert(1,EdgeId) == 0)then 
-                     MD%EdgeVert(:,EdgeId) = (/vert1,vert2/)
-                     if(vert1 > vert2)then
-                        MD%EdgeVert(:,EdgeId) = (/vert2,vert1/)
+                  do k = 1, elNbEdgeVect
+                     m = elEdgeVectOffset + (j-1)*elNbEdgeVect + k
+                     EdgeVectId = EdgeVectOffset
+     &                          + (EdgeId-1)*elNbEdgeVect+k
+                     MD%connect(m,i) = EdgeVectId
+                     
+                     if(MD%EdgeVert(1,EdgeVectId) == 0)then 
+                        MD%EdgeVert(:,EdgeVectId) = (/vert1,vert2/)
+                        if(vert1 > vert2)then
+                           MD%EdgeVert(:,EdgeVectId) = (/vert2,vert1/)
+                        endif
                      endif
-                  endif
+                  enddo
+!                   m = elEdgeVectOffset + j
+!                   MD%connect(m,i) = EdgeId     
+!                   if(MD%EdgeVert(1,EdgeId) == 0)then 
+!                      MD%EdgeVert(:,EdgeId) = (/vert1,vert2/)
+!                      if(vert1 > vert2)then
+!                         MD%EdgeVert(:,EdgeId) = (/vert2,vert1/)
+!                      endif
+!                   endif
                endif
             enddo
          endif
@@ -2071,16 +2101,27 @@
                endif
 ! LES VECTEURS
                if(elNbFaceVect > 0)then
-                  m = elFaceVectOffset + j
-                  MD%connect(m,i) = FaceId
-                  if(MD%FaceVert(1,FaceId) == 0)then
-                     MD%FaceVert(:,FaceId) = 
-     &               MD%connect(elFaceGraph(:,j),i)
-                  endif
+                  do k = 1, elNbFaceVect
+                     m = elFaceVectOffset + (j-1)*elNbFaceVect + k
+                     FaceVectId = FaceVectOffset
+     &                          + (FaceId-1)*elNbFaceVect+k
+                     MD%connect(m,i) = FaceVectId
+                     
+                     if(MD%FaceVert(1,FaceVectId) == 0)then
+                        MD%FaceVert(:,FaceVectId) = 
+     &                  MD%connect(elFaceGraph(:,j),i)
+                     endif
+                  enddo
+!                   m = elFaceVectOffset + j
+!                   MD%connect(m,i) = FaceId
+!                   if(MD%FaceVert(1,FaceId) == 0)then
+!                      MD%FaceVert(:,FaceId) = 
+!      &               MD%connect(elFaceGraph(:,j),i)
+!                   endif
                endif
             enddo
          endif
-
+         
 ! LES NOEUDS INTERIEURS
          if(elNbIntNode > 0)then
             do j = 1, elNbIntNode
@@ -2177,6 +2218,505 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine PeriodicInitialize(MD,err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: n
+      integer                                   :: m
+      integer                                   :: l
+      integer                                   :: nx 
+      integer                                   :: nxt
+      integer                                   :: idum
+
+      integer, dimension(3)                     :: vert
+      integer                                   :: tag0
+      integer                                   :: tag
+      integer                                   :: flag
+      integer                                   :: el
+      integer                                   :: elx
+      integer                                   :: elxt
+      integer, dimension(4)                     :: elxElxtVert
+      integer, dimension(6)                     :: elxElxtEdge
+      integer, dimension(4)                     :: elxElxtFace
+      integer, dimension(32)                    :: stack 
+      integer                                   :: top
+      integer, dimension(3)                     :: vertElx
+      integer, dimension(3)                     :: vertElxt
+
+      double precision, dimension(3)            :: x
+      double precision, dimension(3)            :: xt
+      double precision, dimension(3)            :: dx
+      logical                                   :: notFound
+      
+      integer                                   :: newNbNode
+      integer                                   :: newNbVect
+
+      logical, dimension(:), pointer            :: unused       =>NULL()
+      double precision, parameter               :: distTol = 1.0d-6
+      
+      integer, dimension(:,:), pointer          :: NodeToMerge => NULL()
+      integer, dimension(:,:), pointer          :: VectToMerge => NULL()
+      
+      integer, dimension(:,:), pointer          :: elEdgeGraph
+      integer, dimension(:,:), pointer          :: elFaceGraph
+      integer                                   :: elNbFace     = 0
+      integer                                   :: elNbEdge     = 0
+      integer                                   :: elNbNode     = 0
+
+      
+      integer                                   :: elNbEdgeNode = 0 
+
+      integer                                   :: elNbVert     = 0
+
+      integer                                   :: elNbFaceNode = 0
+      integer                                   :: elNbFaceVert = 0
+
+      integer                                   :: elNbIntNode  = 0
+
+      integer                                   :: elNbEdgeVect = 0
+      integer                                   :: elNbFaceVect = 0
+
+      integer                                   :: elEdgeNodeOffset = 0
+      integer                                   :: elFaceNodeOffset = 0
+      integer                                   :: elIntNodeOffset  = 0
+      integer                                   :: elEdgeVectOffset = 0
+      integer                                   :: elFaceVectOffset = 0        
+
+! RECUPERATION DES DONNEES NECESSAIRES DANS ELEMENT
+      elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
+      elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
+      elNbIntNode  = getElVarNbIntNode(MD%ED, '', err)
+      
+      elNbEdgeVect = getElVarNbEdgeVect(MD%ED, '', err)
+      elNbFaceVect = getElVarNbFaceVect(MD%ED, '', err)
+
+      elNbVert     = getElNbVert(MD%ED, err)
+      elNbFaceVert = getElNbFaceVert(MD%ED, err)
+
+      elNbEdge     = getElNbEdge(MD%ED, err)
+      elNbFace     = getElNbFace(MD%ED, err)
+      elNbNode     = getVarElNbNode(MD%ED,'',err)
+
+      call getElEdgeGraph(MD%ED, elEdgeGraph,err)
+      call getElFaceGraph(MD%ED, elFaceGraph,err)
+
+! NAVIGATION DANS CONNECT
+      elEdgeNodeOffset = elNbVert
+      elFaceNodeOffset = elEdgeNodeOffset + elNbEdgeNode*elNbEdge
+      elIntNodeOffset  = elFaceNodeOffset + elNbFaceNode*elNbFace
+      
+      elEdgeVectOffset = elIntNodeOffset  + elNbIntNode
+      elFaceVectOffset = elEdgeVectOffset + elNbEdgeVect*elNbEdge
+
+! INITIALISATION
+!       MD%isPerCnd = .false.
+
+      flag = 0 
+      x = 0.0d0
+
+! ALLOCATIONS
+! NOTE : TOUTES LES ALLOCATIONS SONT SURESTIMEES
+      allocate(NodeToMerge(4,MD%nbNode), stat=err)
+      if(err==0) allocate(unused(MAX(MD%nbNode,MD%nbVect)), stat=err)
+      if(err==0) allocate(VectToMerge(3,MD%nbVect))  
+      if(err==0) allocate(MD%MergedNode(MD%nbNode))
+      if(err==0) allocate(MD%MergedVect(MD%nbVect))
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,  'PeriodicInitialize')
+         return
+      endif
+      
+! Initialisation
+      do i = 1, MD%nbNode
+         MD%MergedNode(i) = i
+         NodeToMerge(:,i) = 0
+      enddo 
+      
+      do i = 1, MD%nbVect
+         MD%MergedVect(i) = i
+         VectToMerge(:,i) = 0
+      enddo
+      
+! ACQUISITION DES DONNEES POUR LES CONTRAINTES DIRECTIONNELLES
+! FORMAT DE DIRCNDDATA:
+! INDICE SOMMET1 SOMMET2 SOMMET3 / NUMERO DE ELEMENT / TAG
+! L'INDICE DES SOMMETS REFERE A LA TABLE DES COORDONNEES
+      el = 1
+      do i = 1 , MD%nbSurfEL
+         vert(1:3) = MD%SurfElTag(1:3,i)
+         elx       = MD%SurfElTag(4,i)
+         tag0      = MD%SurfElTag(5,i)
+
+         x = MD%coord(:,vert(1))
+     &     + MD%coord(:,vert(2))
+     &     + MD%coord(:,vert(3))
+
+         x = x/3.0d0
+   
+         call PeriodicCondition(tag0, x, xt, flag)
+
+         if(flag > 0)then
+            MD%isPeriodic = .true.
+! IDENTIFICATION DE L'ELEMENT CONTENANT LES POINTS "PERIODIQUES"
+            elxt = MeshPointLocalize(MD, xt, el, err)
+            el   = elxt
+            if(elxt == 0)then
+               err = DOMAIN_ERR()
+               call WriteErrMessage(err, 'PeriodicInitialize')
+               stop
+            endif
+
+! ASSOCIATION DES SOMMETS
+            vertElx     = 0
+            vertElxt    = 0
+            elxElxtVert = 0
+            do k = 1, elNbVert
+               x = MD%coord(:,MD%connect(k,elx))
+               call PeriodicCondition(tag0, x, xt, flag) 
+               
+               j = 0
+               notFound = .true.               
+               do while(notFound .and. j < elNbVert)
+                  j = j + 1
+                  dx = xt - MD%coord(:,MD%connect(j,elxt))              
+                  if(MAXVAL(ABS(dx))<distTol) then
+                     elxElxtVert(k)=j
+                     notFound = .false.
+                  endif
+               enddo
+
+               j = 0
+               notFound = .true.               
+               do while(notFound .and. j < 3)
+                  j = j + 1
+                  dx = x - MD%coord(:,vert(j))
+                  if(MAXVAL(ABS(dx))<distTol) notFound = .false.
+               enddo
+               if(notFound) elxElxtVert(k) = 0              
+            enddo 
+            
+! ASSOCIATION DES ARRETES
+            vertElx     = 0
+            vertElxt    = 0
+            elxElxtEdge = 0
+            
+            do k = 1, elNbEdge
+               vertElx(1)  = elEdgeGraph(1,k)
+               vertElx(2)  = elEdgeGraph(2,k)
+               
+               vertElxt(1) = elxElxtVert(vertElx(1))
+               vertElxt(2) = elxElxtVert(vertElx(2))
+               
+               if(MIN(vertElxt(1),vertElxt(2))>0)then
+                  if(vertElxt(1) > vertElxt(2))then
+                     idum = vertElxt(2)
+                     vertElxt(2) = vertElxt(1)
+                     vertElxt(1) = idum
+                  endif
+                  
+                  j = 0
+                  notFound = .true.
+                  
+                  do while(notFound .and. j < elNbEdge)
+                     j = j + 1
+                     if(vertElxt(1) == elEdgeGraph(1,j) .and.
+     &                  vertElxt(2) == elEdgeGraph(2,j))then 
+                        elxElxtEdge(k) = j
+                        notFound = .false.
+                     endif
+                  enddo
+               endif
+            enddo
+            
+! ASSOCIATION DES FACES
+            vertElx     = 0
+            vertElxt    = 0
+            elxElxtFace = 0
+            
+            do k = 1, 4
+               vertElx(1)  = elFaceGraph(1,k)
+               vertElx(2)  = elFaceGraph(2,k)
+               vertElx(3)  = elFaceGraph(3,k)
+               
+               vertElxt(1) = elxElxtVert(vertElx(1))
+               vertElxt(2) = elxElxtVert(vertElx(2))
+               vertElxt(3) = elxElxtVert(vertElx(3))
+               
+               if(MINVAL(vertElxt(1:3))>0)then
+                  call iqsort(vertElxt, 1, 3)
+                  
+                  j = 0
+                  notFound = .true.
+                  
+                  do while(notFound .and. j < 4)
+                     j = j + 1
+                     if(vertElxt(1) == elFaceGraph(1,j) .and.
+     &                  vertElxt(2) == elFaceGraph(2,j) .and.
+     &                  vertElxt(3) == elFaceGraph(3,j))then 
+                        elxElxtFace(k) = j
+                        notFound = .false.
+                     endif
+                  enddo
+               endif
+            enddo 
+            
+! LISTE DES SOMMETS A CONTRACTER
+            do k = 1, elNbVert
+               if(elxElxtVert(k) /= 0)then 
+                  nx  = MD%connect(k,elx)
+                  nxt = MD%connect(elxElxtVert(k),elxt)
+    
+                  call addNodeToMerge(NodeToMerge,nx,nxt, err)
+                  call addNodeToMerge(NodeToMerge,nxt,nx, err)                                 
+               endif
+            enddo 
+            
+! LISTE DES NOEUDS ET DES VECTEURS SUR LES ARRETES A CONTRACTER
+            do j = 1, elNbEdge
+               if(elxElxtEdge(j) /= 0)then
+! LES NOEUDS
+                  if(elNbEdgeNode > 0)then
+                     do k = 1, elNbEdgeNode
+                        m  = elEdgeNodeOffset + (j-1)*elNbEdgeNode + k
+                        nx = MD%connect(m,elx)
+                        x  = MD%coord(:,nx)
+                        call PeriodicCondition(tag0, x, xt, flag)
+                        
+                        n = 0 
+                        m = elEdgeNodeOffset + 
+     &                     (elxElxtEdge(j)-1)*elNbEdgeNode 
+                        notFound = .true.
+                        do while(notFound .and. n < elNbEdgeNode)
+                           n   = n + 1
+                           m   = m + 1
+                           nxt = MD%Connect(m,elxt)
+                           dx = xt - MD%Coord(:,nxt)
+                           if(MAXVAL(ABS(dx))<distTol)then
+                             notFound=.false.
+                             call addNodeToMerge(NodeToMerge,nx,nxt,err)
+                             call addNodeToMerge(NodeToMerge,nxt,nx,err)
+                           endif 
+                        enddo
+                     enddo 
+                  endif 
+! LES VECTEURS               
+                  if(elNbEdgeVect > 0)then
+                     do k = 1, elNbEdgeVect
+                        m  = elEdgeVectOffset + (j-1)*elNbEdgeVect + k
+                        nx = MD%connect(m,elx)     
+                        
+                        m   = elEdgeVectOffset + 
+     &                       (elxElxtEdge(j)-1)*elNbEdgeVect + k
+                        nxt = MD%connect(m,elxt)
+                     
+                        call addVectToMerge(VectToMerge,nx,nxt,err)
+                        call addVectToMerge(VectToMerge,nxt,nx,err)
+                     enddo
+                  endif
+               endif
+            enddo     
+            
+! LISTE DES NOEUDS ET DES VECTEURS SUR LES FACES A CONTRACTER
+            do j = 1, elNbFace
+               if(elxElxtFace(j) /= 0)then
+! LES NOEUDS
+                  if(elNbFaceNode > 0)then
+                     do k = 1, elNbFaceNode
+                        m  = elFaceNodeOffset + (j-1)*elNbFaceNode + k
+                        nx = MD%connect(m,elx)
+                        x  = MD%coord(:,nx)
+                        call PeriodicCondition(tag0, x, xt, flag)
+                        
+                        n = 0 
+                        m = elFaceNodeOffset + 
+     &                     (elxElxtFace(j)-1)*elNbFaceNode 
+                        notFound = .true.
+                        do while(notFound .and. n < elNbFaceNode)
+                           n   = n + 1
+                           m   = m + 1
+                           nxt = MD%Connect(m,elxt)
+                           dx = xt - MD%Coord(:,nxt)
+                           if(MAXVAL(ABS(dx))<distTol)then
+                             notFound=.false.
+                             call addNodeToMerge(NodeToMerge,nx,nxt,err)
+                             call addNodeToMerge(NodeToMerge,nxt,nx,err)
+                           endif 
+                        enddo
+                     enddo 
+                  endif 
+! LES VECTEURS               
+                  if(elNbFaceVect > 0)then
+                     do k = 1, elNbFaceVect
+                        m  = elFaceVectOffset + (j-1)*elNbFaceVect + k
+                        nx = MD%connect(m,elx)     
+                        
+                        m   = elFaceVectOffset + 
+     &                       (elxElxtFace(j)-1)*elNbFaceVect + k
+                        nxt = MD%connect(m,elxt)
+                     
+                        call addVectToMerge(VectToMerge,nx,nxt,err)
+                        call addVectToMerge(VectToMerge,nxt,nx,err)
+                     enddo
+                  endif
+               endif
+            enddo               
+         endif        
+      enddo
+      
+! CONTRACTION DES NOEUDS
+      do i = 1, MD%nbNode
+         unused(i) = .true.
+      enddo 
+      newNbNode = 0 
+      do i = 1, MD%nbNode
+         if(unused(i))then 
+            newNbNode  = newNbNode + 1
+            top        = 1
+            stack(top) = i
+            
+            do while(top > 0)
+               n   = stack(top)
+               top = top - 1
+               
+               MD%MergedNode(n) = i
+               unused(n)        = .false.
+               
+               do j = 1, NodeToMerge(4,n)
+                  if(unused(NodeToMerge(j,n)))then
+                     top                      = top + 1
+                     stack(top)               = NodeToMerge(j,n)
+                     unused(NodeToMerge(j,n)) = .false.
+                  endif
+               enddo
+            enddo
+         endif
+      enddo
+      
+! CONTRACTION DES VECTEURS
+      do i = 1, MD%nbVect
+         unused(i) = .true.
+      enddo 
+      newNbVect = 0
+      do i = 1, MD%nbVect
+         if(unused(i))then 
+            newNbVect  = newNbVect + 1
+            top        = 1
+            stack(top) = i
+            
+            do while(top > 0)
+               n   = stack(top)
+               top = top - 1
+               
+               MD%MergedVect(n) = i
+               unused(n)        = .false.
+               
+               do j = 1, VectToMerge(3,n)
+                  if(unused(VectToMerge(j,n)))then
+                     top                      = top + 1
+                     stack(top)               = VectToMerge(j,n)
+                     unused(VectToMerge(j,n)) = .false.
+                  endif
+               enddo
+            enddo
+         endif
+      enddo      
+      
+      deallocate(NodeToMerge)
+      deallocate(VectToMerge)
+      deallocate(unused)
+      
+      nullify(NodeToMerge)
+      nullify(VectToMerge)
+      nullify(unused)
+
+      err = OK()
+      return
+      end subroutine PeriodicInitialize   
+!======================================================================!
+!                                                                      !
+!======================================================================!   
+      subroutine addNodeToMerge(NodeToMerge,nx,nxt, err)
+      implicit none
+! ARGUMENTS
+      integer, dimension(:,:), pointer, intent(inout) :: NodeToMerge
+      integer, intent(in)                             :: nx
+      integer, intent(in)                             :: nxt
+      integer, intent(out)                            :: err 
+      
+! VARIABLES
+      logical                                   :: notFound
+      integer                                   :: m
+      integer                                   :: n
+      
+      notFound = .true.
+      m = 0 
+      n = NodeToMerge(4,nx)
+      do while(notFound .and. m < n)
+         m = m + 1
+         notFound = .not. (NodeToMerge(m,nx) == nxt)
+      enddo 
+      if(notFound)then 
+         n = n + 1
+         if(n>3)then 
+            err = LOGIC_ERR()
+            call WriteErrMessage(err,'addNodeToMerge')
+            return 
+         endif 
+         NodeToMerge(n,nx) = nxt
+         NodeToMerge(4,nx) = n
+      endif
+      
+      err = OK()
+      return
+      end subroutine addNodeToMerge
+!======================================================================!
+!                                                                      !
+!======================================================================!   
+      subroutine addVectToMerge(VectToMerge,nx,nxt, err)
+      implicit none
+! ARGUMENTS
+      integer, dimension(:,:), pointer, intent(inout) :: VectToMerge
+      integer, intent(in)                             :: nx
+      integer, intent(in)                             :: nxt
+      integer, intent(out)                            :: err 
+      
+! VARIABLES
+      logical                                   :: notFound
+      integer                                   :: m
+      integer                                   :: n
+      
+      notFound = .true.
+      m = 0 
+      n = VectToMerge(3,nx)
+      do while(notFound .and. m < n)
+         m = m + 1
+         notFound = .not. (VectToMerge(m,nx) == nxt)
+      enddo 
+      if(notFound)then 
+         n = n + 1
+         if(n>3)then 
+            err = LOGIC_ERR()
+            call WriteErrMessage(err,'addVectToMerge')
+            return 
+         endif 
+         VectToMerge(n,nx) = nxt
+         VectToMerge(3,nx) = n
+      endif
+      
+      err = OK()
+      return
+      end subroutine addVectToMerge          
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine DebitInitialize(MD, err)
       implicit none 
 ! ARGUMENT
@@ -2240,16 +2780,16 @@
       enddo
       MD%isDebit = (MD%QNbDOF > 0)
       
-! ! TEST DE CONSISTENCE      
-!       do i = 1, MD%QNbDOF
-!          if(counter(i) == 0)then 
-!             err = FAILURE()
-!             write(IOS_STDOUT,'(a,1x,i0,1x,a)') 
-!      &      "Le flag", i, "n'est pas utilise."
-!             write(IOS_STDOUT,*) counter
-!             stop
-!          endif
-!       enddo       
+! TEST DE CONSISTENCE      
+      do i = 1, MD%QNbDOF
+         if(counter(i) == 0)then 
+            err = FAILURE()
+            write(IOS_STDOUT,'(a,1x,i0,1x,a)') 
+     &      "Le flag", i, "n'est pas utilise."
+            write(IOS_STDOUT,*) counter
+            stop
+         endif
+      enddo       
 
 ! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
 ! LE MULTIPLICATEUR DE LAGRANGE D.
@@ -2762,15 +3302,31 @@
       integer                                   :: ID           = 0
 
       
-! CALCUL DU NOMBRE TOTAL DE DDL ATTRIBUABLES
-      MD%nbDOF = 0
-      do n = 1, MD%nbVar
-         ID = getVarID(MD%VarName(n), err)
-         MD%nbDOF = MD%nbDOF + MD%Var(ID)%nbDOF
-      enddo 
-      MD%nbDOF =  MD%nbDOF !+ MD%QNbDOF
-      
-      currDOF = MD%nbDOF
+! CALCUL DU NOMBRE TOTAL DE DDL ATTRIBUABLES    
+      if(MD%isPeriodic)then
+         MD%nbDOF = 0
+         do n = 1, MD%nbVar
+            ID = getVarID(MD%VarName(n), err)
+            if(MD%Var(ID)%vect)then 
+               do i = 1, MD%Var(ID)%nbDOF
+                  if(MD%MergedVect(i)==i) MD%nbDOF = MD%nbDOF + 1
+               enddo
+            else
+               do i = 1, MD%Var(ID)%nbDOF
+                  if(MD%MergedNode(i)==i) MD%nbDOF = MD%nbDOF + 1
+               enddo
+            endif 
+         enddo     
+      else
+         MD%nbDOF = 0
+         do n = 1, MD%nbVar
+            ID = getVarID(MD%VarName(n), err)
+            MD%nbDOF = MD%nbDOF + MD%Var(ID)%nbDOF
+         enddo 
+         MD%nbDOF =  MD%nbDOF
+      endif
+      MD%nbDOF =  MD%nbDOF + MD%QNbDOF            
+      currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS
       do n = MD%nbVar, 1, -1
@@ -2788,7 +3344,7 @@
      &            )
                endif              
             else
-               if(MD%nbNodeTag(i) /= 0) then
+               if(MD%nbNodeTag(i) /= 0)then
                   flag = getNodeFlag
      &            (
      &            MD%Var(ID)%Name,MD%NodeTag(:,i),MD%nbNodeTag(i),
@@ -2796,9 +3352,19 @@
      &            )
                endif                 
             endif
+            
             if(flag /= 0) then 
-               MD%Var(ID)%numbr(i) = currDOF
-               currDOF             = currDOF - 1
+               if(MD%Var(ID)%vect)then
+                  if(MD%MergedVect(i) == i)then
+                     MD%Var(ID)%numbr(i) = currDOF
+                     currDOF             = currDOF - 1
+                  endif
+               else
+                  if(MD%MergedNode(i) == i)then
+                     MD%Var(ID)%numbr(i) = currDOF
+                     currDOF             = currDOF - 1
+                  endif
+               endif
             endif
          enddo
       enddo 
@@ -2809,13 +3375,43 @@
       do n = 1, MD%nbVar
          ID = getVarID(MD%VarName(n),err)
          do j = 1, MD%Var(ID)%nbDOF
-            if(MD%Var(ID)%numbr(j) == 0) then
-               MD%nbUnknown         = MD%nbUnknown         + 1
-               MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
-               MD%Var(ID)%numbr(j)  = MD%nbUnknown
+            if(MD%Var(ID)%numbr(j) == 0)then
+               if(MD%Var(ID)%vect)then         
+                  if(MD%MergedVect(j) == j)then
+                     MD%nbUnknown         = MD%nbUnknown         + 1
+                     MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
+                     MD%Var(ID)%numbr(j)  = MD%nbUnknown
+                  endif
+               else
+                  if(MD%MergedNode(j) == j)then
+                     MD%nbUnknown         = MD%nbUnknown         + 1
+                     MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
+                     MD%Var(ID)%numbr(j)  = MD%nbUnknown
+                  endif
+               endif
             endif
          enddo 
       enddo
+      
+! CONTRACTION DE DDL
+      if(MD%isPeriodic)then
+         do n = 1, MD%nbVar
+            ID = getVarID(MD%VarName(n),err)
+            do i = 1, MD%Var(ID)%nbDOF
+               if(MD%Var(ID)%vect)then
+                  if(MD%MergedVect(i) /= i)then
+                     MD%Var(ID)%numbr(i) = 
+     &               MD%Var(ID)%numbr(MD%MergedVect(i))
+                  endif
+               else
+                  if(MD%MergedNode(i) /= i)then
+                     MD%Var(ID)%numbr(i) = 
+     &               MD%Var(ID)%numbr(MD%MergedNode(i))
+                  endif
+               endif
+            enddo
+         enddo
+      endif 
 
 ! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 

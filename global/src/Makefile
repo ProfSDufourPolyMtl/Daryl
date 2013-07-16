@@ -37,7 +37,7 @@ ServiceFunction.o:./ServiceFunction.f90 IOStream.o
 # This entry allows you to type " make clean " to get rid of
 # all object and module files
 clean:
-	 rm -f -r *.o *.mod
+	 rm -f -r *.o *.mod *.a
 
 purge: 
-	 rm -f -r *.o *.mod $(LIB)/*.a $(INCLUDE)/*.mod
+	 rm -f -r *.o *.mod *.a $(LIB)/*.a $(INCLUDE)/*.mod
