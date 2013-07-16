@@ -6,7 +6,8 @@
 !======================================================================!      
       double precision, parameter, private      :: Re    =  1.0d0
       double precision, parameter, private      :: Q     =  0.5d0
-      double precision, parameter, private      :: vTop  =  0.0d0      
+      double precision, parameter, private      :: vTop  =  0.0d0  
+      double precision, parameter, private      :: UDeps        = 0.2d0    
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
 !======================================================================!
@@ -46,28 +47,68 @@
 ! CORPS DE LA FONCTION
 
 ! ENTREE
-      if(tag == 6 ) then
+      if(tag == 33 ) then
          select case(var)
          case('U1')
-            ND = x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx))
-            flag = 1
+            ND = 64.0d0*x(2)*(0.25-x(2))
+            flag = 0
 
          case('U2')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
+            flag = 0
+
+         case('F')
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
             flag = 1
 
          case('T')
+            ND = 1.0d0
+            flag = 2
+         end select
+      endif 
+! ENTREE
+      if(tag == 35 ) then
+         select case(var)
+         case('U1')
+            ND = -192.0d0*x(2)*(0.25+x(2))
+            flag = 0
+
+         case('U2')
             ND = 0.0d0
             flag = 0
+
+         case('U3')
+            ND = 0.0d0
+            flag = 0
+
+         case('F')
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
+            flag = 1
+
+         case('T')
+            ND = 0.5d0
+            flag = 1
          end select
       endif 
 
 ! SORTIE
-      if(tag == 28)then
+      if(tag == 38 .or. tag == 40)then
           select case(var)
           case('U1')
              ND = 0.0d0
@@ -88,27 +129,7 @@
        endif 
 
 ! DESSUS/DESSOUS
-      if(tag == 15)then
-         select case(var)
-         case('U1')
-            ND = vTop
-            flag = 1
-
-           case('U2')
-            ND = 0.0d0 
-            flag = 1
-
-           case('U3')
-            ND = 0.0d0
-            flag = 1
-
-           case('T')
-            ND = 1.0d0
-            flag = 1
-         end select
-      endif 
-
-      if(tag == 23)then
+      if(tag == 11 .or. tag == 23)then
          select case(var)
          case('U1')
             ND = 0.0d0
@@ -122,14 +143,14 @@
             ND = 0.0d0
             flag = 1
 
-           case('T')
+           case('F')
             ND = 0.0d0
-            flag = 1
+            flag = 0
          end select
       endif 
 
 ! COTES
-      if(tag == 19 .or. tag == 27) then
+      if(tag == 31 .or. tag == 27 .or. tag == 19 .or. tag == 15) then
          select case(var)
          case('U1')
             ND = 0.0d0
@@ -137,11 +158,11 @@
 
          case('U2')
             ND = 0.0d0 
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
          case('T')
             ND = 0.0d0
@@ -186,19 +207,25 @@
 ! CORPS DE LA FONCTION      
       select case(var)
       case('U1')
-         NIS = 0.0d0
+         NIS = 1.0d-6
 
       case('U2')
-         NIS = 0.0d0
+         NIS = 1.0d-6
 
       case('U3')
-         NIS = 0.0d0
+         NIS = 1.0d-6
 
       case('T')
-         NIS = 0.0d0
+         NIS = 1.0d-6
 
       case('F')
-         NIS = 0.0d0
+         if(x(2) > UDeps) then
+            NIS =  1.0d0
+         elseif(x(2) < -UDeps) then
+            NIS = 0.0d0
+         else
+            NIS = 0.5d0*x(2)/UDeps + 0.5d0
+         endif
          
       case default
          NIS = 0.0d0

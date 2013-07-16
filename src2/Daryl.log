@@ -19,8 +19,8 @@
 | Stabilisation en temperature :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
-| Equation de transport        :  NON                       |
-| Stabilisation en temp.       :  NON                       |
+| Equation de transport        :  OUI                       |
+| Stabilisation en temp.       :  OUI                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
 | FORCES APPLIQUEES                                         |
@@ -125,14 +125,14 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
-| Nombre d'elements            :  105                       |
-| Nombre de noeuds total       :  159                       |
-| Nombre de degres de liberte  :  531                       |
-| Nombre d'inconnues           :  394                       |
+| Nombre d'elements            :  15231                     |
+| Nombre de noeuds total       :  18489                     |
+| Nombre de degres de liberte  :  61983                     |
+| Nombre d'inconnues           :  59324                     |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
-| Nombre d'inconnues F         :  0                         |
-| Nombre d'inconnues P         :  54                        |
+| Nombre d'inconnues F         :  3217                      |
+| Nombre d'inconnues P         :  3258                      |
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
 | Nombre d'inconnues Q         :  0                         |

@@ -3,7 +3,7 @@ P1BP1
 STOKES
 .false.
 .false.
-.false.
+.true.
 2
 0.1d0
 1.0d6
@@ -57,7 +57,7 @@ SMAGORINSKY
 SUPG
 .false.
 SUPG
-.false.
+.true.
 SUPG
 .false.
 PSPG
