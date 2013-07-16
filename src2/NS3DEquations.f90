@@ -2240,12 +2240,10 @@
 
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
+      nbPhiU   = getNbNi(NSE%UNI)
 
       allocate(Quad2D3D(3,NSE%nbQuad2D), stat=err)
-      if(err == 0) call newNI
-     &             (
-     &             UNI2D,Quad2D3D,NSE%nbQuad2D,UPhiType, err
-     &             ) 
+      if(err == 0) call newNI(UNI2D,Quad2D3D,NSE%nbQuad2D,UPhiType, err) 
 
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
@@ -2255,7 +2253,7 @@
       endif
 
       Q      = 0.0d0
-
+      
       do m = 1, QNbData
 ! LECTURE DES DONNEES 
          QData = SurfElTag(1:5,QDataList(m))

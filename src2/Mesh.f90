@@ -24,7 +24,7 @@
 ! CONSTANTES PROPRE AU MODULE                                          !
 !======================================================================!
       integer, parameter, private               :: MAXTAG       = 16
-      integer, parameter, private               :: MAXDEBIT     = 64
+      integer, parameter, private               :: MAXDEBIT     = 16
       integer, parameter, private               :: MAXOPTIONAL  = 64
 
 !======================================================================!
@@ -3416,8 +3416,8 @@
 ! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
-      if(MD%isCtrlPt .and. getVarDOF(MD%ED, 'U1', err) > 0) then
-         MD%CnbUnknown = 0
+      MD%CnbUnknown = 0
+      if(MD%isCtrlPt .and. getVarDOF(MD%ED, 'U1', err) > 0) then   
 ! C1
          do i =1, MD%CnbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
@@ -3443,9 +3443,9 @@
 ! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
+      MD%DnbUnknown = 0
       if(MD%isDirCnd .and. getVarDOF(MD%ED, 'U1', err) > 0) then
 ! D      
-         MD%DnbUnknown = 0
          do i =1, MD%DNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
             MD%DnbUnknown = MD%DnbUnknown + 1
@@ -3456,9 +3456,9 @@
 ! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DE DEBIT)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
+      MD%QnbUnknown = 0
       if(MD%isDebit .and. getVarDOF(MD%ED, 'U1', err) > 0) then
 ! Q      
-         MD%QnbUnknown = 0
          do i =1, MD%QNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
             MD%QnbUnknown = MD%QnbUnknown + 1
