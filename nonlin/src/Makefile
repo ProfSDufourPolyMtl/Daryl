@@ -29,7 +29,7 @@ NonLinSolver.o:./NonLinSolver.f90
 	 $(F90) -c $(FFLAGS) ./NonLinSolver.f90 $(FINCLUDE)
 
 clean:
-	 rm -f -r *.o *.mod
+	 rm -f -r *.o *.mod *.a
 
 purge: 
-	 rm -f -r *.o *.mod $(LIB)/*.a $(INCLUDE)/*.mod
+	 rm -f -r *.o *.mod *.a $(LIB)/*.a $(INCLUDE)/*.mod

@@ -1,10 +1,11 @@
 OS          = $(shell uname)
 F90	= gfortran
 FFLAGS 	= -O2 -m64 -ffixed-form
-LDFLAGS	= -lstdc++ -lgcc_eh \
-	-L../../nonlin/lib/ -lnonlin \
-	-L../../eqns/NavierStokes/lib/ -lns3d \
+LDFLAGS	= -L../../nonlin/lib/ -lnonlin \
 	-L../../eqns/Maxwell/lib/ -lmx3d \
+	-L../../eqns/NavierStokes/lib/ -lns3d \
+	-L../../dep/ANN/lib/ -lANN \
+	-lstdc++ -lgcc_eh \
 	-L../../tools/lib/ -ltools \
 	-L../../kernel/lib/ -lkernel \
 	-L../../graph/lib/ -lgraph \
@@ -19,29 +20,29 @@ LDFLAGS	= -lstdc++ -lgcc_eh \
 	-L../../dep/SuiteSparse/CCOLAMD/Lib/ -lccolamd \
 	-L../../dep/SuiteSparse/CAMD/Lib/ -lcamd \
 	-L../../dep/HSL/lib/ -lHSL \
-	-L../../dep/metis/ -lmetis \
-	-L../../dep/ANN/lib/ -lANN 
+	-L../../dep/metis/ -lmetis  
+
 ifeq ($(OS),Darwin)
-LDFLAGS     = -lstdc++ -lgcc_eh \
-				  -L../../nonlin/lib/ -lnonlin \
-	              -L../../eqns/NavierStokes/lib/ -lns3d \
-	 			  -L../../eqns/Maxwell/lib/ -lmx3d \
-				  -L../../tools/lib/ -ltools \
-				  -L../../kernel/lib/ -lkernel \
-				  -L../../graph/lib/ -lgraph \
-				  -L../../linalg/lib/ -llinalg \
-				  -L../../global/lib/ -lglobal \
-                  -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential \
-                  -lmkl_blas95_lp64 -lmkl_lapack95_lp64 -lmkl_core \
-                  -L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
-                  -L../../dep/SuiteSparse/AMD/Lib/ -lamd \
-                  -L../../dep/SuiteSparse/CHOLMOD/Lib/ -lcholmod \
-                  -L../../dep/SuiteSparse/COLAMD/Lib/ -lcolamd \
-                  -L../../dep/SuiteSparse/CCOLAMD/Lib/ -lccolamd \
-                  -L../../dep/SuiteSparse/CAMD/Lib/ -lcamd \
-                  -L../../dep/HSL/lib/ -lHSL \
-                  -L../../dep/metis/ -lmetis \
-                  -L../../dep/ANN/lib/ -lANN 
+LDFLAGS	= -lstdc++ -lgcc_eh \
+	-L../../nonlin/lib/ -lnonlin \
+	-L../../eqns/NavierStokes/lib/ -lns3d \
+	-L../../eqns/Maxwell/lib/ -lmx3d \
+	-L../../tools/lib/ -ltools \
+	-L../../kernel/lib/ -lkernel \
+	-L../../graph/lib/ -lgraph \
+	-L../../linalg/lib/ -llinalg \
+	-L../../global/lib/ -lglobal \
+        -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential \
+        -lmkl_blas95_lp64 -lmkl_lapack95_lp64 -lmkl_core \
+        -L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
+        -L../../dep/SuiteSparse/AMD/Lib/ -lamd \
+        -L../../dep/SuiteSparse/CHOLMOD/Lib/ -lcholmod \
+        -L../../dep/SuiteSparse/COLAMD/Lib/ -lcolamd \
+        -L../../dep/SuiteSparse/CCOLAMD/Lib/ -lccolamd \
+        -L../../dep/SuiteSparse/CAMD/Lib/ -lcamd \
+        -L../../dep/HSL/lib/ -lHSL \
+        -L../../dep/metis/ -lmetis \
+        -L../../dep/ANN/lib/ -lANN 
 endif
 DESTBIN	= ./bin
 
