@@ -649,17 +649,25 @@
       if(LES) then
 ! ALLOCATION
          NSE%CDPhiType = 'P1LAGR'
-         NSE%CDLENGTH  = nbGeoNode
+         NSE%CDLENGTH  = getMeshNbGeoNode(NSE%MD, err)
          NSE%degCD     = 1
 
          allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CDk(NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%nuTurbk(NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%dnuTurbk(ELDOF,NSE%nbQuad3D),stat=err)
+         if(thermic)then
+            if(err==0) allocate(NSE%aTurbk(NSE%nbQuad3D), stat=err)
+            if(err==0) 
+     &         allocate(NSE%daTurbk(ELDOF,NSE%nbQuad3D), stat=err)
+         endif
          if(err==0) call newNI
      &      (
      &      NSE%CDNI,NSE%Quad3D,NSE%nbQuad3D,trim(NSE%CDPhiType),err
      &      )
          call getNI(NSE%CDNI, NSE%PhiCD, err)
+         NSE%nbPhiCD = getNbNI(NSE%CDNI)
 
          if(err==0) allocate(NSE%CD(NSE%nbPhiCD), stat=err)
          if(err /= 0)then
@@ -693,6 +701,10 @@
          nullify(NSE%Cdk)
          nullify(NSE%PhiCD)
          nullify(NSE%CD)
+         nullify(NSE%aTurbk)
+         nullify(NSE%daTurbk)
+         nullify(NSE%nuTurbk)
+         nullify(NSE%dnuTurbk)
       endif
 
 ! STABILISATION DES EQUATIONS 
@@ -2405,7 +2417,7 @@
 
       FELDOF = getVarNBELDOF(NSE%ED,'F',err)
       UELDOF = getVarNBELDOF(NSE%ED,'U1',err)
-      ELDOF  = getVarNBELDOF(NSE%ED,'',err)     
+      ELDOF  = getVarNBELDOF(NSE%ED,'',err)           
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
       call BkMat(NSE%elVert, NSE%Bk, jac, err)
@@ -2501,7 +2513,7 @@
 ! INTERPOLATION DE LA DERIVEE 
           call VectInterpNI(NSE%UNI,NSE%dUdt,NSE%dUkdt,err)
       endif
-
+      
 ! INTERPOLATION DE U EN TOUT POINT DE GAUSS
       call VectInterpNI(NSE%UNI, NSE%U, NSE%Uk, err)
 
@@ -2519,7 +2531,7 @@
       call VectInterpBkNIDivGamma(NSE%UNI, NSE%U, NSE%DivGammaUk, err)
 
       endif 
-
+      
 !----------------------------------------------------------------------!
 !                       LA TEMPERATURE 
 
@@ -2659,9 +2671,8 @@
 
 ! NORMALISATION DE F AFIN D'EVITER DES PROPRIETES NON-PHYSIQUE.
 ! E.G. : DENSITE ET/OU VISCOSITE NEGATIVE
-!          call PseudoConcNormalize(NSE%nbGauss3D, NSE%Fk)
+!          call PseudoConcNormalize(NSE%nbQuad3D, NSE%Fk)
       endif
-
 
 !----------------------------------------------------------------------!
 !                        LA PRESSION
@@ -2765,7 +2776,7 @@
      &   NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta, NSE%GammaUk, 
      &   NSE%OmegaUk, NSE%nuTurbk, err
      &   )
-
+         
          if(diff)then
             call NSDEddyViscosity
      &      (
@@ -2774,7 +2785,7 @@
      &      NSE%dnuTurbk, NSE%dU, err
      &      )
          endif
-
+         
 ! CALCUL DE LA DIFFUSIVITE THERMIQUE TURBULENTE ET DE SA DERIVEE
          if(NSE%thermic)then
             call NSEddyThermalDiffusivity
@@ -2787,7 +2798,9 @@
      &         (NSE%dnuTurbk,NSE%Prt,NSE%daTurbk,err)
             endif
          endif
+         
       endif   
+      
 !----------------------------------------------------------------------
 ! APPLICATION DES COEFFICIENTS ADIMENSIONNELS
       do k = 1, NSE%nbQuad3D
@@ -2874,7 +2887,7 @@
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) + 
      &   NSE%ASurfTens(k)*NSE%CapForcek(:,k)
       enddo
-
+      
 !----------------------------------------------------------------------!
 
 ! REMISE A ZERO DE LA MATRICE ET DU MEMBRE DE DROITE ELEMENTAIRE  
@@ -2882,7 +2895,7 @@
          call DZEROS(ELDOF, NSE%elMat(1:ELDOF,i))
       enddo
       call DZEROS(ELDOF, NSE%elRHS)
-
+      
       err = OK()
       return
       end subroutine NSEAssemblySetup

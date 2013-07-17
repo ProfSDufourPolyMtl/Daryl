@@ -3,7 +3,7 @@
 |                   DONNEES DU PROBLEME                     |
 |___________________________________________________________|
 |                                                           |
-| Probleme                     :  STOKES                    |
+| Probleme                     :  NAVIER-STOKES             |
 | Type d'element               :  P1BP1                     |
 |                                                           |
 | LES EQUATIONS                                             |
@@ -33,12 +33,12 @@
 |                                                           |
 | INTEGRATION EN TEMPS                                      |
 | --------------------                                      |
-| Mode transitoire             :  NON                       |
+| Mode transitoire             :  OUI                       |
 | Equations de Navier-Stokes   :  BDF2                      |
 | Equation de transport        :  BDF2                      |
 | Pas de temps                 :  0.100000E+00              |
 | Tolerance (schema adaptatif) :  0.100000E+00              |
-| Nombre de pas de temps       :  1                         |
+| Nombre de pas de temps       :  100                       |
 |                                                           |
 | PROPRIETES PHYSIQUES                                      |
 | --------------------                                      |
@@ -103,7 +103,7 @@
 |                                                           |
 | OPTIONS DE RESOLUTION                                     |
 | ---------------------                                     |
-| Solveur                      :  PDS                       |
+| Solveur                      :  GMRES                     |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
 | Iterations de Picard         :  15                        |
@@ -115,7 +115,7 @@
 | Type de preconditionneur     :  ILUO                      |
 | Maximum d'element par ligne  :  5                         |
 |                                                           |
-| Precondisionneur a droite    :  NON                       |
+| Precondisionneur a droite    :  OUI                       |
 | Type de preconditionneur     :  ILUO                      |
 | Maximum d'element par ligne  :  5                         |
 |                                                           |
@@ -125,17 +125,17 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
-| Nombre d'elements            :  45331                     |
-| Nombre de noeuds total       :  54231                     |
-| Nombre de degres de liberte  :  180495                    |
-| Nombre d'inconnues           :  174815                    |
+| Nombre d'elements            :  98708                     |
+| Nombre de noeuds total       :  118345                    |
+| Nombre de degres de liberte  :  392329                    |
+| Nombre d'inconnues           :  392329                    |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
-| Nombre d'inconnues F         :  8791                      |
-| Nombre d'inconnues P         :  8900                      |
+| Nombre d'inconnues F         :  19241                     |
+| Nombre d'inconnues P         :  19241                     |
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
-| Nombre d'inconnues Q         :  2                         |
+| Nombre d'inconnues Q         :  0                         |
 |___________________________________________________________|
 
 
