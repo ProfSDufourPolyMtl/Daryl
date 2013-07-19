@@ -221,11 +221,12 @@ FaceGraph.o:./FaceGraph.f90
 UserDefine.o:./UserDefine.f90
 	 $(F90) -c $(FFLAGS) ./UserDefine.f90 -I ../../global/include/
 
-Element.o:./Element.f90 
+Element.o:./Element.f90 IOStream.o Error.o Constant.o BlasAddons.o
 	 $(F90) -c $(FFLAGS) ./Element.f90 $(FINCLUDE)
 
 Mesh.o:./Mesh.f90 Element.o Quadrature.o Transform.o \
-	NodalInterpolation.o VectorialInterpolation.o
+	NodalInterpolation.o VectorialInterpolation.o EdgeGraph.o \
+	FaceGraph.o UserDefine.o ServiceFunction.o
 	 $(F90) -c $(FFLAGS) ./Mesh.f90 $(FINCLUDE)
 
 NodalInterpolation.o:./NodalInterpolation.f90

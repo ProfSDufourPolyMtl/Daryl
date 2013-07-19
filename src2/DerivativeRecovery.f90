@@ -51,11 +51,11 @@
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
-!       private                                   :: SimpleLinearFitting
-!       private                                   :: DoubleLinearFitting
-!       private                                   :: QuadraticFitting
-!       private                                   :: DoubleL2Projection
-!       private                                   :: MarchandiseRemacle
+      private                                   :: SimpleLinearFitting
+      private                                   :: DoubleLinearFitting
+      private                                   :: QuadraticFitting
+      private                                   :: DoubleL2Projection
+      private                                   :: MarchandiseRemacle
 
       contains
 !----------------------------------------------------------------------!
@@ -1340,14 +1340,17 @@
       integer                                   :: nbQuad3D
 
       integer                                   :: elNbVert
-      integer, dimension(MAXNBELDOF)            :: elVertInd
-      integer, dimension(MAXNBELDOF)            :: elNumbr
-      double precision, dimension(3,MAXNBELDOF) :: elVert
-
+!       integer, dimension(MAXNBELDOF)            :: elVertInd
+!       integer, dimension(MAXNBELDOF)            :: elNumbr
+!       double precision, dimension(3,MAXNBELDOF) :: elVert
+      integer, dimension(:), pointer            :: elVertInd    =>NULL()
+      integer, dimension(:), pointer            :: elNumbr      =>NULL()
+      double precision, dimension(:,:), pointer :: elVert       =>NULL()
       integer                                   :: nbGeoNode
       integer, dimension(:), pointer            :: nodePtr      =>NULL()
       integer, dimension(:), pointer            :: elList       =>NULL()
 
+      integer                                     :: ELDOF
       type(NodalInterp)                           :: NIG
       character(len=16)                           :: GPhiType
       double precision, dimension(:), pointer     :: G          =>NULL()
@@ -1372,6 +1375,7 @@
 ! RECCUPERATION DE DONNEES SU L'ELEMENT DE REFERENCE  
       elNbVert = getElNbVert(ED,err)
       GPhiType = getVarInterpType(ED,Var,err)
+      ELDOF    = getVarNBELDOF(ED,'',err)
 
 ! CONNECTION A LA TABLE DES POINT DE Quad3D
       call getQuadPoint(QD, 3, Quad3D, err)
@@ -1381,9 +1385,12 @@
 ! RECUPERATION DE DONNEES DU MAILLAGE
       nbGeoNode = getMeshNbGeoNode(MD,err)
       call getMeshNodeElement(MD,nodePtr, elList, err)
-
 ! ALLOCATION
-      allocate(GradG(3,nbQuad3D), stat=err)
+      allocate(elVertInd(elNbVert), stat=err)
+      if(err==0) allocate(elVert(3,elNbVert), stat=err)
+      if(err==0) allocate(elNumbr(ELDOF), stat=err)
+      if(err==0) allocate(G(ELDOF), stat=err)
+      if(err==0) allocate(GradG(3,nbQuad3D), stat=err)
       if(err==0) allocate(HesG(3,3,nbQuad3D), stat=err)
 
       
@@ -1401,7 +1408,6 @@
 
         do l = nodePtr(n), nodePtr(n+1) - 1
             e = elList(l)
-
 ! ON VA CHERCHER DE L'INFORMATION SUR L'ELEMENT COURANT
             call getMeshElVertex(MD, e, elVert, err)
             call getMeshElVertInd(MD, e, elVertInd, err)
@@ -1429,7 +1435,6 @@
          enddo
          GradGk(:,n) = GradGk(:,n)/Vol
       enddo 
-
 
 ! ON PASSE LES FONCTIONS D'INTERPOLATIONS AU DEGRE 1
       call delNI(NIG,err)
@@ -1538,12 +1543,20 @@
       nullify(HesAvr)
 
 ! DESALLOCATION
+      if(associated(elVertInd)) deallocate(elVertInd)
+      if(associated(elNumbr))   deallocate(elNumbr)
+      if(associated(elVert))    deallocate(elVert)
+      if(associated(G))         deallocate(G)
       if(associated(GradG))     deallocate(GradG)
       if(associated(HesG))      deallocate(HesG)
 
       call delNI(NIG,err)
 
 ! DESTRUCTION REFERENCES RESTANTES
+      nullify(elVertInd)
+      nullify(elNumbr)
+      nullify(elVert)
+      nullify(G)
       nullify(GradG)
       nullify(HesG)
       nullify(Quad3D)

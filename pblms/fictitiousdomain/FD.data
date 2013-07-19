@@ -1,5 +1,5 @@
 Daryl_DataFile_Version 2.1
-MINI
+P1BP1
 NAVIER-STOKES
 .false.
 .true.
@@ -65,9 +65,7 @@ PDS
 .false.
 .false.
 .false.
-1.0d3
-.false.
-ILU0
+ILUO
 .false.
 ILUO
 .false.
@@ -99,4 +97,7 @@ BDF2
 .FALSE.
 .FALSE.
 .FALSE.
+.false.
+P1
+UPWIND
 END

@@ -385,7 +385,7 @@
       double precision, intent(in)              :: t
 
 ! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
-      Gravity = (/0.0d0, 0.0d0, 1.0d1/)
+      Gravity = (/0.0d0, 0.0d0, 0.0d0/)
 
       return
       end function Gravity
@@ -472,45 +472,61 @@
       double precision                          :: r
       integer                                   :: n
       integer                                   :: m
+      integer                                   :: c
       integer                                   :: i
       integer                                   :: j
-      integer                                   :: k  
+      integer                                   :: k 
+      double precision                          :: cosPhi
+      double precision                          :: sinPhi
+      double precision                          :: a
+      double precision                          :: b
+      double precision                          :: phi
       
-! INITIALISATION
-      pi = 4.0d0*atan(1.0d0)
+! PAS DE POINTS DE CONTROLES
+!       ControlPointUpdate = .false.
+!       return
+
+! OBSTACLE STATIQUE 
+!       if(t > 0.0d0) then 
+!          ControlPointUpdate = .false.
+!          return
+!       else
+!          ControlPointUpdate = .true.
+!       endif 
+
+! OBSTACLE DYNAMIQUE
+      ControlPointUpdate = .true.
+
+! UN CYLINDRE FICTIF
+      pi = CST_PI
       n  = 300
       m  = 200
-      r  = 0.15d0      
-      
-! CORPS DE LA FONCTION       
-      if(t == 0.0)then
-! COORDONNEES DES POINTS D'UN CYLINDRE FICTIF
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1 
-               CtrlPtCoord(1:3, k) = 
-     &         (/r*cos(2.0d0*pi*i/(1.0d0*(n+1))) + 1.0d0, 
-     &         -0.25d0 + (1.0d0-j/(1.0d0*m))*0.5d0,
-     &         r*sin(2.0d0*pi*i/(1.0d0*(n+1))) + 0.5d0/)
-            enddo 
-         enddo 
+      r  = 1.0d0
 
-! CONDITION DE DIRICHLET AUX POINTS DE CONTROLE
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1
-               CtrlPtVel(1:3, k) =  (/0.0d0, 0.0d0, 0.0d0/)
-!      &     -r*sin(2.0d0*pi*i/(1.0d0*(n+1))), 
-!      &      0.0d0,
-!      &      r*cos(2.0d0*pi*i/(1.0d0*(n+1)))
-            enddo 
+! COORDONNEES DES POINTS
+      phi = t*pi/3.0d0
+
+      a = 1.0d0
+      if(t == 0.0d0) a = 0.0d0
+      c = 0
+      
+      do i = 0, n-1
+         do j = 0,m
+            c = c + 1
+            
+            CtrlPtCoord(1:3,c) = 
+     &      (/r*cos(2.0d0*pi*i/(1.0d0*(n+1))) + t/1.5d0, 
+     &      r*sin(2.0d0*pi*i/(1.0d0*(n+1))) - sin(phi),
+     &      -0.49d0 + (1.0d0-j/(1.0d0*m))*0.989/)
+     
+!             CtrlPtVel(1:3,c) = 0.0d0
+
+            CtrlPtVel(1:3,c) = 
+     &      (/-r*sin(2.0d0*pi*i/(1.0d0*(n+1))) + a/1.5d0, 
+     &      r*cos(2.0d0*pi*i/(1.0d0*(n+1))) - a*cos(phi)*pi/3.0d0,
+     &      0.0d0/)
          enddo 
-         ControlPointUpdate = .true.
-      else
-         ControlPointUpdate = .false.
-      endif 
+      enddo 
 
       return
       end function ControlPointUpdate      
