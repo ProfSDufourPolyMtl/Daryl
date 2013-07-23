@@ -1,0 +1,142 @@
+ ___________________________________________________________ 
+|                                                           |
+|                   DONNEES DU PROBLEME                     |
+|___________________________________________________________|
+|                                                           |
+| Probleme                     :  STOKES                    |
+| Type d'element               :  P1BP1                     |
+|                                                           |
+| LES EQUATIONS                                             |
+| -------------                                             |
+| Equations du mouvement       :  OUI                       |
+| Equations de continuite      :  OUI                       |
+| Stabilisation en vitesse     :  NON                       |
+| Type de stabilisation        :  SUPG                      |
+| Stabilisation en pression    :  NON                       |
+| Type de stabilisation        :  PSPG                      |
+|                                                           |
+| Equation d'energie           :  NON                       |
+| Stabilisation en temperature :  NON                       |
+| Type de stabilisation        :  SUPG                      |
+|                                                           |
+| Equation de transport        :  NON                       |
+| Stabilisation en temp.       :  NON                       |
+| Type de stabilisation        :  SUPG                      |
+|                                                           |
+| FORCES APPLIQUEES                                         |
+| -----------------                                         |
+| Force gravitationnelle       :  NON                       |
+| Force centrifuge             :  NON                       |
+| Force de coriolis            :  NON                       |
+| Dissipation visqueuse        :  NON                       |
+| Force capillaire             :  NON                       |
+|                                                           |
+| INTEGRATION EN TEMPS                                      |
+| --------------------                                      |
+| Mode transitoire             :  NON                       |
+| Equations de Navier-Stokes   :  BDF2                      |
+| Equation de transport        :  BDF2                      |
+| Pas de temps                 :  0.100000E+00              |
+| Tolerance (schema adaptatif) :  0.100000E+00              |
+| Nombre de pas de temps       :  1                         |
+|                                                           |
+| PROPRIETES PHYSIQUES                                      |
+| --------------------                                      |
+| Premier fluide                                            |
+| --------------                                            |
+| Modele de viscosite          :  CONSTANT                  |
+| Viscosite                    :  0.100000E+01              |
+| Eta                          :  0.100000E+01              |
+| CYm                          :  0.500000E+00              |
+| Lambda                       :  0.158800E+00              |
+| CYn                          :  0.200000E+01              |
+| Densite                      :  0.100000E+01              |
+| Chaleur specifique           :  0.100000E+01              |
+| Conductivite thermique       :  0.100000E+01              |
+|                                                           |
+| Second fluide                                             |
+| -------------                                             |
+| Modele de viscosite          :  CONSTANT                  |
+| Viscosite                    :  0.100000E+01              |
+| Eta                          :  0.100000E+01              |
+| CYm                          :  0.500000E+00              |
+| Lambda                       :  0.158800E+00              |
+| CYn                          :  0.200000E+01              |
+| Densite                      :  0.100000E+01              |
+| Chaleur specifique           :  0.100000E+01              |
+| Conductivite thermique       :  0.100000E+01              |
+|                                                           |
+| OPTION PARTICULIERES                                      |
+| --------------------                                      |
+| Pseudo-concentration / tension superficielle              |
+| --------------------------------------------              |
+| Niveau de rafinement         :  2                         |
+| Largeur de la transition     :  0.100000E+00              |
+| Diffusion maximale           :  0.100000E+07              |
+| Reconstruction des derivees  :  DL2P                      |
+| Coefficient de tension sup.  :  0.100000E+01              |
+|                                                           |
+| Turbulence                                                |
+| ----------                                                |
+| Modele L.E.S.                :  NON                       |
+| Viscosite turbulente         :  SMAGORINSKY               |
+| Constante du modele          :  0.100000E-01              |
+| Largeur du filtre            :  0.100000E+00              |
+| Nombre de Prantl turbulent   :  0.870000E+00              |
+|                                                           |
+| COEFFICIENTS ADIMENSIONNELS                               |
+| ---------------------------                               |
+| rho dUdt                     :  0.100000E+01              |
+| rho (U grad) U               :  0.100000E+01              |
+| mu div(grad(U))              :  0.100000E+01              |
+| mu_t div(grad(U))            :  0.100000E+01              |
+| grad(P) et div(U)            :  0.100000E+01              |
+| rho Cv dTdt                  :  0.100000E+01              |
+| rho Cv U grad(T)             :  0.100000E+01              |
+| Ck div(grad(T))              :  0.100000E+01              |
+| Ck_t div(grad(T))            :  0.100000E+01              |
+| gravite                      :  0.100000E+01              |
+| force centrifuge             :  0.100000E+01              |
+| force de Coriolis            :  0.100000E+01              |
+| force capillaire             :  0.100000E+01              |
+| dissipation visqueuse        :  0.100000E+01              |
+|                                                           |
+| OPTIONS DE RESOLUTION                                     |
+| ---------------------                                     |
+| Solveur                      :  PDS                       |
+| Tolerance absolue            :  0.100000E-06              |
+| Tolerance maximale           :  0.100000E+00              |
+| Iterations de Picard         :  15                        |
+| Iterations de Newton         :  10                        |
+| Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
+| Tolerance sur ||RHS||        :  0.100000E-05              |
+|                                                           |
+| Precondisionneur a gauche    :  NON                       |
+| Type de preconditionneur     :  ILUO                      |
+| Maximum d'element par ligne  :  5                         |
+|                                                           |
+| Precondisionneur a droite    :  NON                       |
+| Type de preconditionneur     :  ILUO                      |
+| Maximum d'element par ligne  :  5                         |
+|                                                           |
+| Points de controls                                        |
+| epsP                         :  0.100000E-14              |
+| epsL                         :  0.100000E-14              |
+|                                                           |
+| QUELQUES STATISTIQUES                                     |
+| ---------------------                                     |
+| Nombre d'elements            :  11452                     |
+| Nombre de noeuds total       :  14330                     |
+| Nombre de degres de liberte  :  45868                     |
+| Nombre d'inconnues           :  42481                     |
+| Nombre d'inconnues U         :  0                         |
+| Nombre d'inconnues T         :  0                         |
+| Nombre d'inconnues F         :  0                         |
+| Nombre d'inconnues P         :  2878                      |
+| Nombre d'inconnues L         :  0                         |
+| Nombre d'inconnues D         :  0                         |
+| Nombre d'inconnues Q         :  0                         |
+|___________________________________________________________|
+
+
+
