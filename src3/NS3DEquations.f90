@@ -1209,7 +1209,8 @@
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
      &  call runtime('Mise a jour de la surface libre', ti,tf)
-     
+      
+!       NSE%UTFPSTAR = UTFP ! Debug
       return
       end subroutine FreeSurfUpdate
 !======================================================================!
@@ -1636,6 +1637,7 @@
       deallocate(SConnect)
       nullify(SConnect)
 
+!       NSE%UTFPSTAR = UTFP       ! Debug
       return
       end subroutine FreeSurfLocalize
 !======================================================================!
@@ -1672,6 +1674,9 @@
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
       character(len=CST_BUFFLEN)                :: from         = ''  
+      character(len=16)                         :: filename
+      integer                                   :: a
+      integer                                   :: j
       
 ! INITIALISATION
       from = 'CapForceLinFitting'
@@ -1715,6 +1720,14 @@
          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
       enddo 
 
+      filename='bob'
+      open(unit=IOS_VAR, file=trim(filename), action='write')
+      do a = 1, size(NSE%UTFPSTAR)
+            write(IOS_VAR,'(E23.16)') NSE%UTFPSTAR(a)
+      end do
+      close(IOS_VAR)
+      
+
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
      & (
@@ -1731,6 +1744,7 @@
          call WriteErrMessage(err,from, message)
       endif
       call getNI(DistNI, Phi, err)
+      nbPhi = getNbNI(DistNi)
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
          call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
@@ -1746,6 +1760,20 @@
 
          Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
       enddo 
+
+       filename = 'Dist.data'
+      open(unit=IOS_VAR, file=trim(filename), action='write')
+        do i = 1, nbElement
+            write(IOS_VAR,'(E23.16)') Dist(i)
+       end do
+       close(IOS_VAR)
+       filename = 'SamplePt'
+       open(unit=IOS_VAR, file=trim(filename), action='write')
+       do j = 1 ,3
+        do i = 1, nbElement
+            write(IOS_VAR,'(E23.16)') SamplePt(j,i)
+       end do
+       end do
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
 
@@ -3944,7 +3972,7 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-!       call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
+      call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
       err = OK()
       return
       end subroutine NSEAssembly
@@ -4001,7 +4029,7 @@
       type(NodalInterp)                         :: PsiNI
 ! ALLOCATION
       call newNI(PsiNI, NSE%Quad3D, NSE%nbQuad3D,'P1DISC',err)
-
+      call getNI(PSiNI,Psi,err)
 ! INITIALISATION
       call getElCoord(NSE%ED,elCoord,err)
       PsiVert(1,1:4)   = 1.0d0
@@ -4407,13 +4435,22 @@
      &         (
      &         NSE%P1NI,NSE%CapForceCoef(1,:),NSE%CapForcek(1,:),err
      &         )        
-            
+!                write(IOS_STDOUT,'(i0)') 1
+!                write(IOS_STDOUT,'(i0)') size(NSE%CapForcek,1)
+!                write(IOS_STDOUT,'(i0)') size(NSE%CapForcek,2)
+!                write(IOS_STDOUT,'(i0)') NSE%nbQuad3D
+!                write(IOS_STDOUT,'(i0)') size(Psi,1)
+!                write(IOS_STDOUT,'(i0)') size(Psi,2)
+
 ! INTEGRATION
                RHS = 0.0d0
                do k = 1,NSE%nbQuad3D
                   RHS(1:4) = RHS(1:4) 
      &          + NSE%CapForcek(1,k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
+!                write(IOS_STDOUT,'(i0)') 2
+
+
             
 ! PROJECTION            
                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
@@ -4428,7 +4465,7 @@
                   write(IOS_SOL, '(E23.16)') ProjVar(i)
                enddo
             endif     
-            
+
             
 ! LA FORCE CAPILLAIRE
             if(NSE%OptVar(8))then 

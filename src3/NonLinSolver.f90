@@ -1016,7 +1016,8 @@
       
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-
+      character(len=16)                         :: filename ! Debug
+      integer                                   :: a
 ! FONCTION(S)
       double precision                          :: DNRM2
       external                                  :: DNRM2
@@ -1103,6 +1104,15 @@
          do while(SOC == GOON .and. iterNb < NLS%maxPicard)
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
+            
+            filename = 'RHS'
+            open(unit=IOS_VAR, file=trim(filename), action='write')
+            do a = 1, size(NLS%RHS) ! Debug
+              write(IOS_VAR,'(E23.16)') NLS%RHS(a)
+            end do 
+
+            close(IOS_VAR)
+
 
             NLS%dSOL = 0.0d0
             call LinSolve

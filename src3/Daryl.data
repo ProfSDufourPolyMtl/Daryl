@@ -12,10 +12,10 @@ STOKES
 .false.
 .false.
 .false.
-.false.
+.true.
 .false.
 1.0d0
-DL2P
+DLF
 CONSTANT
 1.0d0
 1.0d0
@@ -78,7 +78,7 @@ ILUO
 1.0d-5
 1.0d-6
 1.0d-6
-7
+8
 BDF2
 BDF2
 1.0d-1
@@ -91,7 +91,7 @@ BDF2
 .FALSE.
 .FALSE.
 .FALSE.
-.FALSE.
+.TRUE.
 .FALSE.
 .FALSE.
 .FALSE.

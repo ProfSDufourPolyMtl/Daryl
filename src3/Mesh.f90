@@ -936,6 +936,12 @@
          enddo
       enddo
 
+! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
+      if(MD%isDebit) then
+         do i = 1, MD%QNbDOF
+            SOL(MD%Qnumbr(i)) = 1.0d-6
+         enddo
+      endif
 
       err = OK()
       return

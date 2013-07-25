@@ -29,7 +29,7 @@
 | Force centrifuge             :  NON                       |
 | Force de coriolis            :  NON                       |
 | Dissipation visqueuse        :  NON                       |
-| Force capillaire             :  NON                       |
+| Force capillaire             :  OUI                       |
 |                                                           |
 | INTEGRATION EN TEMPS                                      |
 | --------------------                                      |
@@ -73,7 +73,7 @@
 | Niveau de rafinement         :  2                         |
 | Largeur de la transition     :  0.100000E+00              |
 | Diffusion maximale           :  0.100000E+07              |
-| Reconstruction des derivees  :  DL2P                      |
+| Reconstruction des derivees  :  DLF                       |
 | Coefficient de tension sup.  :  0.100000E+01              |
 |                                                           |
 | Turbulence                                                |

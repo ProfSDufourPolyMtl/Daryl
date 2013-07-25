@@ -324,17 +324,17 @@
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
-!       if(tag == 33) then 
-!          Debit = 0.5d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 1
-!       endif  
-! 
-!       if(tag == 35) then 
-!          Debit = 1.0d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 2
-!       endif 
+      if(tag == 33) then 
+         Debit = 0.5d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 1
+      endif  
+
+      if(tag == 35) then 
+         Debit = 1.0d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 2
+      endif 
 
       return
       end function Debit
