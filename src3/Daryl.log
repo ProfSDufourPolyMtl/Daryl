@@ -3,7 +3,7 @@
 |                   DONNEES DU PROBLEME                     |
 |___________________________________________________________|
 |                                                           |
-| Probleme                     :  STOKES                    |
+| Probleme                     :  NAVIER-STOKES             |
 | Type d'element               :  P1BP1                     |
 |                                                           |
 | LES EQUATIONS                                             |
@@ -19,8 +19,8 @@
 | Stabilisation en temperature :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
-| Equation de transport        :  OUI                       |
-| Stabilisation en temp.       :  OUI                       |
+| Equation de transport        :  NON                       |
+| Stabilisation en temp.       :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
 | FORCES APPLIQUEES                                         |
@@ -29,22 +29,22 @@
 | Force centrifuge             :  NON                       |
 | Force de coriolis            :  NON                       |
 | Dissipation visqueuse        :  NON                       |
-| Force capillaire             :  OUI                       |
+| Force capillaire             :  NON                       |
 |                                                           |
 | INTEGRATION EN TEMPS                                      |
 | --------------------                                      |
-| Mode transitoire             :  NON                       |
+| Mode transitoire             :  OUI                       |
 | Equations de Navier-Stokes   :  BDF2                      |
 | Equation de transport        :  BDF2                      |
 | Pas de temps                 :  0.100000E+00              |
 | Tolerance (schema adaptatif) :  0.100000E+00              |
-| Nombre de pas de temps       :  1                         |
+| Nombre de pas de temps       :  3                         |
 |                                                           |
 | PROPRIETES PHYSIQUES                                      |
 | --------------------                                      |
 | Premier fluide                                            |
 | --------------                                            |
-| Modele de viscosite          :  CONSTANT                  |
+| Modele de viscosite          :  CARREAU-YASUDA            |
 | Viscosite                    :  0.100000E+01              |
 | Eta                          :  0.100000E+01              |
 | CYm                          :  0.500000E+00              |
@@ -73,7 +73,7 @@
 | Niveau de rafinement         :  2                         |
 | Largeur de la transition     :  0.100000E+00              |
 | Diffusion maximale           :  0.100000E+07              |
-| Reconstruction des derivees  :  DLF                       |
+| Reconstruction des derivees  :  DL2P                      |
 | Coefficient de tension sup.  :  0.100000E+01              |
 |                                                           |
 | Turbulence                                                |
@@ -125,17 +125,17 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
-| Nombre d'elements            :  45331                     |
-| Nombre de noeuds total       :  54231                     |
-| Nombre de degres de liberte  :  180495                    |
-| Nombre d'inconnues           :  174815                    |
+| Nombre d'elements            :  31094                     |
+| Nombre de noeuds total       :  37427                     |
+| Nombre de degres de liberte  :  118614                    |
+| Nombre d'inconnues           :  296243                    |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
-| Nombre d'inconnues F         :  8791                      |
-| Nombre d'inconnues P         :  8900                      |
+| Nombre d'inconnues F         :  0                         |
+| Nombre d'inconnues P         :  6333                      |
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
-| Nombre d'inconnues Q         :  2                         |
+| Nombre d'inconnues Q         :  0                         |
 |___________________________________________________________|
 
 

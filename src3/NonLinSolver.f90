@@ -1056,6 +1056,7 @@
          call WriteErrMessage(err, from, 'Assemblage')
          return
       endif
+
 !       call WriteMat(NLS%AMat,'AMAT')
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
@@ -1105,13 +1106,13 @@
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
             
-            filename = 'RHS'
-            open(unit=IOS_VAR, file=trim(filename), action='write')
-            do a = 1, size(NLS%RHS) ! Debug
-              write(IOS_VAR,'(E23.16)') NLS%RHS(a)
-            end do 
+!             filename = 'RHS'
+!             open(unit=IOS_VAR, file=trim(filename), action='write')
+!             do a = 1, size(NLS%RHS) ! Debug
+!               write(IOS_VAR,'(E23.16)') NLS%RHS(a)
+!             end do 
 
-            close(IOS_VAR)
+!             close(IOS_VAR) ! debug
 
 
             NLS%dSOL = 0.0d0

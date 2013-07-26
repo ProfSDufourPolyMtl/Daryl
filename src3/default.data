@@ -1,6 +1,6 @@
 Daryl_DataFile_Version 2.1
-MINI
-STOKES
+P1BP1
+NAVIER-STOKES
 .false.
 .false.
 .false.

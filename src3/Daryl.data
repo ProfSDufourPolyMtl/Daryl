@@ -1,9 +1,9 @@
 Daryl_DataFile_Version 2.1
 P1BP1
-STOKES
-.false.
+NAVIER-STOKES
 .false.
 .true.
+.false.
 2
 0.1d0
 1.0d6
@@ -12,11 +12,11 @@ STOKES
 .false.
 .false.
 .false.
-.true.
+.false.
 .false.
 1.0d0
-DLF
-CONSTANT
+DL2P
+CARREAU-YASUDA
 1.0d0
 1.0d0
 0.5d0
@@ -57,7 +57,7 @@ SMAGORINSKY
 SUPG
 .false.
 SUPG
-.true.
+.false.
 SUPG
 .false.
 PSPG
@@ -84,7 +84,12 @@ BDF2
 1.0d-1
 1.0d-1
 1.0d-1
-10
+3
+.FALSE.
+.FALSE.
+.FALSE.
+.FALSE.
+.FALSE.
 .FALSE.
 .FALSE.
 .FALSE.
@@ -92,11 +97,6 @@ BDF2
 .FALSE.
 .FALSE.
 .TRUE.
-.FALSE.
-.FALSE.
-.FALSE.
-.FALSE.
-.FALSE.
 .false.
 P1
 UPWIND

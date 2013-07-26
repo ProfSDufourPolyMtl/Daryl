@@ -467,7 +467,17 @@
       call tagAll(MD, err)
       if(err /= OK()) return
 
+! INITIALISATION DES POINTS DE CONTROL
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Initialisation des points de controles            |"
+      call MeshCtrlPtInitialize(MD,err)
+
 ! INITIALISATION DES CONDITIONS DIRECTIONNELLES
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Initialisation des conditions directionnelles     |"
+      call DirCndInitialize(MD,err)
+
+! INITIALISATION DES CONDITIONS PERIODIQUES
       if(message) write(IOS_STDOUT,'(a)') 
      &   "|       * Initialisation des conditions periodiques         |"
       call PeriodicInitialize(MD, err)
@@ -840,6 +850,18 @@
             endif
          enddo
       enddo
+
+! DDL CONNUS MULTIPLICATEURS DE LAGRANGE
+! CEUX QUI NE SONT PAS UTILISE SONT MIS A 0.
+      if(MD%isCtrlPt) then
+         do i = 1, MD%CNbDOF
+            if(.not. MD%CtrlPtOn(i))then
+               SOL(MD%C1numbr(i)) = 0.0d0
+               SOL(MD%C2numbr(i)) = 0.0d0
+               SOL(MD%C3numbr(i)) = 0.0d0
+            endif
+         enddo
+      endif
  
       nullify(Quad)
       nullify(Weight)
