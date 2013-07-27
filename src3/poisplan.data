@@ -69,6 +69,8 @@ PDS
 .false.
 ILU0
 .false.
+ILUO
+.false.
 5
 1.0d-7
 1.0d-6
@@ -77,14 +79,12 @@ ILU0
 10
 1.0d-5
 1.0d-6
-1.0d-5
-8
 1.0D-6
 8
+BDF2
+BDF2
 1.0d-1
 1.0d-1
-1.0d-1
-10
 1.0D-1
 10
 .FALSE.

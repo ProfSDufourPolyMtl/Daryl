@@ -1209,7 +1209,8 @@
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
      &  call runtime('Mise a jour de la surface libre', ti,tf)
-     
+      
+!       NSE%UTFPSTAR = UTFP ! Debug
       return
       end subroutine FreeSurfUpdate
 !======================================================================!
@@ -1636,6 +1637,7 @@
       deallocate(SConnect)
       nullify(SConnect)
 
+!       NSE%UTFPSTAR = UTFP       ! Debug
       return
       end subroutine FreeSurfLocalize
 !======================================================================!
@@ -1672,6 +1674,9 @@
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
       character(len=CST_BUFFLEN)                :: from         = ''  
+      character(len=16)                         :: filename
+      integer                                   :: a
+      integer                                   :: j
       
 ! INITIALISATION
       from = 'CapForceLinFitting'
@@ -1715,6 +1720,14 @@
          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
       enddo 
 
+      filename='bob'
+      open(unit=IOS_VAR, file=trim(filename), action='write')
+      do a = 1, size(NSE%UTFPSTAR)
+            write(IOS_VAR,'(E23.16)') NSE%UTFPSTAR(a)
+      end do
+      close(IOS_VAR)
+      
+
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
      & (
@@ -1731,6 +1744,7 @@
          call WriteErrMessage(err,from, message)
       endif
       call getNI(DistNI, Phi, err)
+      nbPhi = getNbNI(DistNi)
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
          call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
@@ -1746,6 +1760,20 @@
 
          Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
       enddo 
+
+       filename = 'Dist.data' ! debug
+      open(unit=IOS_VAR, file=trim(filename), action='write')
+        do i = 1, nbElement
+            write(IOS_VAR,'(E23.16)') Dist(i)
+       end do
+       close(IOS_VAR)
+       filename = 'SamplePt'
+       open(unit=IOS_VAR, file=trim(filename), action='write')
+       do j = 1 ,3
+        do i = 1, nbElement
+            write(IOS_VAR,'(E23.16)') SamplePt(j,i)
+       end do
+       end do
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
 
@@ -1838,7 +1866,7 @@
       double precision, dimension(3)            :: Ustar
       double precision, dimension(3)            :: x
       double precision, dimension(3,2)          :: xi
-
+      integer                                   :: a ! debug
 
 ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
 ! LE MOMENT.
@@ -1863,9 +1891,11 @@
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
       degU     = getNIDeg(NSE%UNI)
-
 !       call newPhi(UPhiType, PhiU, nbPhiU, err)
 
+      call newNI(UNI2D,xi,1,UPhiType,err)
+      call getNI(UNI2D,PhiUTemp,err)
+      allocate(PhiU(size(PhiUTemp,1)),stat=err)
 ! DEBUT DE L'ASSEMBLAGE
       do m = 1, CNbDOF
          e = CtrlPtEl(m)
@@ -1876,11 +1906,17 @@
             call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
             call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
             call elK2el(x, NSE%elVert, xi(:,1), err)
-            call newNI(UNI2D,xi,1,UPhiType,err)
+            call EvalNI(UNI2D,xi,1,err)
+!             call newNI(UNI2D,xi,1,UPhiType,err)
             call getNI(UNI2D,PhiUTemp,err)
+
             PhiU = PhiUTemp(:,1)
+!             do a = 1 ,size(PhiU)
+!                   write(IOS_STDOUT,'(E23.16)') PhiU(a)
+!             enddo
+!             stop
 !             call evalPhi(xi, UPhiType, PhiU, err)
-            
+
 ! IMPOSITION DES CONDITIONS DE DIRICHLET AUX POINTS DE CONTROLES
             numi  = C1Numbr(m)
             pnumi = PERM(numi)
@@ -2009,7 +2045,7 @@
 
 !       call delPhi(PhiU, err)
       call delNI(UNI2D, err)
-
+      if(associated(PhiU)) deallocate(PhiU)
       err = OK()
       return
       end subroutine CtrlPtAssembly
@@ -3944,7 +3980,7 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-!       call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
+      call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
       err = OK()
       return
       end subroutine NSEAssembly
@@ -4001,7 +4037,7 @@
       type(NodalInterp)                         :: PsiNI
 ! ALLOCATION
       call newNI(PsiNI, NSE%Quad3D, NSE%nbQuad3D,'P1DISC',err)
-
+      call getNI(PSiNI,Psi,err)
 ! INITIALISATION
       call getElCoord(NSE%ED,elCoord,err)
       PsiVert(1,1:4)   = 1.0d0
@@ -4076,7 +4112,7 @@
       if(present(restart))then
          if(restart) nbOpt = 0
       endif
-     
+
       if(nbOpt > 0)then
 ! CONSTRUCTION DE LA MATRICE DE PROJECTION
          a       =  1.0d0/6.0d0
@@ -4407,13 +4443,15 @@
      &         (
      &         NSE%P1NI,NSE%CapForceCoef(1,:),NSE%CapForcek(1,:),err
      &         )        
-            
+
 ! INTEGRATION
                RHS = 0.0d0
                do k = 1,NSE%nbQuad3D
                   RHS(1:4) = RHS(1:4) 
      &          + NSE%CapForcek(1,k)*Psi(1:4,k)*NSE%Weight3D(k)
                enddo
+
+
             
 ! PROJECTION            
                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
@@ -4428,7 +4466,7 @@
                   write(IOS_SOL, '(E23.16)') ProjVar(i)
                enddo
             endif     
-            
+
             
 ! LA FORCE CAPILLAIRE
             if(NSE%OptVar(8))then 
@@ -4627,8 +4665,8 @@
                
                   write(IOS_SOL, '(E23.16)') ProjVar(i)
                enddo
-            endif  
-            
+            endif
+              
 ! L'ENVELOPPE DES POINTS DE CONTROL
             if(NSE%OptVar(12))then
                call getMeshCtrlPtHull(NSE%MD,CtrlPtHull,err)
@@ -5178,8 +5216,8 @@
       endif      
       
 ! MISE-A-JOUR DU PAS DE TEMPS
-      call getMeshVarRange(NSE%MD,'U', LBND, UBND, err)
-      N = UBND - LBND + 1
+      call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
+      call getMeshVarRange(NSE%MD,'U3', IBND, UBND, err)
 
       if(trim(NSE%NSTIMESCHEME) == 'ABDF2' .and. N > 0) then
          call evalUp
@@ -5199,16 +5237,18 @@
 
 ! MISE A JOUR DE UTFP AUX TEMPS n+1, n et n-1
 ! VARIABLES U ET T
-      call getMeshVarRange(NSE%MD,'U', LBND, IBND, err)
-      call getMeshVarRange(NSE%MD,'T', IBND, UBND, err)
-      N   = UBND - LBND + 1
+      if(NSE%thermic)then
+            call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
+            call getMeshVarRange(NSE%MD,'T', IBND, UBND, err)
+            N   = UBND - LBND + 1
 
-      call TimeSchemeUpdate
-     &  (
-     &  NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
-     &  UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
-     &  UTFPii(LBND:UBND), err
-     &  )
+            call TimeSchemeUpdate
+     &      (
+     &      NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
+     &      UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
+     &      UTFPii(LBND:UBND), err
+     &      )
+      endif
 
 ! VARIABLE F
       if(NSE%multiPhase)then

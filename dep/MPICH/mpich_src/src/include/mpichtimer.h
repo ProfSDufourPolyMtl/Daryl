@@ -26,7 +26,7 @@
 #define USE_DEVICE                  9
 #define USE_WIN64_CYCLE             10
 #define USE_MACH_ABSOLUTE_TIME      11
-#define MPICH_TIMER_KIND USE_MACH_ABSOLUTE_TIME
+#define MPICH_TIMER_KIND USE_CLOCK_GETTIME
 
 #if MPICH_TIMER_KIND == USE_GETHRTIME 
 #include <sys/time.h>
@@ -54,7 +54,7 @@
 #endif
 
 /* Define a time stamp */
-typedef uint64_t MPID_Time_t;
+typedef struct timespec MPID_Time_t;
 
 /* 
  * Prototypes.  These are defined here so that inlined timer calls can
@@ -220,7 +220,7 @@ int MPID_Wtime_init(void);
    */
 
 /* The timer kind is set using AC_SUBST in the MPICH2 configure */
-#define MPICH_TIMER_KIND USE_MACH_ABSOLUTE_TIME
+#define MPICH_TIMER_KIND USE_CLOCK_GETTIME
 
 #if MPICH_TIMER_KIND == USE_GETHRTIME 
 #define MPID_Wtime_init() 0

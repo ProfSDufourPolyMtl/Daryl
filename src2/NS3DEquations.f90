@@ -79,12 +79,13 @@
 
 ! TYPE DE VISCOSITE TURBULENTE
       character(len=16)                         :: EddyType     = ''
-      
+
 ! DIFFUSIVITE THERMIQUE TURBULENTE
 ! MODELE A PRANDTL CONSTANT (SUJET A AMELIORATION)
       double precision                          :: Prt          = 0.0d0
 
 ! VISCOSITE TURBULENTE
+      type(NodalInterp)                         :: CDNI    
       double precision                          :: delta        = 0.0d0
       double precision, dimension(:), pointer   :: CD0          =>NULL()
       double precision, dimension(:), pointer   :: CD1          =>NULL()
@@ -92,22 +93,18 @@
       double precision                          :: alpha        = 0.0d0
       integer                                   :: CDLENGTH     = 0
 
-      type(NodalInterp)                         :: CDNI
+      integer, dimension(:), pointer            :: elVertInd    =>NULL()
       double precision, dimension(:), pointer   :: CD           =>NULL()
       double precision, dimension(:,:), pointer :: PhiCD        =>NULL()
       integer                                   :: nbPhiCD      = 0
-      integer                                   :: degCD        = 0
       character(len=16)                         :: CDPhiType    = ''
-
-      integer, dimension(:), pointer            :: elVertInd    =>NULL()
-
 
 ! DONNEES DES RESIDUS
       double precision,dimension(:,:,:),pointer :: HesFk        =>NULL()
       double precision,dimension(:,:,:),pointer :: GradUk       =>NULL()
       double precision,dimension(:,:,:),pointer :: GammaUk      =>NULL()
       double precision,dimension(:,:,:),pointer :: OmegaUk      =>NULL()
-      double precision,dimension(:,:,:),pointer :: DForcek      =>NULL()   
+      double precision,dimension(:,:,:),pointer :: DForcek      =>NULL()
 
       double precision,dimension(:,:),pointer   :: dmuk1        =>NULL()
       double precision,dimension(:,:),pointer   :: dmuk2        =>NULL()
@@ -155,8 +152,8 @@
       double precision,dimension(:),pointer     :: ACoriolis    =>NULL()
       double precision,dimension(:),pointer     :: ASurfTens    =>NULL()
       double precision,dimension(:),pointer     :: AViscDiss    =>NULL()
-      double precision,dimension(:,:),pointer   :: AdViscDiss   =>NULL()      
-
+      double precision,dimension(:,:),pointer   :: AdViscDiss   =>NULL()
+      
       double precision,dimension(:,:),pointer   :: dCkk1        =>NULL()
       double precision,dimension(:,:),pointer   :: dCkk2        =>NULL()
 
@@ -164,9 +161,11 @@
       double precision                          :: Tdt
       double precision                          :: Fdt
 
+      type(NodalInterp)                         :: P1NI
       double precision,dimension(:,:),pointer   :: PhiP1        =>NULL()
       integer                                   :: nbPhiP1      = 0
 
+      type(NodalInterp)                         :: P2NI
       double precision,dimension(:,:),pointer   :: PhiP2        =>NULL()
       integer                                   :: nbPhiP2      = 0
 
@@ -180,59 +179,6 @@
       character(len=8)                          :: FstabType    ='SUPG'
       character(len=8)                          :: PstabType    ='PSPG'
 
-! INTERPOLATION
-! LE CHAMP DE VITESSE
-      double precision,dimension(:),pointer     :: U        => NULL()
-      double precision,dimension(:),pointer     :: UHalf    => NULL()
-      double precision,dimension(:),pointer     :: Ui       => NULL()
-      double precision,dimension(:),pointer     :: Uii      => NULL()    
-
-! INTERPOLANT NODAL  
-      type(NodalInterp)                           :: UNI      
-      integer                                     :: nbPhiU    = 0
-      double precision, dimension(:,:), pointer   :: PhiU      => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiU  => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiU => NULL()
-      double precision,dimension(:,:,:,:),pointer ::HesPhiU    => NULL()
-      double precision,dimension(:,:,:,:),pointer ::BkHesPhiU  => NULL()
-
-! LA TEMPERATURE
-      double precision,dimension(:),pointer     :: T        => NULL()
-      double precision,dimension(:),pointer     :: Ti       => NULL()
-      double precision,dimension(:),pointer     :: Tii      => NULL()    
-
-! INTERPOLANT NODAL
-      type(NodalInterp)                           :: TNI 
-      integer                                     :: nbPhiT    = 0
-      double precision, dimension(:,:), pointer   :: PhiT      => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiT  => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiT => NULL()
-      double precision,dimension(:,:,:,:),pointer ::HesPhiT    => NULL()
-      double precision,dimension(:,:,:,:),pointer ::BkHesPhiT  => NULL()
-! LA CONCENTRATION
-      double precision,dimension(:),pointer     :: F        => NULL()
-      double precision,dimension(:),pointer     :: Fi       => NULL()
-      double precision,dimension(:),pointer     :: Fii      => NULL()     
-
-! INTERPOLANT NODAL
-      type(NodalInterp)                           :: FNI    
-      integer                                     :: nbPhiF    = 0
-      double precision, dimension(:,:), pointer   :: PhiF      => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiF  => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiF => NULL()
-      double precision,dimension(:,:,:,:),pointer ::HesPhiF    => NULL()
-      double precision,dimension(:,:,:,:),pointer ::BkHesPhiF  => NULL()
-
-! LA PRESSION
-      double precision,dimension(:),pointer     :: P        => NULL()
-
-! INTERPOLANT NODAL
-      type(NodalInterp)                           :: PNI 
-      integer                                     :: nbPhiP    = 0
-      double precision, dimension(:,:), pointer   :: PhiP      => NULL()
-      double precision, dimension(:,:,:), pointer :: GradPhiP  => NULL()
-      double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
-
 ! SYSTEME LOCAL
       double precision,dimension(:,:),pointer   :: elMat     => NULL()
       double precision, dimension(:), pointer   :: elRHS     => NULL()
@@ -243,20 +189,59 @@
 
       double precision, dimension(3)            :: elDim     = 0.0d0
       double precision, dimension(3,3)          :: Bk        = 0.0d0
+
+      double precision,dimension(:),pointer     :: U        => NULL()
+      double precision,dimension(:),pointer     :: UHalf    => NULL()
+      double precision,dimension(:),pointer     :: Ui       => NULL()
+      double precision,dimension(:),pointer     :: Uii      => NULL()
+
+      double precision,dimension(:),pointer     :: T        => NULL()
+      double precision,dimension(:),pointer     :: Ti       => NULL()
+      double precision,dimension(:),pointer     :: Tii      => NULL()
+
+      double precision,dimension(:),pointer     :: F        => NULL()
+      double precision,dimension(:),pointer     :: Fi       => NULL()
+      double precision,dimension(:),pointer     :: Fii      => NULL()
+
+      double precision,dimension(:),pointer     :: P        => NULL()
       
 ! INFORMATIONS
       double precision                          :: mass
       double precision, dimension(3)            :: vols
 
+! INTERPOLATION
+      type(NodalInterp)                         :: UNI
+      type(NodalInterp)                         :: PNI
+      type(NodalInterp)                         :: TNI
+      type(NodalInterp)                         :: FNI
+      
+      integer                                   :: nbPhiU   = 0
+      integer                                   :: nbPhiP   = 0
+      integer                                   :: nbPhiT   = 0
+      integer                                   :: nbPhiF   = 0
+
+      double precision, dimension(:,:), pointer :: PhiU     => NULL()
+      double precision, dimension(:,:), pointer :: PhiP     => NULL()
+      double precision, dimension(:,:), pointer :: PhiT     => NULL()
+      double precision, dimension(:,:), pointer :: PhiF     => NULL()
+
+      double precision, dimension(:,:,:), pointer ::BkGradPhiU => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiT => NULL()
+      double precision, dimension(:,:,:), pointer ::BkGradPhiF => NULL()
+
+      double precision,dimension(:,:,:,:),pointer::BkHesPhiU   => NULL()
+
+      double precision,dimension(:,:,:,:),pointer::BkHesPhiT   => NULL()
+
+      double precision,dimension(:,:,:,:),pointer::BkHesPhiF   => NULL()
+
 
 ! POUR LA TENSION SUPERFICIELLE 
 ! RECONSTRUCTION DES DERIVEES PREMIERE ER SECONDE DE F
-      type(NodalInterp)                         :: P1NI
-      type(NodalInterp)                         :: P2NI
       integer                                   :: nbKappa     = 0
       double precision                          :: gamma       = 1.0d0
       double precision, dimension(:), pointer   :: kappa       =>NULL()
-      
       double precision, dimension(:,:), pointer :: CapForce    =>NULL()
       double precision, dimension(:,:), pointer :: CapForcek   =>NULL()
       double precision, dimension(:,:), pointer :: CapForceCoef=>NULL()
@@ -289,19 +274,19 @@
       character(len=8)                          :: TRTIMESCHEME0 = ''
 
 ! CONNECTION A LA QUADRATURE 3D
-      integer                                   :: nbQuad3D     = 0
-      double precision, dimension(:,:), pointer :: Quad3D       =>NULL()
+      integer                                   :: nbQuad3D    = 0
+      double precision, dimension(:,:), pointer :: Quad3D      =>NULL()
       double precision, dimension(:), pointer   :: Weight3D     =>NULL()
       double precision                          :: absJac3D     = 0
 
 ! CONNECTION A LA QUADRATURE 2D
-      integer                                   :: nbQuad2D     = 0
-      double precision, dimension(:,:), pointer :: Quad2D       =>NULL()
+      integer                                   :: nbQuad2D    = 0
+      double precision, dimension(:,:), pointer :: Quad2D      =>NULL()
       double precision, dimension(:), pointer   :: Weight2D     =>NULL()
       double precision                          :: absJac2D     = 0
       
 ! POINTS DE Quad SUR L'ELEMENT COURANT 
-      double precision, dimension(:,:), pointer :: Quad3DK      =>NULL()
+      double precision, dimension(:,:), pointer :: Quad3DK     =>NULL()
       
 ! GESTION D'INITIALISATION
       logical                                   :: INITIALIZED  =.false.
@@ -328,9 +313,7 @@
       private                                   :: CapForceLinFitting
 
 ! POINTS DE CONTROL
-      private                                   :: NSECtrlPtUpdate  
-
-!   
+      private                                   :: NSECtrlPtUpdate    
 
       contains
 
@@ -356,7 +339,7 @@
       type(NSEData), intent(inout)                    :: NSE 
       type(MeshData), pointer, intent(inout)          :: MD
       type(ElementData), pointer, intent(inout)       :: ED
-      type(NSPhysicsData), pointer, intent(inout)     :: PD
+      type(NSPhysicsData), pointer, intent(inout)       :: PD
       type(TimeSchemeData), pointer, intent(inout)    :: TSD
       type(QuadratureData), pointer, intent(inout)    :: QD
       character(len=16), intent(in)                   :: problem
@@ -412,20 +395,39 @@
       character(len=16)                         :: FPhiType
       character(len=16)                         :: PPhiType
 
+      integer                                   :: UNBELDOF
+      integer                                   :: TNBELDOF
+      integer                                   :: FNBELDOF
+      integer                                   :: PNBELDOF
+      integer                                   :: NBELDOF
+
+      integer                                   :: UnbUnknown
+      integer                                   :: TnbUnknown
+      integer                                   :: FnbUnknown
+      integer                                   :: PnbUnknown
+      integer                                   :: CnbUnknown
+      integer                                   :: DnbUnknown
+      integer                                   :: PCnbUnknown
+      integer                                   :: QnbUnknown
+      integer                                   :: nbUnknown
+
+      integer                                   :: UiNbNode
+      integer                                   :: TnbDOF
+      integer                                   :: FnbDOF
+      integer                                   :: PNbDOF
+
+      integer                                   :: nbElement
       integer                                   :: nbNode
       integer                                   :: nbGeoNode
       integer                                   :: nbDOF
-      integer                                   :: ElDOF
+
       integer                                   :: elNbVert
-      integer                                   :: UElDOF
-      integer                                   :: FELDOF
-      integer                                   :: TELDOF
-      integer                                   :: PELDOF
 
       double precision                          :: ti
       double precision                          :: tf
       
       integer                                   :: i
+
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
@@ -454,29 +456,35 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Maillage => NULL()')
       endif
-
+      
 ! RECUPERATION DE DONNEES
+      UnbUnknown  = getMeshVarNbUnknown(NSE%MD,'U1',err)
+      TnbUnknown  = getMeshVarNbUnknown(NSE%MD,'T',err)
+      FnbUnknown  = getMeshVarNbUnknown(NSE%MD,'F',err)
+      PnbUnknown  = getMeshVarNbUnknown(NSE%MD,'P',err)
+      CnbUnknown  = getMeshVarNbUnknown(NSE%MD,'C',err)
+      DnbUnknown  = getMeshVarNbUnknown(NSE%MD,'D',err)
+      QnbUnknown  = getMeshVarNbUnknown(NSE%MD,'Q',err)
+      nbUnknown   = getMeshVarNbUnknown(NSE%MD,'',err)
       nbNode      = getMeshNbNode(NSE%MD,err)
+      nbElement   = getMeshNbElement(NSE%MD,err)
       nbDOF       = getMeshNbDOF(NSE%MD,err)
       nbGeoNode   = getMeshNbGeoNode(NSE%MD, err)
-     
+      UinbNode    = getMeshVarNbDOF(NSE%MD,'U1',err)
+      TnbDOF     = getMeshVarNbDOF(NSE%MD,'T',err)
+      FnbDOF     = getMeshVarNbDOF(NSE%MD,'F',err)
+      PNbDOF     = getMeshVarNbDOF(NSE%MD,'P',err)   
+      
 ! TAILLE DE LA PROJECTION I.E. LA DIMENSION RANGEE DE B
 ! CETTE VALEUR SERT POUR LES METHODES PROJETEES ET POUR LE 
 ! PRECONDITIONNEUR PROJETE.
-      ProjDim =  getMeshVarNbUnknown(NSE%MD,'P',err)
+      ProjDim = PnbUnknown 
 
-! CONNECTION A L'ELEMENT DE REFERENCE
-      if(associated(ED))then 
-         if(isElementInitialized(ED))then 
-            NSE%ED => ED
-         else
-            err = FAILURE()
-            call WriteErrMessage(err, from, 'Element non initialise')
-         endif
-      else
-         err = FAILURE()
-         call WriteErrMessage(err, from, 'Element => NULL()')
-      endif
+! NON TRAITEES, POUR LE MOMENT. IL Y A QUELQUES PORBLEMES A GERER
+! AVANT D'ENVISAGER A AJOUTER CES QUANTITES... BONNE CHANCE!!!      
+!       + CnbUnknown
+!      &            + DnbUnknown + QnbUnknown
+!      &            + PCnbUnknown      
       
 ! CONNECTION A L'ELEMENT DE REFERENCE
       if(associated(ED))then 
@@ -491,6 +499,21 @@
          call WriteErrMessage(err, from, 'Element => NULL()')
       endif
 
+! RECUPERATION DES INFOS NECESSAIRES
+
+      UPhiType = getVarInterpType(NSE%ED,'U1',err)
+      TPhiType = getVarInterpType(NSE%ED,'T',err)
+      FPhiType = getVarInterpType(NSE%ED,'F',err)
+      PPhiType = getVarInterpType(NSE%ED,'P',err)
+
+      UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
+      TNBELDOF = getVarNBELDOF(NSE%ED,'T',err)
+      FNBELDOF = getVarNBELDOF(NSE%ED,'F',err)
+      PNBELDOF = getVarNBELDOF(NSE%ED,'P',err)
+      NBELDOF  = getVarNBELDOF(NSE%ED,'',err)
+
+      elNbVert = getElNbVert(NSE%ED,err)      
+
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
          if(isNSPhysicsInitialized(PD))then 
@@ -504,7 +527,7 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Donnees physiques => NULL()')
       endif
-
+      
 ! CONNECTION A LA STRUCTURE D'INTEGRATION EN TEMPS
       if(associated(TSD))then 
          if(isTimeSchemeInitialized(TSD))then 
@@ -530,7 +553,7 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Quadrature => NULL()')
       endif
-
+      
 ! RECUPERATION DES INFOS NECESSAIRES
       NSE%nbQuad3D = getQuadNbPoint(NSE%QD, 3, err)
       call getQuadPoint(NSE%QD, 3, NSE%Quad3D,err)
@@ -540,29 +563,6 @@
       call getQuadPoint(NSE%QD, 2, NSE%Quad2D,err)
       call getQuadWeight(NSE%QD, 2, NSE%Weight2D,err)
 
-! INITIALISATION DES INTERPOLANTS
-! ATTENTION : JE CONSIDERE QUE TOUTES LES COMPSANTES DE LA VITESSE ONT 
-!             LE MEME INTERPOLANT
-      if(getVarDOF(NSE%ED,'U1',err)>0)then
-            UPhiType = getVarInterpType(NSE%ED,'U1',err)
-            call newNI(NSE%UNI, NSE%Quad3D,NSE%nbQuad3D,UPhiType,err)
-      end if
-
-      if(getVarDOF(NSE%ED,'T',err)>0)then
-            TPhiType = getVarInterpType(NSE%ED,'T',err)
-            call newNI(NSE%TNI, NSE%Quad3D,NSE%nbQuad3D,TPhiType,err)
-      end if
-
-      if(getVarDOF(NSE%ED,'F',err)>0)then
-            FPhiType = getVarInterpType(NSE%ED,'F',err)
-            call newNI(NSE%FNI, NSE%Quad3D,NSE%nbQuad3D,FPhiType,err)
-      end if
-
-      if(getVarDOF(NSE%ED,'P',err)>0)then
-            PPhiType = getVarInterpType(NSE%ED,'P',err)
-            call newNI(NSE%PNI, NSE%Quad3D,NSE%nbQuad3D,PPhiType,err)
-      end if
-      
 ! PARAMETRE DU PROBLEME
       NSE%problem    = problem
       NSE%thermic    = thermic
@@ -580,7 +580,7 @@
       NSE%isViscDiss    = ViscDiss
       
 ! INTEGRATION EN TEMPS
-      NSE%unsteady      = unsteady
+      NSE%unsteady     = unsteady
       NSE%NSTIMESCHEME0 = NSTIMESCHEME
       NSE%TRTIMESCHEME0 = TRTIMESCHEME
       NSE%NSTIMESCHEME  = NSTIMESCHEME
@@ -588,11 +588,7 @@
       
 ! ADIMENSIONALISATION
       NSE%AdimCoeff = AdimCoeff
-
-! Projection
-      call newNI(NSE%P1NI,NSE%Quad3D,NSE%nbQuad3D,'P1LAGR',err)
-      call newNI(NSE%P2NI,NSE%Quad3D,NSE%nbQuad3D,'P2LAGR',err)
-
+      
 ! IMPRESSION DES VARIABLES OPTIONNELLES
       NSE%OptVar(1)  = OptVar(1)
       NSE%OptVar(2)  = OptVar(2)
@@ -649,26 +645,23 @@
       if(LES) then
 ! ALLOCATION
          NSE%CDPhiType = 'P1LAGR'
-         NSE%CDLENGTH  = getMeshNbGeoNode(NSE%MD, err)
-         NSE%degCD     = 1
+         NSE%CDLENGTH  = nbGeoNode
 
          allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CDk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%nuTurbk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dnuTurbk(ELDOF,NSE%nbQuad3D),stat=err)
+         if(err==0) 
+     &   allocate(NSE%dnuTurbk(NBELDOF,NSE%nbQuad3D),stat=err)
          if(thermic)then
             if(err==0) allocate(NSE%aTurbk(NSE%nbQuad3D), stat=err)
             if(err==0) 
-     &         allocate(NSE%daTurbk(ELDOF,NSE%nbQuad3D), stat=err)
+     &         allocate(NSE%daTurbk(NBELDOF,NSE%nbQuad3D), stat=err)
          endif
-         if(err==0) call newNI
-     &      (
-     &      NSE%CDNI,NSE%Quad3D,NSE%nbQuad3D,trim(NSE%CDPhiType),err
-     &      )
-         call getNI(NSE%CDNI, NSE%PhiCD, err)
+         if(err==0) 
+     &   call newNI(NSE%CDNI,NSE%Quad3D,NSE%nbQuad3D,NSE%CDPhiType,err)
+     
          NSE%nbPhiCD = getNbNI(NSE%CDNI)
-
          if(err==0) allocate(NSE%CD(NSE%nbPhiCD), stat=err)
          if(err /= 0)then
             err = MEMORY_ERR()
@@ -692,7 +685,6 @@
          NSE%delta     = 0.0d0
          NSE%Prt       = 1.0d0
          NSE%CDLENGTH  = 0
-         NSE%degCD     = 0
          NSE%nbPhiCD   = 0
          NSE%alpha     = 0.0d0
 
@@ -720,34 +712,28 @@
 
 ! DERIVATION DE GATEAUX
       NSE%dU = dU
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      ELDOF    = getVarNBELDOF(NSE%ED,'',err)
-      elNbVert = getElNbVert(NSE%ED,err)
-      UELDOF   = getVarNBELDOF(NSE%ED,'U1',err)
-      TELDOF   = getVarNBELDOF(NSE%ED,'T',err)
-      FELDOF   = getVarNBELDOF(NSE%ED,'F',err)
-      PELDOF   = getVarNBELDOF(NSE%ED,'P',err)
 
 ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
 ! CORRESPONANCE SYSTEME GLOBAL-LOCAL
       allocate(NSE%elVertInd(elNbVert), stat=err)
       if(err==0) allocate(NSE%elVert(3,elNbVert), stat=err)
-      if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
+      if(err==0) allocate(NSE%elNumbr(NBELDOF), stat=err)
+
 
 ! POUR LA CONSTRUCTION DES RESIDUS
       if(err==0) allocate(NSE%Quad3DK(3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%Forcek(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DForcek(3,ELDOF,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%DForcek(3,NBELDOF,NSE%nbQuad3D), stat=err)
 
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 1
       if(err==0) allocate(NSE%rhok1(NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%muk1(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk1(ELDOF,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%dmuk1(NBELDOF,NSE%nbQuad3D), stat=err)
 
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 2
       if(err==0) allocate(NSE%rhok2(NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%muk2(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk2(ELDOF, NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%dmuk2(NBELDOF, NSE%nbQuad3D), stat=err)
       
 ! LES PROPRIETES PHYSIQUES GLOBALES
       if(err==0) allocate(NSE%ArhoMassU(NSE%nbQuad3D), stat=err)
@@ -756,67 +742,70 @@
       if(err==0) allocate(NSE%AGravity(NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%ACentrifugal(NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%ACoriolis(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AdmuDiffU(ELDOF, NSE%nbQuad3D), stat=err) 
+      if(err==0) allocate(NSE%AdmuDiffU(NBELDOF, NSE%nbQuad3D),stat=err) 
 
 ! POUR L'INTERPOLATION DES VARIABLES
 ! LA VITESSE
-      if(err==0) allocate(NSE%DUDT(3*UELDOF), stat=err) 
+      if(err==0) allocate(NSE%DUDT(3*UNBELDOF), stat=err) 
       if(err==0) allocate(NSE%DUkDT(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%U(3*UELDOF), stat=err)
-      if(err==0) allocate(NSE%Ui(3*UELDOF), stat=err)
-      if(err==0) allocate(NSE%Uii(3*UELDOF), stat=err)
-      if(err==0) allocate(NSE%UHalf(3*UELDOF), stat=err)
+      if(err==0) allocate(NSE%U(3*UNBELDOF), stat=err)
+      if(err==0) allocate(NSE%Ui(3*UNBELDOF), stat=err)
+      if(err==0) allocate(NSE%Uii(3*UNBELDOF), stat=err)
+      if(err==0) allocate(NSE%UHalf(3*UNBELDOF), stat=err)
       if(err==0) allocate(NSE%Uk(3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%UHalfk(3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%GradUk(3,3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%GammaUk(3,3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbQuad3D), stat=err)     
+      if(err==0) 
+     &   call newNI(NSE%UNI,NSE%Quad3D,NSE%nbQuad3D,UPhiType,err)    
+      NSE%nbPhiU = getNbNI(NSE%UNI)
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! LA TEMPERATURE
-      NSE%nbPhiT = 0
-      if(thermic)then
-        NSE%nbPhiT = getNbNI(NSE%TNI)
-        !!!!!!!!!!!!!!!!!!!!
-         if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
+      if(thermic) then 
+         if(err==0) allocate(NSE%DTDT(TNBELDOF), stat=err)
          if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%T(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
+         if(err==0) allocate(NSE%T(TNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Ti(TNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Tii(TNBELDOF), stat=err)
          if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%Ckk1(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%Cvk2(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%Ckk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbQuad3D), stat=err)                 
+         if(err==0) allocate(NSE%dCkk1(NBELDOF,NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%dCkk2(NBELDOF,NSE%nbQuad3D), stat=err)                 
          if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%ACkDiffT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%AViscDiss(NSE%nbQuad3D), stat=err)
          if(err==0) 
-     &   allocate(NSE%AdCkDiffT(ELDOF,NSE%nbQuad3D), stat=err)
+     &   allocate(NSE%AdCkDiffT(NBELDOF,NSE%nbQuad3D), stat=err)
          if(err==0) 
-     &   allocate(NSE%AdViscDiss(ELDOF,NSE%nbQuad3D), stat=err)  
-     !!!!!!!!!!!!!!!!!    
-      endif
+     &   allocate(NSE%AdViscDiss(NBELDOF,NSE%nbQuad3D), stat=err)      
+         if(err==0) 
+     &   call newNI(NSE%TNI,NSE%Quad3D,NSE%nbQuad3D,TPhiType,err)     
+         NSE%nbPhiT = getNbNI(NSE%TNI)
+
+      else
+         NSE%nbPhiT = 0
+      endif 
 
 ! LA PSEUDO-CONCENTRATION
       NSE%NBUTFPSTAR = 0
       NSE%nbKappa    = 0
       NSE%nbPhiF     = 0
       if(multiPhase) then 
-         NSE%nbPhiF     = getNbNI(NSE%FNI)
-         !!!!!!!
-         if(err==0) allocate(NSE%DFDT(FELDOF), stat=err)
+         NSE%NBUTFPSTAR = nbDOF
+         if(err==0) allocate(NSE%DFDT(FNBELDOF), stat=err)
          if(err==0) allocate(NSE%DFkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%F(FELDOF), stat=err)
-         if(err==0) allocate(NSE%FHat(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fi(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fii(FELDOF), stat=err)
+         if(err==0) allocate(NSE%F(FNBELDOF), stat=err)
+         if(err==0) allocate(NSE%FHat(FNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Fi(FNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Fii(FNBELDOF), stat=err)
          if(err==0) allocate(NSE%Fk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%FHatk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%GradFk(3,NSE%nbQuad3D), stat=err)
@@ -824,16 +813,23 @@
          if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%ASurfTens(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
-         !!!!!!!
-
-         NSE%NBUTFPSTAR = nbDOF
-         if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
-         if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          
 ! PARI
          NSE%maxIsoCoord = nbNode
          if(err==0) allocate(NSE%ISOCoord(3,NSE%maxIsoCoord), stat=err)
          
+         if(err==0) 
+     &   call newNI(NSE%P1NI,NSE%Quad3D,NSE%nbQuad3D,'P1LAGR',err)    
+         NSE%nbPhiP1 = getNbNI(NSE%P1NI)
+         
+         if(err==0) 
+     &   call newNI(NSE%P2NI,NSE%Quad3D,NSE%nbQuad3D,'P2LAGR',err)    
+         NSE%nbPhiP2 = getNbNI(NSE%P2NI)
+
+         if(err==0) 
+     &   call newNI(NSE%FNI,NSE%Quad3D,NSE%nbQuad3D,FPhiType,err)     
+         NSE%nbPhiF = getNbNI(NSE%FNI)
+
          if(NSE%isSurfTens)then
 ! RECONSTRUCTION DU GRADIENT ET DU HESSIEN
             NSE%nbKappa = nbGeoNode
@@ -842,7 +838,7 @@
             if(err==0) allocate(NSE%CapForcek(3,NSE%nbQuad3D),stat=err)
             if(err==0) allocate(NSE%GradFHat(3,nbGeoNode), stat=err)
             if(err==0) allocate(NSE%HesFHat(3,3,nbGeoNode), stat=err)
-            if(err==0) allocate(NSE%CapForceCoef(3,MAXNBELDOF),stat=err)
+            if(err==0) allocate(NSE%CapForceCoef(3,NBELDOF), stat=err)
 
             call DZEROS(nbGeoNode, NSE%kappa)
             call DZEROS(nbGeoNode, NSE%CapForce(1,:))
@@ -852,26 +848,22 @@
       endif 
 
 ! LA PRESSION
-      if(err==0) allocate(NSE%P(PELDOF), stat=err)
+      if(err==0) allocate(NSE%P(PNBELDOF), stat=err)
       if(err==0) allocate(NSE%GradPk(3,NSE%nbQuad3D), stat=err)
+
+      if(err==0) 
+     &   call newNI(NSE%PNI,NSE%Quad3D,NSE%nbQuad3D,PPhiType,err)   
+      NSE%nbPhiP = getNbNI(NSE%PNI)
 
 ! LE SYSTEME ELEMENTAIRE
 ! LA MATRICE
-      if(err==0) allocate(NSE%elMat(ELDOF,ELDOF), stat=err)
+      if(err==0) allocate(NSE%elMat(NBELDOF,NBELDOF), stat=err)
 
 ! LE MEMBRE DE DROITE
-      if(err==0) allocate(NSE%elRHS(ELDOF), stat=err)
+      if(err==0) allocate(NSE%elRHS(NBELDOF), stat=err)
 
 ! LES VARIABLES
-      if(err==0) allocate(NSE%eldUTFP(ELDOF), stat=err)
-
-! DOIT ETRE A LA FIN DES ALLOCATION
-      if(err /= 0) then 
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif 
+      if(err==0) allocate(NSE%eldUTFP(NBELDOF), stat=err)
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
       if(err /= 0) then 
@@ -881,6 +873,7 @@
          return
       endif 
 ! FIN DU BLOC D'ALLOCATION
+        
       NSE%INITIALIZED   = .true.     
      
       err = OK()
@@ -913,31 +906,12 @@
          return
       endif
 
-      call delNI(NSE%CDNI,err)
-      call delNI(NSE%UNI,err)
-      call delNI(NSE%TNI,err)
-      call delNI(NSE%FNI,err)
-      call delNI(NSE%PNI,err)
-      call delNI(NSE%P1NI,err)
-      call delNI(NSE%P2NI,err)
-
+      if(associated(NSE%elVertInd))    deallocate(NSE%elVertInd)
+      if(associated(NSE%elVert))       deallocate(NSE%elVert)
       if(associated(NSE%Cd0))          deallocate(NSE%Cd0)
       if(associated(NSE%Cd1))          deallocate(NSE%Cd1)
       if(associated(NSE%Cdk))          deallocate(NSE%Cdk)
-      if(associated(NSE%CD))           deallocate(NSE%CD)      
-      if(associated(NSE%CapForce))     deallocate(NSE%CapForce)
-      if(associated(NSE%CapForcek))    deallocate(NSE%CapForcek)
-      if(associated(NSE%CapForceCoef)) deallocate(NSE%CapForceCoef)
-      if(associated(NSE%UTFPSTAR))     deallocate(NSE%UTFPSTAR)
-      if(associated(NSE%GradFHat))     deallocate(NSE%GradFHat)
-      if(associated(NSE%HesFHat))      deallocate(NSE%HesFHat)
-      if(associated(NSE%kappa))        deallocate(NSE%kappa)
-      if(associated(NSE%SignedDist))   deallocate(NSE%SignedDist)
-      if(associated(NSE%ISOCoord))     deallocate(NSE%ISOCoord)
-
-
-      if(associated(NSE%elVertInd))    deallocate(NSE%elVertInd)
-      if(associated(NSE%elVert))       deallocate(NSE%elVert)
+      if(associated(NSE%CD))           deallocate(NSE%CD)
       if(associated(NSE%Forcek))       deallocate(NSE%Forcek) 
       if(associated(NSE%DivGammaUk))   deallocate(NSE%DivGammaUk) 
       if(associated(NSE%DUDT))         deallocate(NSE%DUDT)
@@ -969,6 +943,9 @@
       if(associated(NSE%Tk))           deallocate(NSE%Tk)
       if(associated(NSE%F))            deallocate(NSE%F)
       if(associated(NSE%FHat))         deallocate(NSE%FHat)
+      if(associated(NSE%CapForce))     deallocate(NSE%CapForce)
+      if(associated(NSE%CapForcek))    deallocate(NSE%CapForcek)
+      if(associated(NSE%CapForceCoef)) deallocate(NSE%CapForceCoef)
       if(associated(NSE%Fi))           deallocate(NSE%Fi)
       if(associated(NSE%Fii))          deallocate(NSE%Fii)
       if(associated(NSE%T))            deallocate(NSE%T)
@@ -980,10 +957,14 @@
       if(associated(NSE%UHalf))        deallocate(NSE%UHalf)
       if(associated(NSE%UHalfk))       deallocate(NSE%UHalfk)
       if(associated(NSE%U))            deallocate(NSE%U)
+      if(associated(NSE%Quad3DK))     deallocate(NSE%Quad3DK)
       if(associated(NSE%elMat))        deallocate(NSE%elMat)
       if(associated(NSE%eldUTFP))      deallocate(NSE%eldUTFP)
       if(associated(NSE%elRHS))        deallocate(NSE%elRHS)
       if(associated(NSE%elNumbr))      deallocate(NSE%elNumbr)
+      if(associated(NSE%UTFPSTAR))     deallocate(NSE%UTFPSTAR)
+      if(associated(NSE%GradFHat))     deallocate(NSE%GradFHat)
+      if(associated(NSE%HesFHat))      deallocate(NSE%HesFHat)
       if(associated(NSE%HesFk))        deallocate(NSE%HesFk)
       if(associated(NSE%DForcek))      deallocate(NSE%DForcek)
       if(associated(NSE%nuTurbk))      deallocate(NSE%nuTurbk)
@@ -991,6 +972,7 @@
       if(associated(NSE%aTurbk))       deallocate(NSE%aTurbk)
       if(associated(NSE%daTurbk))      deallocate(NSE%daTurbk)
       if(associated(NSE%DivGradTk))    deallocate(NSE%DivGradTk)
+      if(associated(NSE%kappa))        deallocate(NSE%kappa)
       if(associated(NSE%ArhoMassU))    deallocate(NSE%ArhoMassU)
       if(associated(NSE%ArhoConvU))    deallocate(NSE%ArhoConvU)
       if(associated(NSE%AmuDiffU))     deallocate(NSE%AmuDiffU)
@@ -1004,32 +986,19 @@
       if(associated(NSE%ACentrifugal)) deallocate(NSE%ACentrifugal)
       if(associated(NSE%ASurfTens))    deallocate(NSE%ASurfTens)
       if(associated(NSE%AViscDiss))    deallocate(NSE%AViscDiss)
-      if(associated(NSE%Quad3DK))      deallocate(NSE%Quad3DK)
+      if(associated(NSE%SignedDist))   deallocate(NSE%SignedDist)
+      if(associated(NSE%ISOCoord))     deallocate(NSE%ISOCoord)
+      
+      call delNI(NSE%UNI, err)
+      call delNI(NSE%TNI, err)
+      call delNI(NSE%FNI, err)
+      call delNI(NSE%PNI, err)
+      call delNI(NSE%CDNI, err)
+      call delNI(NSE%P1NI, err)
+      call delNI(NSE%P1NI, err)
 
-      nullify(NSE%Quad3DK)
-      nullify(NSE%Quad2D)
-      nullify(NSE%Weight2D)
       nullify(NSE%Quad3D)
       nullify(NSE%Weight3D)
-      nullify(NSE%CD)
-      nullify(NSE%Cdk)
-      nullify(NSE%Cd0)
-      nullify(NSE%Cd1)
-      nullify(NSE%CapForce)
-      nullify(NSE%CapForcek)
-      nullify(NSE%CapForceCoef)      
-      nullify(NSE%UTFPSTAR)
-      nullify(NSE%GradFHat)
-      nullify(NSE%HesFHat)
-      nullify(NSE%kappa)      
-      nullify(NSE%ISOCoord)
-      nullify(NSE%SignedDist)
-      nullify(NSE%MD)
-      nullify(NSE%ED)
-      nullify(NSE%PD)
-      nullify(NSE%TSD)
-      nullify(NSE%QD)
-
       nullify(NSE%OmegaUk)
       nullify(NSE%GammaUk)
       nullify(NSE%GradUk)
@@ -1040,6 +1009,10 @@
       nullify(NSE%DTDT)
       nullify(NSE%DUDT)
       nullify(NSE%DivGammaUk)
+      nullify(NSE%CD)
+      nullify(NSE%Cdk)
+      nullify(NSE%Cd0)
+      nullify(NSE%Cd1)
       nullify(NSE%elVert)
       nullify(NSE%elVertInd)
       nullify(NSE%Forcek)
@@ -1063,6 +1036,9 @@
       nullify(NSE%Tk)
       nullify(NSE%F)
       nullify(NSE%FHat)
+      nullify(NSE%CapForce)
+      nullify(NSE%CapForcek)
+      nullify(NSE%CapForceCoef)
       nullify(NSE%Fi)
       nullify(NSE%Fii)
       nullify(NSE%T)
@@ -1074,10 +1050,14 @@
       nullify(NSE%UHalf)
       nullify(NSE%UHalfk)
       nullify(NSE%U)
+      nullify(NSE%Quad3DK)
       nullify(NSE%elMat)
       nullify(NSE%eldUTFP)
       nullify(NSE%elRHS)
       nullify(NSE%elNumbr)
+      nullify(NSE%UTFPSTAR)
+      nullify(NSE%GradFHat)
+      nullify(NSE%HesFHat)
       nullify(NSE%HesFk)
       nullify(NSE%DForcek)
       nullify(NSE%nuTurbk)
@@ -1085,6 +1065,7 @@
       nullify(NSE%aTurbk)
       nullify(NSE%daTurbk)
       nullify(NSE%DivGradTk)
+      nullify(NSE%kappa)
       nullify(NSE%ArhoMassU)
       nullify(NSE%ArhoConvU)
       nullify(NSE%AmuDiffU)
@@ -1098,7 +1079,14 @@
       nullify(NSE%ACentrifugal)
       nullify(NSE%ASurfTens)
       nullify(NSE%AViscDiss)
-  
+      nullify(NSE%ISOCoord)
+      nullify(NSE%SignedDist)
+      nullify(NSE%MD)
+      nullify(NSE%ED)
+      nullify(NSE%PD)
+      nullify(NSE%TSD)
+      nullify(NSE%QD)
+
       NSE%INITIALIZED = .false.
 
       err = OK()
@@ -1294,8 +1282,6 @@
 ! VARIABLE(S)
       character(len=16)                         :: ISOFilename  = ""
 
-      type(NodalInterp)                         :: FtNI
-
       integer                                   :: LBND
       integer                                   :: UBND
 
@@ -1324,16 +1310,19 @@
       integer                                   :: v2
 
       integer                                   :: nbPhiF
-      integer                                   :: degF
       character(len=16)                         :: FPhiType
+      type(NodalInterp)                         :: FiNI
+      double precision, dimension(:), pointer   :: PhiFi     =>NULL()
+      double precision, dimension(:,:), pointer :: GradPhiF =>NULL()
 
-      double precision, dimension(3,2)          :: xt
+      double precision, dimension(3)            :: xt
       double precision, dimension(3)            :: dxtdt
+      double precision, dimension(3,2)          :: xdum
       double precision                          :: t
       double precision                          :: tol
-      double precision,dimension(2)             :: Ft
-      double precision,dimension(2)             :: Fv1
-      double precision,dimension(2)             :: Fv2
+      double precision, dimension(2)             :: Ft
+      double precision, dimension(2)             :: Fv1
+      double precision, dimension(2)             :: Fv2
       double precision, dimension(3,2)          :: GradF
       double precision                          :: dFtdt
       double precision                          :: ISO
@@ -1359,9 +1348,7 @@
       elNbEdge = getElNbEdge(NSE%ED, err)
       call getElEdgeGraph(NSE%ED, elGraph, err)
 
-      FPhiType = getNIType(NSE%FNI)
-      degF  = getNIDeg(NSE%FNI)
-
+      FPhiType = getVarInterpType(NSE%ED,'F',err)
       iso = getNSPseudoConcISO()
       
 ! RECUPERATION DE DONNEE DU MAILLAGE 
@@ -1396,9 +1383,14 @@
 
       nbEdge = getGraphNbEdge(G)
 
-! FONCTIONS D'INTERPOLATION
-      call newNI(FtNI, SCoord(:,:), 1, FPhiType, err)
-
+! FONCTIONS D'INTERPOLATION 
+      call newNI(FiNI,SCoord,1,FPhiType,err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err,from, message)
+         return
+      endif
 
       NSE%nbISOCoord = 0
       tol = 1.0d1*epsilon(1.0d0)
@@ -1443,18 +1435,19 @@
          if(ISOINF .and. ISOSUP)then
 ! INITIALISATION DU PARCOURS DU GRAPHE DU RAFFINEMENT
             call POPEdgeInit(G,err)
-            FPhiType = getNIType(NSE%FNI)
+
 ! LE PARCOURS PROPREMENT DIT
             do k = 1, nbEdge
                call POPEdge(G,v1,v2,err)
 ! SOMMET 1
-               xt(:,1) = SCoord(:,v1)
-               call evalNI(FtNI, xt, 1, err)
-               call InterpNI(FtNI, NSE%F,Fv1,err)
+               xdum(:,1) = SCoord(:,v1)
+               call evalNI(FiNI, xdum, 1, err)
+               call interpNI(FiNI, NSE%F, Fv1, err)
+               
                Fv1(1) = Fv1(1) - iso
 
                if(ABS(Fv1(1)) <= tol)then
-                  call El2ElK(SCoord(:,v1), NSE%elVert, ISOCoord,err)
+                  call el2elk(SCoord(:,v1), NSE%elVert, ISOCoord,err)
 
                   if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
                      allocate(ptrTmp(3,NSE%maxIsoCoord+nbNode),stat=err)
@@ -1491,13 +1484,14 @@
                endif 
 
 ! SOMMET 2
-               xt(:,1) = SCoord(:,v2)
-               call evalNI(FtNI, xt, 1, err)
-               call InterpNI(FtNI, NSE%F,Fv2,err)
+               xdum(:,1) = SCoord(:,v2)
+               call evalNI(FiNI, xdum, 1, err)
+               call interpNI(FiNI, NSE%F, Fv2, err)
+               
                Fv2(1) = Fv2(1) - iso
 
                if(ABS(Fv2(1)) <= tol)then
-                  call El2ElK(SCoord(:,v2), NSE%elVert, ISOCoord,err)
+                  call el2elk(SCoord(:,v2), NSE%elVert, ISOCoord,err)
 
                   if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
                      allocate(ptrTmp(3,NSE%maxIsoCoord+nbNode),stat=err)
@@ -1534,18 +1528,20 @@
                endif 
 
 ! ON UTILISE LE THEOREME DE LA VALEUR INTERMEDIAIRE.
-               if(MIN(Fv1(1),Fv2(1))< tol .and. 
-     &                          MAX(Fv1(1),Fv2(1))>tol)then
+               if(MIN(Fv1(1),Fv2(1)) < tol .and. 
+     &            MAX(Fv1(1),Fv2(1)) > tol)then
 ! MINI NEWTON
 ! INITIALISATION
-                  n       = 0
-                  t       = 0.5d0
-                  xt(:,1) = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
-                  dxtdt   = SCoord(:,v2) - SCoord(:,v1)
+                  n     = 0
+                  t     = 0.5d0
+                  xt    = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
+                  dxtdt = SCoord(:,v2) - SCoord(:,v1)
 
 ! EVALUATION DE Ft = F(xt) = F(t*v2 + (1-t)*v1)
-                  call evalNI(FtNI, xt, 1, err)
-                  call InterpNI(FtNI, NSE%F, Ft,err) 
+                  xdum(:,1) = xt
+                  call evalNI(FiNI, xdum, 1, err)
+                  call interpNI(FiNI, NSE%F, Ft, err)
+                  
                   Ft(1) = Ft(1) - ISO
 
                   do while(ABS(Ft(1)) > tol .and. n <= 10 .and. 
@@ -1553,8 +1549,10 @@
                      n = n + 1
 
 ! EVALUATION DE GradF = (dFdx, dFdy, dFdz)^T
-                     call EvalNIGrad(FtNI, xt, 1, err)
-                     call InterpNIGrad(FtNI, NSE%F, GradF, err)
+                     xdum(:,1) = xt
+                     call evalNIGrad(FiNI, xdum, 1, err)
+                     call interpNIGrad(FiNI, NSE%F, GradF, err)
+
 
 ! EVALUATION DE dFtdt = <GradF, dxtdt> 
                      dFtdt = GradF(1,1)*dxtdt(1) +
@@ -1570,17 +1568,18 @@
                      t = t - Ft(1)/dFtdt
 
 ! MISE-A-JOURS DE xt
-                     xt(:,1) = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
+                     xt = (1.0d0-t)*SCoord(:,v1) + SCoord(:,v2)*t
 
 ! EVALUATION DE Ft
-                     call EvalNI(FtNI, xt, 1, err)
-                     call InterpNI(FtNI, NSE%F,Ft,err)
+                     xdum(:,1) = xt
+                     call evalNI(FiNI, xdum, 1, err)
+                     call interpNI(FiNI, NSE%F, Ft, err)
+                     
                      Ft(1) = Ft(1) - iso
                   enddo
 
-                  if(ABS(Ft(1)) <= tol .and. t > 0.0d0 .and. 
-     &                         t < 1.0d0)then
-                     call El2ElK(xt(:,1), NSE%elVert, ISOCoord, err)
+                  if(ABS(Ft(1))<=tol .and. t>0.0d0 .and. t<1.0d0)then
+                     call el2elk(xt, NSE%elVert, ISOCoord, err)
 
                      if(NSE%nbISOCoord >= NSE%maxIsoCoord) then 
                         allocate
@@ -1626,7 +1625,7 @@
      &  call runtime('Localisation de la surface libre', ti,tf)
      
 ! DESALLOCATION
-      call delNI(FtNI,err)
+      call delNI(FiNI, err)
 
       call delEdgeGraph(G,err)
 
@@ -1660,11 +1659,11 @@
       double precision                          :: FBary
       double precision, dimension(3)            :: GradF
       double precision, dimension(3,3)          :: HesF
-      type(NodalInterp)                         :: DistNI
-      double precision, dimension(:,:), pointer :: Phi
-      integer                                   :: nbPhi
-      character(len=16)                         :: PhiType
-      double precision, dimension(3,2)          :: Barycenter
+      type(NodalInterp)                         :: FSNI
+      double precision, dimension(:,:), pointer :: PhiFS
+      integer                                   :: nbPhiFS
+      double precision, dimension(3)            :: Barycenter
+      double precision, dimension(3,2)          :: vdum
       double precision                          :: ISO
       integer                                   :: FnbDOF
       integer, dimension(:), pointer            :: FNumbr     =>NULL()
@@ -1690,7 +1689,6 @@
       nbElement = getMeshNbElement(NSE%MD,err)
       nbGeoNode = getMeshNbGeoNode(NSE%MD,err)
       elNbVert  = getElNbVert(NSE%ED,err)
-      PhiType   = getNIType(NSE%FNI)
       ISO       = getNSPseudoConcISO()
 
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
@@ -1698,7 +1696,7 @@
       FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
 
 ! ALLOCATION 
-      if(err==0) allocate(Dist(nbElement), stat=err)
+      allocate(Dist(nbElement), stat=err)
       if(err==0) allocate(SamplePt(3,nbElement),stat=err)
       if(err /= OK())then 
          err = MEMORY_ERR()
@@ -1707,30 +1705,31 @@
       endif
 
 ! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
-      Barycenter(:,1) = getElBarycenter(NSE%ED, err)
+      Barycenter = getElBarycenter(NSE%ED, err)
       
 ! LISTE DES POINTS D'ECHANTILLONNAGE
       do e = 1, nbElement
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
-         call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
+         call el2elk(Barycenter, NSE%elVert, SamplePt(:,e), err)
       enddo 
 
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
      & (
-     & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%UTFPSTAR,
+     & NSE%QD, NSE%MD, NSE%ED, 'F',NSE%RecType,NSE%UTFPSTAR,
      & NSE%GradFHat, NSE%HesFHat, err
      & )
 
 ! ON PASSE EN LINEAIRE
-      if(err==OK()) call NewNI(DistNI,Barycenter,1,'P1LAGR',err)
-
+      vdum(:,1) = Barycenter
+      if(err==OK()) call newNI(FSNI, vdum, 1, 'P1LAGR', err)
       if(err /= OK())then 
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
          call WriteErrMessage(err,from, message)
       endif
-      call getNI(DistNI, Phi, err)
+      call getNI(FSNI, PhiFS, err)
+      nbPhiFS = getNbNI(FSNI)
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
          call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
@@ -1738,13 +1737,13 @@
          HesF  = 0.0d0
 
 ! EVALUATION DES DERIVEES AU BARYCENTRE (A LA MAIN)
-         do i = 1, nbPhi
+         do i = 1, nbPhiFS
             k = NSE%elVertInd(i)
-            GradF = GradF + NSE%GradFHat(:,k)*Phi(i,1)
-            HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i,1)
+            GradF = GradF + NSE%GradFHat(:,k)*PhiFS(i,1)
+            HesF  = HesF  + NSE%HesFHat(:,:,k)*PhiFS(i,1)
          enddo
 
-         Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
+         Dist(e) = NSCurvature(NSE%PD, GradF, HesF, NSE%eps)
       enddo 
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
@@ -1763,11 +1762,11 @@
       deallocate(SamplePt)
       nullify(SamplePt)
 
-      call delNI(DistNI,err)
+      call delNI(FSNI,err)
 
       err = OK()
       return
-      end subroutine CapForceLinFitting       
+      end subroutine CapForceLinFitting      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1786,10 +1785,7 @@
 
 
 ! MISE-A-JOURS DES POINTS DE CONTROLE DEFINISSANT LE DOMAINE FICTIF.
-      NSECtrlPtUpdate = MeshCtrlPtUpdate
-     &  (
-     &  NSE%MD, NSE%ED, time, err
-     &  )
+      NSECtrlPtUpdate = MeshCtrlPtUpdate(NSE%MD, time, err)
 
       err = OK()
       return
@@ -1821,7 +1817,7 @@
       integer, dimension(:), pointer            :: C1Numbr     => NULL()
       integer, dimension(:), pointer            :: C2Numbr     => NULL()
       integer, dimension(:), pointer            :: C3Numbr     => NULL()
-      integer                                   :: CNbDOF
+      integer                                   :: LiNbDOF
       
       double precision, dimension(:,:), pointer :: CtrlPtCoord => NULL()
       double precision, dimension(:,:), pointer :: CtrlPtVel   => NULL()      
@@ -1829,13 +1825,11 @@
       integer                                   :: AMatDim     = 0
 
       integer, dimension(:), pointer            :: PNumbr      => NULL()
-      integer                                   :: PnbDOF
+      integer                                   :: PNbDOF
 
-      type(NodalInterp)                         :: UNI2D
-      double precision, dimension(:), pointer   :: PhiU        => NULL()
-      double precision, dimension(:,:), pointer   :: PhiUtemp  => NULL()
+      type(NodalInterp)                         :: UNI
+      double precision, dimension(:,:), pointer :: PhiU        => NULL()
       character(len=16)                         :: UPhiType
-      integer                                   :: degU
       integer                                   :: nbPhiU
       integer                                   :: idum
       double precision, dimension(3)            :: Ustar
@@ -1852,8 +1846,8 @@
 ! RECCUPERATION DE DONNEES DU MAILLAGE
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim (AMat)
-      CNbDOF     = getMeshVarNbDOF(NSE%MD, 'C', err)
-      PnbDOF    = getMeshVarNbDOF(NSE%MD, 'P', err)
+      LiNbDOF   = getMeshVarNbDOF(NSE%MD, 'C', err)
+      PNbDOF    = getMeshVarNbDOF(NSE%MD, 'P', err)
 
       call getMeshVarNumbr(NSE%MD, 'C1', C1Numbr, err)
       call getMeshVarNumbr(NSE%MD, 'C2', C2Numbr, err)
@@ -1864,13 +1858,13 @@
       call getMeshCtrlPtVel(NSE%MD, CtrlPtVel, err)
 
 ! ALLOCATION
-      UPhiType = getNIType(NSE%UNI)
-      degU     = getNIDeg(NSE%UNI)
+      UPhiType = getVarInterpType(NSE%ED,'U1',err)
 
-!       call newPhi(UPhiType, PhiU, nbPhiU, err)
+      call newNI(UNI,xi,1,UPhiType,err)
+      nbPhiU = getNbNI(UNI)
 
 ! DEBUT DE L'ASSEMBLAGE
-      do m = 1, CNbDOF
+      do m = 1, LiNbDOF
          e = CtrlPtEl(m)
          x = CtrlPtCoord(1:3,m)
          Ustar = CtrlPtVel(1:3,m)
@@ -1879,11 +1873,9 @@
             call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
             call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
             call elK2el(x, NSE%elVert, xi(:,1), err)
-            call newNI(UNI2D,xi,1,UPhiType,err)
-            call getNI(UNI2D,PhiUTemp,err)
-            PhiU = PhiUTemp(:,1)
-!             call evalPhi(xi, UPhiType, PhiU, err)
-            
+            call evalNI(UNI,xi,1,err)
+            call getNI(UNI,PhiU,err)
+
 ! IMPOSITION DES CONDITIONS DE DIRICHLET AUX POINTS DE CONTROLES
             numi  = C1Numbr(m)
             pnumi = PERM(numi)
@@ -1899,7 +1891,7 @@
 
 ! AJOUT DE KLU ET KLUT AU SYSTEME GLOBAL
             do n = 1, nbPhiU
-! UL1
+! UC1
                numi  = C1Numbr(m)
                numj  = NSE%elNumbr(n)
                pnumi = PERM(numi)
@@ -1907,16 +1899,16 @@
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
 
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                  call addMat(AMat, pnumi, pnumj, PhiU(n,1), err)
                   if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                  call addMat(AMat, pnumj, pnumi, PhiU(n,1), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n,1)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n,1)
 
-! VL2
+! VC2
                numi  = C2Numbr(m)
                numj  = NSE%elNumbr(n + nbPhiU)
                pnumi = PERM(numi)
@@ -1924,16 +1916,16 @@
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
 
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                  call addMat(AMat, pnumi, pnumj, PhiU(n,1), err)
                   if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                  call addMat(AMat, pnumj, pnumi, PhiU(n,1), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n,1)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n,1)
 
-! WL3
+! WC3
                numi  = C3Numbr(m)
                numj  = NSE%elNumbr(n + 2*nbPhiU)
                pnumi = PERM(numi)
@@ -1941,14 +1933,14 @@
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
 
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                  call addMat(AMat, pnumi, pnumj, PhiU(n,1), err)
                   if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                  call addMat(AMat, pnumj, pnumi, PhiU(n,1), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n,1)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n,1)
             enddo
 
 ! PENALISATION
@@ -1998,7 +1990,7 @@
       enddo 
 
 ! PENALISATION SUITE 
-      do m = 1, PnbDOF
+      do m = 1, PNbDOF
          numj = PNumbr(m) 
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
@@ -2010,8 +2002,7 @@
          endif
       enddo
 
-!       call delPhi(PhiU, err)
-      call delNI(UNI2D, err)
+      call delNI(UNI,err)
 
       err = OK()
       return
@@ -2046,16 +2037,16 @@
       integer                                   :: pnumj        = 0
 
       integer, dimension(:), pointer            :: DNumbr      => NULL()
-      integer                                   :: DnbDOF 
+      integer                                   :: DNbNode 
 
-      integer, dimension(:), pointer            :: U1numbr     => NULL()
+      integer, dimension(:), pointer            :: U1Numbr     => NULL()
       integer                                   :: U1nbDOF 
 
-      integer, dimension(:), pointer            :: U2numbr     => NULL()
-      integer                                   :: U2nbDOF 
+      integer, dimension(:), pointer            :: U2Numbr     => NULL()
+      integer                                   :: U2NbNode 
 
-      integer, dimension(:), pointer            :: U3numbr     => NULL()
-      integer                                   :: U3nbDOF 
+      integer, dimension(:), pointer            :: U3Numbr     => NULL()
+      integer                                   :: U3NbNode 
       
       double precision, dimension(:,:), pointer :: DirCndCoord => NULL()
       integer, dimension(:), pointer            :: DirCndTag   => NULL()
@@ -2082,24 +2073,24 @@
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
 
-      DnbDOF = getMeshVarNbDOF(NSE%MD, 'D', err)
+      DNbNode = getMeshVarNbDOF(NSE%MD, 'D', err)
       call getMeshVarNumbr(NSE%MD, 'D', DNumbr, err)
 
       U1nbDOF = getMeshVarNbDOF(NSE%MD, 'U1', err)
-      call getMeshVarNumbr(NSE%MD, 'U1', U1numbr, err)
+      call getMeshVarNumbr(NSE%MD, 'U1', U1Numbr, err)
 
-      U2nbDOF = getMeshVarNbDOF(NSE%MD, 'U2', err)
-      call getMeshVarNumbr(NSE%MD, 'U2', U2numbr, err)
+      U2NbNode = getMeshVarNbDOF(NSE%MD, 'U2', err)
+      call getMeshVarNumbr(NSE%MD, 'U2', U2Numbr, err)
 
-      U3nbDOF = getMeshVarNbDOF(NSE%MD, 'U3', err)
-      call getMeshVarNumbr(NSE%MD, 'U3', U3numbr, err)
+      U3NbNode = getMeshVarNbDOF(NSE%MD, 'U3', err)
+      call getMeshVarNumbr(NSE%MD, 'U3', U3Numbr, err)
       
       call getMeshDirCndCoord(NSE%MD, DirCndCoord, err)
       call getMeshDirCndTag(NSE%MD, DirCndTag, err)
       call getMeshDirCndNodeNb(NSE%MD, DirCndNodeNb, err)
 
 ! ASSEMBLAGE
-      do i = 1, DnbDOF
+      do i = 1, DnbNode
          x      = DirCndCoord(1:3,i)
          tag    = DirCndTag(i)
          NodeNb = DirCndNodeNb(i)
@@ -2116,7 +2107,7 @@
          LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
 
 ! COMPOSANTE U
-         numj = U1numbr(nodeNb)
+         numj = U1Numbr(nodeNb)
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
 
@@ -2134,7 +2125,7 @@
          RHS(pnumi) = RHS(pnumi) - UTFP(numj)*nx(1)
 
 ! COMPOSANTE V
-         numj = U2numbr(nodeNb)
+         numj = U2Numbr(nodeNb)
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
 
@@ -2151,7 +2142,7 @@
          RHS(pnumi) = RHS(pnumi) - UTFP(numj)*nx(2)
 
 ! COMPOSANTE W
-         numj = U3numbr(nodeNb)
+         numj = U3Numbr(nodeNb)
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
 
@@ -2214,6 +2205,7 @@
       integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
       integer, dimension(:), pointer            :: QDataList   => NULL()
 
+      type(NodalInterp)                         :: UNI
       double precision, dimension(:,:), pointer :: PhiU        => NULL()
       double precision, dimension(:,:), pointer :: Coord       => NULL()
       double precision, dimension(:,:), pointer :: Quad2D3D   => NULL()
@@ -2222,15 +2214,12 @@
       double precision, dimension(3,4)          :: tetraVert
       double precision                          :: AreaJac
       character(len=16)                         :: UPhiType
-      integer                                   :: degU
       integer                                   :: nbPhiU
       integer                                   :: tag
       integer                                   :: flag
       double precision                          :: Qx
       double precision, dimension(16)           :: Q
       double precision, dimension(3)            :: Nx
-
-      type(NodalInterp)                         :: UNI2D
 
 ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
 ! LE MOMENT.
@@ -2251,12 +2240,11 @@
       call getMeshDebitData(NSE%MD, QDataList, err)
 
 ! ALLOCATION
-      UPhiType = getNIType(NSE%UNI)
-      nbPhiU   = getNbNi(NSE%UNI)
+      UPhiType = getVarInterpType(NSE%ED,'U1',err)
 
       allocate(Quad2D3D(3,NSE%nbQuad2D), stat=err)
-      if(err == 0) call newNI(UNI2D,Quad2D3D,NSE%nbQuad2D,UPhiType, err) 
-
+      if(err==0) call newNI(UNI, Quad2D3D, NSE%nbQuad2D, UPhiType, err)
+      nbPhiU = getNbNi(UNI)
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
@@ -2265,7 +2253,7 @@
       endif
 
       Q      = 0.0d0
-      
+
       do m = 1, QNbData
 ! LECTURE DES DONNEES 
          QData = SurfElTag(1:5,QDataList(m))
@@ -2280,20 +2268,19 @@
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
 
 ! PREPARATION DE L'INTEGRATIONO
-         tetraVert = NSE%elVert(1:3,1:4)
+         tetraVert = NSE%elVert
          AreaJac   = AreaJacobian(triaVert)
 
-! TRANSFERE DES POINTS DE GAUSS DU TRIANGLE DE REFERENCE DANS LE 
+! TRANSFERE DES POINTS DE Quad DU TRIANGLE DE REFERENCE DANS LE 
 ! TETRAEDRE DE REFERENCE ET EVALUATION DES FONCTIONS TESTS EN CES 
 ! POINTS.
          call coord2DCoord3D
      &   (
      &   NSE%Quad2D, NSE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
      &   )
-
-         call evalNI(UNI2D, Quad2D3D, NSE%nbQuad2D, err)
-         call getNI(UNI2D, PhiU, err)
-
+         call evalNI(UNI, Quad2D3D, NSE%nbQuad2D, err)
+         call getNI(UNI, PhiU, err)
+         
          Qx = Debit(tag, time, Nx, flag)
          Q(flag) = Qx
 
@@ -2349,7 +2336,7 @@
       deallocate(NxPhiU)
       nullify(NxPhiU)
 
-      call delNI(UNI2D, err)
+      call delNI(UNI, err)
 
       err = OK()
       return
@@ -2358,7 +2345,7 @@
 !                                                                      !
 !======================================================================!
 
-!                     DEFINITION DES PROBLEMES                         !
+!                     DEFINITION DES PTOBLEMES                         !
 
 !======================================================================!
 !                                                                      !
@@ -2387,9 +2374,9 @@
       integer                                   :: k
       integer                                   :: idum
       integer                                   :: LBND, UBND
-      integer                                   :: UELDOF
-      integer                                   :: FELDOF
-      integer                                   :: ELDOF
+      integer                                   :: UNBELDOF
+      integer                                   :: FNBELDOF
+      integer                                   :: NBELDOF
       double precision                          :: jac
       integer                                   :: elNbVert
       double precision, dimension(3)            :: Omega
@@ -2415,9 +2402,9 @@
       call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
       call getMeshElVertInd(NSE%MD,e,NSE%elVertInd,err)
 
-      FELDOF = getVarNBELDOF(NSE%ED,'F',err)
-      UELDOF = getVarNBELDOF(NSE%ED,'U1',err)
-      ELDOF  = getVarNBELDOF(NSE%ED,'',err)           
+      FNBELDOF = getVarNBELDOF(NSE%ED,'F',err)
+      UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
+      NBELDOF  = getVarNBELDOF(NSE%ED,'',err)     
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
       call BkMat(NSE%elVert, NSE%Bk, jac, err)
@@ -2430,10 +2417,12 @@
 
 
 !                     PREPARATION DES VARIABLES
+
+!                     PREPARATION DES VARIABLES
 !----------------------------------------------------------------------!
 !                       LE CHAMP DE VITESSE
       if(getVarDOF(NSE%ED, 'U1', err)>0)then
-            NSE%nbPhiU = getNbNI(NSE%UNI)
+         NSE%nbPhiU = getNbNI(NSE%UNI)
 
 ! LES COEFFICIENTS 
          i = 1
@@ -2455,9 +2444,8 @@
          call getBkNIGrad(NSE%UNI, NSE%BkGradPhiU, err)
          call getBKNIHes(NSE%UNI, NSE%BkHesPhiU, err)
 
-
 ! CAS TRANSITOIRE
-      if(NSE%unsteady)then
+         if(NSE%unsteady)then
             i = 1
             j = NSE%nbPhiU
             call getElVarCoef
@@ -2504,31 +2492,31 @@
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-          call TimeDiff
+            call TimeDiff
      &      (
      &      NSE%TSD, 3*NSE%nbPhiU, NSE%U, NSE%Ui, NSE%Uii, 
      &      NSE%NSTIMESCHEME, NSE%DUDT, NSE%Udt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-          call VectInterpNI(NSE%UNI,NSE%dUdt,NSE%dUkdt,err)
-      endif
+            call VectInterpNI(NSE%UNI,NSE%dUdt,NSE%dUkdt,err)
+         endif
       
 ! INTERPOLATION DE U EN TOUT POINT DE GAUSS
-      call VectInterpNI(NSE%UNI, NSE%U, NSE%Uk, err)
+         call VectInterpNI(NSE%UNI, NSE%U, NSE%Uk, err)
 
 
 ! INTERPOLATION DE GRADU EN TOUT POINT DE GAUSS
-      call VectInterpBkNIGrad(NSE%UNI,NSE%U,NSE%GradUk,err)
+         call VectInterpBkNIGrad(NSE%UNI,NSE%U,NSE%GradUk,err)
 
 ! INTERPOLATION DE GAMMAU EN TOUT POINT DE GAUSS
-      call VectInterpBkNIGamma(NSE%UNI,NSE%U,NSE%GammaUk,err)
+         call VectInterpBkNIGamma(NSE%UNI,NSE%U,NSE%GammaUk,err)
 
 ! INTERPOLATION DE OMEGA EN TOUT POINT DE GAUSS
-      call VectInterpBkNIOmega(NSE%UNI, NSE%U,NSE%OmegaUk,err)
+         call VectInterpBkNIOmega(NSE%UNI, NSE%U,NSE%OmegaUk,err)
 
 ! INTERPOLATION DE DIVGAMMA
-      call VectInterpBkNIDivGamma(NSE%UNI, NSE%U, NSE%DivGammaUk, err)
+         call VectInterpBkNIDivGamma(NSE%UNI,NSE%U,NSE%DivGammaUk,err)
 
       endif 
       
@@ -2536,7 +2524,7 @@
 !                       LA TEMPERATURE 
 
       if(getVarDOF(NSE%ED,'T',err)>0)then
-            NSE%nbPhiT = getNbNI(NSE%TNI)
+         NSE%nbPhiT = getNbNI(NSE%TNI)
 ! LES COEFFICIENTS 
          call getElVarCoef(NSE%ED,'T',NSE%elNumbr,UTFP,NSE%T,err)
 
@@ -2600,12 +2588,13 @@
          call evalBkNIHes(NSE%FNI, NSE%Bk, err)
          call getNI(NSE%FNI, NSE%PhiF, err)
          call getBkNIGrad(NSE%FNI, NSE%BkGradPhiF, err)
+         
 ! TENSION SUPERFICIELLE AVEC DERIVEES NON RECONSTRUITES
          call getBKNIHes(NSE%FNI, NSE%BkHesPhiF, err)
 
 ! SUPPORT POUR L'UTILISATION DE SCHEMAS DE TEMPS DIFFERENTS
 ! POUR NAVIER-Stokes ET L'EQUATION DE TRANSPORT
-         call DCOPY(3*UELDOF, NSE%U, 1, NSE%UHalf,1)
+         call DCOPY(3*UNBELDOF, NSE%U, 1, NSE%UHalf,1)
 
 ! CALCUL DE LA MASSE (CE N'EST PAS UNE ERREUR, IL FAUT QUE 
 ! Fi CONTIENNE LES VALEURS DE F DANS LE CAS PERMANENT)
@@ -2637,8 +2626,8 @@
             if(trim(NSE%TRTIMESCHEME) == 'IMR'  .and.
      &         .not. trim(NSE%NSTIMESCHEME) /= 'IMR') then
 
-               call DAXPY(3*UELDOF, 1.0d0, NSE%Ui, 1, NSE%UHalf,1)
-               call DSCAL(3*UELDOF, 0.5d0, NSE%UHalf, 1)
+               call DAXPY(3*UNBELDOF, 1.0d0, NSE%Ui, 1, NSE%UHalf,1)
+               call DSCAL(3*UNBELDOF, 0.5d0, NSE%UHalf, 1)
             endif
 ! INTERPOLATION DE LA DERIVEE 
             call InterpNI(NSE%FNI,NSE%dFdt,NSE%dFkdt,err)
@@ -2703,8 +2692,8 @@
       if(diff)then
          call NSDViscosity
      &   (
-     &   NSE%PD, NSE%nbQuad3D, 1, NSE%UNI, 
-     &   NSE%GammaUk, NSE%dmuk1, NSE%dU, err
+     &   NSE%PD, NSE%nbQuad3D, 1, NSE%UNI, NSE%GammaUk, NSE%dmuk1, 
+     &   NSE%dU, err
      &   )
       endif
 
@@ -2717,10 +2706,8 @@
 ! FLUIDE 2
       if(NSE%multiPhase) then
          call NSDensity(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2, err)
-         call NSViscosity
-     &   (
-     &   NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk2,err
-     &   )
+         call 
+     &   NSViscosity(NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk2,err)
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
          call 
@@ -2732,8 +2719,8 @@
          if(diff)then
             call NSDViscosity
      &      (
-     &      NSE%PD, NSE%nbQuad3D, 2, NSE%UNI, 
-     &      NSE%GammaUk, NSE%dmuk2, NSE%dU, err
+     &      NSE%PD, NSE%nbQuad3D, 2, NSE%UNI, NSE%GammaUk, NSE%dmuk2, 
+     &      NSE%dU, err
      &      )
 
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
@@ -2768,7 +2755,7 @@
             j = NSE%elVertInd(i)
             NSE%CD(i) = NSE%CD0(j)
          enddo
-         call InterpNI(NSE%CDNI,NSE%CD, NSE%CDk,err)
+         call InterpNI(NSE%CDNI, NSE%CD, NSE%CDk, err)
 
 ! CALCUL DE LA VISCOTITE TURBULENTE ET DE SA DERIVEE
          call NSEddyViscosity
@@ -2776,16 +2763,16 @@
      &   NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta, NSE%GammaUk, 
      &   NSE%OmegaUk, NSE%nuTurbk, err
      &   )
-         
+
          if(diff)then
             call NSDEddyViscosity
      &      (
      &      NSE%EddyType, NSE%nbQuad3D, NSE%CDk, NSE%delta, 
-     &      NSE%UNI, NSE%GammaUk, NSE%OmegaUk, 
-     &      NSE%dnuTurbk, NSE%dU, err
+     &      NSE%UNI, NSE%GammaUk, NSE%OmegaUk, NSE%dnuTurbk, NSE%dU, 
+     &      err
      &      )
          endif
-         
+
 ! CALCUL DE LA DIFFUSIVITE THERMIQUE TURBULENTE ET DE SA DERIVEE
          if(NSE%thermic)then
             call NSEddyThermalDiffusivity
@@ -2798,9 +2785,7 @@
      &         (NSE%dnuTurbk,NSE%Prt,NSE%daTurbk,err)
             endif
          endif
-         
       endif   
-      
 !----------------------------------------------------------------------
 ! APPLICATION DES COEFFICIENTS ADIMENSIONNELS
       do k = 1, NSE%nbQuad3D
@@ -2858,13 +2843,13 @@
 !----------------------------------------------------------------------!
 ! LE TERME DE FORCE 
 
-! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
+! EVALUATION DES POINTS DE Quad SUR L'ELEMENT COURANT
       call coord2CoordK
      &  ( 
      &  NSE%Quad3D, NSE%nbQuad3D, NSE%elVert, NSE%Quad3DK, err
      &  )
 
-! ELAVUATION DE LA FORCE EN TOUT POINT DE GAUSS
+! ELAVUATION DE LA FORCE EN TOUT POINT DE Quad
       NSE%Forcek  = 0.0d0
       NSE%DForcek = 0.0d0
 
@@ -2878,7 +2863,7 @@
          if(NSE%isGravity) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) +
      &   NSE%AGravity(k)*Gravity(time)
-! &   NSE%AGravity*Gravity(time)  
+        
          if(NSE%isCentrifugal) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) -
      &   NSE%ACentrifugal(k)*Centrifugal(Omega,NSE%Quad3DK(:,k)) 
@@ -2887,15 +2872,15 @@
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) + 
      &   NSE%ASurfTens(k)*NSE%CapForcek(:,k)
       enddo
-      
+
 !----------------------------------------------------------------------!
 
 ! REMISE A ZERO DE LA MATRICE ET DU MEMBRE DE DROITE ELEMENTAIRE  
-      do i = 1, ELDOF
-         call DZEROS(ELDOF, NSE%elMat(1:ELDOF,i))
+      do i = 1, NBELDOF
+         call DZEROS(NBELDOF, NSE%elMat(1:NBELDOF,i))
       enddo
-      call DZEROS(ELDOF, NSE%elRHS)
-      
+      call DZEROS(NBELDOF, NSE%elRHS)
+
       err = OK()
       return
       end subroutine NSEAssemblySetup
@@ -3647,14 +3632,14 @@
 
       err = OK()
       return
-      end subroutine NavierStokes      
+      end subroutine NavierStokes           
 !======================================================================!
 !                                                                      !
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, UTFP, UTFPi, UTFPii, pkrylov, diff, 
-     &  buildMat, PERM, AMat, PMat, dUTFP, RHS, err
+     &  NSE, time, UTFP, UTFPi, UTFPii, pkrylov, diff, buildMat, PERM, 
+     &  AMat, PMat, dUTFP, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -3682,9 +3667,9 @@
       integer                                   :: numj         = 0
 
 ! POUR LA CONDENSATION STATIQUE
-      integer                                   :: AELDOF
-      integer                                   :: BELDOF
-      integer                                   :: ELDOF
+      integer                                   :: ANBELDOF
+      integer                                   :: BNBELDOF
+      integer                                   :: NBELDOF
       integer                                   :: AMatDim
       integer                                   :: PMatDim
       integer                                   :: nbUnknown
@@ -3693,8 +3678,6 @@
 !       double precision                          :: ti, tf
       integer                                   :: LBND, UBND
 
-! POUR LES DOMAINES FICTIFS
-      integer                                   :: degP
 
 ! POUR LE MOMENT, CETTE PATRICE EST STATIQUE.
 ! SI SA TAILLE S'AVERE INSUFFISANTE, IL FAUDRA VEILLER
@@ -3726,20 +3709,9 @@
       nbUnknown = MAX(AMatDim, PMatDim)
 
 ! MODULE ELEMENT
-      ELDOF  = getVarNBELDOF(NSE%ED,'',err)
-      BELDOF = getVarNBELDOF(NSE%ED,'P',err)
-      AELDOF = ELDOF - BELDOF
-
-      degP = getNIDeg(NSE%PNI)
-
-! VERIFICATION    
-      IF(ELDOF > 128) THEN
-         WRITE(IOS_STDOUT,'(A)') 
-     & "LA MATRICE UZWMAT DE LA FONCTION NSEASSEMBLY EST"
-         WRITE(IOS_STDOUT,'(A)') 
-     & "DE DIMENSION INSUFFISANTE. VEILLEZ A L'AUGMENTER."
-         STOP
-      ENDIF
+      NBELDOF  = getVarNBELDOF(NSE%ED,'',err)
+      BNBELDOF = getVarNBELDOF(NSE%ED,'P',err)
+      ANBELDOF = NBELDOF - BNBELDOF
 
 ! INITIALISATION
       RHS   = 0.0d0
@@ -3810,7 +3782,6 @@
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
          select case(trim(NSE%problem))
          case ('STOKES')
-
             call Stokes(NSE, time, buildmat, diff, err)
 
          case ('NAVIER-STOKES')
@@ -3822,23 +3793,22 @@
             return
          end select
 
-
 ! ON ASSEMBLE LE TOUT
 
 ! ASSEMBLAGE POUR LES METHODES PROJETEES
          if(buildMat .and. pkrylov) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
-            do m = 1, ELDOF
+            do m = 1, NBELDOF
                numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)
-                  do n = 1, AELDOF
+                  do n = 1, ANBELDOF
                      numj = NSE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
                         if(isElMatNonZero(NSE%ED,m,n,err)) then
-                           if(m <= AELDOF) then
+                           if(m <= ANBELDOF) then
                               call addMat
      &                        (
      &                        AMat, numi, numj, NSE%elMat(m,n), err
@@ -3859,12 +3829,12 @@
 ! ASSEMBLAGE POUR LES METHODES DIRECTES ET ITERATIVES NON-PROJETEES
          elseif(buildMat) then
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
-            do m = 1, ELDOF
+            do m = 1, NBELDOF
                numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)
-                  do n = 1, ELDOF
+                  do n = 1, NBELDOF
                      numj = NSE%elNumbr(n)
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
@@ -3882,7 +3852,7 @@
 
          else
 ! ICI ON ASSEMBLE SEULEMENT LE MEMBRE DE DROITE
-            do m = 1, ELDOF
+            do m = 1, NBELDOF
                numi = NSE%elNumbr(m)
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
@@ -3946,7 +3916,7 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-!       call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
+
       err = OK()
       return
       end subroutine NSEAssembly

@@ -487,12 +487,12 @@ POST_INSTALL = :
 NORMAL_UNINSTALL = :
 PRE_UNINSTALL = :
 POST_UNINSTALL = :
-build_triplet = x86_64-apple-darwin11.4.2
-host_triplet = x86_64-apple-darwin11.4.2
+build_triplet = x86_64-unknown-linux-gnu
+host_triplet = x86_64-unknown-linux-gnu
 bin_PROGRAMS = $(am__EXEEXT_1) src/env/mpich2version$(EXEEXT) \
 	$(am__EXEEXT_2) $(am__EXEEXT_3) $(am__EXEEXT_4) \
 	$(am__EXEEXT_5) $(am__EXEEXT_6)
-am__append_1 = lib/libpmpich.la
+#am__append_1 = lib/libpmpich.la
 DIST_COMMON = README $(am__configure_deps) \
 	$(am__dist_noinst_DATA_DIST) $(am__include_HEADERS_DIST) \
 	$(am__noinst_HEADERS_DIST) $(dist_noinst_SCRIPTS) \
@@ -682,7 +682,7 @@ am__append_14 = src/mpi/romio/libromio.la
 
 # libpromio contains the PMPI symbols (unlike libpmpich, which contains MPI
 # symbols) and should be added to libmpich as well
-am__append_15 = src/mpi/romio/libpromio.la
+#am__append_15 = src/mpi/romio/libpromio.la
 
 # This was previously a hard copy (not a symlink) performed by config.status
 # (specified via AC_CONFIG_COMMANDS).  Ideally we would eliminate this "copy"
@@ -944,7 +944,7 @@ am__append_30 = src/binding/f77/fproto.h src/binding/f77/mpi_fortimpl.h
 #lib_LTLIBRARIES += lib/libpmpich.la
 #lib_libpmpich_la_SOURCES += $(mpi_f77_sources)
 #lib_libpmpich_la_CPPFLAGS += -I${master_top_srcdir}/src/binding/f77
-am__append_31 = $(mpi_f77_sources)
+#am__append_31 = $(mpi_f77_sources)
 #lib_libpmpich_la_CPPFLAGS += -I${master_top_srcdir}/src/binding/f77
 
 # config.status copies src/binding/f77/mpif.h to src/include (see the relevant
@@ -999,7 +999,7 @@ am__append_41 = src/binding/f90/mpi.$(MOD)-stamp \
 # the modules are effectively precompiled headers for Fortran programs
 am__append_42 = $(mpi_f90_modules)
 am__append_43 = $(mpi_sources) fproto.h
-am__append_44 = lib/libpmpich.la
+#am__append_44 = lib/libpmpich.la
 am__append_45 = src/env/mpif77
 am__append_46 = src/env/mpif77.conf
 am__append_47 = src/env/mpif90
@@ -3962,8 +3962,8 @@ lib_libmpichf90_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=FC \
 	$(LDFLAGS) -o $@
 am_lib_libmpichf90_la_rpath = -rpath \
 	$(libdir)
-lib_libpmpich_la_DEPENDENCIES =  \
-	lib/libmpich.la
+#lib_libpmpich_la_DEPENDENCIES =  \
+#	lib/libmpich.la
 am__lib_libpmpich_la_SOURCES_DIST = src/binding/f77/sendf.c \
 	src/binding/f77/recvf.c src/binding/f77/get_countf.c \
 	src/binding/f77/bsendf.c src/binding/f77/ssendf.c \
@@ -4760,7 +4760,7 @@ am__objects_39 = src/binding/f77/lib_libpmpich_la-sendf.lo \
 	src/binding/f77/lib_libpmpich_la-statusf2c.lo \
 	src/binding/f77/lib_libpmpich_la-statusc2f.lo
 am__objects_40 = $(am__objects_39)
-am__objects_41 = $(am__objects_40)
+#am__objects_41 = $(am__objects_40)
 am__objects_42 = src/binding/f90/lib_libpmpich_la-create_f90_int.lo \
 	src/binding/f90/lib_libpmpich_la-create_f90_real.lo \
 	src/binding/f90/lib_libpmpich_la-create_f90_complex.lo \
@@ -5096,16 +5096,16 @@ am__objects_44 = src/mpi/attr/lib_libpmpich_la-attr_delete.lo \
 	src/mpi_t/lib_libpmpich_la-pvar_start.lo \
 	src/mpi_t/lib_libpmpich_la-pvar_stop.lo \
 	src/mpi_t/lib_libpmpich_la-pvar_write.lo
-am_lib_libpmpich_la_OBJECTS =  \
-	$(am__objects_41) $(am__objects_44)
+#am_lib_libpmpich_la_OBJECTS =  \
+#	$(am__objects_41) $(am__objects_44)
 lib_libpmpich_la_OBJECTS =  \
 	$(am_lib_libpmpich_la_OBJECTS)
 lib_libpmpich_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC \
 	$(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=link $(CCLD) \
 	$(lib_libpmpich_la_CFLAGS) $(CFLAGS) \
 	$(lib_libpmpich_la_LDFLAGS) $(LDFLAGS) -o $@
-am_lib_libpmpich_la_rpath = -rpath \
-	$(libdir)
+#am_lib_libpmpich_la_rpath = -rpath \
+#	$(libdir)
 lib_librlogutil_la_LIBADD =
 am__lib_librlogutil_la_SOURCES_DIST = src/util/logging/rlog/rlog.c \
 	src/util/logging/rlog/rlogutil.c \
@@ -5572,19 +5572,19 @@ distcleancheck_listfiles = find . -type f -print
 VPATH = VPATH=.:${srcdir}
 ABIVERSION = 8:1:0
 ABIVERSIONFLAGS = -version-info $(ABIVERSION)
-ACLOCAL = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/missing --run aclocal-1.12
+ACLOCAL = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run aclocal-1.12
 ADDRESS_KIND = 8
 ALLOCA = 
 AMTAR = $${TAR-tar}
 AM_DEFAULT_VERBOSITY = 0
 AR = ar
-AR_FLAGS = Scr
+AR_FLAGS = cr
 AS = as
 ASSERT_LEVEL = 
-AUTOCONF = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoconf
-AUTOHEADER = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoheader
-AUTOMAKE = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/missing --run automake-1.12
-AWK = awk
+AUTOCONF = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoconf
+AUTOHEADER = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoheader
+AUTOMAKE = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run automake-1.12
+AWK = gawk
 BASH_SHELL = /bin/bash
 BGQ_INSTALL_DIR = 
 BSEND_OVERHEAD = 88
@@ -5592,12 +5592,12 @@ BUILD_TVDLL = no
 CC = gcc
 CCDEPMODE = depmode=gcc3
 CFLAGS =    -O2
-CMB_1INT_ALIGNMENT = 
-CMB_STATUS_ALIGNMENT = 
-CONFIGURE_ARGS_CLEAN = CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/
-CONFIGURE_ARGUMENTS =  'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH/'
+CMB_1INT_ALIGNMENT = __attribute__((aligned(16)))
+CMB_STATUS_ALIGNMENT = __attribute__((aligned(32)))
+CONFIGURE_ARGS_CLEAN = CC=gcc CXX=g++ F77=gfortran FC=gfortran --prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH/
+CONFIGURE_ARGUMENTS =  'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH/'
 CPP = gcc -E
-CPPFLAGS =  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include
+CPPFLAGS =  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include
 CXX = g++
 CXXCPP = g++ -E
 CXXDEPMODE = depmode=gcc3
@@ -5614,12 +5614,12 @@ DLLIMPORT =
 DLLTOOL = false
 DOCTEXT = false
 DOCTEXTSTYLE = 
-DSYMUTIL = dsymutil
+DSYMUTIL = 
 DUMPBIN = 
-ECHO_C = \c
-ECHO_N = 
+ECHO_C = 
+ECHO_N = -n
 ECHO_T = 
-EGREP = /usr/bin/grep -E
+EGREP = /bin/grep -E
 EXEEXT = 
 EXTERNAL_SRC_DIRS =  src/mpl src/openpa
 EXTRA_STATUS_DECL = 
@@ -5658,18 +5658,18 @@ FC_OTHER_LIBS =
 FC_REAL_MODEL =  6 , 37
 FC_WORK_FILES_ARG = 
 FFLAGS =   -O2
-FGREP = /usr/bin/grep -F
+FGREP = /bin/grep -F
 FILE = 
-FINCLUDES = -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src
-FLIBS =  -L/opt/intel/composer_xe_2013.1.119/compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/../compiler/lib -L/opt/intel/composer_xe_2013.1.119/ipp/lib -L/opt/intel/composer_xe_2013.1.119/mkl/lib -L/opt/intel/composer_xe_2013.1.119/tbb/lib -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2 -L/usr/local/gfortran/lib/gcc/x86_64-apple-darwin11/4.6.2/../../.. -lgfortran -lquadmath -lm
+FINCLUDES = -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src
+FLIBS =  -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. -lgfortran -lm -lquadmath
 FORTRAN_BINDING = 1
 FORTRAN_MPI_OFFSET = integer*8
 FROM_MPICH2 = yes
 FWRAPNAME = fmpich
 GCOV = gcov
-GNUCXX_MINORVERSION = 2
+GNUCXX_MINORVERSION = 6
 GNUCXX_VERSION = 4
-GREP = /usr/bin/grep
+GREP = /bin/grep
 HAVE_CXX_EXCEPTIONS = 1
 HAVE_ERROR_CHECKING = 1
 HAVE_ROMIO = #include "mpio.h"
@@ -5682,18 +5682,18 @@ INSTALL_SCRIPT = ${INSTALL}
 INSTALL_STRIP_PROGRAM = $(install_sh) -c -s
 INTEGER_KIND = 4
 KILLALL = killall
-LD = /usr/llvm-gcc-4.2/libexec/gcc/i686-apple-darwin11/4.2.1/ld
+LD = /usr/bin/ld -m elf_x86_64
 LDFLAGS =  
 LIBOBJS = 
-LIBS = -lpthread  
+LIBS = -lrt -lpthread  
 LIBTOOL = $(SHELL) $(top_builddir)/libtool
-LIPO = lipo
+LIPO = 
 LN_S = ln -s
-LPMPILIBNAME = -lpmpich
+LPMPILIBNAME = 
 LTLIBOBJS = 
 MAINT = 
 MAKE = make
-MAKEINFO = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/missing --run makeinfo
+MAKEINFO = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run makeinfo
 MANIFEST_TOOL = :
 MANY_PM = no
 MKDIR_P = mkdir -p
@@ -5709,11 +5709,11 @@ MPICH2LIB_LIBS =
 MPICH2_NUMVERSION = 10500300
 MPICH2_RELEASE_DATE = Mon Oct  8 14:00:48 CDT 2012
 MPICH2_VERSION = 1.5
-MPICH_TIMER_KIND = USE_MACH_ABSOLUTE_TIME
+MPICH_TIMER_KIND = USE_CLOCK_GETTIME
 MPICONSTMODNAME = mpi_constants
 MPICXX = $(bindir)/mpicxx
 MPICXXLIBNAME = mpichcxx
-MPID_TIMER_TYPE = uint64_t
+MPID_TIMER_TYPE = struct timespec
 MPIF77 = $(bindir)/mpif77
 MPIFC = $(bindir)/mpif90
 MPIFLIBNAME = mpich
@@ -5840,16 +5840,16 @@ MPI_UNSIGNED_LONG = 0x4c000808
 MPI_UNSIGNED_LONG_LONG = 0x4c000819
 MPI_UNSIGNED_SHORT = 0x4c000204
 MPI_WCHAR = 0x4c00040e
-NEEDSPLIB = yes
-NM = /usr/bin/nm
-NMEDIT = nmedit
-NO_WEAK_SYM = build_proflib
+NEEDSPLIB = no
+NM = /usr/bin/nm -B
+NMEDIT = 
+NO_WEAK_SYM = 
 NO_WEAK_SYM_TARGET = build_proflib
-OBJDUMP = false
+OBJDUMP = objdump
 OBJEXT = o
 OFFSET_KIND = 8
-OTOOL = otool
-OTOOL64 = :
+OTOOL = 
+OTOOL64 = 
 PACKAGE = mpich2
 PACKAGE_BUGREPORT = mpich-discuss@mcs.anl.gov
 PACKAGE_NAME = MPICH2
@@ -5862,17 +5862,17 @@ PATH_SEPARATOR = :
 PERL = /usr/bin/perl
 PMPIFLIBNAME = pmpich
 PMPILIBNAME = pmpich
-PROFILE_DEF_MPI = -DMPICH_MPI_FROM_PMPI
+PROFILE_DEF_MPI = 
 RANLIB = ranlib
 REQD = 
 REQI1 = 
 REQI2 = 
 REQI8 = 
 RSH = 
-SED = /usr/bin/sed
+SED = /bin/sed
 SET_CFLAGS = CFLAGS=
 SET_MAKE = MAKE=make
-SHELL = /bin/sh
+SHELL = /bin/bash
 SIZEOF_FC_CHARACTER = 1
 SIZEOF_FC_DOUBLE_PRECISION = 8
 SIZEOF_FC_INTEGER = 4
@@ -5896,13 +5896,13 @@ WRAPPER_CXXFLAGS =
 WRAPPER_FCFLAGS =  
 WRAPPER_FFLAGS =  
 WRAPPER_LDFLAGS =   
-WRAPPER_LIBS = -lopa -lmpl  -lpthread  
+WRAPPER_LIBS = -lopa -lmpl  -lrt -lpthread  
 WTIME_DOUBLE_TYPE = REAL*8
-XARGS_NODATA_OPT = 
-abs_builddir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
-abs_srcdir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
-abs_top_builddir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
-abs_top_srcdir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
+XARGS_NODATA_OPT = -r
+abs_builddir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
+abs_srcdir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
+abs_top_builddir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
+abs_top_srcdir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
 ac_ct_AR = ar
 ac_ct_CC = 
 ac_ct_CXX = 
@@ -5917,11 +5917,11 @@ am__untar = $${TAR-tar} xf -
 bindings =  f77 f90 cxx
 bindings_dirs =  src/binding/f77 src/binding/f90 src/binding/cxx
 bindir = ${exec_prefix}/bin
-build = x86_64-apple-darwin11.4.2
+build = x86_64-unknown-linux-gnu
 build_alias = 
 build_cpu = x86_64
-build_os = darwin11.4.2
-build_vendor = apple
+build_os = linux-gnu
+build_vendor = unknown
 builddir = .
 channel_name = nemesis
 datadir = ${datarootdir}
@@ -5932,15 +5932,15 @@ docdir = ${datarootdir}/doc/${PACKAGE_TARNAME}
 dvidir = ${docdir}
 enable_wrapper_rpath = no
 exec_prefix = ${prefix}
-host = x86_64-apple-darwin11.4.2
+host = x86_64-unknown-linux-gnu
 host_alias = 
 host_cpu = x86_64
-host_os = darwin11.4.2
-host_vendor = apple
+host_os = linux-gnu
+host_vendor = unknown
 htmldir = ${docdir}
 includedir = ${prefix}/include
 infodir = ${datarootdir}/info
-install_sh = ${SHELL} /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/confdb/install-sh
+install_sh = ${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/install-sh
 libdir = ${exec_prefix}/lib
 libexecdir = ${exec_prefix}/libexec
 libmpich_so_version = 8:1:0
@@ -5950,8 +5950,8 @@ logging_dir =
 logging_name = none
 logging_subdirs = 
 mandir = ${datarootdir}/man
-master_top_builddir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
-master_top_srcdir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
+master_top_builddir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
+master_top_srcdir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
 mkdir_p = $(MKDIR_P)
 mmx_copy_s = 
 modincdir = ${prefix}/include
@@ -5973,7 +5973,7 @@ other_pm_names =
 pdfdir = ${docdir}
 pm_name = hydra
 pmi_name = simple
-prefix = /Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH
+prefix = /home/roland/Projects/DarylVx//Dependencies/MPICH
 program_transform_name = s,x,x,
 psdir = ${docdir}
 romio_dir = romio
@@ -6249,11 +6249,11 @@ lib_libmpich_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=F77 \
 	$(AM_FFLAGS) $(FFLAGS) $(lib_libmpich_la_LDFLAGS) \
 	$(LDFLAGS) -o $@
 
-lib_libpmpich_la_CFLAGS = $(AM_CFLAGS) -DMPICH_MPI_FROM_PMPI
-lib_libpmpich_la_SOURCES =  \
-	$(am__append_31) $(mpi_sources)
-lib_libpmpich_la_LIBADD = lib/libmpich.la $(lib_libmpich_la_LIBADD)
-lib_libpmpich_la_LDFLAGS = $(ABIVERSIONFLAGS)
+#lib_libpmpich_la_CFLAGS = $(AM_CFLAGS) -DMPICH_MPI_FROM_PMPI
+#lib_libpmpich_la_SOURCES =  \
+#	$(am__append_31) $(mpi_sources)
+#lib_libpmpich_la_LIBADD = lib/libmpich.la $(lib_libmpich_la_LIBADD)
+#lib_libpmpich_la_LDFLAGS = $(ABIVERSIONFLAGS)
 
 # these are files that provide "MPI_" functions with "PMPI_" profiling versions
 # (for the C language bindings only, fortran & C++ are handled separately)

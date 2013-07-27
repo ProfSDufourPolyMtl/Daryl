@@ -1,15 +1,15 @@
-#! /bin/sh
+#! /bin/bash
 
 # The script is designed to be invoked from a "Makefile",
 # notice the command "$MAKE $pgm" below.
 
-MAKE="make"
-ECHO_N=""
-ECHO_C="\c"
+MAKE="make --no-print-directory"
+ECHO_N="-n"
+ECHO_C=""
 ECHO_T=""
 RM="rm"
 
-MPE_BINDIR=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+MPE_BINDIR=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 
 execbasename=`basename $0`
 MPE_OUTFILE="mpe2_${execbasename}.txt"

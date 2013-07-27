@@ -299,7 +299,6 @@
      &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, 
      &   NSElementType, NSFluxType, err
      &   )
-     
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
      &   "| Initialisation des modules internes                       |"
@@ -1046,6 +1045,7 @@
       else
          NLS%diff = .true.
       endif
+
 ! ASSEMBLAGE INITIAL
       call cpu_time(time=ti)
       NLS%dSOL = 0.0d0

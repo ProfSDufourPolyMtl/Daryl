@@ -1,6 +1,6 @@
 #! /bin/sh
 file=`pwd`/test-port
-prefix="/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH"
+prefix="/home/roland/Projects/DarylVx//Dependencies/MPICH"
 exec_prefix="${prefix}"
 mpiexec="${exec_prefix}/bin/mpiexec"
 starter="$mpiexec -n 1"

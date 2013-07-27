@@ -19,8 +19,8 @@
 | Stabilisation en temperature :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
-| Equation de transport        :  OUI                       |
-| Stabilisation en temp.       :  OUI                       |
+| Equation de transport        :  NON                       |
+| Stabilisation en temp.       :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
 | FORCES APPLIQUEES                                         |
@@ -38,13 +38,17 @@
 | Equation de transport        :  BDF2                      |
 | Pas de temps                 :  0.100000E+00              |
 | Tolerance (schema adaptatif) :  0.100000E+00              |
+<<<<<<< HEAD
 | Nombre de pas de temps       :  100                       |
+=======
+| Nombre de pas de temps       :  3                         |
+>>>>>>> ecb942a8b6406de9087d4fc80baa049fbf84e54a
 |                                                           |
 | PROPRIETES PHYSIQUES                                      |
 | --------------------                                      |
 | Premier fluide                                            |
 | --------------                                            |
-| Modele de viscosite          :  CONSTANT                  |
+| Modele de viscosite          :  CARREAU-YASUDA            |
 | Viscosite                    :  0.100000E+01              |
 | Eta                          :  0.100000E+01              |
 | CYm                          :  0.500000E+00              |
@@ -125,6 +129,7 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
+<<<<<<< HEAD
 | Nombre d'elements            :  98708                     |
 | Nombre de noeuds total       :  118345                    |
 | Nombre de degres de liberte  :  392329                    |
@@ -133,6 +138,16 @@
 | Nombre d'inconnues T         :  0                         |
 | Nombre d'inconnues F         :  19241                     |
 | Nombre d'inconnues P         :  19241                     |
+=======
+| Nombre d'elements            :  31094                     |
+| Nombre de noeuds total       :  37427                     |
+| Nombre de degres de liberte  :  118614                    |
+| Nombre d'inconnues           :  296243                    |
+| Nombre d'inconnues U         :  0                         |
+| Nombre d'inconnues T         :  0                         |
+| Nombre d'inconnues F         :  0                         |
+| Nombre d'inconnues P         :  6333                      |
+>>>>>>> ecb942a8b6406de9087d4fc80baa049fbf84e54a
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
 | Nombre d'inconnues Q         :  0                         |

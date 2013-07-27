@@ -6,8 +6,7 @@
 !======================================================================!      
       double precision, parameter, private      :: Re    =  1.0d0
       double precision, parameter, private      :: Q     =  0.5d0
-      double precision, parameter, private      :: vTop  =  0.0d0  
-      double precision, parameter, private      :: UDeps        = 0.2d0    
+      double precision, parameter, private      :: vTop  =  0.0d0      
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
 !======================================================================!
@@ -36,7 +35,11 @@
 
 ! VARIABLE(S)
       double precision                          :: dpdx
+      double precision                          :: dist
+      double precision                          :: eps   = 0.45d0
+      double precision                          :: pi
 
+      pi = CST_PI
       dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
 
 
@@ -45,70 +48,41 @@
       ND = 0.0d0
 
 ! CORPS DE LA FONCTION
-
 ! ENTREE
-      if(tag == 33 ) then
+      if(tag == 19 ) then
          select case(var)
          case('U1')
-            ND = 64.0d0*x(2)*(0.25-x(2))
-            flag = 0
+            ND = (4.5d0-x(2))*(x(2)+4.5d0)/(4.5d0*4.5d0)
+            flag = 1
 
          case('U2')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
          case('U3')
+            ND = 0.0d0
+            flag = 1
+
+         case('T')
             ND = 0.0d0
             flag = 0
 
          case('F')
-            if(x(2) > UDeps) then
-               ND =  1.0d0
-            elseif(x(2) < -UDeps) then
-               ND = 0.0d0
+            dist = abs(x(2)-2.0d0)
+
+            if(x(2) >= 2.0d0)then
+               ND= 0.5d0+0.5d0*Dist/eps+0.5d0*sin(pi*Dist/eps)/pi
             else
-               ND = 0.5d0*x(2)/UDeps + 0.5d0
+               dist = -dist
+               ND= 0.5d0+0.5d0*Dist/eps+0.5d0*sin(pi*Dist/eps)/pi
             endif
-            flag = 1
 
-         case('T')
-            ND = 1.0d0
-            flag = 2
-         end select
-      endif 
-! ENTREE
-      if(tag == 35 ) then
-         select case(var)
-         case('U1')
-            ND = -192.0d0*x(2)*(0.25+x(2))
-            flag = 0
-
-         case('U2')
-            ND = 0.0d0
-            flag = 0
-
-         case('U3')
-            ND = 0.0d0
-            flag = 0
-
-         case('F')
-            if(x(2) > UDeps) then
-               ND =  1.0d0
-            elseif(x(2) < -UDeps) then
-               ND = 0.0d0
-            else
-               ND = 0.5d0*x(2)/UDeps + 0.5d0
-            endif
-            flag = 1
-
-         case('T')
-            ND = 0.5d0
             flag = 1
          end select
       endif 
 
 ! SORTIE
-      if(tag == 38 .or. tag == 40)then
+      if(tag == 27)then
           select case(var)
           case('U1')
              ND = 0.0d0
@@ -116,11 +90,11 @@
  
           case('U2')
              ND = 0.0d0 
-             flag = 1
+             flag = 0
  
           case('U3')
              ND = 0.0d0
-             flag = 1
+             flag = 0
  
           case('T')
              ND = 0.0d0
@@ -129,46 +103,46 @@
        endif 
 
 ! DESSUS/DESSOUS
-      if(tag == 11 .or. tag == 23)then
+      if(tag == 15 .or. tag == 23)then
          select case(var)
-         case('U1')
+           case('U1')
             ND = 0.0d0
-            flag = 1
+            flag = 2
 
            case('U2')
             ND = 0.0d0 
+            flag = 2
+
+           case('U3')
+            ND = 0.0d0
+            flag = 2
+
+           case('T')
+            ND = 0.0d0
             flag = 1
+         end select
+      endif 
+
+! COTES
+      if(tag == 28 .or. tag == 6)then
+         select case(var)
+           case('U1')
+            ND = 0.0d0
+            flag = 0
+
+           case('U2')
+            ND = 0.0d0 
+            flag = 0
 
            case('U3')
             ND = 0.0d0
             flag = 1
 
-           case('F')
+           case('T')
             ND = 0.0d0
             flag = 0
          end select
       endif 
-
-! COTES
-      if(tag == 31 .or. tag == 27 .or. tag == 19 .or. tag == 15) then
-         select case(var)
-         case('U1')
-            ND = 0.0d0
-            flag = 0
-
-         case('U2')
-            ND = 0.0d0 
-            flag = 0
-
-         case('U3')
-            ND = 0.0d0
-            flag = 1
-
-         case('T')
-            ND = 0.0d0
-            flag = 0
-         end select
-      endif
 
       return
       end subroutine NodalDirichlet
@@ -222,13 +196,7 @@
          NIS = 1.0d-6
 
       case('F')
-         if(x(2) > UDeps) then
-            NIS =  1.0d0
-         elseif(x(2) < -UDeps) then
-            NIS = 0.0d0
-         else
-            NIS = 0.5d0*x(2)/UDeps + 0.5d0
-         endif
+         NIS = 1.0d-6
          
       case default
          NIS = 0.0d0
@@ -420,7 +388,7 @@
       double precision, intent(in)              :: t
 
 ! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
-      Gravity = (/0.0d0, 0.0d0, 1.0d1/)
+      Gravity = (/0.0d0, 0.0d0, 0.0d0/)
 
       return
       end function Gravity
@@ -465,7 +433,7 @@
       m  = 200
       
 ! S'IL N'Y A AUCUN POINT DE CONTROLE : RETOURNER 0
-      NbControlPoint = 0
+      NbControlPoint = 201*300
       return
 
 ! SINON : RETOURNER LE NOMBRE DE POINTS DE CONTROLE
@@ -507,45 +475,61 @@
       double precision                          :: r
       integer                                   :: n
       integer                                   :: m
+      integer                                   :: c
       integer                                   :: i
       integer                                   :: j
-      integer                                   :: k  
+      integer                                   :: k 
+      double precision                          :: cosPhi
+      double precision                          :: sinPhi
+      double precision                          :: a
+      double precision                          :: b
+      double precision                          :: phi
       
-! INITIALISATION
-      pi = 4.0d0*atan(1.0d0)
+! PAS DE POINTS DE CONTROLES
+!       ControlPointUpdate = .false.
+!       return
+
+! OBSTACLE STATIQUE 
+!       if(t > 0.0d0) then 
+!          ControlPointUpdate = .false.
+!          return
+!       else
+!          ControlPointUpdate = .true.
+!       endif 
+
+! OBSTACLE DYNAMIQUE
+      ControlPointUpdate = .true.
+
+! UN CYLINDRE FICTIF
+      pi = CST_PI
       n  = 300
       m  = 200
-      r  = 0.15d0      
-      
-! CORPS DE LA FONCTION       
-      if(t == 0.0)then
-! COORDONNEES DES POINTS D'UN CYLINDRE FICTIF
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1 
-               CtrlPtCoord(1:3, k) = 
-     &         (/r*cos(2.0d0*pi*i/(1.0d0*(n+1))) + 1.0d0, 
-     &         -0.25d0 + (1.0d0-j/(1.0d0*m))*0.5d0,
-     &         r*sin(2.0d0*pi*i/(1.0d0*(n+1))) + 0.5d0/)
-            enddo 
-         enddo 
+      r  = 1.0d0
 
-! CONDITION DE DIRICHLET AUX POINTS DE CONTROLE
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1
-               CtrlPtVel(1:3, k) =  (/0.0d0, 0.0d0, 0.0d0/)
-!      &     -r*sin(2.0d0*pi*i/(1.0d0*(n+1))), 
-!      &      0.0d0,
-!      &      r*cos(2.0d0*pi*i/(1.0d0*(n+1)))
-            enddo 
+! COORDONNEES DES POINTS
+      phi = t*pi/3.0d0
+
+      a = 1.0d0
+      if(t == 0.0d0) a = 0.0d0
+      c = 0
+      
+      do i = 0, n-1
+         do j = 0,m
+            c = c + 1
+            
+            CtrlPtCoord(1:3,c) = 
+     &      (/r*cos(2.0d0*pi*i/(1.0d0*(n+1))) + t/1.5d0, 
+     &      r*sin(2.0d0*pi*i/(1.0d0*(n+1))) - sin(phi),
+     &      -0.49d0 + (1.0d0-j/(1.0d0*m))*0.989/)
+     
+!             CtrlPtVel(1:3,c) = 0.0d0
+
+            CtrlPtVel(1:3,c) = 
+     &      (/-r*sin(2.0d0*pi*i/(1.0d0*(n+1))) + a/1.5d0, 
+     &      r*cos(2.0d0*pi*i/(1.0d0*(n+1))) - a*cos(phi)*pi/3.0d0,
+     &      0.0d0/)
          enddo 
-         ControlPointUpdate = .true.
-      else
-         ControlPointUpdate = .false.
-      endif 
+      enddo 
 
       return
       end function ControlPointUpdate      

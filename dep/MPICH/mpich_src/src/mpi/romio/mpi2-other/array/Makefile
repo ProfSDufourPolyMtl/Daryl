@@ -1,15 +1,15 @@
 CC          = gcc
 AR          = ar
-LIBNAME     = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/lib/libmpich.a
+LIBNAME     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib/libmpich.a
 RANLIB      = ranlib
-srcdir      = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/mpi2-other/array
+srcdir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/mpi2-other/array
 CC_SHL      = 
-SHLIBNAME   = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/lib/libmpich
+SHLIBNAME   = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib/libmpich
 
 INCLUDE_DIR = -I. -I../../include -I${srcdir}/../../mpi-io -I${srcdir}/../../adio/include -I../../adio/include
-CFLAGS      =  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include    -O2  -DFORTRANUNDERSCORE -DHAVE_ROMIOCONF_H $(MPIOPROFILE) $(INCLUDE_DIR)
+CFLAGS      =  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include    -O2  -DFORTRANUNDERSCORE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DHAVE_ROMIOCONF_H -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 $(MPIOPROFILE) $(INCLUDE_DIR)
 
-top_builddir  = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src
+top_builddir  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src
 LIBTOOL       = $(SHELL) $(top_builddir)/libtool
 C_COMPILE_SHL = $(CC_SHL)
 

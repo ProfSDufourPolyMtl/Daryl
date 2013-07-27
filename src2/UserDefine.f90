@@ -1,6 +1,13 @@
-! USERDEFINE POUR LA COUCHE DE MELANGE
       module UserDefineMod
+      use ConstantMod
       implicit none 
+!======================================================================!
+! LES CONSTANTES                                                       !
+!======================================================================!      
+      double precision, parameter, private      :: Re    =  1.0d0
+      double precision, parameter, private      :: Q     =  0.5d0
+      double precision, parameter, private      :: vTop  =  0.0d0  
+      double precision, parameter, private      :: UDeps        = 0.2d0    
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
 !======================================================================!
@@ -10,8 +17,9 @@
       
       interface InitialSolution
          module procedure NodalInitialSolution, VectInitialSolution
-      end interface InitialSolution      
-      contains      
+      end interface InitialSolution
+      
+      contains    
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -26,71 +34,140 @@
       integer                                   :: flag
       double precision                          :: ND
 
-! NOTES:
-! 1) FLAG = 0 => AUCUNE CONDITION DE DIRICHLET N'EST IMPOSEE POUR 
-!                CETTE VARIABLE SUR LA FACE NUMETOTEE TAG
-! 2) FLAG > 0 => UNE CONDITION DE DIRICHLET EST IMPOSEE POUR CETTE 
-!                CETTE VARIABLE SUR LA FACE NUMEROTEE TAG. SUR LES 
-!                ARRETE SI LE FLAG DE LA FACE I EST INFERIEUR A 
-!                CELUI DE LA FACE J, C'EST LA CONDITION DE LA FACE J 
-!                QUI EST IMPOSEE.
+! VARIABLE(S)
+      double precision                          :: dpdx
+
+      dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
 
 
 ! INITIALISATION DES FLAGS
       flag = 0
       ND = 0.0d0
-
 ! CORPS DE LA FONCTION
 
-! DESSUS/DESSOUS
-      if(tag==15 .or. tag==23) then
-         select case(trim(var))
+! ENTREE
+      if(tag == 33 ) then
+         select case(var)
          case('U1')
-            ND = 0.0d0
+            ND = 64.0d0*x(2)*(0.25-x(2))
             flag = 0
 
          case('U2')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
             flag = 0
-            
-        case('F')
-            ND = 0.0d0
-            flag = 0    
+
+         case('F')
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
+            flag = 1
 
          case('T')
+            ND = 1.0d0
+            flag = 2
+         end select
+      endif 
+! ENTREE
+      if(tag == 35 ) then
+         select case(var)
+         case('U1')
+            ND = -192.0d0*x(2)*(0.25+x(2))
+            flag = 0
+
+         case('U2')
+            ND = 0.0d0
+            flag = 0
+
+         case('U3')
+            ND = 0.0d0
+            flag = 0
+
+         case('F')
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
+            flag = 1
+
+         case('T')
+            ND = 0.5d0
+            flag = 1
+         end select
+      endif 
+
+! SORTIE
+      if(tag == 38 .or. tag == 40)then
+          select case(var)
+          case('U1')
+             ND = 0.0d0
+             flag = 0
+ 
+          case('U2')
+             ND = 0.0d0 
+             flag = 1
+ 
+          case('U3')
+             ND = 0.0d0
+             flag = 1
+ 
+          case('T')
+             ND = 0.0d0
+             flag = 0
+          end select
+       endif 
+
+! DESSUS/DESSOUS
+      if(tag == 11 .or. tag == 23)then
+         select case(var)
+         case('U1')
+            ND = 0.0d0
+            flag = 1
+
+           case('U2')
+            ND = 0.0d0 
+            flag = 1
+
+           case('U3')
+            ND = 0.0d0
+            flag = 1
+
+           case('F')
             ND = 0.0d0
             flag = 0
          end select
       endif 
 
-! PAROIS
-      if(tag==19 .or. tag==27) then
-         select case(trim(var))
+! COTES
+      if(tag == 31 .or. tag == 27 .or. tag == 19 .or. tag == 15) then
+         select case(var)
          case('U1')
             ND = 0.0d0
             flag = 0
 
          case('U2')
-            ND = 0.0d0
+            ND = 0.0d0 
             flag = 0
 
          case('U3')
             ND = 0.0d0
             flag = 1
-            
-         case('F')
-            ND = 0.0d0
-            flag = 0    
 
          case('T')
             ND = 0.0d0
             flag = 0
          end select
-      endif  
+      endif
 
       return
       end subroutine NodalDirichlet
@@ -113,38 +190,68 @@
       
 
       return
-      end subroutine VectDirichlet           
+      end subroutine VectDirichlet     
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function DirectionalCondition
-     &  (
-     &  tag, x, t, N, flag
-     &  )
+      subroutine NodalInitialSolution(var,x,NIS)
       implicit none 
 ! ARGUMENT(S)
-      integer                                   :: tag
+      character(len=*)                          :: var
       double precision, dimension(3)            :: x
-      double precision                          :: t
-      double precision, dimension(3)            :: N
-      integer                                   :: flag
+      double precision                          :: NIS
 
-! NOTES:
-! 1) FLAG = 0 => AUCUNE CONDITION DIRECTIONNELLE N'EST IMPOSEE POUR 
-!                LE CHAMPS DE VITESSE SUR LA FACE NUMETOTEE TAG
-! 2) FLAG = 1 => UNE CONDITION DIRECTIONNELLE EST IMPOSEE POUR LE 
-!                LE CHAMPS DE VITESSE SUR LA FACE NUMETOTEE TAG. 
-! 3) N(X) EST LA DIRECTION DANS LAQUELLE EST IMPOSEE LA CONTRAINTE.
-!    FUTUREMENT, LE CODE PASSERA UNE NORMALE PROPOSEE.
-! 4) LA VALEUR DE (U*N)(X) DOIT ETRE MISE DANS  DirectionalCondition
+! VARIABLE(S)
+      
+! CORPS DE LA FONCTION      
+      select case(var)
+      case('U1')
+         NIS = 1.0d-6
 
-! INITIALISATION DES FLAGS
-      flag = 0
-      DirectionalCondition = 0.0d0
-      N = (/0.0d0, 0.0d0, 0.0d0/) 
-  
+      case('U2')
+         NIS = 1.0d-6
+
+      case('U3')
+         NIS = 1.0d-6
+         
+      case('P')
+         NIS = 1.0d-6   
+
+      case('T')
+         NIS = 1.0d-6
+
+      case('F')
+         if(x(2) > UDeps) then
+            NIS =  1.0d0
+         elseif(x(2) < -UDeps) then
+            NIS = 0.0d0
+         else
+            NIS = 0.5d0*x(2)/UDeps + 0.5d0
+         endif
+         
+      case default
+         NIS = 0.0d0
+      end select
+
       return
-      end function DirectionalCondition
+      end subroutine NodalInitialSolution
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine VectInitialSolution(var,x,VIS)
+      implicit none 
+! ARGUMENT(S)
+      character(len=*)                          :: var
+      double precision, dimension(3)            :: x
+      double precision, dimension(3)            :: VIS
+
+! VARIABLE(S)
+      double precision                          :: R
+      
+! CORPS DE LA FONCTION
+      VIS = 0.0d0
+      return
+      end subroutine VectInitialSolution       
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -169,30 +276,20 @@
 !    SELON Y. DANS CE CAS, SI X1 = (0,0,0) EST UN POINT SUR 1 ET 
 !    X2 = (1 ,H,0) EST UN POINT SUR 2, LA FONCTION DOIT RETOURNEE :
 !    POUR x=X1 ET TAG = 1, xT = (0,H,0) ET FLAG =1;
+! OU
 !    POUR x=X2 ET TAG = 2, xT = (1,0,0) ET FLAG =1.
 !    
 ! ATTENTION!
-! IL N'Y A AUCUNE GESTION DES DOUBLONS. LA RAISON EST QUE DANS LES 
-! MAILLAGES NON-STRUCTURES LA PROBABILITE QUE DEUX NOUEDS DE CALCUL 
-! SOIENT EXACTEMENT FACE A FACE EST ASSEZ MINCE. CEPENDANT, DANS LES
-! MAILLAGES STRUCTURES CETTE PROBABILITE EST SOUVENT 1. SI VOUS UTILISEZ
-! UN MAILLAGE STRUCTURE QUI EST TEL QUE LES NOEUDS GEOMETRIQUE DE 
-! LA SURFACE 2 SONT EXECTEMENT CEUX DE LA SURFACE 1 + T. IMPOSER LA 
-! CONDITION DE PERIODICITE SEULEMENT SUR UNE DES SURFACES. SI CETTE 
-! APPROCHE NE VOUS PLAIT PAS, ECRIVEZ LA GESTION DES DOUBLONS :-).
+! LES MAILLAGES DES SURFACES PERIODIQUES DOIVENT CORRESPONDRE 
+! EXACTEMENT.
 
 ! INITIALISATION DES FLAGS
       flag = 0
       xT = x
 
-      if(tag == 28)then
-         flag = 1
-         xT(1) = -1.0d0
-      endif
-
-!       if(tag == 19)then
+!       if(tag == 4)then
 !          flag = 1
-!          xT(3) = -0.09
+!          xT(1) = 0.0d0
 !       endif
      
       return
@@ -219,16 +316,63 @@
 !    I => UN DEBIT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
 !         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
 !         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
-! 4) LA VALEUR DU DEBIT IMPOSE A LA SURFACE (ENTREE) NUMEROTEE FLAG
-!    DOIT ETRE MISE DANS Debit.
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0D0
+      Debit = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
+
+! CORPS DE LA FONCTION
+      if(tag == 33) then 
+         Debit = 0.5d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 1
+      endif  
+
+      if(tag == 35) then 
+         Debit = 1.0d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 2
+      endif 
 
       return
       end function Debit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function DirectionalCondition 
+     &  (
+     &  tag, x, t, N, flag
+     &  )
+      implicit none 
+! ARGUMENT(S)
+      integer                                   :: tag
+      double precision, dimension(3)            :: x
+      double precision                          :: t
+      double precision, dimension(3)            :: N
+      integer                                   :: flag
+
+! INITIALISATION DES FLAGS
+      flag = 0
+      DirectionalCondition = 0.0d0
+      N = (/0.0d0, 0.0d0, 0.0d0/)
+
+! CORPS DE LA FONCTION
+!       if(tag == 19 .or. tag == 27) then 
+!          DirectionalCondition = 0.0d0
+!          N = (/0.0d0, 1.0d0, 0.0d0/)
+!          flag = 1
+!       endif  
+
+!       if(tag == 15 .or. tag == 23) then 
+!          DirectionalCondition = 0.0d0
+!          N = (/0.0d0, 0.0d0, 1.0d0/)
+!          flag = 1
+!       endif 
+      
+      
+      return
+      end function DirectionalCondition
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -274,13 +418,6 @@
 ! ARGUMENT(S)
       double precision, intent(in)              :: t
 
-! NOTE:
-! IL SUFFI DE PASSER LE VECTEUR DE LA GRAVITY AVEC SA TAILLE SI 
-! NECESSAIRE. 
-! EX:
-! Gravity = (/0.0d0, 0.0d0, -9.8d0/)
-! Gravity = (/0.0D0, 0.0d0, -1.0d0/)
-
 ! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
       Gravity = (/0.0d0, 0.0d0, 0.0d0/)
 
@@ -298,114 +435,12 @@
 ! ARGUMENT(S)
       double precision, intent(in)              :: t
 
-! NOTE:
-! IL SUFFI DE PASSER LE VECTEUR DE LA VITESSE ANGULAIRE AVEC SA TAILLE 
-! SI  NECESSAIRE. 
-! EX:
-! Gravity = (/0.0d0, 0.0d0, -OMEGA/)
-! Gravity = (/0.0D0, 0.0d0, -1.0d0/)
-! 
-! ATTENTION: 
-! SI LA NORME DE CE VECTEUR N'EST PAS NULLE, LE CODE PASSE IMMEDIATEMENT 
-! EN REPERE LAGRANGIEN I.E. LA FORCE DE CORIOLIS ET LA FORCE CENTRIFUGE
-! SON AJOUTEES AU SYSTEME GLOBAL.
-
 ! RETOURNER LE VECTEUR FORCE
       AngularVelocity = (/0.0d0, 0.0d0, 0.0d0/)
 
 
       return
       end function AngularVelocity
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine NodalInitialSolution(var,x,NIS)
-      implicit none 
-! ARGUMENT(S)
-      character(len=*)                          :: var
-      double precision, dimension(3)            :: x
-      double precision                          :: NIS
-
-! VARIABLE(S)
-      double precision                          :: Dist
-      double precision                          :: UDeps = 0.07d0
-      double precision                          :: s 
-      double precision                          :: W = 1.0d0
-      double precision                          :: cn = 0.001
-      double precision                          :: dxPhi
-      double precision                          :: dyPhi
-      double precision                          :: Pi
-
-! NOTE;
-! CETTE FONCTION SERT A DONNER UNE SOLUTION INITIALE AU PROBLEME QUE L'ON 
-! VEUT RESOUDRE.  POUR L'UTILISATION DES METHODE ITERATIVE, IL EST 
-! PREFERABLE DE NE METTRE 0 PARTOUT. 
-      Pi = 4.0d0*atan(1.0d0)
-      s = 1.0d0/14.0d0
-      UDEPS = 0.07d0
-      W = 1.0d0
-      cn = 0.001d0
-
-      dxPhi = exp(-(2.0d0*x(2)/s)**2.0d0)
-     & *(-8.0d0*Pi*sin(8.0d0*Pi*x(1)) - 20.0d0*Pi*sin(20.0d0*Pi*x(1)))
-
-      dyPhi = -8.0d0*x(2)*exp(-(2.0d0*x(2)/s)**2)
-     & *(cos(8.0d0*Pi*x(1)) + cos(20.0d0*Pi*x(1)))/(s*s)
-
-      select case(trim(var))
-      case('U1')
-         NIS = W*tanh(2.0d0*x(2)/s) + W*cn*dyPhi
-          
-      case('U2')
-         NIS = -W*cn*dxPhi
-
-      case('U3')
-         NIS = 0.0d0
-
-      case('P')
-         NIS = 0.0d0
-
-      case('T')
-         NIS = 0.0d0
-
-      case('F')
-         Dist = -x(2)
-
-         if(Dist > UDeps) then
-            NIS = 1.0d0
-
-         elseif(Dist < -UDeps)then
-            NIS = 0.0d0
-      
-         else
-            NIS  =  0.5d0 + 0.5d0*Dist/UDeps 
-         endif
-
-      case default
-         NIS = 0.0d0
-      end select
-
-      if(abs(NIS) <=1.0d-12) NIS = 0.0d0
-
-      return
-      end subroutine NodalInitialSolution
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine VectInitialSolution(var,x,VIS)
-      implicit none 
-! ARGUMENT(S)
-      character(len=*)                          :: var
-      double precision, dimension(3)            :: x
-      double precision, dimension(3)            :: VIS
-
-! VARIABLE(S)
-      double precision                          :: R
-      
-! CORPS DE LA FONCTION
-      VIS = 0.0d0
-      return
-      end subroutine VectInitialSolution        
 !======================================================================!
 !                                                                      !
 !======================================================================!

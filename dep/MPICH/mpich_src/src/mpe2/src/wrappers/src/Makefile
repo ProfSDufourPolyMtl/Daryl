@@ -9,13 +9,13 @@ top_srcdir           = ..
 CC                   = gcc
 CC_SHL               = @CC_SHL@
 CLINKER              = gcc
-MPI_CC               = gcc  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include
-MPI_F77              = gfortran  -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include -I/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/include
+MPI_CC               = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
+MPI_F77              = gfortran  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER          = $(MPI_CC)
 AR                   = ar
 ARFLAGS              = cr
 RANLIB               = ranlib
-MAKE                 = make
+MAKE                 = make --no-print-directory
 MPI_CFLAGS           = 
 MPI_FFLAGS           = 
 MPI_LIBS             = 
@@ -27,29 +27,29 @@ TRACE_LIBNAME        = tmpe
 F2CMPI_LIBNAME       = mpe_f2cmpi
 F2CMPI_LIBS          = -lmpe_f2cmpi
 CFLAGS               =    -O2
-MPE_LIBDIR           = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+MPE_LIBDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
 LIB_PATH             = $(MPI_LIBS)
 LDFLAGS              =  
 MPE_BUILD_FORTRAN2C  = yes
 
 ### End User configurable options ###
 
-SHELL            = /bin/sh
+SHELL            = /bin/bash
 RM               = rm
 CP               = cp
 
 VPATH=.:$(srcdir)
 
 # Installation directories
-prefix           = /Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH
+prefix           = /home/roland/Projects/DarylVx//Dependencies/MPICH
 exec_prefix      = ${prefix}
 bindir           = ${exec_prefix}/bin
 includedir       = ${prefix}/include
 libdir           = ${exec_prefix}/lib
 # Build directories
-includebuild_dir = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/include
-libbuild_dir     = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir     = /Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+includebuild_dir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 srcdir           = .
 
 EXECS            = 

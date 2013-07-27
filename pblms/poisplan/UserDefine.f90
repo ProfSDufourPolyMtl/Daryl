@@ -194,6 +194,9 @@
       case('U3')
          NIS = 0.0D0
 
+      case('P')
+         NIS = 0.0d0
+
       case('T')
          NIS = 0.0d0
 

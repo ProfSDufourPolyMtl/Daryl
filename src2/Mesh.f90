@@ -2323,11 +2323,11 @@
 
 ! ALLOCATIONS
 ! NOTE : TOUTES LES ALLOCATIONS SONT SURESTIMEES
-      allocate(NodeToMerge(4,MD%nbNode), stat=err)
-      if(err==0) allocate(unused(MAX(MD%nbNode,MD%nbVect)), stat=err)
-      if(err==0) allocate(VectToMerge(3,MD%nbVect))  
-      if(err==0) allocate(MD%MergedNode(MD%nbNode))
-      if(err==0) allocate(MD%MergedVect(MD%nbVect))
+      allocate(NodeToMerge(4,MD%nbNode+1), stat=err)
+      if(err==0) allocate(unused(MAX(MD%nbNode,MD%nbVect)+1), stat=err)
+      if(err==0) allocate(VectToMerge(3,MD%nbVect+1))  
+      if(err==0) allocate(MD%MergedNode(MD%nbNode+1))
+      if(err==0) allocate(MD%MergedVect(MD%nbVect+1))
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,  'PeriodicInitialize')
@@ -2627,8 +2627,8 @@
                enddo
             enddo
          endif
-      enddo  
-      
+      enddo      
+      write(*,*) newNbNode, newNbVect
       deallocate(NodeToMerge)
       deallocate(VectToMerge)
       deallocate(unused)
@@ -3412,7 +3412,7 @@
             enddo
          enddo
       endif 
-
+         
 ! MULTIPLICATEURS DE LAGRANGE (POINTS DE CONTROLES)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
@@ -4536,11 +4536,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MeshCtrlPtInitialize(MD,ED,err)
+      subroutine MeshCtrlPtInitialize(MD,err)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(inout)             :: MD
-      type(ElementData), intent(in)             :: ED
       integer, intent(out)                      :: err
 
 ! VARIABLES
@@ -4573,7 +4572,7 @@
       ldum = ControlPointUpdate(0.0d0, MD%CtrlPtCoord, MD%CtrlPtVel)
 
 ! LOCALISATION DES POINTS
-      call MeshCtrlPtLocalize(MD,ED,err)
+      call MeshCtrlPtLocalize(MD,err)
       if(err /= OK()) return
 
       err = OK()
@@ -4582,11 +4581,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function MeshCtrlPtUpdate(MD, ED, t, err)
+      logical function MeshCtrlPtUpdate(MD, t, err)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(inout)                   :: MD
-      type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: t
       integer, intent(out)                            :: err
 
@@ -4608,7 +4606,7 @@
       endif
 
 ! LOCALISATION DES POINTS
-      call MeshCtrlPtLocalize(MD,ED,err)
+      call MeshCtrlPtLocalize(MD,err)
       if(err /= OK()) return
 
       err = OK()
@@ -4617,11 +4615,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MeshCtrlPtLocalize(MD,ED,err)
+      subroutine MeshCtrlPtLocalize(MD,err)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(inout)             :: MD
-      type(ElementData), intent(in)             :: ED
       integer, intent(out)                      :: err
 
 ! VARIABLES
@@ -4658,7 +4655,7 @@
       enddo 
 
 ! RECCUPERATION DU NOMBRE DE SOMMETS D'UN ELEMENT
-      nbElVert = getElNbVert(ED, err)
+      nbElVert = getElNbVert(MD%ED, err)
 
 ! INITIALISATION 
       MaxCtrlPtEl = 1 ! CA SEMBLE ETRE LE MEILLEUR CHOIX
@@ -4853,11 +4850,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DirCndInitialize(MD,ED,err)
+      subroutine DirCndInitialize(MD,err)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(inout)             :: MD
-      type(ElementData), intent(in)             :: ED
       integer, intent(out)                      :: err
 
 ! VARIABLES
@@ -4886,8 +4882,8 @@
       MD%DNbDOF  = 0
       MD%isDirCnd = .false.
 
-      UnbElNode = getVarNBELDOF(ED, 'U', err)
-      call getVarELDOFIND(ED,'U',UELDOFIND,err)
+      UnbElNode = getVarNBELDOF(MD%ED, 'U', err)
+      call getVarELDOFIND(MD%ED,'U',UELDOFIND,err)
 
       flag = 0 
       NN   = (/0.0d0, 0.0d0, 0.0d0/)

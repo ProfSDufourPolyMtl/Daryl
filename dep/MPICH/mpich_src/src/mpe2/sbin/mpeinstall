@@ -16,17 +16,17 @@
 
 # Location of sources
 # top_srcdir=..
-top_srcdir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2       # in absolute path
+top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2       # in absolute path
 
 # Build locations
-includebuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/include
-libbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
-sbinbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
-etcbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/etc
+includebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
+etcbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/etc
 
 # Installation directories: Default paths (set at configure time)
-prefix=/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH
+prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH
 exec_prefix=${prefix}
 includedir=${prefix}/include
 libdir=${exec_prefix}/lib
@@ -59,7 +59,7 @@ if [ "x$pkgname" = "x" ] ; then
     pkgname="MPE2"
 fi
 
-MAKE="make"
+MAKE="make --no-print-directory"
 INSTALL="/usr/bin/install -c"
 RM="rm"
 LN_S="ln -s"
@@ -106,7 +106,7 @@ for arg in "$@" ; do
     case "$arg" in
         -prefix=*)
             prefix=`echo $arg | sed -e 's/-prefix=//g'` 
-            if [ "$prefix" != "/Users/yann/Prive/masterProject/DarylGD/Dependencies/MPICH" ] ; then
+            if [ "$prefix" != "/home/roland/Projects/DarylVx//Dependencies/MPICH" ] ; then
                 prefix_override=1
             fi
             ;;

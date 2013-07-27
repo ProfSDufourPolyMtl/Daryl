@@ -1,8 +1,8 @@
 Daryl_DataFile_Version 2.1
 P1BP1
-NAVIER-STOKES
+STOKES
 .false.
-.true.
+.false.
 .true.
 2
 0.1d0
@@ -61,12 +61,12 @@ SUPG
 SUPG
 .false.
 PSPG
-GMRES
-.true.
+PDS
+.false.
 .false.
 .false.
 ILUO
-.true.
+.false.
 ILUO
 .false.
 5
@@ -84,7 +84,7 @@ BDF2
 1.0d-1
 1.0d-1
 1.0d-1
-100
+10
 .FALSE.
 .FALSE.
 .FALSE.
