@@ -265,6 +265,8 @@
       open(unit=IOS_DATA, file=trim(IOS_DATAFILE), action='read')
       rewind(IOS_DATA)
       read(IOS_DATA,*) NLS%equation
+      rewind(IOS_DATA)
+      close(IOS_DATA)
       
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
       select case(trim(NLS%equation))     
@@ -580,15 +582,15 @@
 ! ECRITUDE DE LA PARTIE STATIQUE DE LA SORTIE GENERIQUE DE DARYL   
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture de la table des coordonnees                 |'
-      call WriteCoord(NLS%MD,'iter',err)
+      call WriteCoord(NLS%MD,'./sol/iter',err)
 
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture de la table de connectivite                 |'      
-      call WriteConnect(NLS%MD,'iter',err)
+      call WriteConnect(NLS%MD,'./sol/iter',err)
  
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture des variables                               |'
-      call WriteVariable(NLS%MD,'iter',err)        
+      call WriteVariable(NLS%MD,'./sol/iter',err)        
       
       write(IOS_STDOUT,'(a)') 
      &   '|    - Ecriture du fichier Daryl.log                        |'    
@@ -855,7 +857,7 @@
 
 ! RESOLUTION
       if(NLS%timeStep == 0) then 
-         call NLSWriteSolution(NLS, 'iter', err)
+         call NLSWriteSolution(NLS, './sol/iter', err)
 
          NLS%timeStep = 1
          NLS%time     = 0.0d0
@@ -875,10 +877,10 @@
      &   call runtime('Resolution  non-lineaire', ti, tf)
 
          if( err == CONVERGENCE .or. err == STATIONARY) then
-            call NLSWriteSolution(NLS, 'iter', err)
+            call NLSWriteSolution(NLS, './sol/iter', err)
 
          else
-            call NLSWriteSolution(NLS, 'error', err)
+            call NLSWriteSolution(NLS, './sol/error', err)
             err = FAILURE()
             call WriteErrMessage(err,'NLSSolve')
             return
@@ -1291,7 +1293,7 @@
                NLS%time   = NLS%time + dt1
             
 ! ECRITURE DE LA SOLUTION
-               call NLSWriteSolution(NLS, 'iter', err)
+               call NLSWriteSolution(NLS, './sol/iter', err)
             else
                NLS%RESTART = .false.
             endif
@@ -1311,13 +1313,13 @@
      &         "Etat stationnaire atteint, fin des iterations."
             endif
 
-            call NLSWriteSolution(NLS, 'iter', err)
+            call NLSWriteSolution(NLS, './sol/iter', err)
             err = OK()
             return
 
          else
 ! ECRITURE DE LA SOLUTION ERRONEE
-            call NLSWriteSolution(NLS, 'error', err)
+            call NLSWriteSolution(NLS, './sol/error', err)
             
             err = FAILURE()
             call WriteErrMessage(err,'NLSSolveUnsteady')

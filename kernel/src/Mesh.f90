@@ -229,7 +229,6 @@
       
 ! ACQUISIITON DES VARIABLES ACTIVES 
       call GetActiveVar(MD%ED,MD%VarName,MD%nbVar,err)
-      WRITE(*,*) MD%VarName,MD%nbVar
       
 ! INITIALISATION DES VARIABLES ACTIVES
       do i = 1, MD%nbVar
@@ -2714,7 +2713,6 @@
             enddo
          endif
       enddo      
-      write(*,*) newNbNode, newNbVect
       deallocate(NodeToMerge)
       deallocate(VectToMerge)
       deallocate(unused)

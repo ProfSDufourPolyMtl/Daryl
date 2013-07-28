@@ -1605,7 +1605,7 @@ class DarylDisplay:
 # CONSTRICTION DE L'INTERFACE
 	def setup_view(self):
 		lst = []
-		filename = self.create_edit("Nom du fichier (sans extension) : ", self.dataFilename, 
+		filename = self.create_edit(" Nom du fichier (sans extension) : ", self.dataFilename, 
 		self.edit_filename_event)
 		filename  = urwid.Padding( filename,'left')
 		lst.append(filename)

@@ -31,8 +31,11 @@
       character(len=16), parameter :: IOS_MESHFILE  ='Daryl.mesh'
       character(len=16), parameter :: IOS_LOGFILE   ='Daryl.log'
       character(len=16), parameter :: IOS_SOLFILE   ='Daryl.sol'
-      character(len=16), parameter :: IOS_QUAD1DFILE='Quadrature1D.dat'
-      character(len=16), parameter :: IOS_QUAD2DFILE='Quadrature2D.dat'
-      character(len=16), parameter :: IOS_QUAD3DFILE='Quadrature3D.dat'
+      character(len=32), parameter :: IOS_QUAD1DFILE=
+     &                                './quad/Quadrature1D.dat'
+      character(len=32), parameter :: IOS_QUAD2DFILE=
+     &                                './quad/Quadrature2D.dat'
+      character(len=32), parameter :: IOS_QUAD3DFILE=
+     &                                './quad/Quadrature3D.dat'
 
       end module IOStreamMod

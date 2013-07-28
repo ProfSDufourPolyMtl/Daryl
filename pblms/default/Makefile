@@ -42,8 +42,9 @@ maxwell: UserDefine.o Daryl.o
 	 $(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS)
 	 @echo ""
 	 @echo "INSTALLATION"	
+	 mkdir -p $(DESTBIN) $(DESTQUAD) sol
 	 cp $(PROGRAM) $(DESTBIN)
-	 cp ../../main/Daryl.py ../../eqns/Maxwell/src/DarylUI.py $(DESTBIN)
+	 cp ../../main/Daryl.py ../../eqns/Maxwell/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
 	 cp ../../kernel/data/*.dat $(DESTQUAD)
 	
 stokes: UserDefine.o Daryl.o
@@ -52,8 +53,9 @@ stokes: UserDefine.o Daryl.o
 	$(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS)
 	@echo ""
 	@echo "INSTALLATION"	
+	mkdir -p $(DESTBIN) $(DESTQUAD) sol
 	cp $(PROGRAM) $(DESTBIN)
-	cp ../../main/Daryl.py ../../eqns/NavierStokes/src/DarylUI.py $(DESTBIN)
+	cp ../../main/Daryl.py ../../eqns/NavierStokes/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
 	cp ../../kernel/data/*.dat $(DESTQUAD)
 
 Daryl.o:../../main/Daryl.f90 UserDefine.o
@@ -63,7 +65,7 @@ UserDefine.o:./UserDefine.f90
 	 $(F90) -c $(FFLAGS) ./UserDefine.f90 -I ../../global/include/
 
 clean:
-	rm -f -r *.o *.mod $(INCLUDE)*.mod
+	rm -f -r *.o *.mod *.exe
 
 purge:
-	rm -f -r *.o *.mod $(INCLUDE)*.mod $(DESTLIB)*.a
+	rm -f -r *.o *.mod *.exe $(INCLUDE)*.mod $(DESTQUAD) $(DESTBIN)
