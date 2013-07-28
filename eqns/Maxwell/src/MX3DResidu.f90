@@ -233,6 +233,108 @@
       err = OK()
       return
       end subroutine VectRegularizedH 
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine VectMixedH
+!      &  (
+!      &  ED, H, PsiH, Hk, nbPsiH, L, GradPhiL, nbPhiL, muk, dmuk, nbQuad, 
+!      &  weight, jac, buildMat, diff, elMat, elRHS, err
+!      &  )
+!       implicit none 
+! ! ARGUMENT(S)
+!       type(ElementData), intent(in)                   :: ED
+!       double precision, dimension(:), intent(in)      :: H
+!       double precision, dimension(:,:,:), intent(in)  :: PsiH
+!       double precision, dimension(:,:), intent(in)    :: Hk
+!       integer, intent(in)                             :: nbPsiH
+!       double precision, dimension(:), intent(in)      :: L
+!       double precision, dimension(:,:,:), intent(in)  :: GradPhiL
+!       integer, intent(in)                             :: nbPhiL
+!       double precision, dimension(:,:,:), intent(in)  :: muk
+!       double precision, dimension(:,:,:,:), intent(in):: dmuk
+!       integer, intent(in)                             :: nbQuad
+!       double precision, dimension(:), intent(in)      :: weight
+!       double precision, intent(in)                    :: jac
+!       logical, intent(in)                             :: buildMat
+!       logical, intent(in)                             :: diff
+!       double precision, dimension(:,:), intent(inout) :: elMat
+!       double precision, dimension(:), intent(inout)   :: elRHS
+!       integer, intent(out)                            :: err 
+! 
+! ! VARIABLE(S)
+!       integer                                   :: m            = 0
+!       integer                                   :: k            = 0
+!       integer                                   :: n            = 0
+!       integer                                   :: FINDEX       = 0
+!       integer                                   :: LINDEX       = 0
+!       integer                                   :: CINDEX       = 0
+!       integer                                   :: LOffset      = 0
+!       double precision                          :: norm
+! 
+! 
+! ! INITIALISATION
+!       LOffset = getElVarOffset(ED,'L',err)      
+! 
+! ! INITIALISATION
+! ! CONSTRUCTION DU TERME DE STABILILISATION
+!       do n = 1, nbPhiL
+!          call DZEROS(nbPsiH, RESIDU(1:nbPsiH))
+! !          do k = 1, nbQuad
+! !             RESIDU(1:nbPsiH) =
+! !      &      RESIDU(1:nbPsiH) +
+! !      &      (GradPhiL(n,1,k)*(muk(1,1,k)*PsiH(1:nbPsiH,1,k) + 
+! !      &                        muk(1,2,k)*PsiH(1:nbPsiH,2,k) + 
+! !      &                        muk(1,3,k)*PsiH(1:nbPsiH,3,k))
+! !      &
+! !      &     + GradPhiL(n,2,k)*(muk(2,1,k)*PsiH(1:nbPsiH,1,k) + 
+! !      &                        muk(2,2,k)*PsiH(1:nbPsiH,2,k) + 
+! !      &                        muk(2,3,k)*PsiH(1:nbPsiH,3,k))
+! !      &
+! !      &     + GradPhiL(n,3,k)*(muk(3,1,k)*PsiH(1:nbPsiH,1,k) + 
+! !      &                        muk(3,2,k)*PsiH(1:nbPsiH,2,k) + 
+! !      &                        muk(3,3,k)*PsiH(1:nbPsiH,3,k)))*weight(k)
+! !          enddo 
+!          do k = 1, nbQuad
+!             RESIDU(1:nbPsiH) =
+!      &      RESIDU(1:nbPsiH) +
+!      &      (GradPhiL(n,1,k)*PsiH(1:nbPsiH,1,k)
+!      &     + GradPhiL(n,2,k)*PsiH(1:nbPsiH,2,k)
+!      &     + GradPhiL(n,3,k)*PsiH(1:nbPsiH,3,k))*weight(k)
+!          enddo 
+!          RESIDU(1:nbPsiH) = RESIDU(1:nbPsiH)*ABS(jac)
+! 
+!          
+!          CINDEX = LOffset + n
+!          FINDEX = 1
+!          LINDEX = nbPsiH
+! 
+!          if(buildMat) then
+!             elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
+!      &                                  + RESIDU(1:nbPsiH)
+! ! SYMETRIE
+!             elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
+!      &                                  + RESIDU(1:nbPsiH)
+!          endif 
+! 
+!          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+!      &                        - RESIDU(1:nbPsiH)*L(n)
+! ! SYMETRIE
+!          do m = 1, nbPsiH
+!             elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(m)*H(m)
+!          enddo
+!       enddo 
+!       
+! ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
+! !       call VectDMixedH
+! !      &  (
+! !      &  ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
+! !      &  jac, buildMat, diff, elMat, elRHS, err
+! !      &  )
+!       
+!       err = OK()
+!       return
+!       end subroutine VectMixedH 
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -280,7 +382,6 @@
 ! CONSTRUCTION DU TERME DE STABILILISATION
       do n = 1, nbPhiL
          call DZEROS(nbPsiH, RESIDU(1:nbPsiH))
-
          do k = 1, nbQuad
             RESIDU(1:nbPsiH) =
      &      RESIDU(1:nbPsiH) +
@@ -304,27 +405,44 @@
          LINDEX = nbPsiH
 
          if(buildMat) then
-            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
-     &                                  + RESIDU(1:nbPsiH)
-! SYMETRIE
             elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
      &                                  + RESIDU(1:nbPsiH)
          endif 
 
          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+     &                        - RESIDU(1:nbPsiH)*L(n)      
+               
+         
+         call DZEROS(nbPsiH, RESIDU(1:nbPsiH))
+         do k = 1, nbQuad
+            RESIDU(1:nbPsiH) =
+     &      RESIDU(1:nbPsiH) +
+     &      (GradPhiL(n,1,k)*PsiH(1:nbPsiH,1,k)
+     &     + GradPhiL(n,2,k)*PsiH(1:nbPsiH,2,k)
+     &     + GradPhiL(n,3,k)*PsiH(1:nbPsiH,3,k))*weight(k)
+         enddo 
+         RESIDU(1:nbPsiH) = RESIDU(1:nbPsiH)*ABS(jac)
+
+         
+         CINDEX = LOffset + n
+         FINDEX = 1
+         LINDEX = nbPsiH
+
+         if(buildMat) then
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
+     &                                  + RESIDU(1:nbPsiH)
+         endif 
+
+         elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
      &                        - RESIDU(1:nbPsiH)*L(n)
-! SYMETRIE
-         do m = 1, nbPsiH
-            elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(m)*H(m)
-         enddo
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call VectDMixedH
-     &  (
-     &  ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
-     &  jac, buildMat, diff, elMat, elRHS, err
-     &  )
+!       call VectDMixedH
+!      &  (
+!      &  ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
+!      &  jac, buildMat, diff, elMat, elRHS, err
+!      &  )
       
       err = OK()
       return
@@ -736,6 +854,99 @@
       err = OK()
       return
       end subroutine NodalDMassH
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine NodalMixedH
+!      &  (
+!      &  ED, H, PhiH, Hk, nbPhiH, L, GradPhiL, nbPhiL, muk, dmuk, nbQuad, 
+!      &  weight, jac, buildMat, diff, elMat, elRHS, err
+!      &  )
+!       implicit none 
+! ! ARGUMENT(S)
+!       type(ElementData), intent(in)                   :: ED
+!       double precision, dimension(:), intent(in)      :: H
+!       double precision, dimension(:,:), intent(in)    :: PhiH
+!       double precision, dimension(:,:), intent(in)    :: Hk
+!       integer, intent(in)                             :: nbPhiH
+!       double precision, dimension(:), intent(in)      :: L
+!       double precision, dimension(:,:,:), intent(in)  :: GradPhiL
+!       integer, intent(in)                             :: nbPhiL
+!       double precision, dimension(:,:,:), intent(in)  :: muk
+!       double precision, dimension(:,:,:,:), intent(in):: dmuk
+!       integer, intent(in)                             :: nbQuad
+!       double precision, dimension(:), intent(in)      :: weight
+!       double precision, intent(in)                    :: jac
+!       logical, intent(in)                             :: buildMat
+!       logical, intent(in)                             :: diff
+!       double precision, dimension(:,:), intent(inout) :: elMat
+!       double precision, dimension(:), intent(inout)   :: elRHS
+!       integer, intent(out)                            :: err 
+! 
+! ! VARIABLE(S)
+!       integer                                   :: i            = 0
+!       integer                                   :: k            = 0
+!       integer                                   :: j            = 0
+!       integer                                   :: n            = 0
+!       integer                                   :: FINDEX       = 0
+!       integer                                   :: LINDEX       = 0
+!       integer                                   :: CINDEX       = 0
+!       integer                                   :: LOffset      = 0
+!       
+! ! INITIALISATION
+!       LOffset = getElVarOffset(ED,'L',err)
+! 
+! ! CALCUL DU RESIDU DE PRESSION ET DE CONTINUITE
+!       do j = 1, nbPhiL
+!          call DZEROS(3*nbPhiH, RESIDU(1:3*nbPhiH))         
+! ! INTEGRATION
+!          do i = 1, 3
+!             FINDEX = (i-1)*nbPhiH + 1
+!             LINDEX = (i-1)*nbPhiH + nbPhiH
+! !             do k = 1, nbQuad
+! !                RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
+! !      &         (muk(1,i,k)*GradPhiL(j,1,k) +
+! !      &          muk(2,i,k)*GradPhiL(j,2,k) +
+! !      &          muk(3,i,k)*GradPhiL(j,3,k))*PhiH(1:nbPhiH,k)*weight(k)
+! !             enddo 
+!             do k = 1, nbQuad
+!                RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
+!      &         GradPhiL(j,i,k)*PhiH(1:nbPhiH,k)*weight(k)
+!             enddo 
+! 
+!          enddo          
+!          RESIDU(1:3*nbPhiH) = RESIDU(1:3*nbPhiH)*ABS(jac)
+! 
+!          CINDEX = LOffset + j
+!          FINDEX = 1
+!          LINDEX = 3*nbPhiH
+! 
+!          if(buildMat) then
+!             elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
+!      &                                  + RESIDU(1:3*nbPhiH)
+! ! SYMETRIE
+!             elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
+!      &                                  + RESIDU(1:3*nbPhiH)
+!          endif 
+! 
+!          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+!      &                        - RESIDU(1:3*nbPhiH)*L(j)
+! ! SYMETRIE
+!          do n = 1, 3*nbPhiH
+!             elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(n)*H(n)
+!          enddo
+!       enddo
+!       
+! ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
+! !       call NodalDMixedH
+! !      &  (
+! !      &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
+! !      &  weight, jac, buildMat, diff, elMat, elRHS, err
+! !      &  )
+! 
+!       err = OK()
+!       return
+!       end subroutine NodalMixedH   
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -783,8 +994,8 @@
          call DZEROS(3*nbPhiH, RESIDU(1:3*nbPhiH))         
 ! INTEGRATION
          do i = 1, 3
-               FINDEX = (i-1)*nbPhiH + 1
-               LINDEX = (i-1)*nbPhiH + nbPhiH
+            FINDEX = (i-1)*nbPhiH + 1
+            LINDEX = (i-1)*nbPhiH + nbPhiH
             do k = 1, nbQuad
                RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
      &         (muk(1,i,k)*GradPhiL(j,1,k) +
@@ -799,31 +1010,50 @@
          LINDEX = 3*nbPhiH
 
          if(buildMat) then
-            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
-     &                                  + RESIDU(1:3*nbPhiH)
-! SYMETRIE
             elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
+     &                                  + RESIDU(1:3*nbPhiH)
+         endif 
+
+         do n = 1, 3*nbPhiH
+            elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(n)*H(n)
+         enddo
+         
+         
+         call DZEROS(3*nbPhiH, RESIDU(1:3*nbPhiH))         
+! INTEGRATION
+         do i = 1, 3
+            FINDEX = (i-1)*nbPhiH + 1
+            LINDEX = (i-1)*nbPhiH + nbPhiH
+            do k = 1, nbQuad
+               RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
+     &         GradPhiL(j,i,k)*PhiH(1:nbPhiH,k)*weight(k)
+            enddo 
+         enddo          
+         RESIDU(1:3*nbPhiH) = RESIDU(1:3*nbPhiH)*ABS(jac)
+
+         CINDEX = LOffset + j
+         FINDEX = 1
+         LINDEX = 3*nbPhiH
+
+         if(buildMat) then
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
      &                                  + RESIDU(1:3*nbPhiH)
          endif 
 
          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
      &                        - RESIDU(1:3*nbPhiH)*L(j)
-! SYMETRIE
-         do n = 1, 3*nbPhiH
-            elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(n)*H(n)
-         enddo
       enddo
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
-      call NodalDMixedH
-     &  (
-     &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
-     &  weight, jac, buildMat, diff, elMat, elRHS, err
-     &  )
+!       call NodalDMixedH
+!      &  (
+!      &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
+!      &  weight, jac, buildMat, diff, elMat, elRHS, err
+!      &  )
 
       err = OK()
       return
-      end subroutine NodalMixedH   
+      end subroutine NodalMixedH  
 !======================================================================!
 !                                                                      !
 !======================================================================!

@@ -148,9 +148,11 @@
       integer, intent(out)                      :: err
       
 ! VARIABLES COMMUNES
+      character(len=8)                          :: equation
       character(len=8)                          :: elType
       character(len=32)                         :: problem
       character(len=32)                         :: buffer
+      logical                                   :: thermic
       logical                                   :: unsteady
       character(len=16)                         :: solver
       logical                                   :: krylov
@@ -216,7 +218,6 @@
       character(len=8)                          :: NSFstabType
       logical                                   :: NSPstabilize
       character(len=8)                          :: NSPstabType      
-      logical                                   :: NSthermic
       logical                                   :: NSmultiPhase
       character(len=8)                          :: NStimeScheme
       character(len=8)                          :: TRtimeScheme
@@ -225,13 +226,7 @@
       character(len=8)                          :: NSElementType
       character(len=8)                          :: NSFluxType    
       
-! VARIABLES MAXWELL      
-      character(len=8)                          :: MXmuType
-      double precision                          :: MXmu
-      character(len=8)                          :: MXrhoType
-      double precision                          :: MXrho
-      character(len=8)                          :: MXepsType
-      double precision                          :: MXeps      
+! VARIABLES MAXWELL  
       logical                                   :: MXmixed
       logical                                   :: MXregularized
       double precision                          :: MXrparam
@@ -269,24 +264,14 @@
 ! ON VA VOIR DE QUELLES EQUATIONS IL S'AGIT
       open(unit=IOS_DATA, file=trim(IOS_DATAFILE), action='read')
       rewind(IOS_DATA)
-      read(IOS_DATA,*) buffer
-      read(IOS_DATA,*) buffer
-      read(IOS_DATA,*) buffer
-      rewind(IOS_DATA)
-      close(IOS_DATA)
-      
-      if(trim(buffer)=='NAVIER-STOKES' .or. trim(buffer)=='STOKES')then
-         NLS%equation = 'NSE'
-      else
-         NLS%equation = 'MXE'
-      endif
+      read(IOS_DATA,*) NLS%equation
       
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
       select case(trim(NLS%equation))     
       case('NSE')
          call NSReadDataFile
      &   (
-     &   elType, problem, NSthermic, unsteady, NSmultiPhase, NSLEVEL, 
+     &   elType, problem, thermic, unsteady, NSmultiPhase, NSLEVEL, 
      &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
      &   NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, NSRecType, 
      &   NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, NSLES, 
@@ -299,7 +284,6 @@
      &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, 
      &   NSElementType, NSFluxType, err
      &   )
-     
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
      &   "| Initialisation des modules internes                       |"
@@ -368,7 +352,7 @@
 
          call ElementInitialize
      &   (
-     &   NLS%ED, elType, NLS%equation, .false., NSthermic, NSmultiphase, 
+     &   NLS%ED, elType, NLS%equation, .false., thermic, NSmultiphase, 
      &   NSDG, err
      &   )
          if(err /= 0) stop
@@ -403,7 +387,7 @@
          call NSEInitialize
      &   (
      &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%TSD, NLS%QD, problem, 
-     &   NSthermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
+     &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
      &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
      &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
      &   NSlambda, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt, 
@@ -416,142 +400,107 @@
      
       case('MXE')    
 
-!          elType         = 'P1BP1'
-!          problem        = 'NODAL_EDDY_CURRENT'
-         elType         = 'N1P1'
-         problem        = 'VECT_EDDY_CURRENT'
-         unsteady       = .TRUE.
-         solver         = 'PMINRES'
-         krylov         = .FALSE.
-         pkrylov        = .TRUE.
-         LPrecond       = .FALSE.
-         LPType         = 'ILUO'
-         RPrecond       = .FALSE.
-         RPType         = 'ILUO'
-         Reordering     = .FALSE.
-         Maxfil         = 5
-         atol           = 1.0D-7
-         rtol           = 1.0D-6
-         maxTol         = 1.0D-8
-         maxPicard      = 20 
-         maxNewton      = 10
-         duTol          = 1.0D-5
-         resTol         = 1.0D-5
-         du             = 1.0D-6
-         precdeg        = 4
-         dt0            = 0.1D10
-         dt1            = 0.1D10
-         dtTol          = 0.1D0
-         maxTimeStep    = 5
-         TimeScheme     = 'EULER'
-         ProjDim        = 0
-         
-         MXmuType         = 'CONSTANT'
-         MXmu             = 1.0D0
-         MXrhoType        = 'CONSTANT'
-         MXrho            = 1.0D0
-         MXepsType        = 'CONSTANT'
-         MXeps            = 1.0D0
-         MXmixed          = .FALSE.
-         MXregularized    = .FALSE.
-         MXrparam         = 1.0D-6       
-!      
-!       if(err /= 0)then 
-!          err = FAILURE()
-!          message = 'Erreur de lecture du fichier *.data.'
-!          call WriteErrMessage(err, from, message)
-!          return
-!       endif                 
-         
+        call MXReadDataFile
+     &  (
+     &  equation, elType, problem, thermic, unsteady, MXmixed, 
+     &  MXregularized, MXrparam, solver, krylov, pkrylov, LPrecond,  
+     &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
+     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
+     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  )
+     
+      if(err /= 0)then 
+         err = FAILURE()
+         message = 'Erreur de lecture du fichier *.data.'
+         call WriteErrMessage(err, from, message)
+         return
+      endif           
+      
 ! ALLOCATION ET INITIALISATION DES MODULES
-         write(IOS_STDOUT,'(a)') 
+      write(IOS_STDOUT,'(a)') 
      &   "| Initialisation des modules internes                       |"
-           
-! MODULE DE LA PHYSIQUE
-         write(IOS_STDOUT,'(a)') 
-     &   "|    - Proprietes physiques                                 |"
-     
-         allocate(NLS%MXPD, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
-     
-         call MXPhysicsInitialize
-     &   (
-     &   NLS%MXPD, MXmuType, MXmu, MXrhoType, MXrho, MXepsType, MXeps, 
-     &   err
-     &   )
-         if(err /= 0) stop         
  
 ! MODULE D'INTEGRATION EN TEMPS
-         write(IOS_STDOUT,'(a)') 
+      write(IOS_STDOUT,'(a)') 
      &   "|    - Integration en temps                                 |"
      
-         allocate(NLS%TSD, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
-      
-         call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
-         if(err /= 0) stop      
+      allocate(NLS%TSD, stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
+     
+      call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
+      if(err /= 0) stop      
  
 ! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
 ! MODULE DE QUADRATURE
-         write(IOS_STDOUT,'(a)') 
+      write(IOS_STDOUT,'(a)') 
      &   "|    - Integration en espace                                |"
      
-         allocate(NLS%QD, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
-         
-         call QuadratureInitialize(NLS%QD, precdeg, err)
-         if(err /= 0) stop 
+      allocate(NLS%QD, stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
+      
+      call QuadratureInitialize(NLS%QD, precdeg, err)
+      if(err /= 0) stop 
       
 ! MODULE ELEMENT 
-         write(IOS_STDOUT,'(a)') 
+      write(IOS_STDOUT,'(a)') 
      &   "|    - Element de reference                                 |"
-         allocate(NLS%ED, stat=err)
-         
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
+      allocate(NLS%ED, stat=err)
+      
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
 
-         call ElementInitialize
-     &   (
-     &   NLS%ED, elType, NLS%equation, MXmixed, .FALSE., .FALSE., 
-     &   .FALSE., err
-     &   )
-         if(err /= 0) stop
+      call ElementInitialize
+     & (
+     & NLS%ED,elType,equation,MXmixed,thermic,.false.,.false., err
+     & )
+      if(err /= 0) stop
       
 ! MODULE DE MAILLAGE
-         write(IOS_STDOUT,'(a)') 
+      write(IOS_STDOUT,'(a)') 
      &   "|    - Maillage                                             |"
      
-         allocate(NLS%MD, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
+      allocate(NLS%MD, stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
 
-         call meshInitialize(NLS%MD, NLS%ED, NLS%QD, err)
-         if(err /= 0) stop
+      call meshInitialize(NLS%MD, NLS%ED, NLS%QD, err)
+      if(err /= 0) stop
+      
+! MODULE DE LA PHYSIQUE
+      write(IOS_STDOUT,'(a)') 
+     &   "|    - Proprietes physiques                                 |"
+     
+      allocate(NLS%MXPD, stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         message = 'memoire insuffisante'
+         call WriteErrMessage(err, from, message)
+         return
+      endif
+     
+      i = getMeshNbMaterial(NLS%MD,err)      
+      call MXPhysicsInitialize(NLS%MXPD, i, err)
+      if(err /= 0) stop 
 
-! MODULE DE LA DYNAMIQUE DES FLUIDES    
+! MODULE D'ELECTRO-MAGNETISME 
          write(IOS_STDOUT,'(a)') 
      &   "|    - Electro-magnetisme                                   |" 
       
@@ -566,8 +515,8 @@
          call MXEInitialize
      &   (
      &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
-     &   problem, du, precdeg, unsteady, MXmixed, MXregularized, 
-     &   MXrparam, TimeScheme, ProjDim, err
+     &   problem, du, precdeg, unsteady, MXmixed, MXregularized,  
+     &   MXrparam,TimeScheme, ProjDim, err
      &   )
          if(err /= 0) stop
       end select
@@ -593,6 +542,9 @@
       NLS%maxTimeStep    = maxTimeStep
       NLS%ProjDim        = 0
       NLS%time           = 0.0d0
+      
+! CORRECTION 
+      if(NLS%pkrylov) NLS%ProjDim = ProjDim
       
 ! CORRECTION 
       if(NLS%pkrylov) NLS%ProjDim = ProjDim
@@ -645,7 +597,7 @@
       case('NSE')
          call NSWriteDataLog
      &   (
-     &   NLS%MD, elType, problem, NSthermic, unsteady, NSmultiPhase, 
+     &   NLS%MD, elType, problem, thermic, unsteady, NSmultiPhase, 
      &   NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, 
      &   NSCentrifugal, NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, 
      &   NSRecType, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
@@ -783,7 +735,8 @@
      &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
      &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
      &   NLS%RHS, err
-     &   )
+     &   )      
+
      
       case('MXE')
          call MXEAssembly
@@ -840,7 +793,6 @@
 !       write(IOS_STDOUT,'(a)') 
 !      &   "  -Solution initiale"
       call NLSSolutionInitialize(NLS,err)
-
 ! REDUCTION DE LA LARGEUR DE BANDE
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
@@ -904,7 +856,7 @@
 ! RESOLUTION
       if(NLS%timeStep == 0) then 
          call NLSWriteSolution(NLS, 'iter', err)
-       
+
          NLS%timeStep = 1
          NLS%time     = 0.0d0
       endif
@@ -1017,7 +969,8 @@
       
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-
+      character(len=16)                         :: filename ! Debug
+      integer                                   :: a
 ! FONCTION(S)
       double precision                          :: DNRM2
       external                                  :: DNRM2
@@ -1056,6 +1009,7 @@
          call WriteErrMessage(err, from, 'Assemblage')
          return
       endif
+
 !       call WriteMat(NLS%AMat,'AMAT')
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
@@ -1091,7 +1045,7 @@
          err = DIVERGENCE
          return
       endif
-
+!       NLS%maxPicard = 0 ! debug
 !======================================================================!
 !                          BOUCLE DE PICARD                            !
 !======================================================================!
@@ -1104,6 +1058,15 @@
          do while(SOC == GOON .and. iterNb < NLS%maxPicard)
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
+            
+!             filename = 'RHS'
+!             open(unit=IOS_VAR, file=trim(filename), action='write')
+!             do a = 1, size(NLS%RHS) ! Debug
+!               write(IOS_VAR,'(E23.16)') NLS%RHS(a)
+!             end do 
+
+!             close(IOS_VAR) ! debug
+
 
             NLS%dSOL = 0.0d0
             call LinSolve
@@ -1176,6 +1139,7 @@
          endif
       endif
 
+!       NLS%maxNewton = 0 ! debug
 !======================================================================!
 !                          BOUCLE DE NEWTON                            !
 !======================================================================!

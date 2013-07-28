@@ -438,13 +438,13 @@
 ! VERIFICATION
       if(.not. TSD%INITIALIZED)then
          err = FAILURE()
-         call WriteErrMessage(err,'TimeSchemeUpdate')
+         call WriteErrMessage(err,'TimeSchemeUpdate1')
          return
       endif
 
       if(N <= 0)then
          err = FAILURE()
-         call WriteErrMessage(err,'TimeSchemeUpdate')
+         call WriteErrMessage(err,'TimeSchemeUpdate2')
          return
       endif
 

@@ -76,3 +76,6 @@ UserDefine.o:./UserDefine.f90
 
 clean:
 	rm -f -r *.o *.mod $(INCLUDE)*.mod
+
+purge:
+	rm -f -r *.o *.mod $(INCLUDE)*.mod $(DESTLIB)*.a

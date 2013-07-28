@@ -101,41 +101,41 @@ gcc: fatal error: no input files
 compilation terminated.
 configure:4340: $? = 4
 configure:4360: checking whether the C compiler works
-configure:4382: gcc    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
+configure:4382: gcc    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
 configure:4386: $? = 0
 configure:4434: result: yes
 configure:4437: checking for C compiler default output file name
 configure:4439: result: a.out
 configure:4445: checking for suffix of executables
-configure:4452: gcc -o conftest    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
+configure:4452: gcc -o conftest    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
 configure:4456: $? = 0
 configure:4478: result: 
 configure:4500: checking whether we are cross compiling
-configure:4508: gcc -o conftest    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
+configure:4508: gcc -o conftest    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lrt -lpthread   >&5
 configure:4512: $? = 0
 configure:4519: ./conftest
 configure:4523: $? = 0
 configure:4538: result: no
 configure:4543: checking for suffix of object files
-configure:4565: gcc -c    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
+configure:4565: gcc -c    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
 configure:4569: $? = 0
 configure:4590: result: o
 configure:4594: checking whether we are using the GNU C compiler
-configure:4613: gcc -c    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
+configure:4613: gcc -c    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
 configure:4613: $? = 0
 configure:4622: result: yes
 configure:4631: checking whether gcc accepts -g
-configure:4651: gcc -c -g  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
+configure:4651: gcc -c -g  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
 configure:4651: $? = 0
 configure:4692: result: yes
 configure:4709: checking for gcc option to accept ISO C89
-configure:4772: gcc  -c    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
+configure:4772: gcc  -c    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
 configure:4772: $? = 0
 configure:4785: result: none needed
 configure:4807: checking dependency style of gcc
 configure:4918: result: gcc3
 configure:5036: checking the archiver (ar) interface
-configure:5046: gcc -c    -O2  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
+configure:5046: gcc -c    -O2  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include conftest.c >&5
 configure:5046: $? = 0
 configure:5048: ar cru libconftest.a conftest.o >&5
 configure:5051: $? = 0
@@ -1013,7 +1013,7 @@ configure:8287: checking for pthread.h
 configure:8287: result: yes
 configure:8301: checking for library containing pthread_create
 configure:8332: gcc -o conftest         conftest.c  >&5
-/tmp/ccUiqlll.o: In function `main':
+/tmp/ccPOSupV.o: In function `main':
 conftest.c:(.text+0xa): undefined reference to `pthread_create'
 collect2: ld returned 1 exit status
 configure:8332: $? = 1
@@ -1160,17 +1160,17 @@ Using built-in specs.
 Target: x86_64-linux-gnu
 Thread model: posix
 gcc version 4.6.4 (Ubuntu/Linaro 4.6.4-1ubuntu1) 
- /usr/lib/gcc/x86_64-linux-gnu/4.6/f951 conftest.f -ffixed-form -quiet -dumpbase conftest.f -mtune=generic -march=x86-64 -auxbase conftest -version -fintrinsic-modules-path /usr/lib/gcc/x86_64-linux-gnu/4.6/finclude -o /tmp/ccF2y79s.s
+ /usr/lib/gcc/x86_64-linux-gnu/4.6/f951 conftest.f -ffixed-form -quiet -dumpbase conftest.f -mtune=generic -march=x86-64 -auxbase conftest -version -fintrinsic-modules-path /usr/lib/gcc/x86_64-linux-gnu/4.6/finclude -o /tmp/ccoqDQx4.s
 GNU Fortran (Ubuntu/Linaro 4.6.4-1ubuntu1) version 4.6.4 (x86_64-linux-gnu)
 	compiled by GNU C version 4.6.4, GMP version 5.0.5, MPFR version 3.1.1-p2, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
 GNU Fortran (Ubuntu/Linaro 4.6.4-1ubuntu1) version 4.6.4 (x86_64-linux-gnu)
 	compiled by GNU C version 4.6.4, GMP version 5.0.5, MPFR version 3.1.1-p2, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
- as --64 -o /tmp/ccXaiPyb.o /tmp/ccF2y79s.s
+ as --64 -o /tmp/cckt1ZRP.o /tmp/ccoqDQx4.s
 Reading specs from /usr/lib/gcc/x86_64-linux-gnu/4.6/libgfortran.spec
 rename spec lib to liborig
- /usr/lib/gcc/x86_64-linux-gnu/4.6/collect2 --sysroot=/ --build-id --no-add-needed --as-needed --eh-frame-hdr -m elf_x86_64 --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z relro -o conftest /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crt1.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/4.6/crtbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. /tmp/ccXaiPyb.o -lpthread -lgfortran -lm -lgcc_s -lgcc -lquadmath -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/4.6/crtend.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crtn.o
+ /usr/lib/gcc/x86_64-linux-gnu/4.6/collect2 --sysroot=/ --build-id --no-add-needed --as-needed --eh-frame-hdr -m elf_x86_64 --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z relro -o conftest /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crt1.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/4.6/crtbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. /tmp/cckt1ZRP.o -lpthread -lgfortran -lm -lgcc_s -lgcc -lquadmath -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/4.6/crtend.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crtn.o
 configure:9339: result: -v
 configure:9341: checking for Fortran 77 libraries of gfortran
 configure:9364: gfortran -o conftest -v conftest.f -lpthread
@@ -1178,17 +1178,17 @@ Using built-in specs.
 Target: x86_64-linux-gnu
 Thread model: posix
 gcc version 4.6.4 (Ubuntu/Linaro 4.6.4-1ubuntu1) 
- /usr/lib/gcc/x86_64-linux-gnu/4.6/f951 conftest.f -ffixed-form -quiet -dumpbase conftest.f -mtune=generic -march=x86-64 -auxbase conftest -version -fintrinsic-modules-path /usr/lib/gcc/x86_64-linux-gnu/4.6/finclude -o /tmp/cclAOGaw.s
+ /usr/lib/gcc/x86_64-linux-gnu/4.6/f951 conftest.f -ffixed-form -quiet -dumpbase conftest.f -mtune=generic -march=x86-64 -auxbase conftest -version -fintrinsic-modules-path /usr/lib/gcc/x86_64-linux-gnu/4.6/finclude -o /tmp/ccAhVqY8.s
 GNU Fortran (Ubuntu/Linaro 4.6.4-1ubuntu1) version 4.6.4 (x86_64-linux-gnu)
 	compiled by GNU C version 4.6.4, GMP version 5.0.5, MPFR version 3.1.1-p2, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
 GNU Fortran (Ubuntu/Linaro 4.6.4-1ubuntu1) version 4.6.4 (x86_64-linux-gnu)
 	compiled by GNU C version 4.6.4, GMP version 5.0.5, MPFR version 3.1.1-p2, MPC version 0.9
 GGC heuristics: --param ggc-min-expand=100 --param ggc-min-heapsize=131072
- as --64 -o /tmp/ccjkcmJe.o /tmp/cclAOGaw.s
+ as --64 -o /tmp/ccO7KVtU.o /tmp/ccAhVqY8.s
 Reading specs from /usr/lib/gcc/x86_64-linux-gnu/4.6/libgfortran.spec
 rename spec lib to liborig
- /usr/lib/gcc/x86_64-linux-gnu/4.6/collect2 --sysroot=/ --build-id --no-add-needed --as-needed --eh-frame-hdr -m elf_x86_64 --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z relro -o conftest /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crt1.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/4.6/crtbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. /tmp/ccjkcmJe.o -lpthread -lgfortran -lm -lgcc_s -lgcc -lquadmath -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/4.6/crtend.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crtn.o
+ /usr/lib/gcc/x86_64-linux-gnu/4.6/collect2 --sysroot=/ --build-id --no-add-needed --as-needed --eh-frame-hdr -m elf_x86_64 --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 -z relro -o conftest /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crt1.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crti.o /usr/lib/gcc/x86_64-linux-gnu/4.6/crtbegin.o -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. /tmp/ccO7KVtU.o -lpthread -lgfortran -lm -lgcc_s -lgcc -lquadmath -lm -lgcc_s -lgcc -lc -lgcc_s -lgcc /usr/lib/gcc/x86_64-linux-gnu/4.6/crtend.o /usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu/crtn.o
 configure:9560: result:  -L/usr/lib/gcc/x86_64-linux-gnu/4.6 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../x86_64-linux-gnu -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../../../lib -L/lib/x86_64-linux-gnu -L/lib/../lib -L/usr/lib/x86_64-linux-gnu -L/usr/lib/../lib -L/opt/intel/composer_xe_2011_sp1.6.233/compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/../compiler/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/ipp/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/mkl/lib/intel64 -L/opt/intel/composer_xe_2011_sp1.6.233/tbb/lib/intel64//cc4.1.0_libc2.4_kernel2.6.16.21 -L/usr/lib/gcc/x86_64-linux-gnu/4.6/../../.. -lpthread -lgfortran -lm -lquadmath
 configure:9572: checking for Fortran 77 name mangling
 configure:9594: gfortran -c   conftest.f >&5
@@ -1662,6 +1662,7 @@ config.status:1097: creating threads/testlist
 config.status:1097: creating errors/testlist
 config.status:1097: creating errors/cxx/testlist
 config.status:1097: creating include/mpitestconf.h
+config.status:1278: include/mpitestconf.h is unchanged
 config.status:1326: executing depfiles commands
 config.status:1326: executing default-1 commands
 config.status:1326: executing default-2 commands
@@ -1693,7 +1694,7 @@ ac_cv_env_CC_value=gcc
 ac_cv_env_CFLAGS_set=set
 ac_cv_env_CFLAGS_value='   -O2'
 ac_cv_env_CPPFLAGS_set=set
-ac_cv_env_CPPFLAGS_value=' -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include'
+ac_cv_env_CPPFLAGS_value=' -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include'
 ac_cv_env_CPP_set=
 ac_cv_env_CPP_value=
 ac_cv_env_CXXCPP_set=
@@ -1751,9 +1752,9 @@ ac_cv_env_build_alias_value=
 ac_cv_env_host_alias_set=
 ac_cv_env_host_alias_value=
 ac_cv_env_master_top_builddir_set=set
-ac_cv_env_master_top_builddir_value=/home/roland/Projects/Daryl/dep/MPICH/mpich_src
+ac_cv_env_master_top_builddir_value=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src
 ac_cv_env_master_top_srcdir_set=set
-ac_cv_env_master_top_srcdir_value=/home/roland/Projects/Daryl/dep/MPICH/mpich_src
+ac_cv_env_master_top_srcdir_value=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src
 ac_cv_env_target_alias_set=
 ac_cv_env_target_alias_value=
 ac_cv_f77_compiler_gnu=yes
@@ -1826,7 +1827,7 @@ pac_cv_have_mpi_2complex=no
 pac_cv_have_mpi_2double_complex=no
 pac_cv_have_mpi_integer16=yes
 pac_cv_have_mpio_request=no
-pac_cv_my_conf_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi
+pac_cv_my_conf_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi
 pac_cv_prog_f77_has_pointer=yes
 pac_cv_prog_f77_mismatched_args=yes
 pac_cv_prog_f77_mismatched_args_parm=
@@ -1844,7 +1845,7 @@ pac_cv_prog_make_vpath=VPATH
 ## Output variables. ##
 ## ----------------- ##
 
-ACLOCAL='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run aclocal-1.12'
+ACLOCAL='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run aclocal-1.12'
 ALLOCMEMF='allocmemf 1'
 ALLOCMEMFC='allocmemf90 1'
 AMDEPBACKSLASH='\'
@@ -1856,9 +1857,9 @@ AM_DEFAULT_V='$(AM_DEFAULT_VERBOSITY)'
 AM_DEFAULT_VERBOSITY='0'
 AM_V='$(V)'
 AR='ar'
-AUTOCONF='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run autoconf'
-AUTOHEADER='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run autoheader'
-AUTOMAKE='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run automake-1.12'
+AUTOCONF='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run autoconf'
+AUTOHEADER='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run autoheader'
+AUTOMAKE='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run automake-1.12'
 AWK='gawk'
 BUILD_CXX_TESTS_FALSE=''
 BUILD_CXX_TESTS_TRUE='#'
@@ -1911,7 +1912,7 @@ MAINT=''
 MAINTAINER_MODE_FALSE='#'
 MAINTAINER_MODE_TRUE=''
 MAKE='make'
-MAKEINFO='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run makeinfo'
+MAKEINFO='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/missing --run makeinfo'
 MKDIR_P='mkdir -p'
 MPICC=''
 MPICH2_ENABLE_CXX='yes'
@@ -1999,17 +2000,17 @@ host_vendor='unknown'
 htmldir='${docdir}'
 includedir='${prefix}/include'
 infodir='${datarootdir}/info'
-install_sh='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/install-sh'
+install_sh='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/test/mpi/confdb/install-sh'
 iodir='io'
 libdir='${exec_prefix}/lib'
 libexecdir='${exec_prefix}/libexec'
 localedir='${datarootdir}/locale'
 localstatedir='${prefix}/var'
 mandir='${datarootdir}/man'
-master_top_builddir='/home/roland/Projects/Daryl/dep/MPICH/mpich_src'
-master_top_srcdir='/home/roland/Projects/Daryl/dep/MPICH/mpich_src'
+master_top_builddir='/proj/roland/Projects/Daryl/dep/MPICH/mpich_src'
+master_top_srcdir='/proj/roland/Projects/Daryl/dep/MPICH/mpich_src'
 mkdir_p='$(MKDIR_P)'
-mpich2_top_srcdir='/home/roland/Projects/Daryl/dep/MPICH/mpich_src'
+mpich2_top_srcdir='/proj/roland/Projects/Daryl/dep/MPICH/mpich_src'
 oldincludedir='/usr/include'
 otherlangs=' f77 f90 cxx'
 pdfdir='${docdir}'

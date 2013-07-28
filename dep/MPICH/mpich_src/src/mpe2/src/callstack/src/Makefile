@@ -9,7 +9,7 @@ top_srcdir           = ..
 CC                   = gcc
 CC_SHL               = @CC_SHL@
 CLINKER              = gcc
-MPI_CC               = gcc  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
+MPI_CC               = gcc  -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
 MPI_CLINKER          = $(MPI_CC)
 AR                   = ar
 ARFLAGS              = cr
@@ -22,7 +22,7 @@ INCLUDE_DIR          = -I.. -I${top_srcdir}/include \
                        -I../../.. -I${top_srcdir}/../../include
 PROF_LIBNAME         = mpe
 CFLAGS               =    -O2
-MPE_LIBDIR           = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+MPE_LIBDIR           = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
 LIB_PATH             = $(MPI_LIBS)
 PROF_LIBS            = -L$(MPE_LIBDIR) @PROF_LIBS@ $(MPI_LIBS)
 LDFLAGS              =   -Wl,--export-dynamic
@@ -45,9 +45,9 @@ bindir           = ${exec_prefix}/bin
 includedir       = ${prefix}/include
 libdir           = ${exec_prefix}/lib
 # Build directories
-includebuild_dir = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
-libbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+includebuild_dir = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir     = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir     = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 srcdir           = .
 
 EXECS            = ${binbuild_dir}/check_callstack

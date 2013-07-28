@@ -12,10 +12,10 @@
 # in the top-level romio directory
 #
 PREFIX=/home/roland/Projects/DarylVx//Dependencies/MPICH
-ROMIO_HOME=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
+ROMIO_HOME=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
 ARCH=LINUX
 RANLIB=ranlib
-TOP_BUILD_DIR=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
+TOP_BUILD_DIR=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
 # LAM Do we want to install or uninstall?
 WANT_INSTALL=1
 #
@@ -35,7 +35,7 @@ datarootdir=@datatrootdir@
 #datadir=${datarootdir}
 docdir=${datarootdir}/doc/${PACKAGE_TARNAME}
 ## Location of sources
-#top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
+#top_srcdir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio
 #
 # File access mode
 MODE=0644

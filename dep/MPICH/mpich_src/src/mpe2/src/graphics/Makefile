@@ -10,11 +10,11 @@ top_srcdir        = .
 srcdir            = .
 
 # Build directories
-includebuild_dir  = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
-libbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
-binbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
-etcbuild_dir      = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/etc
-sbinbuild_dir     = /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
+includebuild_dir  = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/include
+libbuild_dir      = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/lib
+binbuild_dir      = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+etcbuild_dir      = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/etc
+sbinbuild_dir     = /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/sbin
 
 # Building Fortran to C interface
 MPE_BUILD_FORTRAN2C  = yes

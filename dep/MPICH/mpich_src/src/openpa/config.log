@@ -1246,10 +1246,12 @@ config.status:1104: creating src/Makefile
 config.status:1104: creating test/Makefile
 config.status:1104: creating openpa.pc
 config.status:1104: creating src/config.h
+config.status:1285: src/config.h is unchanged
 config.status:1333: executing depfiles commands
 config.status:1333: executing libtool commands
 config.status:1333: executing src/opa_config.h commands
 config.status:2094: creating src/opa_config.h - prefix OPA for src/config.h defines
+config.status:2120: src/opa_config.h is unchanged
 
 ## ---------------- ##
 ## Cache variables. ##
@@ -1351,7 +1353,7 @@ pac_cv_gnu_attr_pure=yes
 ## Output variables. ##
 ## ----------------- ##
 
-ACLOCAL='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run aclocal-1.12'
+ACLOCAL='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run aclocal-1.12'
 AMDEPBACKSLASH='\'
 AMDEP_FALSE='#'
 AMDEP_TRUE=''
@@ -1361,9 +1363,9 @@ AM_DEFAULT_V='$(AM_DEFAULT_VERBOSITY)'
 AM_DEFAULT_VERBOSITY='0'
 AM_V='$(V)'
 AR='ar'
-AUTOCONF='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run autoconf'
-AUTOHEADER='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run autoheader'
-AUTOMAKE='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run automake-1.12'
+AUTOCONF='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run autoconf'
+AUTOHEADER='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run autoheader'
+AUTOMAKE='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run automake-1.12'
 AWK='gawk'
 CC='gcc'
 CCDEPMODE='depmode=gcc3'
@@ -1396,7 +1398,7 @@ LIBTOOL='$(SHELL) $(top_builddir)/libtool'
 LIPO=''
 LN_S='ln -s'
 LTLIBOBJS=''
-MAKEINFO='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run makeinfo'
+MAKEINFO='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/missing --run makeinfo'
 MANIFEST_TOOL=':'
 MKDIR_P='/bin/mkdir -p'
 NM='/usr/bin/nm -B'
@@ -1453,7 +1455,7 @@ host_vendor='unknown'
 htmldir='${docdir}'
 includedir='${prefix}/include'
 infodir='${datarootdir}/info'
-install_sh='${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/install-sh'
+install_sh='${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/confdb/install-sh'
 internal_pkg_config_libs=''
 libdir='${exec_prefix}/lib'
 libexecdir='${exec_prefix}/libexec'

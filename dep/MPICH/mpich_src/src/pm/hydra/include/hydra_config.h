@@ -641,7 +641,7 @@
 #define HYDRA_CC "gcc    "
 
 /* Configure arguments */
-#define HYDRA_CONFIGURE_ARGS_CLEAN "'--disable-option-checking' '--prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH' 'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--cache-file=/dev/null' '--srcdir=.' 'CFLAGS= -O2' 'LDFLAGS= ' 'LIBS=-lrt -lpthread ' 'CPPFLAGS= -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include'"
+#define HYDRA_CONFIGURE_ARGS_CLEAN "'--disable-option-checking' '--prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH' 'CC=gcc' 'CXX=g++' 'F77=gfortran' 'FC=gfortran' '--cache-file=/dev/null' '--srcdir=.' 'CFLAGS= -O2' 'LDFLAGS= ' 'LIBS=-lrt -lpthread ' 'CPPFLAGS= -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include'"
 
 /* C++ compiler */
 #define HYDRA_CXX "g++    "

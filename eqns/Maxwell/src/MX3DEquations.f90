@@ -203,7 +203,14 @@
 ! VARIABLE(S)
       character(len=16)                         :: HPsiType
       character(len=16)                         :: HPhiType
-      character(len=16)                         :: LPhiType           
+      character(len=16)                         :: LPhiType  
+      integer                                   :: material
+      integer                                   :: nbElement
+      logical, dimension(:), pointer            :: tocheck     => NULL()
+      
+      character(len=16)                         :: PQType
+      double precision, dimension(MAXPARAM)     :: PQParam
+      
 
       double precision                          :: ti
       double precision                          :: tf
@@ -265,6 +272,37 @@
             message = 'Donnees physiques non initialisees'
             call WriteErrMessage(err, from, message)
          endif
+
+! INITIALISATION DES MATERIAUX
+         nbElement = getMeshNbElement(MD,err)
+         i = getMeshNbMaterial(MD,err)
+         allocate(tocheck(i), stat=err)
+         if(err/=0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+         tocheck = .true.
+         
+         do i = 1, nbElement
+            material   = getMeshMaterial(MD,i,err)
+            if(tocheck(material))then
+               tocheck(material) = .false.
+! LA PERMEABILITE
+               call PhysicalQuantity('MU',material,PQType,PQParam)
+               call MXPhysicsSet(PD,'MU',material,PQType,PQParam,err)
+               
+! LA RESISTIVITE
+               call PhysicalQuantity('RHO',material,PQType,PQParam)
+               call MXPhysicsSet(PD,'RHO',material,PQType,PQParam,err)
+               
+! LA PERMITIVITE
+               call PhysicalQuantity('EPS',material,PQType,PQParam)
+               call MXPhysicsSet(PD,'EPS',material,PQType,PQParam,err)                              
+            endif
+         enddo 
+         
       else
          err = FAILURE()
          call WriteErrMessage(err, from, 'Donnees physiques => NULL()')
@@ -431,10 +469,369 @@
       err = OK()
       return
       end subroutine MXEFinalize    
-! !======================================================================!
-! !                                                                      !
-! !======================================================================!
-!       subroutine DebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NodalDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+      implicit none 
+! ARGHMENT(S)
+      type(MXEData), intent(inout)                 :: MXE
+      double precision, intent(in)                 :: time
+      double precision, dimension(:), intent(in)   :: SOL
+      integer, dimension(:), intent(in)            :: PERM
+      type(Matrix), intent(inout)                  :: AMat
+      type(Matrix), intent(inout)                  :: PMat
+      double precision, dimension(:), intent(inout):: RHS
+      integer, intent(out)                         :: err
+
+! VARIABLES
+      integer                                   :: i            = 0
+      integer                                   :: e            = 0
+      integer                                   :: k            = 0
+      integer                                   :: m            = 0
+      integer                                   :: n            = 0
+      integer                                   :: numi         = 0
+      integer                                   :: numj         = 0
+      integer                                   :: pnumi        = 0
+      integer                                   :: pnumj        = 0
+
+      integer, dimension(5)                     :: QData       = 0
+      integer, dimension(:), pointer            :: Qnumbr      => NULL()
+      integer                                   :: QNbNode     = 0 
+      integer                                   :: QNbData     = 0
+
+      integer                                   :: AMatDim     = 0
+      
+      integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
+      integer, dimension(:), pointer            :: QDataList   => NULL()
+
+      type(NodalInterp)                         :: HNI
+      double precision,dimension(:,:,:),pointer :: BkGradPhiH  => NULL()
+      double precision, dimension(:,:), pointer :: Coord       => NULL()
+      double precision, dimension(:,:), pointer :: Quad2D3D    => NULL()
+      double precision, dimension(:,:), pointer :: NxCurlH     => NULL()
+      double precision, dimension(3,3)          :: triaVert
+      double precision, dimension(3,4)          :: tetraVert
+      double precision                          :: AreaJac
+      character(len=16)                         :: HPhiType
+      integer                                   :: nbPhiH
+      integer                                   :: tag
+      integer                                   :: flag
+      double precision                          :: Qx
+      double precision, dimension(16)           :: Q
+      double precision, dimension(3)            :: Nx
+      double precision                          :: jac
+
+! CE N'EST PAS SHPER SEXY, MAIS C'EST LA MEILLEHRE IDEE QHE J'AI POHR 
+! LE MOMENT.
+
+! AJout DES TERMES LIES AHX MHLTIPLICATEHRS DE LAGRANGE DANS LA MATRICE 
+! GLOBALE.
+
+! RECCHPERATION DE DONNEES DH MAILLAGE
+!       nbHnknown  = getMeshVarNbHnknown(MXE%MD,'',err)
+      AMatDim    = getColDim(AMat)
+      QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
+      QNbData    = GetMeshDebitNbData(MXE%MD)
+
+      call getMeshVarnumbr(MXE%MD, 'Q', Qnumbr, err)
+      call getMeshCoord(MXE%MD, Coord, err)
+      
+      call getMeshSurfElTag(MXE%MD, SurfElTag, err)
+      call getMeshDebitData(MXE%MD, QDataList, err)
+
+! ALLOCATION
+      HPhiType = getVarInterpType(MXE%ED,'H1',err)
+
+      allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
+      if(err==0) call newNI(HNI, Quad2D3D, MXE%nbQuad2D, HPhiType, err)
+      nbPhiH = getNbNi(HNI)
+      if(err == 0) allocate(NxCurlH(nbPhiH,3), stat=err)
+      if(err/=0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DebitAssembly')
+         return
+      endif
+
+
+      Q      = 0.0d0
+
+      do m = 1, QNbData
+! LECTHRE DES DONNEES 
+         QData = SurfElTag(1:5,QDataList(m))
+         triaVert(:,1) = Coord(:,QData(1))
+         triaVert(:,2) = Coord(:,QData(2))
+         triaVert(:,3) = Coord(:,QData(3))
+         e    = QData(4)
+         tag  = QData(5)
+
+! RECCHPERATION DES INFORMATIONS DE L'ELEMENT E
+         call getMeshElnumbr(MXE%MD, e, MXE%elnumbr, err)
+         call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
+         call BkMat(MXE%elVert, MXE%Bk, jac, err)
+
+! PREPARATION DE L'INTEGRATIONO
+         tetraVert = MXE%elVert(:,1:4)
+         AreaJac   = AreaJacobian(triaVert)
+
+! TRANSFERE DES POINTS DE QHad DH TRIANGLE DE REFERENCE DANS LE 
+! TETRAEDRE DE REFERENCE ET EVALHATION DES FONCTIONS TESTS EN CES 
+! POINTS.
+         call coord2DCoord3D
+     &   (
+     &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
+     &   )
+         call evalNIGrad(HNI, Quad2D3D, MXE%nbQuad2D, err)
+         call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
+         call getBkNIGrad(MXE%HNI, BkGradPhiH, err)
+         
+         Qx = Debit(tag, time, Nx, flag)
+         Q(flag) = Qx
+
+! INTEGRATION
+         NxCurlH = 0.0d0
+         do k = 1, MXE%nbQuad2D
+            NxCurlH(1:nbPhiH,1) = NxCurlH(1:nbPhiH,1)
+     &                         + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
+     &                         -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
+     &                          *MXE%Weight2D(k)
+
+            NxCurlH(1:nbPhiH,2) = NxCurlH(1:nbPhiH,2)
+     &                         + (Nx(1)*BkGradPhiH(1:nbPhiH,3,k)
+     &                         -  Nx(3)*BkGradPhiH(1:nbPhiH,1,k))
+     &                          *MXE%Weight2D(k)
+
+            NxCurlH(1:nbPhiH,3) = NxCurlH(1:nbPhiH,3)
+     &                         + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
+     &                         -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
+     &                          *MXE%Weight2D(k)
+         enddo
+         NxCurlH(1:nbPhiH,:) = NxCurlH(1:nbPhiH,:)*AreaJac 
+
+! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+         numi  = Qnumbr(flag)
+         pnumi = PERM(numi)
+
+! AJout DE KDH ET KDHT AH SYSTEME GLOBAL
+         do n = 1, nbPhiH
+            do i = 1, 3
+               numj  = MXE%elnumbr((i-1)*nbPhiH + n)
+
+               if(numj <= AMatDim)then
+                  pnumj = PERM(numj)
+
+                  call addMat(AMat, pnumi, pnumj, NxCurlH(n,i), err)
+                  if(err /= OK()) stop
+                  
+                  call addMat(AMat, pnumj, pnumi, NxCurlH(n,i), err)
+                  if(err /= OK()) stop
+
+                  RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n,i)
+               endif
+               RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxCurlH(n,i)
+            enddo
+         enddo         
+      enddo 
+
+      do m = 1, QNbNode
+! IMPOSITION DES DEBITS
+         numi  = Qnumbr(m)
+         pnumi = PERM(numi)
+         RHS(pnumi) = RHS(pnumi) + Q(m)
+      enddo
+
+      deallocate(Quad2D3D)
+      nullify(Quad2D3D)
+
+      deallocate(NxCurlH)
+      nullify(NxCurlH)
+
+      call delNI(HNI, err)
+
+      err = OK()
+      return
+      end subroutine NodalDebitAssembly  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine VectDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+      implicit none 
+! ARGUMENT(S)
+      type(MXEData), intent(inout)                 :: MXE
+      double precision, intent(in)                 :: time
+      double precision, dimension(:), intent(in)   :: SOL
+      integer, dimension(:), intent(in)            :: PERM
+      type(Matrix), intent(inout)                  :: AMat
+      type(Matrix), intent(inout)                  :: PMat
+      double precision, dimension(:), intent(inout):: RHS
+      integer, intent(out)                         :: err
+
+! VARIABLES
+      integer                                   :: i            = 0
+      integer                                   :: e            = 0
+      integer                                   :: k            = 0
+      integer                                   :: m            = 0
+      integer                                   :: n            = 0
+      integer                                   :: numi         = 0
+      integer                                   :: numj         = 0
+      integer                                   :: pnumi        = 0
+      integer                                   :: pnumj        = 0
+
+      integer, dimension(5)                     :: QData       = 0
+      integer, dimension(:), pointer            :: QNumbr      => NULL()
+      integer                                   :: QNbNode     = 0 
+      integer                                   :: QNbData     = 0
+
+      integer                                   :: AMatDim     = 0
+      
+      integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
+      integer, dimension(:), pointer            :: QDataList   => NULL()
+
+      type(VectInterp)                          :: HVI
+      double precision,dimension(:,:,:),pointer :: BkCurlPsiH  => NULL()
+      double precision, dimension(:,:), pointer :: Coord       => NULL()
+      double precision, dimension(:,:), pointer :: Quad2D3D    => NULL()
+      double precision, dimension(:), pointer   :: NxCurlH     => NULL()
+      double precision, dimension(3,3)          :: triaVert
+      double precision, dimension(3,4)          :: tetraVert
+      double precision                          :: AreaJac
+      double precision                          :: jac
+      character(len=16)                         :: HPsiType
+      integer                                   :: nbPsiH
+      integer                                   :: tag
+      integer                                   :: flag
+      double precision                          :: Qx
+      double precision, dimension(16)           :: Q
+      double precision, dimension(3)            :: Nx
+
+! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
+! LE MOMENT.
+
+! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
+! GLOBALE.
+
+! RECCUPERATION DE DONNEES DU MAILLAGE
+!       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
+      AMatDim    = getColDim(AMat)
+      QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
+      QNbData    = GetMeshDebitNbData(MXE%MD)
+
+      call getMeshVarNumbr(MXE%MD, 'Q', QNumbr, err)
+      call getMeshCoord(MXE%MD, Coord, err)
+      
+      call getMeshSurfElTag(MXE%MD, SurfElTag, err)
+      call getMeshDebitData(MXE%MD, QDataList, err)
+
+! ALLOCATION
+      HPsiType = getVarInterpType(MXE%ED,'H',err)
+
+      allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
+      if(err==0) call newVI(HVI, Quad2D3D, MXE%nbQuad2D, HPsiType, err)
+      nbPsiH = getNbVI(HVI)
+      
+      if(err == 0) allocate(NxCurlH(nbPsiH), stat=err)
+      if(err/=0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DebitAssembly')
+         return
+      endif
+      Q      = 0.0d0
+
+      do m = 1, QNbData
+! LECTURE DES DONNEES 
+         QData = SurfElTag(1:5,QDataList(m))
+         triaVert(:,1) = Coord(:,QData(1))
+         triaVert(:,2) = Coord(:,QData(2))
+         triaVert(:,3) = Coord(:,QData(3))
+         e    = QData(4)
+         tag  = QData(5)
+
+! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
+         call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
+         call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
+         call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+         
+! LA MATRICE DE TRANSFORMATION DES DERIVEES
+         call BkMat(MXE%elVert, MXE%Bk, jac, err)
+! PREPARATION DE L'INTEGRATIONO
+         tetraVert = MXE%elVert(1:3,1:4)
+         AreaJac   = AreaJacobian(triaVert)
+
+! TRANSFERE DES POINTS DE Quad DU TRIANGLE DE REFERENCE DANS LE 
+! TETRAEDRE DE REFERENCE ET EVALUATION DES FONCTIONS TESTS EN CES 
+! POINTS.
+         call coord2DCoord3D
+     &   (
+     &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
+     &   )
+         call evalVICurl(HVI, Quad2D3D, MXE%nbQuad2D, err)
+         
+! TRANSFORMATION DES INTERPOLANTS
+         MXE%elEdgeSign(1:MXE%elNbEdge) = 
+     &   EdgeVectSign(MXE%ED,MXE%elVertInd)
+     
+         call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
+         call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
+         
+         Qx = Debit(tag, time, Nx, flag)
+         Q(flag) = Qx
+! INTEGRATION
+         NxCurlH = 0.0d0
+         do k = 1, MXE%nbQuad2D
+            NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)
+     &                       + (Nx(1)*BkCurlPsiH(1:nbPsiH,1,k)
+     &                       +  Nx(2)*BkCurlPsiH(1:nbPsiH,2,k)
+     &                       +  Nx(3)*BkCurlPsiH(1:nbPsiH,3,k))
+     &                       * MXE%Weight2D(k)
+         enddo
+         NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)*AreaJac
+                  
+! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+         numi  = QNumbr(flag)
+         pnumi = PERM(numi)
+
+! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
+         do n = 1, nbPsiH
+            numj  = MXE%elNumbr(n)
+
+            if(numj <= AMatDim)then
+               pnumj = PERM(numj)
+
+               call addMat(AMat, pnumi, pnumj, NxCurlH(n), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, NxCurlH(n), err)
+               if(err /= OK()) stop
+
+               RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n)
+            endif
+            RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxCurlH(n)
+         enddo 
+      enddo 
+
+      do m = 1, QNbNode
+! IMPOSITION DES DEBITS
+         numi  = QNumbr(m)
+         pnumi = PERM(numi)
+         RHS(pnumi) = RHS(pnumi) + Q(m)
+      enddo
+
+      deallocate(Quad2D3D)
+      nullify(Quad2D3D)
+
+      deallocate(NxCurlH)
+      nullify(NxCurlH)
+
+      call delVI(HVI, err)
+
+      err = OK()
+
+      return
+      end subroutine VectDebitAssembly  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+!       subroutine VectCurrentAssembly(MXE,time,SOL,PERM,AMat,RHS,err)
 !       implicit none 
 ! ! ARGUMENT(S)
 !       type(MXEData), intent(inout)                 :: MXE
@@ -442,7 +839,6 @@
 !       double precision, dimension(:), intent(in)   :: SOL
 !       integer, dimension(:), intent(in)            :: PERM
 !       type(Matrix), intent(inout)                  :: AMat
-!       type(Matrix), intent(inout)                  :: PMat
 !       double precision, dimension(:), intent(inout):: RHS
 !       integer, intent(out)                         :: err
 ! 
@@ -457,33 +853,35 @@
 !       integer                                   :: pnumi        = 0
 !       integer                                   :: pnumj        = 0
 ! 
-!       integer, dimension(5)                     :: QData       = 0
-!       integer, dimension(:), pointer            :: QNumbr      => NULL()
-!       integer                                   :: QNbNode     = 0 
-!       integer                                   :: QNbData     = 0
+!       integer, dimension(5)                     :: IData       = 0
+!       integer, dimension(:), pointer            :: INumbr      => NULL()
+!       integer                                   :: INbNode     = 0 
+!       integer                                   :: INbData     = 0
 ! 
 !       integer                                   :: AMatDim     = 0
 !       
 !       integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
-!       integer, dimension(:), pointer            :: QDataList   => NULL()
+!       integer, dimension(:), pointer            :: IDataList   => NULL()
 ! 
-!       double precision, dimension(:,:), pointer :: PhiU        => NULL()
+!       type(VectInterp)                          :: HVI
+!       double precision,dimension(:,:,:),pointer :: BkCurlPsiH  => NULL()
 !       double precision, dimension(:,:), pointer :: Coord       => NULL()
-!       double precision, dimension(:,:), pointer :: Quad2D3D   => NULL()
-!       double precision, dimension(:,:), pointer :: NxPhiU      => NULL()
+!       double precision, dimension(:,:), pointer :: Quad2D3D    => NULL()
+!       double precision, dimension(:), pointer   :: NxCurlH      => NULL()
 !       double precision, dimension(3,3)          :: triaVert
 !       double precision, dimension(3,4)          :: tetraVert
+!       double precision, dimension(3)            :: vect
+!       double precision, dimension(3)            :: normal
 !       double precision                          :: AreaJac
-!       character(len=16)                         :: UPhiType
-!       integer                                   :: degU
-!       integer                                   :: nbPhiU
+!       double precision                          :: jac
+!       character(len=16)                         :: HPsiType
+!       integer                                   :: nbPsiH
 !       integer                                   :: tag
 !       integer                                   :: flag
-!       double precision                          :: Qx
-!       double precision, dimension(16)           :: Q
+!       double precision                          :: Ic
 !       double precision, dimension(3)            :: Nx
 ! 
-! ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
+! ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE IUE J'AI POUR 
 ! ! LE MOMENT.
 ! 
 ! ! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
@@ -492,48 +890,47 @@
 ! ! RECCUPERATION DE DONNEES DU MAILLAGE
 ! !       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
 !       AMatDim    = getColDim(AMat)
-!       QNbNode    = getMeshVarNbNode(MXE%MD, 'Q', err)
-!       QNbData    = GetMeshQNbData(MXE%MD)
+!       INbNode    = getMeshVarNbDOF(MXE%MD, 'I', err)
+!       INbData    = GetMeshCurrentNbData(MXE%MD)
 ! 
-!       call getMeshVarNumbr(MXE%MD, 'Q', QNumbr, err)
+!       call getMeshVarNumbr(MXE%MD, 'I', INumbr, err)
 !       call getMeshCoord(MXE%MD, Coord, err)
 !       
 !       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-!       call getMeshQData(MXE%MD, QDataList, err)
+!       call getMeshCurrentData(MXE%MD, IDataList, err)
 ! 
 ! ! ALLOCATION
-!       UPhiType = getVarPhiType(MXE%ED,'U',err)
-!       degU     = getDegVar(MXE%ED, 'U', err)
+!       HPsiType = getVarInterpType(MXE%ED,'H',err)
 ! 
 !       allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
-!       if(err == 0) call newPhi
-!      &     (
-!      &     Quad2D3D,MXE%nbQuad2D, UPhiType,PhiU,nbPhiU,err
-!      &     )
-!       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
+!       if(err==0) call newVI(HVI, Quad2D3D, MXE%nbQuad2D, HPsiType, err)
+!       nbPsiH = getNbVI(HVI)
+!       
+!       if(err == 0) allocate(NxCurlH(nbPsiH), stat=err)
 !       if(err/=0)then
 !          err = MEMORY_ERR()
-!          call WriteErrMessage(err, 'DebitAssembly')
+!          call WriteErrMessage(err, 'CurrentAssembly')
 !          return
 !       endif
 ! 
-!       Q      = 0.0d0
-! 
-!       do m = 1, QNbData
+!       do m = 1, INbData
 ! ! LECTURE DES DONNEES 
-!          QData = SurfElTag(1:5,QDataList(m))
-!          triaVert(:,1) = Coord(:,QData(1))
-!          triaVert(:,2) = Coord(:,QData(2))
-!          triaVert(:,3) = Coord(:,QData(3))
-!          e    = QData(4)
-!          tag  = QData(5)
+!          IData = SurfElTag(1:5,IDataList(m))
+!          triaVert(:,1) = Coord(:,IData(1))
+!          triaVert(:,2) = Coord(:,IData(2))
+!          triaVert(:,3) = Coord(:,IData(3))
+!          e    = IData(4)
+!          tag  = IData(5)
 ! 
 ! ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
-!          call getMeshElNumbr(MXE%MD, MXE%ED, e, MXE%elNumbr, err)
-!          call getMeshElVertex(MXE%MD, MXE%ED, e, MXE%elVert, err)
-! 
+!          call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
+!          call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
+!          call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+!          
+! ! LA MATRICE DE TRANSFORMATION DES DERIVEES
+!          call BkMat(MXE%elVert, MXE%Bk, jac, err)
 ! ! PREPARATION DE L'INTEGRATIONO
-!          tetraVert = MXE%elVert
+!          tetraVert = MXE%elVert(1:3,1:4)
 !          AreaJac   = AreaJacobian(triaVert)
 ! 
 ! ! TRANSFERE DES POINTS DE Quad DU TRIANGLE DE REFERENCE DANS LE 
@@ -543,72 +940,67 @@
 !      &   (
 !      &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
 !      &   )
-! 
-!          call evalPhi
-!      &   (
-!      &   Quad2D3D, MXE%nbQuad2D, UPhiType, PhiU, err
-!      &   )
-! 
-!          Qx = Debit(tag, time, Nx, flag)
-!          Q(flag) = Qx
-! 
+!          call evalVICurl(HVI, Quad2D3D, MXE%nbQuad2D, err)
+!          
+! ! TRANSFORMATION DES INTERPOLANTS
+!          MXE%elEdgeSign(1:MXE%elNbEdge) = 
+!      &   EdgeVectSign(MXE%ED,MXE%elVertInd)
+!      
+!          call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
+!          call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
+!          
+!          Ix = Current(tag, time, Nx, flag)
+!          I(flag) = Ix
 ! ! INTEGRATION
-!          NxPhiU = 0.0d0
+!          NxCurlH = 0.0d0
 !          do k = 1, MXE%nbQuad2D
-!             NxPhiU(1:nbPhiU,1) = NxPhiU(1:nbPhiU,1)
-!      &                         + Nx(1)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
-! 
-!             NxPhiU(1:nbPhiU,2) = NxPhiU(1:nbPhiU,2)
-!      &                         + Nx(2)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
-! 
-!             NxPhiU(1:nbPhiU,3) = NxPhiU(1:nbPhiU,3)
-!      &                         + Nx(3)*PhiU(1:nbPhiU,k)*MXE%Weight2D(k)
+!             NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)
+!      &                       + (Nx(1)*BkCurlPsiH(1:nbPsiH,1,k)
+!      &                       +  Nx(2)*BkCurlPsiH(1:nbPsiH,2,k)
+!      &                       +  Nx(3)*BkCurlPsiH(1:nbPsiH,3,k))
+!      &                       * MXE%Weight2D(k)
 !          enddo
-!          NxPhiU(1:nbPhiU,:) = NxPhiU(1:nbPhiU,:)*AreaJac 
-! 
+!          NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)*AreaJac
+!                   
 ! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-!          numi  = QNumbr(flag)
+!          numi  = INumbr(flag)
 !          pnumi = PERM(numi)
 ! 
 ! ! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
-!          do n = 1, nbPhiU
-!             do i = 1, 3
-!                numj  = MXE%elNumbr((i-1)*nbPhiU + n)
+!          do n = 1, nbPsiH
+!             numj  = MXE%elNumbr(n)
 ! 
-!                if(numj <= AMatDim)then
-!                   pnumj = PERM(numj)
+!             if(numj <= AMatDim)then
+!                pnumj = PERM(numj)
 ! 
-!                   call addMat(AMat, pnumi, pnumj, NxPhiU(n,i), err)
-!                   if(err /= OK()) stop
-!                   
-!                   call addMat(AMat, pnumj, pnumi, NxPhiU(n,i), err)
-!                   if(err /= OK()) stop
+!                call addMat(AMat, pnumi, pnumj, NxCurlH(n), err)
+!                if(err /= OK()) stop
+!                
+!                call addMat(AMat, pnumj, pnumi, NxCurlH(n), err)
+!                if(err /= OK()) stop
 ! 
-!                   RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxPhiU(n,i)
-!                endif
-!                RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxPhiU(n,i)
-!             enddo
-!          enddo         
-!       enddo 
-! 
-!       do m = 1, QNbNode
-! ! IMPOSITION DES DEBITS
-!          numi  = QNumbr(m)
+!                RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n)
+!             endif
+!             RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxCurlH(n)
+!          enddo 
+!          ! IMPOSITION DES CurrentS
+!          numi  = INumbr(m)
 !          pnumi = PERM(numi)
-!          RHS(pnumi) = RHS(pnumi) + Q(m)
-!       enddo
+!          RHS(pnumi) = RHS(pnumi) + I(m)        
+!       enddo 
 ! 
 !       deallocate(Quad2D3D)
 !       nullify(Quad2D3D)
 ! 
-!       deallocate(NxPhiU)
-!       nullify(NxPhiU)
+!       deallocate(NxCurlH)
+!       nullify(NxCurlH)
 ! 
-!       call delPhi(PhiU, err)
+!       call delVI(HVI, err)
 ! 
 !       err = OK()
+! 
 !       return
-!       end subroutine DebitAssembly  
+!       end subroutine VectCurrentAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -640,6 +1032,7 @@
       integer                                   :: j 
       integer                                   :: n
       integer                                   :: k
+      integer                                   :: material
       integer                                   :: idum
       integer                                   :: LBND, UBND
       integer                                   :: HNBELDOF
@@ -668,7 +1061,7 @@
       call getMeshElVertex(MXE%MD,e,MXE%elVert,err)
       call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
       
-      NBELDOF  = getVarNBELDOF(MXE%ED,'',err)     
+      NBELDOF  = getVarNBELDOF(MXE%ED,'',err)   
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
       call BkMat(MXE%elVert, MXE%Bk, jac, err)
@@ -841,23 +1234,24 @@
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 
-! 
-      call MXPermeability(MXE%PD, MXE%nbQuad3D, MXE%muk, err)
-      call MXResistivity(MXE%PD,MXE%nbQuad3D, MXE%rhok,err)
+      material = getMeshMaterial(MXE%MD,e,err)
+
+      call MXPermeability(MXE%PD, material, MXE%nbQuad3D, MXE%muk, err)
+      call MXResistivity(MXE%PD,material, MXE%nbQuad3D, MXE%rhok,err)
 
       if(diff)then
          idum = MAX(MXE%nbPsiH, MXE%nbPhiH)
-         call DMXPermeability
+         call MXDPermeability
      &   (
-     &   MXE%PD, idum, MXE%nbQuad3D, MXE%dmuk, MXE%dU, err
+     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%dmuk, MXE%dU, err
      &   )
-         call DMXResistivity
+         call MXDResistivity
      &   (
-     &   MXE%PD, idum, MXE%nbQuad3D, MXE%drhok, MXE%dU, err
+     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%drhok, MXE%dU, err
      &   )
       endif
 
-      ! !----------------------------------------------------------------------!
+! !----------------------------------------------------------------------!
 ! ! LE TERME DE FORCE 
 ! 
 ! ! EVALUATION DES POINTS DE Quad SUR L'ELEMENT COURANT
@@ -1174,22 +1568,23 @@
          enddo
       endif
 
-! CONTRAITES DE PERIODICITE
-!       if(isPerCnd(MXE%MD))then
-!          call PerCndAssembly(MXE,SOL,PERM,AMat,PMat,RHS,err)
-!       endif
-
-! CONTRAITES DE DEBITS
-!       if(isDebit(MXE%MD))then
-!          call DebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
-!       endif
+CONTRAITES DE DEBITS
+      if(isDebit(MXE%MD))then
+         select case(trim(MXE%problem))
+         case ('VECT_EDDY_CURRENT')
+            call VectDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+            
+         case ('NODAL_EDDY_CURRENT')   
+            call NodalDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+         end select
+      endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
 ! EN D'AUTRES TERMES, SI LA COMPOSANTE I DU MEMBRE DE 
 ! DROITE EST PLUS PETITE QUE LE EPSILON MACHINE, C'EST 0.0D0.
-      do i = 1, nbUnknown
-         if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
-      enddo
+!       do i = 1, nbUnknown
+!          if(ABS(RHS(i)) <= 1.0d-30) RHS(i)=0.0d0
+!       enddo
 
       err = OK()
       return
@@ -2143,7 +2538,7 @@
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
       call MXEReadSolution
      &  (
-     &  MXE, trim(IOS_SOLFILE), maxTimeStep, iterNb, time, dt0, dt1, 
+     &  MXE, 'GECNL.sol', maxTimeStep, iterNb, time, dt0, dt1, 
      &  SOL, SOLi, SOLii, RESTART, err
      &  )     
       if(err /= 0) then

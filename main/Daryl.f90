@@ -15,8 +15,7 @@
       write(IOS_STDOUT,*)
 
       call SplashScreen()
-      write(IOS_STDOUT,'(i0)') 1
-
+      
 ! INITIALISATION     
       call NLSInitialize(NLS, err)
 

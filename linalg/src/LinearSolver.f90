@@ -91,6 +91,9 @@
       integer, dimension(:), pointer            :: ARow         =>NULL()
       integer                                   :: ARowDim
       integer                                   :: AColDim
+      integer                                   :: i 
+      double precision, dimension(:), pointer   :: LS          => NULL()
+      double precision, dimension(:), pointer   :: RS          => NULL()
 
 ! HERE WE GO!
       select case(trim(solver))
@@ -114,6 +117,21 @@
          call getMatTbl(A, ARow, ACol, AVal, err)
          ARowDim = getRowDim(A)
 
+! ALLOCATION 
+         allocate(LS(ARowDim), stat=err)
+         if(err==0) allocate(RS(ARowDim), stat=err)
+         if(err /= 0)then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'DirectSolve')
+            return
+         endif
+         
+! REMISE A L'ECHELLE
+         call Rescale(A, LS, RS, err)
+         do i = 1, ARowDim
+            b(i) = b(i)/LS(i)
+         enddo
+         
 ! APPEL DU SOLVEUR
          call PardisoSolve(ARowDim, AVal, ARow, ACol, x, b, err)
 
@@ -123,6 +141,11 @@
          else
             err = OK()
          endif 
+         
+! REMISE A L'ECHELLE
+         do i = 1, ARowDim
+            x(i) = x(i)/RS(i)
+         enddo         
 
       case('UMF')
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
@@ -139,13 +162,28 @@
          nullify(ACol)
          nullify(ARow)
          nullify(AVal)
+         
+! ALLOCATION 
+         AColDim = getColDim(A)
+         allocate(LS(AColDim), stat=err)
+         if(err==0) allocate(RS(AColDim), stat=err)
+         if(err /= 0)then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'DirectSolve')
+            return
+         endif        
+         
+! REMISE A L'ECHELLE
+         call Rescale(A, LS, RS, err)  
+         do i = 1, AColDim
+            b(i) = b(i)/LS(i)
+         enddo         
 
 ! PASSAGE A L'INDEXATION C
          call shiftMatBase(A,-1)
 
 ! RECCUPERATION DES TABLES DE LA MATRICE ET SA DIMENSION
          call getMatTbl(A, ARow, ACol, AVal, err)
-         AColDim = getColDim(A)
 
 ! APPEL DU SOLVEUR
          call UmfpackSolve(AColDim, AVal, ARow, ACol, x, b, err)
@@ -155,15 +193,22 @@
             call WriteErrMessage(err, 'DirectSolve')
          else
             err = OK()
-         endif 
+         endif
 
 ! RETOUR A L'INDEXATION FORTRAN
          call shiftMatBase(A,1)
+         
+! REMISE A L'ECHELLE
+         do i = 1, AColDim
+            x(i) = x(i)/RS(i)
+         enddo           
 
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'DirectSolve')
       end select
+      
+      
 
       return 
       end subroutine DirectSolve
@@ -381,6 +426,8 @@
       integer                                   :: ARowDim
       type(IterMethData)                        :: IMD
       integer                                   :: i
+      double precision, dimension(:), pointer   :: LS          => NULL()
+      double precision, dimension(:), pointer   :: RS          => NULL()
 
 ! HERE WE GO!
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
@@ -401,6 +448,21 @@
 ! RECCUPERATION DES TABLES DE LA MATRICE ET SA DIMENSION
       call getMatTbl(A, ARow, ACol, AVal, err)
       ARowDim = getRowDim(A)
+      
+! ALLOCATION 
+      allocate(LS(ARowDim), stat=err)
+      if(err==0) allocate(RS(ARowDim), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DirectSolve')
+         return
+      endif
+         
+! REMISE A L'ECHELLE
+      call Rescale(A, LS, RS, err)
+      do i = 1, ARowDim
+         b(i) = b(i)/LS(i)
+      enddo
 
 ! INITIALISATION DES METHODES ITERATIVES ET DES PRECONDITIONNEURS
       call IterMethInitialize
@@ -441,6 +503,11 @@
          call WriteErrMessage(err, 'KrylovSolve')
          return
       endif
+      
+      ! REMISE A L'ECHELLE
+      do i = 1, ARowDim
+         x(i) = x(i)/RS(i)
+      enddo 
 
       err = OK()
       return 
@@ -573,7 +640,7 @@
 
       err = OK()
       return 
-      end subroutine PKrylovSolve
+      end subroutine PKrylovSolve    
 !======================================================================!
 !                                                                      !
 !======================================================================!

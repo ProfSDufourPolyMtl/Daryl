@@ -10,7 +10,6 @@ rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/rlogprint
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/rlogprint
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/rlogTOslog2
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/sbin/mpeuninstall
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/lib/trace_rlog ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/lib/trace_rlog || true ; fi
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/lib/clog2TOdrawable.jar
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/lib/clog2TOslog2.jar
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/lib/clog2print.jar
@@ -187,9 +186,6 @@ rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/clogTOslog
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/clog2print
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin/clog2TOslog2
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/sbin/mpeuninstall
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/logfiles ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/logfiles || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//jumpshot-4/html ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//jumpshot-4/html || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//jumpshot-4 ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//jumpshot-4 || true ; fi
 ( cd ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/logging && make --no-print-directory clean )
 ( cd ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/graphics && make --no-print-directory clean )
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/include/clog_commset.h
@@ -383,15 +379,3 @@ rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//www
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//www4/MPE_Update.html
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//www4/libmpe.cit
 rm -f ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/sbin/mpeuninstall
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//www4 ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc//www4 || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/doc || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/man/man4 ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/man/man4 || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/man ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/man || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/collchk ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/collchk || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/graphics ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/graphics || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/logging ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples/logging || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share/examples || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/share || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/sbin ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/sbin || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/etc ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/etc || true ; fi
-if [ -d ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin ] ; then rmdir ${DESTDIR}/home/roland/Projects/DarylVx//Dependencies/MPICH/bin || true ; fi

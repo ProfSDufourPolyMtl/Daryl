@@ -589,7 +589,7 @@
       PnbUnknown  = getMeshVarNbUnknown(MD,'P',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
       DnbUnknown  = getMeshVarNbUnknown(MD,'D',err)
-      PCnbUnknown = getMeshVarNbUnknown(MD,'PC',err)
+!       PCnbUnknown = getMeshVarNbUnknown(MD,'PC',err)
       QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
       nbDOF       = getMeshNbDOF(MD,err)
 
@@ -1030,8 +1030,8 @@
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
 
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues PC        : ", PCnbUnknown,           "|"
+!       write(IOS_LOG,'(a,1x,i0,t61,a)')
+!      &   "| Nombre d'inconnues PC        : ", PCnbUnknown,           "|"
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues Q         : ", QnbUnknown,            "|"

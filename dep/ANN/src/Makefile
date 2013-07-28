@@ -37,10 +37,10 @@ LIBDIR	= $(BASEDIR)/lib
 SOURCES = ANN.cpp brute.cpp kd_tree.cpp kd_util.cpp kd_split.cpp \
 	kd_dump.cpp kd_search.cpp kd_pr_search.cpp kd_fix_rad_search.cpp \
 	bd_tree.cpp bd_search.cpp bd_pr_search.cpp bd_fix_rad_search.cpp \
-	perf.cpp
+	perf.cpp ANNWrapper.cpp
 
 HEADERS = kd_tree.h kd_split.h kd_util.h kd_search.h \
-	kd_pr_search.h kd_fix_rad_search.h perf.h pr_queue.h pr_queue_k.h
+	kd_pr_search.h kd_fix_rad_search.h perf.h pr_queue.h pr_queue_k.h 
 
 OBJECTS = $(SOURCES:.cpp=.o)
 
@@ -103,6 +103,9 @@ bd_fix_rad_search.o: bd_fix_rad_search.cpp
 
 perf.o: perf.cpp
 	$(C++) -c -I$(INCDIR) $(CFLAGS) perf.cpp
+	
+ANNWrapper.o: ANNWrapper.cpp
+	$(C++) -c -I$(INCDIR) $(CFLAGS) ANNWrapper.cpp
 
 #-----------------------------------------------------------------------------
 # Configuration definitions
