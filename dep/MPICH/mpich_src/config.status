@@ -438,7 +438,7 @@ Copyright (C) 2012 Free Software Foundation, Inc.
 This config.status script is free software; the Free Software Foundation
 gives unlimited permission to copy, distribute and modify it."
 
-ac_pwd='/proj/roland/Projects/Daryl/dep/MPICH/mpich_src'
+ac_pwd='/home/roland/Projects/Daryl/dep/MPICH/mpich_src'
 srcdir='.'
 INSTALL='/usr/bin/install -c'
 MKDIR_P='mkdir -p'
@@ -902,28 +902,28 @@ fi
 ac_aux_dir='confdb'
 
 
-master_top_srcdir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src
+master_top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src
 enable_f77=yes
 enable_fc=yes
 has_exclaim=yes
 has_fort_real8=yes
-includebuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
-libbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/lib
+includebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/include
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib
 bashWorks=yes
 
 EXTERNAL_SETUPS=""
-LIBDIR="/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/lib"
+LIBDIR="/home/roland/Projects/Daryl/dep/MPICH/mpich_src/lib"
 MPILIBNAME="mpich"
 PMPILIBNAME="pmpich"
 AR="ar"
 CC="gcc"
-CPPFLAGS=" -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include"
+CPPFLAGS=" -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include"
 CFLAGS="   -O2"
 export LIBDIR ; export MPILIBNAME ; export AR ; export CC ; export CPPFLAGS
 export PMPILIBNAME
 export CFLAGS
 # For test/mpi/configure
-MPI_SRCDIR=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2
+MPI_SRCDIR=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2
 MPI_NO_SPAWN=
 export MPI_SRCDIR
 export MPI_NO_SPAWN
@@ -1348,7 +1348,7 @@ S["FCEXT"]="f90"
 S["F77CPP"]=""
 S["MPIFPMPI"]=",PMPI_WTIME,PMPI_WTICK"
 S["F77_LIBDIR_LEADER"]="-L"
-S["FINCLUDES"]="-I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src"
+S["FINCLUDES"]="-I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src"
 S["F77_INCDIR"]="-I"
 S["F77_OTHER_LIBS"]=""
 S["F77_NAME_MANGLE"]="F77_NAME_LOWER_USCORE"
@@ -1432,8 +1432,8 @@ S["INCLUDE_MPIDDEFS_H"]="/* ... no device specific definitions ... */"
 S["DEVICE_ARGS"]=""
 S["DEVICE_NAME"]="ch3"
 S["DEVICE"]="ch3:nemesis"
-S["master_top_srcdir"]="/proj/roland/Projects/Daryl/dep/MPICH/mpich_src"
-S["master_top_builddir"]="/proj/roland/Projects/Daryl/dep/MPICH/mpich_src"
+S["master_top_srcdir"]="/home/roland/Projects/Daryl/dep/MPICH/mpich_src"
+S["master_top_builddir"]="/home/roland/Projects/Daryl/dep/MPICH/mpich_src"
 S["ac_ct_FC"]=""
 S["FCFLAGS"]="  -O2"
 S["FC"]="gfortran"
@@ -1503,12 +1503,12 @@ S["mkdir_p"]="$(MKDIR_P)"
 S["MKDIR_P"]="mkdir -p"
 S["INSTALL_STRIP_PROGRAM"]="$(install_sh) -c -s"
 S["STRIP"]="strip"
-S["install_sh"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/install-sh"
-S["MAKEINFO"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run makeinfo"
-S["AUTOHEADER"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoheader"
-S["AUTOMAKE"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run automake-1.12"
-S["AUTOCONF"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoconf"
-S["ACLOCAL"]="${SHELL} /proj/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run aclocal-1.12"
+S["install_sh"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/install-sh"
+S["MAKEINFO"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run makeinfo"
+S["AUTOHEADER"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoheader"
+S["AUTOMAKE"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run automake-1.12"
+S["AUTOCONF"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run autoconf"
+S["ACLOCAL"]="${SHELL} /home/roland/Projects/Daryl/dep/MPICH/mpich_src/confdb/missing --run aclocal-1.12"
 S["VERSION"]="1.5"
 S["PACKAGE"]="mpich2"
 S["CYGPATH_W"]="echo"
@@ -1520,8 +1520,8 @@ S["CPP"]="gcc -E"
 S["OBJEXT"]="o"
 S["EXEEXT"]=""
 S["ac_ct_CC"]=""
-S["CPPFLAGS"]=" -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/proj/roland/"\
-"Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/proj/roland/Projects/Daryl/dep"\
+S["CPPFLAGS"]=" -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/"\
+"Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep"\
 "/MPICH/mpich_src/src/mpi/romio/include"
 S["LDFLAGS"]=" "
 S["CFLAGS"]="   -O2"

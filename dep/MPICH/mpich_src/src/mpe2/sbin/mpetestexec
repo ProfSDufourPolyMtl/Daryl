@@ -9,7 +9,7 @@ ECHO_C=""
 ECHO_T=""
 RM="rm"
 
-MPE_BINDIR=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
+MPE_BINDIR=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/bin
 
 execbasename=`basename $0`
 MPE_OUTFILE="mpe2_${execbasename}.txt"

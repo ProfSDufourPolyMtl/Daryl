@@ -48,7 +48,7 @@ JVMFLAGS=${JVMFLAGS:-${JVMOPTS}}
 
 # Set PATH to various jar's needed by the print program.
 # The default path libbuild_dir will be modified by sed -e "^GUI_LIBDIR=..."
-GUI_LIBDIR="/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib"
+GUI_LIBDIR="/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib"
 GUI_HOME="${GUI_LIBDIR}/.."
 if [ -n "${SLOG2_HOME}" -a -d "${SLOG2_HOME}/lib" ] ; then
     GUI_LIBDIR="${SLOG2_HOME}/lib"

@@ -6,7 +6,8 @@ import time
 import DarylUI
 
 def RootDir():
-	return str(os.getenv('DARYL_DIR'))+'/Daryl3D_SEQ/'
+	return './'
+	#return str(os.getenv('Daryl_DIR'))+'/Daryl3D_SEQ/'
 	
 #========================================================================================#
 #                                                                                        #
@@ -14,10 +15,10 @@ def RootDir():
 def Help():
 	print ""
 	print "UTILISATION :" 
-	print "\t$(DARYLBIN)/Daryl.py fichier.data fichier.mesh"
-	print "\t$(DARYLBIN)/Daryl.py fichier.data fichier.mesh fichier.sol"
+	print "\t$(DarylBIN)/Daryl.py fichier.data fichier.mesh"
+	print "\t$(DarylBIN)/Daryl.py fichier.data fichier.mesh fichier.sol"
 	print "\nREMARQUE:"
-	print "$(DARYLBIN)/Daryl.py est equivalent a python $(DARYLBIN)/Daryl.py" 
+	print "$(DarylBIN)/Daryl.py est equivalent a python $(DarylBIN)/Daryl.py" 
 	print ""
 #========================================================================================#
 #                                                                                        #
@@ -65,16 +66,16 @@ def solve(dataFile, meshFile, solFile, linker):
 		os.system('echo "-1" > Daryl.sol')
 		
                 
-        command = linker + root + 'lib/Quadrature1D.dat' + ' Quadrature1D.dat'
-        os.system(command)
+        #command = linker + root + 'quad/Quadrature1D.dat' + ' Quadrature1D.dat'
+        #os.system(command)
 		
-	command = linker + root + 'lib/Quadrature2D.dat' + ' Quadrature2D.dat'
-	os.system(command)
+	#command = linker + root + 'quad/Quadrature2D.dat' + ' Quadrature2D.dat'
+	#os.system(command)
 
-        command = linker + root + 'lib/Quadrature3D.dat' + ' Quadrature3D.dat'
-        os.system(command)
+        #command = linker + root + 'quad/Quadrature3D.dat' + ' Quadrature3D.dat'
+        #os.system(command)
 		
-# LANCEMENT DE DARYL
+# LANCEMENT DE Daryl
 	#command = root+'bin/Daryl.exe'
         command = 'export LANG=C; '+root+'bin/Daryl.exe'
 	
@@ -83,7 +84,7 @@ def solve(dataFile, meshFile, solFile, linker):
 	except ValueError:
 		print "Erreur lors de l'execution de Daryl."
 		
-	os.system('rm -f Daryl.data Daryl.mesh Daryl.sol Quadrature*D.dat >> /dev/null')
+	os.system('rm -f Daryl.data Daryl.mesh Daryl.sol >> /dev/null')
 #========================================================================================#
 #                                                                                        #
 #========================================================================================#

@@ -4,12 +4,12 @@ SHELL  = /bin/bash
 srcdir = .
 
 # needed here to properly support distclean
-libbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
-binbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
-docbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
-etcbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
-sharebuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
-sbinbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
+binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
+docbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
+etcbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
+sharebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
+sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
 
 # The empty string, "", in PKGS is needed to avoid /bin/sh from complaining
 # when @PKGS@ is/are really empty.

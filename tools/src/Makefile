@@ -7,10 +7,6 @@ FINCLUDE=	-I ../../global/include/ \
 		-I ../../kernel/include/ \
 		-I ../../dep/HSL/include/
 
-CPP	= g++
-CPPFLAGS= -O2 -m64 
-CPPINCLUDE= -I../../dep/ANN/include/
-
 LIBNAME = libtools
 LIBRARY = $(LIBNAME).a
 

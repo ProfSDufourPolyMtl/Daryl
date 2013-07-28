@@ -1,10 +1,6 @@
 F90	= gfortran
 FFLAGS	= -O2 -m64 -ffixed-form
 
-CPP	= g++
-CPPFLAGS= -O2 -m64 
-CPPINCLUDE= -I ../../../dep/ANN/include/
-
 LIBNAME = libns3d
 LIBRARY = $(LIBNAME).a
 
@@ -15,8 +11,7 @@ OBJS	=	NS3DDataIO.o \
 		NS3DMultiphase.o \
 		NS3DPhysics.o \
 		NS3DResidu.o \
-		NS3DTurbulence.o \
-		ANNWrapper.o
+		NS3DTurbulence.o 
 
 FINCLUDE=	-I ../../../global/include/ \
 		-I ../../../kernel/include/ \
@@ -50,9 +45,6 @@ NS3DResidu.o:./NS3DResidu.f90
 
 NS3DTurbulence.o: ./NS3DTurbulence.f90
 	 $(F90) -c $(FFLAGS) ./NS3DTurbulence.f90 $(FINCLUDE)
-	 
-ANNWrapper.o:./ANNWrapper.cpp
-	 $(CPP) -c $(CPPFLAGS) ./ANNWrapper.cpp $(CPPINCLUDE)
 
 clean:
 	 rm -f -r *.o *.mod *.a

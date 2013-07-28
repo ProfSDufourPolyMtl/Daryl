@@ -17,15 +17,15 @@
 PKGS=" trace_rlog"
 
 # Source locations
-top_srcdir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk
+top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk
 
 # Build locations
-libbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
-binbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
-docbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
-etcbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
-sharebuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
-sbinbuild_dir=/proj/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
+libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
+binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
+docbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
+etcbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
+sharebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
+sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
 
 # Installation directories: Default paths (set at configure time)
 prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH

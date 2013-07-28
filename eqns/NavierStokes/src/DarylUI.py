@@ -517,8 +517,8 @@ class DarylDisplay:
 # INITIALISATION DU CONTENU DU FICHIER DATA
 	def initDataFile(self):
 		self.dataFilename   = ''
-		self.fileHeader     = 'Daryl_DataFile_Version 2.1'
-		self.elType         = 'MINI'
+		self.equations      = 'NSE'
+		self.elType         = 'P1BP1'
 		self.problem        = 'STOKES'
 		self.thermic        = '.false.'
 		self.unsteady       = '.false.'
@@ -597,7 +597,7 @@ class DarylDisplay:
 		self.duTol          = '1.0d-5'
 		self.resTol         = '1.0d-6'
 		self.du             = '1.0d-6'
-		self.precdeg        = '8'
+		self.precdeg        = '7'
 		self.NSTimeScheme   = 'BDF2'
 		self.TRTimeScheme   = 'BDF2'
 		self.dt0            = '1.0d-1'
@@ -655,7 +655,7 @@ class DarylDisplay:
 	def loadDataFile(self, filename):
 		dataFile = open(filename+'.data', "r")
 		self.dataFilename   = filename
-		self.fileHeader     = dataFile.readline().replace ( "\n", "" )
+		self.equations      = dataFile.readline().replace ( "\n", "" )
 		self.elType         = dataFile.readline().replace ( "\n", "" )
 		self.problem        = dataFile.readline().replace ( "\n", "" )
 		self.thermic        = dataFile.readline().replace ( "\n", "" )
@@ -796,7 +796,7 @@ class DarylDisplay:
 			self.dataFilename = 'default'
 			
 		dataFile = open(self.dataFilename+'.data', "w")
-		dataFile.write(self.fileHeader+'\n')
+		dataFile.write(self.equations+'\n')
 		dataFile.write(self.elType.strip().upper()+'\n')
 		dataFile.write(self.problem.strip().upper()+'\n')
 		dataFile.write(self.thermic.strip()+'\n')
@@ -912,50 +912,33 @@ class DarylDisplay:
 		
 		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT")])
 		
-		elType1 = self.create_radio_button(ELTYPE, 'MINI', self.elType=='MINI', self.set_elType_event)
+		elType1 = self.create_radio_button(ELTYPE, 'P1BP1', self.elType=='P1BP1', self.set_elType_event)
 		self.elType_buttons.append( elType1 )
-		
-		elType2 = self.create_radio_button(ELTYPE, 'P1P1', self.elType=='P1P1', self.set_elType_event)
-		self.elType_buttons.append( elType2 )
                 
-                elType3 = self.create_radio_button(ELTYPE, 'H2P1', self.elType=='H2P1', self.set_elType_event)
-                self.elType_buttons.append( elType3 )
+                elType2 = self.create_radio_button(ELTYPE, 'H2P1', self.elType=='H2P1', self.set_elType_event)
+                self.elType_buttons.append( elType2 )
 		
-		elType4 = self.create_radio_button(ELTYPE, 'P2P1', self.elType=='P2P1', self.set_elType_event)
+		elType3 = self.create_radio_button(ELTYPE, 'P2P1', self.elType=='P2P1', self.set_elType_event)
+		self.elType_buttons.append( elType3 )
+		
+		elType4 = self.create_radio_button(ELTYPE, 'P2P1P2', self.elType=='P2P1P2', self.set_elType_event)
 		self.elType_buttons.append( elType4 )
 		
-		elType5 = self.create_radio_button(ELTYPE, 'P2P2', self.elType=='P2P2', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
-                
-                elType6 = self.create_radio_button(ELTYPE, 'MINIC', self.elType=='MINIC', self.set_elType_event)
-                self.elType_buttons.append( elType6 )
-		
-		elType7 = self.create_radio_button(ELTYPE, 'P2P1P2', self.elType=='P2P1P2', self.set_elType_event)
+		elType5 = self.create_radio_button(ELTYPE, 'H2P1H2', self.elType=='H2P1H2', self.set_elType_event)
 		self.elType_buttons.append( elType5 )
 		
-		elType8 = self.create_radio_button(ELTYPE, 'H2P1H2', self.elType=='H2P1H2', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
+		elType6 = self.create_radio_button(ELTYPE, 'P1PP0', self.elType=='P1PP0', self.set_elType_event)
+		self.elType_buttons.append( elType6 )
 		
-		elType9 = self.create_radio_button(ELTYPE, 'P1PP0', self.elType=='P1PP0', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
+		elType7  = self.create_radio_button(ELTYPE, 'P2PP1', self.elType=='P2PP1', self.set_elType_event)
+		self.elType_buttons.append( elType7 )
 		
-		elType10 = self.create_radio_button(ELTYPE, 'P1PP1', self.elType=='P1PP1', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
 		
-		elType11 = self.create_radio_button(ELTYPE, 'P2PP1', self.elType=='P2PP1', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
+		pile1 = urwid.Pile([elTypeTitle, elType1, elType2, elType3],focus_item=1)
+		pile2 = urwid.Pile([BlankTitle, elType4, elType5])
+		pile3 = urwid.Pile([BlankTitle, elType6, elType7])
 		
-		elType12 = self.create_radio_button(ELTYPE, 'P1PP1C', self.elType=='P1PP1C', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
-		
-		elType13 = self.create_radio_button(ELTYPE, 'P2PP1C', self.elType=='P2PP1C', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
-		
-		pile1 = urwid.Pile([elTypeTitle, elType1, elType6],focus_item=1)
-		pile2 = urwid.Pile([BlankTitle, elType3, elType4])
-		pile3 = urwid.Pile([BlankTitle, elType9, elType11, elType13])
-		
-		elType = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+		elType = urwid.Columns([pile1, pile3, Blank],0, focus_column=0)
 		
 		return elType
 		
