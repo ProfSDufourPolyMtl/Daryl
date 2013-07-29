@@ -26,6 +26,14 @@ daryl:
 	(cd eqns/NavierStokes/src; make clean; make)
 	(cd nonlin/src; make clean; make)
 	
+mx3d:
+	(cd eqns/Maxwell/src; make clean; make)
+	(cd nonlin/src; make clean; make)
+	
+ns3d:
+	(cd eqns/NavierStokes/src; make clean; make)
+	(cd nonlin/src; make clean; make)
+	
 pstprc: 
 	(cd postproc/src; make; make install)
 

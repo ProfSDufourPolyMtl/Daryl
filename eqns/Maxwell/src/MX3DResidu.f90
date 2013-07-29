@@ -409,9 +409,9 @@
      &                                  + RESIDU(1:nbPsiH)
          endif 
 
-         elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
-     &                        - RESIDU(1:nbPsiH)*L(n)      
-               
+         do m = 1, nbPsiH
+            elRHS(CINDEX) = elRHS(CINDEX) - RESIDU(m)*H(m)
+         enddo                 
          
          call DZEROS(nbPsiH, RESIDU(1:nbPsiH))
          do k = 1, nbQuad
