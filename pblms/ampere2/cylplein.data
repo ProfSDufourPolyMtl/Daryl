@@ -6,8 +6,8 @@ VECT_EDDY_CURRENT
 .false.
 .true.
 1.0d-6
-PDS
-.false.
+MINRES
+.true.
 .false.
 .false.
 ILUO

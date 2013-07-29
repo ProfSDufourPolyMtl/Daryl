@@ -2831,7 +2831,7 @@
 
 ! INITIALISATION
       Counter    = 0
-      MD%QNbDOF = 0
+      MD%QNbDOF  = 0
       MD%QNbData = 0
       MD%isDebit = .false.
 
@@ -2925,7 +2925,7 @@
 
       err = OK()
       return 
-      end subroutine getMeshDebitData      
+      end subroutine getMeshDebitData           
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3409,7 +3409,7 @@
          enddo 
          MD%nbDOF =  MD%nbDOF
       endif
-      MD%nbDOF =  MD%nbDOF + MD%QNbDOF            
+      MD%nbDOF =  MD%nbDOF + MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF             
       currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS
@@ -3541,7 +3541,7 @@
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
       MD%QnbUnknown = 0
-      if(MD%isDebit .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+      if(MD%isDebit) then
 ! Q      
          do i =1, MD%QNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
