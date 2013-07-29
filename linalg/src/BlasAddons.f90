@@ -274,6 +274,49 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine DXDIVY(N,X,Y)
+      implicit none 
+! ARGUMENT 
+      integer, intent(in)                             :: N
+      double precision, dimension(:), intent(inout)   :: X
+      double precision, dimension(:), intent(inout)   :: Y
+
+! VARIABLES
+      integer                                   :: i 
+      integer                                   :: m
+      
+! ASSERTION : Y(i) /= 0 pour tout i 
+
+! CORPS DE LA FONCTION
+!       do i = 1, N
+!          X(i) = X(i)/Y(i)
+!       enddo
+      
+ ! VERIFICATION DE POSITIVITE
+      if(N <= 0) return
+
+      m = mod(N,4)
+      if(m /= 0) then
+         do i = 1,m 
+            X(i) = X(i)/Y(i)
+         enddo
+      endif 
+
+      if(n < 4) return
+
+      m=m+1
+      do i=m,n,4
+         X(i)   = X(i)  /Y(i)
+         X(i+1) = X(i+1)/Y(i+1) 
+         X(i+2) = X(i+2)/Y(i+2) 
+         X(i+3) = X(i+3)/Y(i+3)
+      enddo     
+
+      return
+      end subroutine DXDIVY      
+!======================================================================!
+!                                                                      !
+!======================================================================!
       recursive subroutine iqsort(tbl, left, right)
       implicit none  
 ! ARGUMENTS

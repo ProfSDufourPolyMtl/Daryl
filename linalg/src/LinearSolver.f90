@@ -128,9 +128,7 @@
          
 ! REMISE A L'ECHELLE
          call Rescale(A, LS, RS, err)
-         do i = 1, ARowDim
-            b(i) = b(i)/LS(i)
-         enddo
+         call DXDIVY(ARowDim,b,LS)
          
 ! APPEL DU SOLVEUR
          call PardisoSolve(ARowDim, AVal, ARow, ACol, x, b, err)
@@ -143,9 +141,13 @@
          endif 
          
 ! REMISE A L'ECHELLE
-         do i = 1, ARowDim
-            x(i) = x(i)/RS(i)
-         enddo         
+         call DXDIVY(ARowDim,x,RS)   
+   
+! DESALLOCATION
+         deallocate(LS)
+         deallocate(RS)
+         nullify(LS)
+         nullify(RS)
 
       case('UMF')
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
@@ -174,10 +176,8 @@
          endif        
          
 ! REMISE A L'ECHELLE
-         call Rescale(A, LS, RS, err)  
-         do i = 1, AColDim
-            b(i) = b(i)/LS(i)
-         enddo         
+         call Rescale(A, LS, RS, err)
+         call DXDIVY(AColDim,b,LS)    
 
 ! PASSAGE A L'INDEXATION C
          call shiftMatBase(A,-1)
@@ -199,9 +199,13 @@
          call shiftMatBase(A,1)
          
 ! REMISE A L'ECHELLE
-         do i = 1, AColDim
-            x(i) = x(i)/RS(i)
-         enddo           
+         call DXDIVY(AColDim,x,RS)  
+         
+! DESALLOCATION
+         deallocate(LS)
+         deallocate(RS)
+         nullify(LS)
+         nullify(RS)
 
       case default
          err = INVALID_ARG_ERR()
@@ -460,9 +464,7 @@
          
 ! REMISE A L'ECHELLE
       call Rescale(A, LS, RS, err)
-      do i = 1, ARowDim
-         b(i) = b(i)/LS(i)
-      enddo
+      call DXDIVY(ARowDim,b,LS)
 
 ! INITIALISATION DES METHODES ITERATIVES ET DES PRECONDITIONNEURS
       call IterMethInitialize
@@ -504,10 +506,14 @@
          return
       endif
       
-      ! REMISE A L'ECHELLE
-      do i = 1, ARowDim
-         x(i) = x(i)/RS(i)
-      enddo 
+! REMISE A L'ECHELLE
+      call DXDIVY(ARowDim,x,RS)
+      
+! DESALLOCATION
+      deallocate(LS)
+      deallocate(RS)
+      nullify(LS)
+      nullify(RS)
 
       err = OK()
       return 
@@ -587,15 +593,6 @@
 ! RECCUPERATION DES TABLES DE LA MATRICE ET SA DIMENSION
       call getMatTbl(A, ARow, ACol, AVal, err)
       ARowDim = getRowDim(A)
-
-! ! RESCALE
-!       do i = 1, ARowDim
-!          ddum = 0.0d0
-!          do j = ARow(i), ARow(i+1)-1
-!             if(ddum < abs(AVal(j))) ddum = abs(AVal(j))
-!          enddo 
-!          P%Val(i) = ddum + 1.0d0
-!       enddo
 
 ! INITIALISATION DES METHODES ITERATIVES ET DES PRECONDITIONNEURS
       call ProjIterMethInitialize
