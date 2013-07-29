@@ -3,7 +3,9 @@
 # 	     dependences.
 #------------------------------------------------------
 
-default:
+default: deps pstprc daryl
+
+deps: 
 	(cd dep/Sundials; ./configure --prefix=$(shell pwd)/dep/Subdials_lib/; make; make install)
 	(cd dep/MPICH; make)
 	(cd dep/ANN; make unix-g++)
@@ -12,17 +14,6 @@ default:
 	(cd dep/SuiteSparse; make)
 	(cd dep/HSL/src; make)
 	(cd dep/BLAS/BLAS; make)
-	(cd postproc/src; make; make install)
-	(cd global/src; make)
-	(cd linalg/src; make)
-	(cd graph/src; make)
-	(cd pblms/default; make)
-	(cd kernel/src; make)
-	(cd tools/src; make)
-	(cd eqns/Maxwell/src; make)
-	(cd eqns/NavierStokes/src; make)
-	(cd nonlin/src; make)
-# 	(cd src; make; make install)
 
 daryl: 
 	(cd global/src; make clean; make)
@@ -34,6 +25,9 @@ daryl:
 	(cd eqns/Maxwell/src; make clean; make)
 	(cd eqns/NavierStokes/src; make clean; make)
 	(cd nonlin/src; make clean; make)
+	
+pstprc: 
+	(cd postproc/src; make; make install)
 
 clean:
 	(cd dep/Sundials; make clean)
@@ -54,7 +48,6 @@ clean:
 	(cd eqns/Maxwell/src; make clean)
 	(cd eqns/NavierStokes/src; make clean)
 	(cd nonlin/src; make clean)
-# 	(cd src; make clean)
 
 purge:
 	(cd dep/Sundials; make clean; make uninstall)
@@ -75,4 +68,3 @@ purge:
 	(cd eqns/Maxwell/src; make purge)
 	(cd eqns/NavierStokes/src; make purge)
 	(cd nonlin/src; make purge)
-# 	(cd src; make clean)

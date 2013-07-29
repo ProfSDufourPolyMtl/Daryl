@@ -1293,7 +1293,7 @@ configure:14893: result: yes
 configure:14893: checking for alloca
 configure:14893: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
 conftest.c:92:6: warning: conflicting types for built-in function 'alloca' [enabled by default]
-/tmp/ccnkKoGt.o: In function `main':
+/tmp/ccbkAEc0.o: In function `main':
 conftest.c:(.text.startup+0x18): undefined reference to `alloca'
 collect2: ld returned 1 exit status
 configure:14893: $? = 1
@@ -7633,7 +7633,7 @@ configure:20373: $? = 0
 configure:20373: result: yes
 configure:20373: checking for sysctlbyname
 configure:20373: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/cczbXfQz.o: In function `main':
+/tmp/ccud4bK7.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `sysctlbyname'
 collect2: ld returned 1 exit status
 configure:20373: $? = 1
@@ -8882,7 +8882,7 @@ configure: failed program was:
 configure:20873: result: yes
 configure:20894: checking for fls
 configure:20894: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/cc2bhYql.o: In function `main':
+/tmp/cckdxZSD.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `fls'
 collect2: ld returned 1 exit status
 configure:20894: $? = 1
@@ -9077,7 +9077,7 @@ configure: failed program was:
 configure:20894: result: no
 configure:20940: checking for flsl
 configure:20940: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/ccmbulEf.o: In function `main':
+/tmp/ccLkza4G.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `flsl'
 collect2: ld returned 1 exit status
 configure:20940: $? = 1
@@ -9272,7 +9272,7 @@ configure: failed program was:
 configure:20940: result: no
 configure:20987: checking for clz
 configure:20987: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/ccNTe1tk.o: In function `main':
+/tmp/ccPsN0eL.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `clz'
 collect2: ld returned 1 exit status
 configure:20987: $? = 1
@@ -9467,7 +9467,7 @@ configure: failed program was:
 configure:20987: result: no
 configure:21033: checking for clzl
 configure:21033: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/ccxDmYjp.o: In function `main':
+/tmp/ccqMXV4P.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `clzl'
 collect2: ld returned 1 exit status
 configure:21033: $? = 1
@@ -10415,7 +10415,7 @@ configure: failed program was:
 configure:21250: result: no
 configure:21263: checking for cpuset_setaffinity
 configure:21263: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/cc2QDHVq.o: In function `main':
+/tmp/ccqNHvdP.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `cpuset_setaffinity'
 collect2: ld returned 1 exit status
 configure:21263: $? = 1
@@ -10619,7 +10619,7 @@ configure: failed program was:
 configure:21263: result: no
 configure:21272: checking for library containing pthread_getthrds_np
 configure:21303: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c  >&5
-/tmp/ccvSUBsw.o: In function `main':
+/tmp/ccfeq2fU.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `pthread_getthrds_np'
 collect2: ld returned 1 exit status
 configure:21303: $? = 1
@@ -10798,7 +10798,7 @@ configure: failed program was:
 |   return 0;
 | }
 configure:21303: gcc -o conftest    -O2   -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include  -lnsl conftest.c -lpthread   >&5
-/tmp/cc7kDgRB.o: In function `main':
+/tmp/ccOCCXJY.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `pthread_getthrds_np'
 collect2: ld returned 1 exit status
 configure:21303: $? = 1
@@ -13361,6 +13361,7 @@ config.status:1405: creating Makefile
 config.status:1405: creating tools/bootstrap/src/bsci_init.c
 config.status:1405: creating hydra-doxygen.cfg
 config.status:1405: creating include/hydra_config.h
+config.status:1586: include/hydra_config.h is unchanged
 config.status:1405: creating tools/topo/hwloc/hwloc/include/private/autogen/config.h
 config.status:1586: tools/topo/hwloc/hwloc/include/private/autogen/config.h is unchanged
 config.status:1405: creating tools/topo/hwloc/hwloc/include/hwloc/autogen/config.h

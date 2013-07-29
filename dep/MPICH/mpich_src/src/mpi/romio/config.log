@@ -1106,7 +1106,7 @@ configure:21611: WARNING: File locks may not work with NFS.  See the Installatio
 users manual for instructions on testing and if necessary fixing this
 configure:21951: checking for library containing aio_write
 configure:21982: gcc -o conftest    -O2  -DFORTRANUNDERSCORE  -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpl/include -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/openpa/src -I/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpi/romio/include   conftest.c -lpthread   >&5
-/tmp/cc1JZ82x.o: In function `main':
+/tmp/ccNydhH9.o: In function `main':
 conftest.c:(.text.startup+0x7): undefined reference to `aio_write'
 collect2: ld returned 1 exit status
 configure:21982: $? = 1

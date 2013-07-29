@@ -102,7 +102,7 @@ int main(int argc, char **argv)
    if(err != EXIT_SUCCESS)
    {
 #if VERBOSE == 1
-      printf("La conversion a echouee!\n",filename,filename);
+      printf("La conversion a echouee!\n");
 #endif
       return EXIT_FAILURE;
    }
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
    if(err != EXIT_SUCCESS)
    {
 #if VERBOSE == 1
-      printf("La conversion a echouee!\n",filename,filename);
+      printf("La conversion a echouee!\n");
 #endif
       return EXIT_FAILURE;
    }
@@ -142,7 +142,7 @@ int main(int argc, char **argv)
          if(err != EXIT_SUCCESS)
          {
 #if VERBOSE == 1
-            printf("La conversion a echouee!\n",filename,filename);
+            printf("La conversion a echouee!\n");
 #endif
             return EXIT_FAILURE;
          }
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
          if(err != EXIT_SUCCESS)
          {
 #if VERBOSE == 1
-            printf("La conversion a echouee!\n",filename,filename);
+            printf("La conversion a echouee!\n");
 #endif
             return EXIT_FAILURE;
          }
@@ -166,7 +166,7 @@ int main(int argc, char **argv)
    if(err != EXIT_SUCCESS)
    {
 #if VERBOSE == 1
-      printf("La conversion a echouee!\n",filename,filename);
+      printf("La conversion a echouee!\n");
 #endif
       return EXIT_FAILURE;
    }
