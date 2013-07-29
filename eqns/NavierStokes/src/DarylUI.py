@@ -1331,14 +1331,15 @@ class DarylDisplay:
 		
 		UMF = self.create_radio_button(SOLVER, 'UMF', self.solver.upper()=='UMF', self.set_solver_event)
 		self.solver_buttons.append( UMF )
-		
-		#SLU = self.create_radio_button(SOLVER, 'SLU', self.solver.upper()=='SLU', self.set_solver_event)
-		#SLU = self.create_disabled_radio_button('SLU')
-		#self.solver_buttons.append( SLU )
-
-		
+				
 		CG = self.create_radio_button(SOLVER, 'CG', self.solver.upper()=='CG', self.set_solver_event)
 		self.solver_buttons.append( CG )
+		
+		MINRES = self.create_radio_button(SOLVER, 'MINRES', self.solver.upper()=='MINRES', self.set_solver_event)
+		self.solver_buttons.append( MINRES )
+		
+		SYMMLQ = self.create_radio_button(SOLVER, 'SYMMLQ', self.solver.upper()=='SYMMLQ', self.set_solver_event)
+		self.solver_buttons.append( SYMMLQ )
 		
 		CGNR = self.create_radio_button(SOLVER, 'CGNR', self.solver.upper()=='CGNR', self.set_solver_event)
 		CGNR = urwid.AttrWrap(CGNR, 'button normal', 'button select')
@@ -1400,6 +1401,12 @@ class DarylDisplay:
 		PCG = self.create_radio_button(SOLVER, 'PCG', self.solver.upper()=='PCG', self.set_solver_event)
 		self.solver_buttons.append( PCG )
 		
+		PMINRES = self.create_radio_button(SOLVER, 'PMINRES', self.solver.upper()=='PMINRES', self.set_solver_event)
+		self.solver_buttons.append( PMINRES )
+		
+		PSYMMLQ = self.create_radio_button(SOLVER, 'PSYMMLQ', self.solver.upper()=='PSYMMLQ', self.set_solver_event)
+		self.solver_buttons.append( PSYMMLQ )
+		
 		PGCR = self.create_radio_button(SOLVER, 'PGCR', self.solver.upper()=='PGCR', self.set_solver_event)
 		self.solver_buttons.append( PGCR )
 		
@@ -1407,39 +1414,10 @@ class DarylDisplay:
 		self.solver_buttons.append( PGMRES )
 		
 		
-		DOPBICGSTAB = self.create_radio_button(SOLVER, 'DOPBICGSTAB', self.solver.upper()=='DOPBICGSTAB', 
-		self.set_solver_event)
-		self.solver_buttons.append( DOPBICGSTAB )
-		
-		DOPCGS = self.create_radio_button(SOLVER, 'DOPCGS', self.solver.upper()=='DOPCGS', 
-		self.set_solver_event)
-		self.solver_buttons.append( DOPCGS )
-		
-		DOPCG = self.create_radio_button(SOLVER, 'DOPCG', self.solver.upper()=='DOPCG', 
-		self.set_solver_event)
-		self.solver_buttons.append( DOPCG )
-		
-		DOPTFQMR = self.create_radio_button(SOLVER, 'DOPTFQMR', self.solver.upper()=='DOPTFQMR', 
-		self.set_solver_event)
-		self.solver_buttons.append( DOPTFQMR )
-		
-		
 		pile1 = urwid.Pile([direct, PDS, UMF], focus_item=1)
-		pile2 = urwid.Pile([krylov, CG, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
-		#pile3 = urwid.Pile([projeted, PCG, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)
-		pile3 = urwid.Pile([PCG, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)
-		pile4 = urwid.Pile([DOPCG, DOPCGS, DOPBICGSTAB, DOPTFQMR], focus_item=1)
-                            
-                #pile21 = urwid.Pile([CG, CGNR, CGNE, CGS, BICG, BICGSTAB],focus_item=0)
-                #pile22 = urwid.Pile([BICGSTAB2, QMR, TFQMR, GMRES, GCR, DYNAMIC],focus_item=0)
-                #column = urwid.Columns([pile21, pile22],0, focus_column=0)
-                #pile2  = urwid.Pile([krylov, column],focus_item=1)
-                
-                column = urwid.Columns([pile3, pile4],0, focus_column=0)
-                pile5  = urwid.Pile([projeted, column],focus_item=1)
-                        
-		
-		solver = urwid.Columns([pile1, pile2, pile5],0, focus_column=0)
+		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
+		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
+		solver = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
 		
 		return solver
 	

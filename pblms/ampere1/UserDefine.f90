@@ -581,8 +581,7 @@
          VIS = 0.0d0
       end select
       return
-      end subroutine VectInitialSolution   
-      
+      end subroutine VectInitialSolution        
 !======================================================================!
 !                                                                      !
 !======================================================================!

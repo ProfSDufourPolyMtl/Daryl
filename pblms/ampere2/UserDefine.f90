@@ -162,33 +162,6 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine Current(tag, x, t, Ic, Nm, flag)
-      implicit none 
-! ARGUMENT(S)
-      integer                                   :: tag
-      double precision, dimension(3)            :: x
-      double precision                          :: t
-      double precision, dimension(3)            :: Ic
-      double precision, dimension(3)            :: Nm
-      integer                                   :: flag
-
-! INITIALISATION DES FLAGS
-      flag = 0
-      Ic = (/0.0d0, 0.0d0, 0.0d0/)
-      Nm = (/0.0d0, 0.0d0, 0.0d0/)
-
-! CORPS DE LA FONCTION
-!       if(tag == 12) then 
-!          Ic = (/0.0d0, 0.0d0, 0.0d0/)
-!          Nm = (/0.0d0, 0.0d0, 1.0d0/)
-!          flag = 1
-!       endif  
-     
-      return
-      end subroutine Current
-!======================================================================!
-!                                                                      !
-!======================================================================!
       subroutine PeriodicCondition(tag, x, xT, flag)
       implicit none 
 ! ARGUMENT(S)
@@ -260,6 +233,326 @@
 
       return
       end function Debit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function DirectionalCondition 
+     &  (
+     &  tag, x, t, N, flag
+     &  )
+      implicit none 
+! ARGUMENT(S)
+      integer                                   :: tag
+      double precision, dimension(3)            :: x
+      double precision                          :: t
+      double precision, dimension(3)            :: N
+      integer                                   :: flag
+
+! INITIALISATION DES FLAGS
+      flag = 0
+      DirectionalCondition = 0.0d0
+      N = (/0.0d0, 0.0d0, 0.0d0/)      
+      
+      return
+      end function DirectionalCondition
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      function UsrDefForce(x,t,deg)
+      implicit none 
+! SORTIE
+      double precision, dimension(3)            :: UsrDefForce
+
+
+! ARGUMENT(S)
+      double precision, dimension(3),intent(in) :: x
+      double precision, intent(in)              :: t
+      integer, intent(out)                      :: deg
+
+! EVALUVATION DU TERME DE FORCE EXTERNE UTILISATEUR
+! Si ind == 0, mettre le degre de la fonction dans ind.  Si le degre
+! est fractionnaire ou negatif, mettez l'entier positif le plus 
+! approprie pour sont integration numerique.
+
+! deg DOIT CONTENIR LE DEGRE DE LA FONCTION DEFINISSANT LA FORCE.
+! DANS LE CAS DE DEGRE FRACTIONNAIRE METTRE L'ENTIER POSITIF LE 
+! PLUS APPROPRIE.
+! 
+! SI VOUS ADIMENSIONALISEZ, VEILLER A CE QUE LE COEFFICIENT 
+! D'ADIMENSIONALISATION SOIT CORRECT.
+
+      deg = 0
+
+! RETOURNER LE VECTEUR FORCE
+      UsrDefForce = (/0.0d0, 0.0d0, 0.0d0/)
+
+
+      return
+      end function UsrDefForce
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      function Gravity(t)
+      implicit none 
+! SORTIE 
+      double precision, dimension(3)            :: Gravity
+
+! ARGUMENT(S)
+      double precision, intent(in)              :: t
+
+! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
+      Gravity = (/0.0d0, 0.0d0, 0.0d0/)
+
+      return
+      end function Gravity
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      function AngularVelocity(t)
+      implicit none 
+! SORTIE
+      double precision, dimension(3)            :: AngularVelocity
+
+
+! ARGUMENT(S)
+      double precision, intent(in)              :: t
+
+! RETOURNER LE VECTEUR FORCE
+      AngularVelocity = (/0.0d0, 0.0d0, 0.0d0/)
+
+
+      return
+      end function AngularVelocity
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function NbControlPoint()
+      implicit none    
+! ARGUMENT
+ 
+! ATTENTION : CETTE VALEUR NE SERA CONSIDEE QUE SI VOUS ACTIVEZ LA
+! GESTION DES POINTS DE CONTROLES DANS LE FICHIER DATA I.E. L'INTERFACE.
+!
+! ATTENTION: LE NOMBRE DE POINTS DE CONTROLE DOIT RESTER CONSTANT 
+!            TOUT AU LONG D'UNE SIMULATION. I.E. PAS DE VARIATION 
+!            EN CHANGEANT DE PAS DE TEMPS. SINON, CA VA FAIRE BOUM!
+ 
+! VARIABLES
+      integer                                   :: n
+      integer                                   :: m    
+      
+! INITIALISATION
+      n  = 300
+      m  = 200
+      
+! S'IL N'Y A AUCUN POINT DE CONTROLE : RETOURNER 0
+      NbControlPoint = 0
+      return
+
+! SINON : RETOURNER LE NOMBRE DE POINTS DE CONTROLE
+!       NbControlPoint = (n+1)*(m+1)
+!       return
+
+      end function NbControlPoint
+!======================================================================!
+!                                                                      !
+!======================================================================!  
+      logical function ControlPointUpdate(t, CtrlPtCoord, CtrlPtVel)
+      implicit none 
+! ARGUMENTS
+      double precision, intent(in)                    :: t
+      double precision, dimension(:,:), intent(inout) :: CtrlPtCoord
+      double precision, dimension(:,:), intent(inout) :: CtrlPtVel
+      
+! CETTE ROUTINE DOIT REMPLIR LES TABLEAUX CtrlPtCoord ET CtrlPtVel
+!
+! ATTENTION: LE NOMBRE DE POINTS DE CONTROLE DOIT RESTER CONSTANT 
+!            TOUT AU LONG D'UNE SIMULATION. I.E. PAS DE VARIATION 
+!            EN CHANGEANT DE PAS DE TEMPS. SINON, CA VA FAIRE BOUM!
+!
+! LE PREMIER : CtrlPtCoord DOIT CONTENIR LES COORDONNEES DES POINTS DE 
+! CONTROLES. LES DIMENSIONS DE CE TABLEAU SONT 3 X NbControlPoint.
+!
+! LE SECOND : CtrlPtVel DOIT CONTENIR LES CONTRAINTES EN VITESSE AUX POINTS 
+! DE CONTROLES. LES DIMENSIONS DE CE TABLEAU SONT 3 X NbControlPoint.
+!
+!                             IMPORTANT 
+! POUR t > 0
+! S'IL Y A  MISE-A-JOURS DES POINTS DE CONTROLE, RETOURNER 
+! ControlPointsUpdate = .true.
+! ET 
+! ControlPointsUpdate = .false., SINON.
+
+      return
+      end function ControlPointUpdate      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine TransportSpeed(x, nbCoord, U, t, flag)
+      implicit none 
+! ARGUMENT(S)
+      double precision, dimension(:,:),intent(in)      :: x
+      integer,intent(in)                               :: nbCoord                               
+      double precision, dimension(:,:),intent(inout)   :: U
+      double precision, intent(in)                     :: t
+      integer, intent(in)                              :: flag
+
+! VARIABLE(S)
+      integer                                          :: k
+! CALCUL DU CHAMP DE VITESSE
+      if(flag==1)then
+        do k = 1, nbCoord
+          U(1,k) = 1.0d0
+          U(2,k) = 1.0d0
+          U(3,k) = 0.0d0
+!           TransportSpeed(3,k) = 0
+        enddo
+      endif
+ 
+
+      return
+      end subroutine TransportSpeed
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
+      implicit none 
+! ARGUMENT(S)
+      double precision, dimension(:,:,:),intent(inout)       :: FlNum
+      double precision, dimension(:),intent(in)              :: x
+      double precision, dimension(:),intent(in)              :: U
+      integer,intent(in)                                     :: face
+      integer,intent(in)                                     :: noeud
+      double precision,intent(in)                            :: t
+
+! VARIABLE(S)
+      double precision,parameter                  :: tol        =1d-8
+      double precision,dimension(:),pointer       :: Mat        =>NULL()   
+      double precision                            :: f        
+
+      allocate(Mat(size(U)))
+ 
+! IMPOSITION CONDITION FRONTIERE
+        if(x(2)<x(1))then
+          f = 0.0d0!*x(3)
+        elseif(x(2)>=x(1))then
+          f = 1.0d0
+        endif
+
+        Mat = spread(f,1,3)
+        FlNum(:,face,noeud) = U*Mat
+
+      if(associated(Mat)) deallocate(Mat)
+
+      return
+      end subroutine DGBoundaryCdn
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function isDGBoundaryCdn(x)
+      implicit none 
+! ARGUMENT(S)
+      double precision, dimension(:,:),intent(in)            :: x
+
+! VARIABLE(S)
+      double precision,parameter                  :: tol        =1d-8  
+      isDGBoundaryCdn = 0
+! VERIFICATION SI C EST UNE FACE QU ON VEUT IMPOSER
+      if(abs(x(1,1))<tol.AND.abs(x(1,2))<tol.AND.abs(x(1,3))<tol)then
+        isDGBoundaryCdn = 1
+      endif
+      if(abs(x(2,1))<tol.AND.abs(x(2,2))<tol.AND.abs(x(2,3))<tol)then
+        isDGBoundaryCdn = 1
+      endif
+!       if(abs(x(3,1))<tol.AND.abs(x(3,2))<tol.AND.abs(x(3,3))<tol)then
+!         isDGBoundaryCdn = 1
+!       endif
+
+      return
+      end function isDGBoundaryCdn
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function isSlopeLimiter(x)
+      implicit none 
+!     ARGUMENT(S)
+!     argument bidon
+      integer, intent(in)                   :: x
+!     1 : il y en a une  ; 0 : il n'y en a pas
+      isSlopeLimiter = 1
+
+      return
+      end function isSlopeLimiter
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine parameterSL(maxF,minF,alpha)
+      implicit none 
+!     ARGUMENT(S)
+      double precision, intent(inout)                   :: maxF
+      double precision, intent(inout)                   :: minF
+      double precision, intent(inout)                   :: alpha
+
+      maxF = 1.0d0
+      minF = 0.0d0
+      alpha = 0.0d0
+
+      return
+      end subroutine parameterSL
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function minmod(x)
+      implicit none 
+!     ARGUMENT(S)
+      double precision,dimension(:),intent(in)              :: x
+!     VARIABLE(S)
+      double precision,dimension(3)                         :: y
+      integer                                               :: i
+      
+      do i = 1 ,3
+        if(x(i)<0.0d0)    y(i) = -1.0d0
+        if(x(i)==0.0d0)   y(i) = 0.0d0
+        if(x(i)>0.0d0)    y(i) = 1.0d0 
+      enddo
+
+      if(y(1)==y(2) .and. y(1)==y(3))then
+        minmod = minval(abs(x))
+      else
+        minmod = 0.0d0
+      endif
+      return
+      end function minmod
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function computeSol(coor,t,flag)
+      implicit none
+
+!     ARGUMENT(S)
+      double precision,dimension(:), intent(in)           :: coor
+      double precision, intent(in)                        :: t
+      integer, intent(in)                                 :: flag
+
+!     FLAG = 0 -> solution, = 1 -> dx, = 2 -> dy, = 3 -> dz 
+!     COMPUTE THE SOLUTION
+      if(flag==0)then
+        if(coor(2)<coor(1))then
+          computeSol = 0.0d0 !0.5d0
+        elseif(coor(2)>=coor(1))then
+          computeSol = 1.0d0
+        endif
+!         computeSol = EXP(coor(1)-coor(2))!-2.0d0*coor(3))
+      elseif(flag==1)then
+        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
+      elseif(flag==2)then
+        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
+      elseif(flag==3)then
+        computeSol = -2.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
+      endif
+
+      return
+      end function computeSol      
 !======================================================================!
 !                                                                      !
 !======================================================================!
