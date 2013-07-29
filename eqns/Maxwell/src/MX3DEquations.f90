@@ -597,8 +597,8 @@
      &                          *MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,2) = NxCurlH(1:nbPhiH,2)
-     &                         + (Nx(1)*BkGradPhiH(1:nbPhiH,3,k)
-     &                         -  Nx(3)*BkGradPhiH(1:nbPhiH,1,k))
+     &                         + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
+     &                         -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
      &                          *MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,3) = NxCurlH(1:nbPhiH,3)

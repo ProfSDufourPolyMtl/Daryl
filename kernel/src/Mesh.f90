@@ -970,6 +970,19 @@
             SOL(MD%Qnumbr(i)) = 1.0d-6
          enddo
       endif
+      
+! INITIALISATION DES MULTIPLICATEURS DE LAGRANGE
+! CETTE VALEUR EST ARBITRAIRE, C'EST SEULEMENT POUR NE PAS METTRE 0.
+! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
+      if(MD%isCtrlPt) then
+         do i = 1, MD%CNbDOF
+            if(MD%CtrlPtOn(i))then
+               SOL(MD%C1numbr(i)) = 1.0d-6
+               SOL(MD%C2numbr(i)) = 1.0d-6
+               SOL(MD%C3numbr(i)) = 1.0d-6
+            endif
+         enddo
+      endif      
 
       err = OK()
       return
@@ -3409,7 +3422,7 @@
          enddo 
          MD%nbDOF =  MD%nbDOF
       endif
-      MD%nbDOF =  MD%nbDOF + MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF             
+      MD%nbDOF = MD%nbDOF + 3*MD%CnbDOF + MD%DnbDOF + MD%QNbDOF             
       currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS
