@@ -462,9 +462,14 @@ class DarylDisplay:
 		TimeScheme4 = self.create_radio_button(TIMESCHEME, 'ABDF2', self.TimeScheme.upper()=='ABDF2', self.set_TimeScheme_event)
 		self.TimeScheme_buttons.append( TimeScheme4 )
 		
-		pile1 = urwid.Pile([unsteady], focus_item=0)
-		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1, TimeScheme2,  TimeScheme3, TimeScheme4], 
-		focus_item=1)
+		nbTimeStep = self.create_edit("MaxTimeStep: ", self.nbTimeStep, self.edit_nbTimeStep_event)
+		dt0        = self.create_edit("dt0        : ", self.dt0, self.edit_dt0_event)
+		dt1        = self.create_edit("dt1        : ", self.dt1, self.edit_dt1_event)
+		dtTol      = self.create_edit("dtTol      : ", self.dtTol, self.edit_dtTol_event)
+		
+		pile1 = urwid.Pile([unsteady, dt0, dt1, dtTol, nbTimeStep], focus_item=0)
+		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1, TimeScheme2,  TimeScheme3, TimeScheme4], focus_item=1)
+		#pile3 = urwid.Pile([BlankTitle, nbTimeStep], focus_item=1)
 
 		unsteady = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)
 		
@@ -474,15 +479,11 @@ class DarylDisplay:
 		
 		DiffTitle = urwid.Text( [('important',"DERIVATION")])
 		du        = self.create_edit("du         : ", self.du, self.edit_du_event)
-		dt0       = self.create_edit("dt0        : ", self.dt0, self.edit_dt0_event)
-		dt1       = self.create_edit("dt1        : ", self.dt1, self.edit_dt1_event)
-		dtTol     = self.create_edit("dtTol      : ", self.dtTol, self.edit_dtTol_event)
-		
 		
 		IntTitle = urwid.Text( [('important',"INTEGRATION")])
                 PRECDEG  = self.create_edit("Degre de precision : ", self.precdeg, self.edit_precdeg_event)		
 		
-		pile1 = urwid.Pile([DiffTitle, du, dt0, dt1, dtTol], focus_item=1)
+		pile1 = urwid.Pile([DiffTitle, du], focus_item=1)
 		pile2 = urwid.Pile([IntTitle, PRECDEG], focus_item=1)
 		
 		DiffIntData = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0) 
