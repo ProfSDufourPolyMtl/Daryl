@@ -49,7 +49,11 @@
             
          case('H3')
             ND   = 0.0D0
-            flag = 1
+            flag = 0
+            
+         case('L')
+            ND = 0.0d0
+            flag = 0
          end select
       endif 
       
@@ -60,13 +64,20 @@
             ND   = -x(2)/0.1d0
             flag = 0 
             
+            
          case('H2')
             ND   =  x(1)/0.1d0
             flag = 0
             
+            
          case('H3')
             ND   = 0.0D0
-            flag = 1
+            flag = 0
+            
+            
+         case('L')
+            ND = 0.0d0
+            flag = 0
          end select
       endif  
       
@@ -92,15 +103,22 @@
          case('H1')
             ND   = 0.0d0
             flag = 0 
-            if(MAXVAL(ABS(x))==0.0d0) flag = 1
+!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            
          case('H2')
             ND   = 0.0d0
             flag = 0
-            if(MAXVAL(ABS(x))==0.0d0) flag = 1
+!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            
          case('H3')
             ND   = 0.0D0
             flag = 1
-            if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            
+         case('L')
+            ND = 0.0d0
+            flag = 0 
+!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            
          end select
          
       endif 
