@@ -29,7 +29,7 @@
       double precision                          :: ND
 
 ! VARIABLE(S)
-
+!       logical                                   :: fixed = .false.
 
 ! INITIALISATION DES FLAGS
       flag = 0
@@ -50,6 +50,12 @@
          case('H3')
             ND   = 0.0D0
             flag = 1
+            
+         case('L')
+            ND   = 0.0D0
+            flag = 1
+!             if(.not. fixed) flag = 1
+!             fixed = .true.
          end select
       endif 
 
@@ -549,7 +555,7 @@
          NIS = 1.0d-6
          
       case('L')
-         NIS = 1.0d-6
+         NIS = 1.0d0
          
       case default
          NIS = 0.0d0

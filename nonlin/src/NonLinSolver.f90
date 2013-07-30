@@ -229,7 +229,7 @@
 ! VARIABLES MAXWELL  
       logical                                   :: MXmixed
       logical                                   :: MXregularized
-      double precision                          :: MXrparam
+      double precision                          :: MXeps
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
@@ -405,7 +405,7 @@
         call MXReadDataFile
      &  (
      &  equation, elType, problem, thermic, unsteady, MXmixed, 
-     &  MXregularized, MXrparam, solver, krylov, pkrylov, LPrecond,  
+     &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond,  
      &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
      &  dt0, dt1, dtTol, maxTimeStep, err
@@ -518,7 +518,7 @@
      &   (
      &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
      &   problem, du, precdeg, unsteady, MXmixed, MXregularized,  
-     &   MXrparam,TimeScheme, ProjDim, err
+     &   MXeps,TimeScheme, ProjDim, err
      &   )
          if(err /= 0) stop
       end select
@@ -611,6 +611,15 @@
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NStimeScheme,
      &   TRtimeScheme, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
      &   )
+      case('MXE')
+         call MXWriteDataLog
+     &  (
+     &  NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
+     &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, LPType, 
+     &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
+     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
+     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  )
 
       end select
      
