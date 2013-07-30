@@ -1,10 +1,10 @@
 MXE
-P2P1
-NODAL_EDDY_CURRENT
+N1P1
+VECT_EDDY_CURRENT
+.false.
 .false.
 .false.
 .true.
-.false.
 1.0d-6
 PDS
 .false.
@@ -13,11 +13,11 @@ PDS
 ILUO
 .false.
 ILUO
-.false.
+.true.
 5
 1.0d-7
 1.0d-6
-1.0d-2
+1.0d-1
 15
 10
 1.0d-5
@@ -28,5 +28,5 @@ BDF2
 1.0d-1
 1.0d-1
 1.0d-1
-10
+5
 END

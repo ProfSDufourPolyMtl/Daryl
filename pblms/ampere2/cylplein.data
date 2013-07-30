@@ -1,6 +1,6 @@
 MXE
-P1P1
-NODAL_EDDY_CURRENT
+N1P1
+VECT_EDDY_CURRENT
 .false.
 .false.
 .true.
