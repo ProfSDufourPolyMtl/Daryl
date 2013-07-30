@@ -76,7 +76,9 @@
 ! LES ELEMENT
       integer                                   :: nbElement    = 0
       integer, dimension(:,:), pointer          :: connect      =>NULL()
-      logical, dimension(:), pointer            :: elChecked    =>NULL() 
+      logical, dimension(:), pointer            :: elChecked    =>NULL()
+      integer, dimension(:), pointer            :: Material     =>NULL()     
+      integer                                   :: NbMaterial   = 0 
 
 ! LES ELEMENTS DE SURFACES
       integer                                   :: nbSurfEL     = 0
@@ -227,7 +229,6 @@
       
 ! ACQUISIITON DES VARIABLES ACTIVES 
       call GetActiveVar(MD%ED,MD%VarName,MD%nbVar,err)
-      WRITE(*,*) MD%VarName,MD%nbVar
       
 ! INITIALISATION DES VARIABLES ACTIVES
       do i = 1, MD%nbVar
@@ -554,6 +555,11 @@
       if(associated(MD%elChecked)) then 
          deallocate(MD%elChecked)
          nullify(MD%elChecked)
+      endif
+      
+      if(associated(MD%Material)) then 
+         deallocate(MD%Material)
+         nullify(MD%Material)
       endif
  
       if(associated(MD%coord)) then 
@@ -958,6 +964,19 @@
          enddo
       enddo
 
+! INITIALISATION DES MULTIPLICATEURS DE LAGRANGE
+! CETTE VALEUR EST ARBITRAIRE, C'EST SEULEMENT POUR NE PAS METTRE 0.
+! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
+      if(MD%isCtrlPt) then
+         do i = 1, MD%CNbDOF
+            if(MD%CtrlPtOn(i))then
+               SOL(MD%C1numbr(i)) = 1.0d-6
+               SOL(MD%C2numbr(i)) = 1.0d-6
+               SOL(MD%C3numbr(i)) = 1.0d-6
+            endif
+         enddo
+      endif
+
 ! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
       if(MD%isDebit) then
          do i = 1, MD%QNbDOF
@@ -1065,6 +1084,55 @@
       err = OK()
       return
       end subroutine getMeshConnect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshMaterial(MD, e, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, intent(in)                             :: e
+      integer, intent(out)                            :: err
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED .or. e <1 .or. e > MD%nbElement)then
+         
+         getMeshMaterial = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshMaterial')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES ID DE MATERIAUX PAR ELEMENT
+      getMeshMaterial = MD%Material(e)
+
+      err = OK()
+      return
+      end function getMeshMaterial     
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getMeshNbMaterial(MD, err)
+      implicit none 
+! ARGUMENT(S)
+      type(MeshData), intent(in)                      :: MD
+      integer, intent(out)                            :: err
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         
+         getMeshNbMaterial = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getMeshNbMaterial')
+         return
+      endif
+
+! PASSAGE DE LA TABLE DES ID DE MATERIAUX PAR ELEMENT
+      getMeshNbMaterial = MD%NbMaterial
+
+      err = OK()
+      return
+      end function getMeshNbMaterial          
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1664,7 +1732,9 @@
          enddo
          
          LBND = LBND + 1
-         UBND = UBND + MD%CnbUnknown 
+!          UBND = UBND + MD%CnbUnknown 
+         UBND = LBND + MD%CnbUnknown - 1
+
          err = OK()   
       
       case('D')
@@ -1673,7 +1743,9 @@
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
          LBND = LBND + MD%CnbUnknown + 1
-         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown
+!          UBND = UBND + MD%CnbUnknown + MD%DnbUnknown
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown - 1
+
          err = OK()
          
       case('Q')
@@ -1682,7 +1754,9 @@
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
          LBND = LBND + MD%CnbUnknown + MD%DnbUnknown + 1
-         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
+!          UBND = UBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown - 1
+
          err = OK()         
       
       case default      
@@ -1693,7 +1767,9 @@
                LBND = LBND + MD%Var(i)%nbUnknown
             enddo
             LBND = LBND + 1
-            UBND = UBND + MD%Var(ID)%nbUnknown
+!             UBND = UBND + MD%Var(ID)%nbUnknown
+            UBND = LBND + MD%Var(ID)%nbUnknown - 1 
+
          endif
       end select
 
@@ -1861,6 +1937,7 @@
 ! ALLOCATION DE LA TABLE CONNECT
       allocate(MD%connect(nbElNode+nbElVect, MD%nbElement), stat = err)
       if(err == 0) allocate(MD%elChecked(MD%nbElement), stat = err)
+      if(err==0) allocate(MD%Material(MD%nbElement), stat = err)
       if(err /= 0) then 
          err = MEMORY_ERR()
          call WriteErrMessage(err, 'ReadConnect')
@@ -1869,7 +1946,8 @@
 
 ! ACQUISITION DE LA CONECTIVITE DES Element
       do i=1, MD%nbElement
-         read(IOS_MESH,*) MD%connect(1:nbElVert,i)
+         read(IOS_MESH,*) MD%connect(1:nbElVert,i), MD%Material(i)
+         if(MD%NbMaterial < MD%Material(i)) MD%NbMaterial=MD%Material(i)
       enddo
 
       err = OK()
@@ -2656,7 +2734,6 @@
             enddo
          endif
       enddo      
-      write(*,*) newNbNode, newNbVect
       deallocate(NodeToMerge)
       deallocate(VectToMerge)
       deallocate(unused)
@@ -2775,7 +2852,7 @@
 
 ! INITIALISATION
       Counter    = 0
-      MD%QNbDOF = 0
+      MD%QNbDOF  = 0
       MD%QNbData = 0
       MD%isDebit = .false.
 
@@ -2869,7 +2946,7 @@
 
       err = OK()
       return 
-      end subroutine getMeshDebitData      
+      end subroutine getMeshDebitData           
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3353,7 +3430,9 @@
          enddo 
          MD%nbDOF =  MD%nbDOF
       endif
-      MD%nbDOF =  MD%nbDOF + MD%QNbDOF            
+!       MD%nbDOF =  MD%nbDOF + MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF   
+      MD%nbDOF =  MD%nbDOF + 3*MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF             
+
       currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS
@@ -3485,7 +3564,7 @@
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
       MD%QnbUnknown = 0
-      if(MD%isDebit .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+      if(MD%isDebit) then
 ! Q      
          do i =1, MD%QNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
