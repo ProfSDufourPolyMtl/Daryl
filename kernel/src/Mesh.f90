@@ -1729,10 +1729,9 @@
          LBND = 0        
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
-         enddo
-         
+         enddo         
+         UBND = LBND + MD%CnbUnknown 
          LBND = LBND + 1
-         UBND = UBND + MD%CnbUnknown 
          err = OK()   
       
       case('D')
@@ -1740,8 +1739,9 @@
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown
          LBND = LBND + MD%CnbUnknown + 1
-         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown
+         
          err = OK()
          
       case('Q')
@@ -1749,8 +1749,9 @@
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
          LBND = LBND + MD%CnbUnknown + MD%DnbUnknown + 1
-         UBND = UBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
+         
          err = OK()         
       
       case default      
@@ -1760,8 +1761,9 @@
             do i = 1, ID-1
                LBND = LBND + MD%Var(i)%nbUnknown
             enddo
+            UBND = LBND + MD%Var(ID)%nbUnknown
             LBND = LBND + 1
-            UBND = UBND + MD%Var(ID)%nbUnknown
+            
          endif
       end select
 
