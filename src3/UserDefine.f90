@@ -433,7 +433,7 @@
       m  = 200
       
 ! S'IL N'Y A AUCUN POINT DE CONTROLE : RETOURNER 0
-      NbControlPoint = 201*300
+      NbControlPoint = 201*300 ! debug
       return
 
 ! SINON : RETOURNER LE NOMBRE DE POINTS DE CONTROLE
@@ -447,7 +447,7 @@
       logical function ControlPointUpdate(t, CtrlPtCoord, CtrlPtVel)
       implicit none 
 ! ARGUMENTS
-      double precision, intent(in)                    :: t
+      double precision, intent(in)                    :: t ! debug t
       double precision, dimension(:,:), intent(inout) :: CtrlPtCoord
       double precision, dimension(:,:), intent(inout) :: CtrlPtVel
       
@@ -484,6 +484,7 @@
       double precision                          :: a
       double precision                          :: b
       double precision                          :: phi
+!       double precision                          :: t ! debug
       
 ! PAS DE POINTS DE CONTROLES
 !       ControlPointUpdate = .false.
@@ -501,11 +502,12 @@
       ControlPointUpdate = .true.
 
 ! UN CYLINDRE FICTIF
-      pi = CST_PI
+!       pi = CST_PI
+      pi = 4.0d0*atan(1.0d0)
       n  = 300
       m  = 200
       r  = 1.0d0
-
+!       t = 0.0d0 ! debug
 ! COORDONNEES DES POINTS
       phi = t*pi/3.0d0
 

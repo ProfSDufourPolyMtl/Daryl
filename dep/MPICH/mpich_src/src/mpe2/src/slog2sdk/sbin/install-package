@@ -17,18 +17,18 @@
 PKGS=" trace_rlog"
 
 # Source locations
-top_srcdir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk
+top_srcdir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk
 
 # Build locations
-libbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
-binbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
-docbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
-etcbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
-sharebuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
-sbinbuild_dir=/home/roland/Projects/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
+libbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/lib
+binbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/bin
+docbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/doc
+etcbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/etc
+sharebuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/share
+sbinbuild_dir=/Users/yann/Prive/masterProject/TheDaryl/Daryl/dep/MPICH/mpich_src/src/mpe2/src/slog2sdk/sbin
 
 # Installation directories: Default paths (set at configure time)
-prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH
+prefix=/Users/yann/Prive/masterProject/Daryl/Dependencies/MPICH
 exec_prefix=${prefix}
 libdir=${exec_prefix}/lib
 bindir=${exec_prefix}/bin
@@ -50,7 +50,7 @@ if [ "x$titlename" = "x" ] ; then
     titlename="SLOG-2/Jumpshot-4"
 fi
 
-MAKE="make --no-print-directory"
+MAKE="make"
 INSTALL="/usr/bin/install -c"
 RM="rm -f"
 

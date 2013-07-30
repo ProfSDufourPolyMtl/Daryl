@@ -1116,6 +1116,7 @@
 
 
             NLS%dSOL = 0.0d0
+!             NLS%RHS = 0.0d0 ! debug
             call LinSolve
      &      (
      &      NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,

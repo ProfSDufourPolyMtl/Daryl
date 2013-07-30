@@ -964,6 +964,13 @@
          enddo
       enddo
 
+! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
+      if(MD%isDebit) then
+         do i = 1, MD%QNbDOF
+            SOL(MD%Qnumbr(i)) = 1.0d-6
+         enddo
+      endif
+      
 ! INITIALISATION DES MULTIPLICATEURS DE LAGRANGE
 ! CETTE VALEUR EST ARBITRAIRE, C'EST SEULEMENT POUR NE PAS METTRE 0.
 ! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
@@ -975,14 +982,7 @@
                SOL(MD%C3numbr(i)) = 1.0d-6
             endif
          enddo
-      endif
-
-! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
-      if(MD%isDebit) then
-         do i = 1, MD%QNbDOF
-            SOL(MD%Qnumbr(i)) = 1.0d-6
-         enddo
-      endif
+      endif      
 
       err = OK()
       return
@@ -1729,12 +1729,9 @@
          LBND = 0        
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
-         enddo
-         
+         enddo         
+         UBND = LBND + MD%CnbUnknown 
          LBND = LBND + 1
-!          UBND = UBND + MD%CnbUnknown 
-         UBND = LBND + MD%CnbUnknown - 1
-
          err = OK()   
       
       case('D')
@@ -1742,10 +1739,9 @@
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown
          LBND = LBND + MD%CnbUnknown + 1
-!          UBND = UBND + MD%CnbUnknown + MD%DnbUnknown
-         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown - 1
-
+         
          err = OK()
          
       case('Q')
@@ -1753,10 +1749,9 @@
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
          LBND = LBND + MD%CnbUnknown + MD%DnbUnknown + 1
-!          UBND = UBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
-         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown - 1
-
+         
          err = OK()         
       
       case default      
@@ -1766,10 +1761,9 @@
             do i = 1, ID-1
                LBND = LBND + MD%Var(i)%nbUnknown
             enddo
+            UBND = LBND + MD%Var(ID)%nbUnknown
             LBND = LBND + 1
-!             UBND = UBND + MD%Var(ID)%nbUnknown
-            UBND = LBND + MD%Var(ID)%nbUnknown - 1 
-
+            
          endif
       end select
 
@@ -3430,9 +3424,7 @@
          enddo 
          MD%nbDOF =  MD%nbDOF
       endif
-!       MD%nbDOF =  MD%nbDOF + MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF   
-      MD%nbDOF =  MD%nbDOF + 3*MD%CnbDOF+ MD%DnbDOF + MD%QNbDOF             
-
+      MD%nbDOF = MD%nbDOF + 3*MD%CnbDOF + MD%DnbDOF + MD%QNbDOF             
       currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS

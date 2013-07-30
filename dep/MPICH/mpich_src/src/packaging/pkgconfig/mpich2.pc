@@ -1,5 +1,5 @@
 # this gives access to the mpich2 header files
-prefix=/home/roland/Projects/DarylVx//Dependencies/MPICH
+prefix=/Users/yann/Prive/masterProject/Daryl/Dependencies/MPICH
 exec_prefix=${prefix}
 libdir=${exec_prefix}/lib
 includedir=${prefix}/include
@@ -9,7 +9,7 @@ Description: High Performance and portable MPI
 Version: 1.5
 URL: http://www.mcs.anl.gov/research/projects/mpich2
 Requires:
-Libs:    -L${libdir}  -lmpich -lopa -lmpl  -lrt -lpthread  
+Libs:    -L${libdir} -lpmpich -lmpich -lopa -lmpl  -lpthread  
 Cflags:     -I${includedir}
 
 # pkg-config does not understand Cxxflags, etc. So we allow users to

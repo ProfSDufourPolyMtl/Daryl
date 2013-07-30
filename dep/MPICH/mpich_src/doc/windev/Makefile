@@ -1,5 +1,5 @@
 ALL: all-redirect
-SHELL = /bin/bash
+SHELL = /bin/sh
 srcdir = .
 MPICH2_VERSION = 1.5
 

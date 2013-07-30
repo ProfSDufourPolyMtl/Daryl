@@ -720,7 +720,6 @@
 
 ! DERIVATION DE GATEAUX
       NSE%dU = dU
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ELDOF    = getVarNBELDOF(NSE%ED,'',err)
       elNbVert = getElNbVert(NSE%ED,err)
       UNBELDOF   = getVarNBELDOF(NSE%ED,'U1',err)
@@ -773,35 +772,32 @@
       if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbQuad3D), stat=err)
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! LA TEMPERATURE
       NSE%nbPhiT = 0
       if(thermic)then
         NSE%nbPhiT = getNbNI(NSE%TNI)
-        !!!!!!!!!!!!!!!!!!!!
-         if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
-         if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%T(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbQuad3D), stat=err)                 
-         if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ACkDiffT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%AViscDiss(NSE%nbQuad3D), stat=err)
-         if(err==0) 
+        if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
+        if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%T(TELDOF), stat=err)
+        if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
+        if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
+        if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%Ckk1(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%Cvk2(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%Ckk2(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbQuad3D), stat=err)                 
+        if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%ACkDiffT(NSE%nbQuad3D), stat=err)
+        if(err==0) allocate(NSE%AViscDiss(NSE%nbQuad3D), stat=err)
+        if(err==0) 
      &   allocate(NSE%AdCkDiffT(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) 
+        if(err==0) 
      &   allocate(NSE%AdViscDiss(ELDOF,NSE%nbQuad3D), stat=err)  
-     !!!!!!!!!!!!!!!!!    
       endif
 
 ! LA PSEUDO-CONCENTRATION
@@ -810,7 +806,6 @@
       NSE%nbPhiF     = 0
       if(multiPhase) then 
          NSE%nbPhiF     = getNbNI(NSE%FNI)
-         !!!!!!!
          if(err==0) allocate(NSE%DFDT(FELDOF), stat=err)
          if(err==0) allocate(NSE%DFkDT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%F(FELDOF), stat=err)
@@ -824,8 +819,6 @@
          if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%ASurfTens(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
-         !!!!!!!
-
          NSE%NBUTFPSTAR = nbDOF
          if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
@@ -1210,7 +1203,6 @@
       if(IOS_STATISTICS) 
      &  call runtime('Mise a jour de la surface libre', ti,tf)
       
-!       NSE%UTFPSTAR = UTFP ! Debug
       return
       end subroutine FreeSurfUpdate
 !======================================================================!
@@ -1637,7 +1629,6 @@
       deallocate(SConnect)
       nullify(SConnect)
 
-!       NSE%UTFPSTAR = UTFP       ! Debug
       return
       end subroutine FreeSurfLocalize
 !======================================================================!
@@ -1674,9 +1665,6 @@
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
       character(len=CST_BUFFLEN)                :: from         = ''  
-      character(len=16)                         :: filename
-      integer                                   :: a
-      integer                                   :: j
       
 ! INITIALISATION
       from = 'CapForceLinFitting'
@@ -1718,15 +1706,7 @@
       do e = 1, nbElement
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
-      enddo 
-
-      filename='bob'
-      open(unit=IOS_VAR, file=trim(filename), action='write')
-      do a = 1, size(NSE%UTFPSTAR)
-            write(IOS_VAR,'(E23.16)') NSE%UTFPSTAR(a)
-      end do
-      close(IOS_VAR)
-      
+      enddo   
 
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
@@ -1760,20 +1740,6 @@
 
          Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
       enddo 
-
-       filename = 'Dist.data' ! debug
-      open(unit=IOS_VAR, file=trim(filename), action='write')
-        do i = 1, nbElement
-            write(IOS_VAR,'(E23.16)') Dist(i)
-       end do
-       close(IOS_VAR)
-       filename = 'SamplePt'
-       open(unit=IOS_VAR, file=trim(filename), action='write')
-       do j = 1 ,3
-        do i = 1, nbElement
-            write(IOS_VAR,'(E23.16)') SamplePt(j,i)
-       end do
-       end do
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
 
@@ -1866,7 +1832,6 @@
       double precision, dimension(3)            :: Ustar
       double precision, dimension(3)            :: x
       double precision, dimension(3,2)          :: xi
-      integer                                   :: a ! debug
 
 ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
 ! LE MOMENT.
@@ -1875,7 +1840,6 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim (AMat)
       CNbDOF     = getMeshVarNbDOF(NSE%MD, 'C', err)
       PnbDOF    = getMeshVarNbDOF(NSE%MD, 'P', err)
@@ -1891,7 +1855,7 @@
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
       degU     = getNIDeg(NSE%UNI)
-!       call newPhi(UPhiType, PhiU, nbPhiU, err)
+      nbPhiU   = getNbNI(NSE%UNI)
 
       call newNI(UNI2D,xi,1,UPhiType,err)
       call getNI(UNI2D,PhiUTemp,err)
@@ -1907,15 +1871,9 @@
             call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
             call elK2el(x, NSE%elVert, xi(:,1), err)
             call EvalNI(UNI2D,xi,1,err)
-!             call newNI(UNI2D,xi,1,UPhiType,err)
             call getNI(UNI2D,PhiUTemp,err)
 
             PhiU = PhiUTemp(:,1)
-!             do a = 1 ,size(PhiU)
-!                   write(IOS_STDOUT,'(E23.16)') PhiU(a)
-!             enddo
-!             stop
-!             call evalPhi(xi, UPhiType, PhiU, err)
 
 ! IMPOSITION DES CONDITIONS DE DIRICHLET AUX POINTS DE CONTROLES
             numi  = C1Numbr(m)
@@ -2043,7 +2001,6 @@
          endif
       enddo
 
-!       call delPhi(PhiU, err)
       call delNI(UNI2D, err)
       if(associated(PhiU)) deallocate(PhiU)
       err = OK()
@@ -2112,7 +2069,6 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
 
       DnbDOF = getMeshVarNbDOF(NSE%MD, 'D', err)
@@ -2272,7 +2228,6 @@
 ! GLOBALE.
 
 ! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(NSE%MD, 'Q', err)
       QNbData    = GetMeshDebitNbData(NSE%MD)
@@ -3753,7 +3708,6 @@
 ! ACQUISITION D'INFORMATION 
 ! MODULE MESH
       nbElement  = getMeshNbElement(NSE%MD, err)
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
       PMatDim = 0
       if(pkrylov) PMatDim = getColDim(PMat)
@@ -4947,8 +4901,7 @@
       double precision                                :: ti, tf
       character(len=CST_BUFFLEN)                      :: from
       character(len=CST_BUFFLEN)                      :: message = ''
-      character(len=16)                               :: filename ! debug
-      integer                                         :: i
+
 ! INITIALISATION
       from = 'NSESolutionInitialize'
        
@@ -4989,22 +4942,8 @@
             call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
             call FreeSurfLocalize(NSE, UTFP, err)
-
-            filename = 'localize.m' ! debug
-            open(unit=IOS_VAR, file=trim(filename), action='write')
-            do i = 1, size(UTFP)
-                  write(IOS_VAR,'(E23.16)') UTFP(i)
-            end do
-            close(IOS_VAR)
             
             call FreeSurfUpdate(NSE, UTFP, 0, err,.true.)
-
-            filename = 'surfUpdate.m' ! debug
-            open(unit=IOS_VAR, file=trim(filename), action='write')
-            do i = 1, size(UTFP)
-                  write(IOS_VAR,'(E23.16)') UTFP(i)
-            end do
-            close(IOS_VAR)
 
             call cpu_time(time=tf)
             if(IOS_STATISTICS) 
@@ -5218,6 +5157,7 @@
 ! MISE-A-JOUR DU PAS DE TEMPS
       call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
       call getMeshVarRange(NSE%MD,'U3', IBND, UBND, err)
+      N   = UBND - LBND + 1
 
       if(trim(NSE%NSTIMESCHEME) == 'ABDF2' .and. N > 0) then
          call evalUp
@@ -5241,15 +5181,13 @@
             call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
             call getMeshVarRange(NSE%MD,'T', IBND, UBND, err)
             N   = UBND - LBND + 1
-
-            call TimeSchemeUpdate
-     &      (
-     &      NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
-     &      UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
-     &      UTFPii(LBND:UBND), err
-     &      )
       endif
-
+      call TimeSchemeUpdate
+     &     (
+     &     NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
+     &     UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
+     &     UTFPii(LBND:UBND), err
+     &     )
 ! VARIABLE F
       if(NSE%multiPhase)then
          call getMeshVarRange(NSE%MD,'F', LBND, UBND, err)

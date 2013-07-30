@@ -80,12 +80,12 @@
 #endif
 
 /* Define to 1 if you have the `pthread_yield' function. */
-#ifndef OPA_HAVE_PTHREAD_YIELD 
-#define OPA_HAVE_PTHREAD_YIELD  1 
-#endif
+/* #undef HAVE_PTHREAD_YIELD */
 
 /* Define to 1 if you have the `sched_yield' function. */
-/* #undef HAVE_SCHED_YIELD */
+#ifndef OPA_HAVE_SCHED_YIELD 
+#define OPA_HAVE_SCHED_YIELD  1 
+#endif
 
 /* Define to 1 if you have the <stddef.h> header file. */
 #ifndef OPA_HAVE_STDDEF_H 

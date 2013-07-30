@@ -34,15 +34,11 @@
 | INTEGRATION EN TEMPS                                      |
 | --------------------                                      |
 | Mode transitoire             :  OUI                       |
-| Equations de Navier-Stokes   :  BDF2                      |
-| Equation de transport        :  BDF2                      |
+| Equations de Navier-Stokes   :  EULER                     |
+| Equation de transport        :  EULER                     |
 | Pas de temps                 :  0.100000E+00              |
 | Tolerance (schema adaptatif) :  0.100000E+00              |
-<<<<<<< HEAD
-| Nombre de pas de temps       :  100                       |
-=======
 | Nombre de pas de temps       :  3                         |
->>>>>>> ecb942a8b6406de9087d4fc80baa049fbf84e54a
 |                                                           |
 | PROPRIETES PHYSIQUES                                      |
 | --------------------                                      |
@@ -107,7 +103,7 @@
 |                                                           |
 | OPTIONS DE RESOLUTION                                     |
 | ---------------------                                     |
-| Solveur                      :  GMRES                     |
+| Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
 | Iterations de Picard         :  15                        |
@@ -119,7 +115,7 @@
 | Type de preconditionneur     :  ILUO                      |
 | Maximum d'element par ligne  :  5                         |
 |                                                           |
-| Precondisionneur a droite    :  OUI                       |
+| Precondisionneur a droite    :  NON                       |
 | Type de preconditionneur     :  ILUO                      |
 | Maximum d'element par ligne  :  5                         |
 |                                                           |
@@ -129,25 +125,14 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
-<<<<<<< HEAD
-| Nombre d'elements            :  98708                     |
-| Nombre de noeuds total       :  118345                    |
-| Nombre de degres de liberte  :  392329                    |
-| Nombre d'inconnues           :  392329                    |
-| Nombre d'inconnues U         :  0                         |
-| Nombre d'inconnues T         :  0                         |
-| Nombre d'inconnues F         :  19241                     |
-| Nombre d'inconnues P         :  19241                     |
-=======
 | Nombre d'elements            :  31094                     |
 | Nombre de noeuds total       :  37427                     |
-| Nombre de degres de liberte  :  118614                    |
+| Nombre de degres de liberte  :  299514                    |
 | Nombre d'inconnues           :  296243                    |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
 | Nombre d'inconnues F         :  0                         |
 | Nombre d'inconnues P         :  6333                      |
->>>>>>> ecb942a8b6406de9087d4fc80baa049fbf84e54a
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
 | Nombre d'inconnues Q         :  0                         |
