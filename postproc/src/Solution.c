@@ -864,27 +864,27 @@ int WriteVTK(sol *solution, char const *filename)
       for(j = 0; j < solution->NbElement; j++)
       {
          solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
+//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
+//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
+//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
          solution->NbVal[solution->Connect[j][0]-1]++;
          
          solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-         solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-         solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-         solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
+//          solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
+//          solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
+//          solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
          solution->NbVal[solution->Connect[j][1]-1]++;
          
          solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-         solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-         solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-         solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
+//          solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
+//          solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
+//          solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
          solution->NbVal[solution->Connect[j][2]-1]++;
          
          solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-         solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-         solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-         solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
+//          solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
+//          solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
+//          solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
          solution->NbVal[solution->Connect[j][3]-1]++;
       }
   
