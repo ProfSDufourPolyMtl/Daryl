@@ -695,4 +695,61 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine PhysicalQuantity(name, material, PQType, PQParam)
+      implicit none 
+! ARGUMENT
+      character(len=*)                          :: name
+      integer                                   :: material
+      character(len=*)                          :: PQType
+      double precision, dimension(:)            :: PQParam
+      
+! VARIABLES
+
+! CORPS DE LA FONCTION 
+      PQParam = 1.0d0
+      PQType  = 'CONSTANT'
+      
+      select case(trim(name))
+      case('MU')
+         PQParam = 4.0D-7*CST_PI
+         PQType  = 'CONSTANT'
+!          select case(material)
+!          case(1)
+!             PQType     = 'CONSTANT'
+!             PQParam(1) = 1.0d0
+!             
+!          case(2)
+!             PQType     = 'CONSTANT'
+!             PQParam(1) = 1.0d0
+!          end select
+         
+      case('RHO')
+         select case(material)
+            case(1)
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.0d0
+            
+         case(2)
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.7d-7
+         end select
+      
+      case('EPS')
+         select case(material)
+            case(1)
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.0d0
+            
+         case(2)
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.0d0
+         end select
+         
+      end select
+      
+      
+      end subroutine PhysicalQuantity      
+!======================================================================!
+!                                                                      !
+!======================================================================!
       end module UserDefineMod
