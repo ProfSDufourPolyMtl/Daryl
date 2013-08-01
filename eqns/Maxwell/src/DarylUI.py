@@ -131,6 +131,12 @@ class DarylDisplay:
                         self.Reordering = '.true.'
                 else:
                         self.Reordering = '.false.'
+                        
+	def set_PrintCurlH_event(self, rb, state):
+                if state:
+                        self.PrintCurlH = '.true.'
+                else:
+                        self.PrintCurlH = '.false.'
 			
 	def set_solver_event(self, rb, state):
 		if state:
@@ -255,6 +261,18 @@ class DarylDisplay:
 		self.dt1            = '1.0d-1'
 		self.dtTol          = '1.0d-1'
 		self.nbTimeStep     = '10'
+		self.PrintCurlH     = '.false.'
+		self.Print2         = '.false.'
+		self.Print3         = '.false.'
+		self.Print4         = '.false.'
+		self.Print5         = '.false.'
+		self.Print6         = '.false.'
+		self.Print7         = '.false.'
+		self.Print8         = '.false.'
+		self.Print9         = '.false.'
+		self.Print10        = '.false.'
+		self.Print11        = '.false.'
+		self.Print12        = '.false.'
 		
 		self.elType_buttons       = []
 		self.problem_buttons      = []
@@ -304,6 +322,19 @@ class DarylDisplay:
 		self.dt1            = dataFile.readline().replace ( "\n", "" )
 		self.dtTol          = dataFile.readline().replace ( "\n", "" )
 		self.nbTimeStep     = dataFile.readline().replace ( "\n", "" )
+		self.PrintCurlH     = dataFile.readline().replace ( "\n", "" )
+		self.Print2         = dataFile.readline().replace ( "\n", "" )
+		self.Print3         = dataFile.readline().replace ( "\n", "" )
+		self.Print4         = dataFile.readline().replace ( "\n", "" )
+		self.Print5         = dataFile.readline().replace ( "\n", "" )
+		self.Print6         = dataFile.readline().replace ( "\n", "" )
+		self.Print7         = dataFile.readline().replace ( "\n", "" )
+		self.Print8         = dataFile.readline().replace ( "\n", "" )
+		self.Print9         = dataFile.readline().replace ( "\n", "" )
+		self.Print10        = dataFile.readline().replace ( "\n", "" )
+		self.Print11        = dataFile.readline().replace ( "\n", "" )
+		self.Print12        = dataFile.readline().replace ( "\n", "" )
+		
 		dataFile.close()
 		
 		self.elType_buttons       = []
@@ -356,6 +387,18 @@ class DarylDisplay:
 		dataFile.write(self.dt1.strip()+'\n')
 		dataFile.write(self.dtTol.strip()+'\n')
 		dataFile.write(self.nbTimeStep.strip()+'\n')
+		dataFile.write(self.PrintCurlH.strip().upper()+'\n') 
+		dataFile.write(self.Print2.strip().upper()+'\n')     
+		dataFile.write(self.Print3.strip().upper()+'\n')     
+		dataFile.write(self.Print4.strip().upper()+'\n')     
+		dataFile.write(self.Print5.strip().upper()+'\n')     
+		dataFile.write(self.Print6.strip().upper()+'\n')     
+		dataFile.write(self.Print7.strip().upper()+'\n')     
+		dataFile.write(self.Print8.strip().upper()+'\n')     
+		dataFile.write(self.Print9.strip().upper()+'\n')     
+		dataFile.write(self.Print10.strip().upper()+'\n')    
+		dataFile.write(self.Print11.strip().upper()+'\n')    
+		dataFile.write(self.Print12.strip().upper()+'\n')    
                 dataFile.write('END\n')
 		dataFile.close()
 			
@@ -649,6 +692,18 @@ class DarylDisplay:
                 parameterData = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
                 
                 return parameterData
+	
+# CHOIX DU FORMAT D'IMPRESSION ET DE SORTIE
+	def print_Option(self):
+		
+		PrintCurlH=urwid.CheckBox("CurlH", self.PrintCurlH.upper()=='.TRUE.', False,
+		on_state_change=self.set_PrintCurlH_event)
+		PrintCurlH=urwid.AttrWrap(PrintCurlH, 'important', 'important')
+		
+		pile1 = urwid.Pile([PrintCurlH],focus_item=0)
+		printOption = urwid.Columns([pile1, Blank, Blank], 0, focus_column=0)
+		
+		return printOption
 		
 # CONSTRICTION DE L'INTERFACE
 	def setup_view(self):
@@ -701,6 +756,13 @@ class DarylDisplay:
                 parameterData = self.parameter_Option()
                 lst.append(urwid.Divider())
                 lst.append(parameterData)
+                
+                printOptionText = urwid.Text("OPTIONS D'IMPRESSION", align='left')
+		printOptionText = urwid.AttrWrap(printOptionText, 'subtitle')
+		lst.append(urwid.Divider())
+		lst.append(printOptionText)
+		printOption = self.print_Option()
+		lst.append(printOption)
 			
 		bdy = urwid.ListBox(urwid.SimpleListWalker(lst))
 		
