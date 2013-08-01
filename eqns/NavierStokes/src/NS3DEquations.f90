@@ -3947,7 +3947,7 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-      call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
+!       call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
       err = OK()
       return
       end subroutine NSEAssembly
