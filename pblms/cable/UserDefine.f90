@@ -50,27 +50,7 @@
          case('H3')
             ND   = 0.0D0
             flag = 1
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 0
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
+           
          end select
       endif 
 
@@ -86,26 +66,6 @@
             flag = 0
             
          case('H3')
-            ND   = 0.0D0
-            flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
             ND   = 0.0D0
             flag = 0
             
@@ -126,27 +86,7 @@
          case('H3')
             ND   = 0.0D0
             flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
+  
          end select
       endif 
       
@@ -165,26 +105,7 @@
          case('H3')
             ND   = 0.0D0
             flag = 1
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
             
-         case('F')
-            ND   = 0.0D0
-            flag = 0
          end select
       endif 
 
@@ -200,26 +121,6 @@
             flag = 0
             
          case('H3')
-            ND   = 0.0D0
-            flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
             ND   = 0.0D0
             flag = 0
             
@@ -238,26 +139,6 @@
             flag = 0
             
          case('H3')
-            ND   = 0.0D0
-            flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
             ND   = 0.0D0
             flag = 0
             
@@ -311,21 +192,9 @@
          
       case('H3')
          NIS = 0.0D0
-
-      case('U1')
-         NIS = 0.0D0
-
-      case('U2')
-         NIS = 0.0D0
-
-      case('U3')
-         NIS = 0.0D0
-
-      case('T')
-         NIS = 0.0d0
-
-      case('F')
-         NIS = 0.0d0
+         
+      case('L')
+         NIS = 0.0D0   
          
       case default
          NIS = 0.0d0
@@ -390,10 +259,10 @@
       flag = 0
       xT = x
 
-      if(tag==2 .or. tag==3 .or. tag==4 .or. tag==5 .or. tag==6)then
-         flag = 1
-         xT(3) = 0.1d0
-      endif
+!       if(tag==2 .or. tag==3 .or. tag==4 .or. tag==5 .or. tag==6)then
+!          flag = 1
+!          xT(3) = 0.1d0
+!       endif
      
       return
       end subroutine PeriodicCondition
@@ -427,28 +296,28 @@
 
 ! CORPS DE LA FONCTION
       if(tag == 3) then 
-         Debit = 1.0d-2
+         Debit = 1.0d0
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
-! 
-!       if(tag == 4) then 
-!          Debit = 1.0d-2
-!          N = (/0.0d0, 0.0d0, 1.0d0/)
-!          flag = 2
-!       endif 
-!       
-!       if(tag == 5) then 
-!          Debit = 1.0d-2
-!          N = (/0.0d0, 0.0d0, 1.0d0/)
-!          flag = 3
-!       endif  
-! 
-!       if(tag == 6) then 
-!          Debit = 1.0d-2
-!          N = (/0.0d0, 0.0d0, 1.0d0/)
-!          flag = 4
-!       endif 
+
+      if(tag == 4) then 
+         Debit = 1.0d0
+         N = (/0.0d0, 0.0d0, 1.0d0/)
+         flag = 2
+      endif 
+      
+      if(tag == 5) then 
+         Debit = 1.0d0
+         N = (/0.0d0, 0.0d0, 1.0d0/)
+         flag = 3
+      endif  
+
+      if(tag == 6) then 
+         Debit = 1.0d0
+         N = (/0.0d0, 0.0d0, 1.0d0/)
+         flag = 4
+      endif 
 
       return
       end function Debit
