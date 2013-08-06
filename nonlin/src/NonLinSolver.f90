@@ -230,6 +230,7 @@
       logical                                   :: MXmixed
       logical                                   :: MXregularized
       double precision                          :: MXeps
+      logical, dimension(12)                    :: MXOptVar 
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
@@ -408,7 +409,7 @@
      &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond,  
      &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
      &  )
      
       if(err /= 0)then 
@@ -518,7 +519,7 @@
      &   (
      &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
      &   problem, du, precdeg, unsteady, MXmixed, MXregularized,  
-     &   MXeps,TimeScheme, ProjDim, err
+     &   MXeps,TimeScheme, MXOptVar, ProjDim, err
      &   )
          if(err /= 0) stop
       end select
@@ -618,7 +619,7 @@
      &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
      &  )
 
       end select

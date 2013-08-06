@@ -182,7 +182,7 @@
       subroutine MXEInitialize
      &  (
      &  MXE, MD, ED, PD, TSD, QD, problem, du, precdeg, unsteady, 
-     &  mixed, regularized, rparam, TimeScheme, ProjDim, err
+     &  mixed, regularized, rparam, TimeScheme, OptVar, ProjDim, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -201,6 +201,7 @@
       double precision, intent(in)                    :: rparam
       character(len=*), intent(in)                    :: TimeScheme
       integer, intent(out)                            :: ProjDim
+      logical, dimension(12), intent(out)             :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -365,9 +366,6 @@
       
 ! ADIMENSIONALISATION
 !       MXE%AdimCoeff = 1.0d0
-      
-! IMPRESSION DES VARIABLES OPTIONNELLES
-!       MXE%OptVar = .false.
  
 ! DERIVATION DE GATEAUX
       MXE%dU = dU
@@ -403,8 +401,11 @@
          call WriteErrMessage(err, from, message)
          return
       endif 
+
+! IMPRESSION DES VARIABLES OPTIONNELLES
+      MXE%OptVar = .false.
+      MXE%OptVar = OptVar
       
-      MXE%OptVar(1) = .true.
       if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH1',err)
       if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH2',err)
       if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH3',err)

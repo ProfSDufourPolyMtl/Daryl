@@ -36,7 +36,7 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  dt0, dt1, dtTol, maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -71,6 +71,7 @@
       double precision, intent(out)                   :: dt1
       double precision, intent(out)                   :: dtTol
       integer, intent(out)                            :: maxTimeStep
+      logical, dimension(12), intent(out)             :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -110,6 +111,18 @@
       read(IOS_DATA, *) dt1
       read(IOS_DATA, *) dtTol
       read(IOS_DATA, *) maxTimeStep
+      read(IOS_DATA, *) OptVar(1)
+      read(IOS_DATA, *) OptVar(2)
+      read(IOS_DATA, *) OptVar(3)
+      read(IOS_DATA, *) OptVar(4)
+      read(IOS_DATA, *) OptVar(5)
+      read(IOS_DATA, *) OptVar(6)
+      read(IOS_DATA, *) OptVar(7)
+      read(IOS_DATA, *) OptVar(8)
+      read(IOS_DATA, *) OptVar(9)
+      read(IOS_DATA, *) OptVar(10)
+      read(IOS_DATA, *) OptVar(11)
+      read(IOS_DATA, *) OptVar(12)
       
       close(IOS_DATA)
  
@@ -217,14 +230,36 @@
       if(isCnd .and. pkrylov)then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
-     & 'Les conditions directionnelles, periodiques, de debit et les'
+     & 'Les conditions directionnelles sont incompatibles avec'
          write(IOS_STDOUT,'(a)') 
-     & 'points de controles sont incompatibles avec les methodes'
-         write(IOS_STDOUT,'(a)') 
-     & 'iteratives projetees.'    
+     & 'les methodes iteratives projetees.'    
          write(IOS_STDOUT,'(a)') 'Too bad!'
          write(IOS_STDOUT,'(a)') 
         stop
+      endif
+      
+      if(trim(elType)=='N1P1' .and. 
+     &   trim(problem) == 'NODAL_EDDY_CURRENT')then 
+         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
+     & 'Les elements de Nedelec sont incompatibles avec la formulation'
+         write(IOS_STDOUT,'(a)') 
+     & 'nodale des equations pour les courant de Foucault.'
+         write(IOS_STDOUT,'(a)') 'Too bad!'
+         write(IOS_STDOUT,'(a)') 
+         stop
+      endif
+      
+      if(.not. trim(elType)=='N1P1' .and. 
+     &   trim(problem) == 'VECT_EDDY_CURRENT')then 
+         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
+     & 'Les elements de Lagrange sont incompatibles avec la formulation'
+         write(IOS_STDOUT,'(a)') 
+     & 'vectorielle des equations pour les courant de Foucault.'
+         write(IOS_STDOUT,'(a)') 'Too bad!'
+         write(IOS_STDOUT,'(a)') 
+         stop
       endif
 
            
@@ -240,7 +275,7 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  dt0, dt1, dtTol, maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -276,6 +311,7 @@
       double precision, intent(in)                    :: dt1
       double precision, intent(in)                    :: dtTol
       integer, intent(in)                             :: maxTimeStep
+      logical, dimension(12), intent(out)             :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S) 
