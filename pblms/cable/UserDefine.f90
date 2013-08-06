@@ -259,10 +259,10 @@
       flag = 0
       xT = x
 
-!       if(tag==2 .or. tag==3 .or. tag==4 .or. tag==5 .or. tag==6)then
-!          flag = 1
-!          xT(3) = 0.1d0
-!       endif
+      if(tag==2 .or. tag==3 .or. tag==4 .or. tag==5 .or. tag==6)then
+         flag = 1
+         xT(3) = 0.1d0
+      endif
      
       return
       end subroutine PeriodicCondition
@@ -301,23 +301,23 @@
          flag = 1
       endif  
 
-      if(tag == 4) then 
-         Debit = 1.0d0
-         N = (/0.0d0, 0.0d0, 1.0d0/)
-         flag = 2
-      endif 
-      
-      if(tag == 5) then 
-         Debit = 1.0d0
-         N = (/0.0d0, 0.0d0, 1.0d0/)
-         flag = 3
-      endif  
-
-      if(tag == 6) then 
-         Debit = 1.0d0
-         N = (/0.0d0, 0.0d0, 1.0d0/)
-         flag = 4
-      endif 
+!       if(tag == 4) then 
+!          Debit = 1.0d0
+!          N = (/0.0d0, 0.0d0, 1.0d0/)
+!          flag = 2
+!       endif 
+!       
+!       if(tag == 5) then 
+!          Debit = 1.0d0
+!          N = (/0.0d0, 0.0d0, 1.0d0/)
+!          flag = 3
+!       endif  
+! 
+!       if(tag == 6) then 
+!          Debit = 1.0d0
+!          N = (/0.0d0, 0.0d0, 1.0d0/)
+!          flag = 4
+!       endif 
 
       return
       end function Debit
