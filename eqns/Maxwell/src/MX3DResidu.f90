@@ -274,7 +274,9 @@
 
 
 ! INITIALISATION
-      LOffset = getElVarOffset(ED,'L',err)      
+      LOffset = getElVarOffset(ED,'L',err)    
+      
+! ASSERTION : MU EST UN OPERATEUR DE KER(GRAD) DANS  KER(GRAD)
 
 ! INITIALISATION
 ! CONSTRUCTION DU TERME DE STABILILISATION
@@ -895,6 +897,8 @@
       
 ! INITIALISATION
       LOffset = getElVarOffset(ED,'L',err)
+      
+! ASSERTION : MU EST UN OPERATEUR DE KER(GRAD) DANS  KER(GRAD)
 
 ! CALCUL DU RESIDU DE PRESSION ET DE CONTINUITE
       do m = 1, nbPhiL
@@ -1053,87 +1057,87 @@
 !       err = OK()
 !       return
 !       end subroutine NodalMixedH  
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine NodalDMixedH
-     &  (
-     &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
-     &  weight, jac, buildMat, diff, elMat, elRHS, err
-     &  )
-      implicit none 
-! ARGUMENT(S)
-      type(ElementData), intent(in)                   :: ED
-      double precision, dimension(:,:), intent(in)    :: Hk
-      double precision, dimension(:,:), intent(in)    :: PhiH
-      integer, intent(in)                             :: nbPhiH
-      double precision, dimension(:), intent(in)      :: L
-      double precision, dimension(:,:,:), intent(in)  :: GradPhiL
-      integer, intent(in)                             :: nbPhiL
-      double precision, dimension(:,:,:,:), intent(in):: dmuk
-      integer, intent(in)                             :: nbQuad
-      double precision, dimension(:), intent(in)      :: weight
-      double precision, intent(in)                    :: jac
-      logical, intent(in)                             :: buildMat
-      logical, intent(in)                             :: diff
-      double precision, dimension(:,:), intent(inout) :: elMat
-      double precision, dimension(:), intent(inout)   :: elRHS
-      integer, intent(out)                            :: err 
-
-! VARIABLE(S)
-      integer                                   :: i            = 0
-      integer                                   :: k            = 0
-      integer                                   :: m            = 0
-      integer                                   :: n            = 0
-      integer                                   :: FINDEX       = 0
-      integer                                   :: LINDEX       = 0
-      integer                                   :: CINDEX       = 0
-      integer                                   :: LOffset      = 0
-      double precision                          :: norm
-
-! VERIFICATION
-      if((.not. buildMat) .or. (.not. diff))then
-         err = OK()
-         return
-      endif
-      
-! VERIFICATION DE DMUK
-      norm = MAXVAL(ABS(dmuk(1:3*nbPhiH,1:3,1:3,1:nbQuad)))      
-      
-! INITIALISATION
-      LOffset = getElVarOffset(ED,'L',err)
-
-! CALCUL DU RESIDU DE PRESSION ET DE CONTINUITE
-      do m = 1, nbPhiL
-         call DZEROS(3*nbPhiH, RESIDU(1:3*nbPhiH))         
-! INTEGRATION
-         do k = 1, nbQuad
-            do i = 1, 3
-               FINDEX = (i-1)*nbPhiH + 1
-               LINDEX = (i-1)*nbPhiH + nbPhiH
-  
-               RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
-     &         (dmuk(1:nbPhiH,1,i,k)*Hk(i,k)*GradPhiL(m,1,k) +
-     &          dmuk(1:nbPhiH,2,i,k)*Hk(i,k)*GradPhiL(m,2,k) +
-     &          dmuk(1:nbPhiH,3,i,k)*Hk(i,k)*GradPhiL(m,3,k))*weight(k)
-            enddo 
-
-         enddo          
-         RESIDU(1:3*nbPhiH) = RESIDU(1:3*nbPhiH)*ABS(jac)
-
-         CINDEX = LOffset + m
-         FINDEX = 1
-         LINDEX = 3*nbPhiH
-
-
-! AJOUT A LA MATRICE ELEMENTAIRE
-         elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
-     &                               + RESIDU(1:3*nbPhiH)
-      enddo
-
-      err = OK()
-      return
-      end subroutine NodalDMixedH         
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine NodalDMixedH
+!      &  (
+!      &  ED, Hk, PhiH, nbPhiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
+!      &  weight, jac, buildMat, diff, elMat, elRHS, err
+!      &  )
+!       implicit none 
+! ! ARGUMENT(S)
+!       type(ElementData), intent(in)                   :: ED
+!       double precision, dimension(:,:), intent(in)    :: Hk
+!       double precision, dimension(:,:), intent(in)    :: PhiH
+!       integer, intent(in)                             :: nbPhiH
+!       double precision, dimension(:), intent(in)      :: L
+!       double precision, dimension(:,:,:), intent(in)  :: GradPhiL
+!       integer, intent(in)                             :: nbPhiL
+!       double precision, dimension(:,:,:,:), intent(in):: dmuk
+!       integer, intent(in)                             :: nbQuad
+!       double precision, dimension(:), intent(in)      :: weight
+!       double precision, intent(in)                    :: jac
+!       logical, intent(in)                             :: buildMat
+!       logical, intent(in)                             :: diff
+!       double precision, dimension(:,:), intent(inout) :: elMat
+!       double precision, dimension(:), intent(inout)   :: elRHS
+!       integer, intent(out)                            :: err 
+! 
+! ! VARIABLE(S)
+!       integer                                   :: i            = 0
+!       integer                                   :: k            = 0
+!       integer                                   :: m            = 0
+!       integer                                   :: n            = 0
+!       integer                                   :: FINDEX       = 0
+!       integer                                   :: LINDEX       = 0
+!       integer                                   :: CINDEX       = 0
+!       integer                                   :: LOffset      = 0
+!       double precision                          :: norm
+! 
+! ! VERIFICATION
+!       if((.not. buildMat) .or. (.not. diff))then
+!          err = OK()
+!          return
+!       endif
+!       
+! ! VERIFICATION DE DMUK
+!       norm = MAXVAL(ABS(dmuk(1:3*nbPhiH,1:3,1:3,1:nbQuad)))      
+!       
+! ! INITIALISATION
+!       LOffset = getElVarOffset(ED,'L',err)
+! 
+! ! CALCUL DU RESIDU DE PRESSION ET DE CONTINUITE
+!       do m = 1, nbPhiL
+!          call DZEROS(3*nbPhiH, RESIDU(1:3*nbPhiH))         
+! ! INTEGRATION
+!          do k = 1, nbQuad
+!             do i = 1, 3
+!                FINDEX = (i-1)*nbPhiH + 1
+!                LINDEX = (i-1)*nbPhiH + nbPhiH
+!   
+!                RESIDU(FINDEX:LINDEX) =  RESIDU(FINDEX:LINDEX)  +
+!      &         (dmuk(1:nbPhiH,1,i,k)*Hk(i,k)*GradPhiL(m,1,k) +
+!      &          dmuk(1:nbPhiH,2,i,k)*Hk(i,k)*GradPhiL(m,2,k) +
+!      &          dmuk(1:nbPhiH,3,i,k)*Hk(i,k)*GradPhiL(m,3,k))*weight(k)
+!             enddo 
+! 
+!          enddo          
+!          RESIDU(1:3*nbPhiH) = RESIDU(1:3*nbPhiH)*ABS(jac)
+! 
+!          CINDEX = LOffset + m
+!          FINDEX = 1
+!          LINDEX = 3*nbPhiH
+! 
+! 
+! ! AJOUT A LA MATRICE ELEMENTAIRE
+!          elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
+!      &                               + RESIDU(1:3*nbPhiH)
+!       enddo
+! 
+!       err = OK()
+!       return
+!       end subroutine NodalDMixedH         
 !======================================================================!
 !                                                                      !
 !======================================================================!

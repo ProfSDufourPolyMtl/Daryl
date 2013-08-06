@@ -406,9 +406,11 @@
       MXE%OptVar = .false.
       MXE%OptVar = OptVar
       
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH1',err)
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH2',err)
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH3',err)
+      if(MXE%OptVar(1))then 
+         call AddMeshOptional(MXE%MD,'CURLH1',err)
+         call AddMeshOptional(MXE%MD,'CURLH2',err)
+         call AddMeshOptional(MXE%MD,'CURLH3',err)
+      endif
      
       MXE%INITIALIZED   = .true.     
      
