@@ -1144,7 +1144,7 @@
 ! INITIALISATION
       from = 'FreeSurfUpdate'
       
-      call cpu_time(time=tf)
+      call cpu_time(time=ti)
 ! VERIFICATIONS
       if(mode < 0 .or. mode >1)then
          err = DOMAIN_ERR()

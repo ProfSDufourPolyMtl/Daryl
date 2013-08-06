@@ -39,11 +39,11 @@
       case('SMAGORINSKY') 
          call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
 
-      case('GERMANO') 
-         call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
-
-      case('PIOMELLI') 
-         call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+!       case('GERMANO') 
+!          call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
+! 
+!       case('PIOMELLI') 
+!          call NSSmagVisc(n, Csk, delta, GammaUk, nuTurbk, err)
 
       case('WALE') 
          call NSWALEVisc(n, Csk, delta, GammaUk, OmegaUk, nuTurbk, err)
@@ -223,6 +223,7 @@
       double precision                          :: WijWij
       double precision                          :: IVSW
       double precision                          :: SdijSdij
+      double precision                          :: dtmp
 
 ! CALCUL DE LA VISCOSITE SELON LE MODELE DE SMAGORINSKY
       do k = 1, nn
@@ -250,11 +251,16 @@
      &            + 2.0d0*SijSij*WijWij/3.0d0 + 2.0d0*IVSW
 
          if(SdijSdij < 0.0d0) SdijSdij = 0.0d0
+         
+         if(SdijSdij>0.0d0 .or. SijSij>0.0d0)then
+            nuTurbk(k) = Csk(k)*delta**2.0d0
+     &                 * SdijSdij**(3.0d0/2.0d0)
+     &                 / (SijSij**(5.0d0/2.0d0)
+     &                 +  SdijSdij**(5.0d0/4.0d0))
+         else
+            nuTurbk(k) = 0.0d0
+         endif         
 
-         nuTurbk(k) = Csk(k)*delta**2.0d0
-     &              * SdijSdij**(3.0d0/2.0d0)
-     &              / (SijSij**(5.0d0/2.0d0)
-     &              + SdijSdij**(5.0d0/4.0d0))
       enddo
 
       err = OK()
@@ -353,10 +359,14 @@
 
             if(SdijSdij < 0.0d0) SdijSdij = 0.0d0
 
-            nuTurbPdU = Csk(k)*delta**2.0d0
-     &                * SdijSdij**(3.0d0/2.0d0)
-     &                / (SijSij**(5.0d0/2.0d0) 
-     &                +  SdijSdij**(5.0d0/4.0d0))
+            if(SdijSdij>0.0d0 .or. SijSij>0.0d0)then
+               nuTurbPdU = Csk(k)*delta**2.0d0
+     &                   * SdijSdij**(3.0d0/2.0d0)
+     &                   / (SijSij**(5.0d0/2.0d0) 
+     &                   +  SdijSdij**(5.0d0/4.0d0))
+            else
+               nuTurbPdU = 0.0d0
+            endif
 
 ! ON SHIFT A GAUCHE DE dU 
             call VectShiftBkNIGamma
@@ -395,11 +405,14 @@
 
             if(SdijSdij < 0.0d0) SdijSdij = 0.0d0
 
-            nuTurbMdU = Csk(k)*delta**2.0d0
-     &                * SdijSdij**(3.0d0/2.0d0)
-     &                / (SijSij**(5.0d0/2.0d0) 
-     &                +  SdijSdij**(5.0d0/4.0d0))
-
+            if(SdijSdij>0.0d0 .or. SijSij>0.0d0)then
+               nuTurbMdU = Csk(k)*delta**2.0d0
+     &                   * SdijSdij**(3.0d0/2.0d0)
+     &                   / (SijSij**(5.0d0/2.0d0) 
+     &                   +  SdijSdij**(5.0d0/4.0d0))
+            else
+               nuTurbMdU = 0.0d0
+            endif
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE
             dnuTurbk(m,k) = invDu*(nuTurbPdU - nuTurbMdU)

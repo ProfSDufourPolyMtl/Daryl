@@ -1298,20 +1298,20 @@ class DarylDisplay:
                 self.set_EddyType_event)
                 self.EddyType_buttons.append(EddyType1)
                 
-                EddyType2  = self.create_radio_button(EDDYTYPE, 'GERMANO', self.EddyType=='GERMANO', 
-                self.set_EddyType_event)
-                self.EddyType_buttons.append(EddyType2)
+                #EddyType2  = self.create_radio_button(EDDYTYPE, 'GERMANO', self.EddyType=='GERMANO', 
+                #self.set_EddyType_event)
+                #self.EddyType_buttons.append(EddyType2)
                 
-                EddyType3  = self.create_radio_button(EDDYTYPE, 'PIOMELLI', self.EddyType=='PIOMELLI', 
-                self.set_EddyType_event)
-                self.EddyType_buttons.append(EddyType3)
+                #EddyType3  = self.create_radio_button(EDDYTYPE, 'PIOMELLI', self.EddyType=='PIOMELLI', 
+                #self.set_EddyType_event)
+                #self.EddyType_buttons.append(EddyType3)
                 
                 EddyType4  = self.create_radio_button(EDDYTYPE, 'WALE', self.EddyType=='WALE', 
                 self.set_EddyType_event)
                 self.EddyType_buttons.append(EddyType4)
 
                 pile1 = urwid.Pile([turbulence], focus_item=0)
-		pile2 = urwid.Pile([EddyType, EddyType1, EddyType2, EddyType3, EddyType4], focus_item=1)
+		pile2 = urwid.Pile([EddyType, EddyType1, EddyType4], focus_item=1)
                 
                 turbulenceData = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0) 
                 

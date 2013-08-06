@@ -808,7 +808,8 @@
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
-
+         call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
+         call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 !          NLS%ALGO = 'METIS'
 !          NLS%ALGO = 'SLOAN'
