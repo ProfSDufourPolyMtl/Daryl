@@ -1035,10 +1035,10 @@
       UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
 
       resRel = ResNRM2
-      if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+      if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
       errRel = dUNRM2
-      if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+      if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
 
 
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
@@ -1125,10 +1125,10 @@
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
-            if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
             errRel = dUNRM2
-            if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+            if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
             
             iterNb = iterNb + 1
 
@@ -1211,10 +1211,10 @@
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             
             resRel = ResNRM2
-            if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
             errRel = dUNRM2
-            if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+            if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
             
             iterNb = iterNb + 1
 

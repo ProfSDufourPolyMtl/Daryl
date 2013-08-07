@@ -581,7 +581,7 @@
          call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
          call BkMat(MXE%elVert, MXE%Bk, jac, err)
 
-! PREPARATION DE L'INTEGRATIONO
+! PREPARATION DE L'INTEGRATION
          tetraVert = MXE%elVert(:,1:4)
          AreaJac   = AreaJacobian(triaVert)
 
@@ -603,19 +603,19 @@
          NxCurlH = 0.0d0
          do k = 1, MXE%nbQuad2D
             NxCurlH(1:nbPhiH,1) = NxCurlH(1:nbPhiH,1)
-     &                         + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
-     &                         -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
+     &                          -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
+     &                          *  MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,2) = NxCurlH(1:nbPhiH,2)
-     &                         + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
-     &                         -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
+     &                          -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
+     &                          *  MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,3) = NxCurlH(1:nbPhiH,3)
-     &                         + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
-     &                         -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
+     &                          -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
+     &                          *  MXE%Weight2D(k)
          enddo
          NxCurlH(1:nbPhiH,:) = NxCurlH(1:nbPhiH,:)*AreaJac 
 
@@ -825,6 +825,7 @@
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
+         WRITE(*,*) 'Debit = ', Q(m)
       enddo
 
       deallocate(Quad2D3D)
