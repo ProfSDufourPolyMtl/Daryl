@@ -7,7 +7,7 @@ SHELL = /bin/sh
 #
 #  The machine (platform) identifier to append to the library names
 #
-PLAT = _UNIX
+PLAT =
 #  
 #  Modify the FORTRAN and OPTS definitions to refer to the
 #  compiler and desired compiler options for your machine.  NOOPT
@@ -16,7 +16,7 @@ PLAT = _UNIX
 #  desired load options for your machine.
 #
 FORTRAN  = gfortran 
-OPTS     = -O3
+OPTS     = -O3 -m64 -ffixed-form
 DRVOPTS  = $(OPTS)
 NOOPT    =
 LOADER   = gfortran
@@ -31,4 +31,4 @@ RANLIB   = ranlib
 #
 #  The location and name of the Reference BLAS library.
 #
-BLASLIB      = blas$(PLAT).a
+BLASLIB      = libblas.a

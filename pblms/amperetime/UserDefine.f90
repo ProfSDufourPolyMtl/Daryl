@@ -251,7 +251,7 @@
 
 ! CORPS DE LA FONCTION
       if(tag == 12) then 
-         Debit = sin(60.0d0*t)
+         Debit = sin(120.0d0*CST_PI*t)
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
@@ -667,7 +667,7 @@
             
          case(2)
             PQType     = 'CONSTANT'
-            PQParam(1) = 1.7d-7
+            PQParam(1) = 1.7d-8
          end select
       
       case('EPS')

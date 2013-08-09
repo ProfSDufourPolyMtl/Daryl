@@ -309,6 +309,7 @@ int WriteVU(sol *solution, char const *filename)
    strcat(filename_ext,".vu"); 
    
 /* Overture et ecriture du fichier */
+   fout = NULL;
    fout = fopen(filename_ext,"w");
    if(fout == NULL)
    {
@@ -449,9 +450,9 @@ int WriteVU(sol *solution, char const *filename)
          }
 
 /* Ecriture de la premiere composante du vecteur */
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"1");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"1");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"1");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -460,9 +461,9 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"};\n\n");
       
 /* Ecriture de la seconde composante du vecteur */      
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"2");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"2");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"2");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -471,9 +472,9 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"};\n\n");
          
 /* Ecriture de la troisieme composante du vecteur */      
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"3");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"3");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"3");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -634,7 +635,7 @@ int WriteVU(sol *solution, char const *filename)
    fprintf(fout,"};\n\n");
    fprintf(fout,"// End\n");
    fclose(fout);
-   
+   fout = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -668,6 +669,7 @@ int WriteVTK(sol *solution, char const *filename)
    strcat(filename_ext,".vtk");
    
 /* Overture et ecriture du fichier */
+   fout = NULL;
    fout = fopen(filename_ext,"w");
    if(fout == NULL)
    {
@@ -718,6 +720,7 @@ int WriteVTK(sol *solution, char const *filename)
    solution->NbCstVar  = 0;
    solution->NbDiscVar = 0;
    solution->NbCntVar  = 0;
+   solution->NbEdgVar  = 0;
    for(i = 0; i < solution->NbVariable; i++)
    {
       if(strcmp(solution->Variable[i].Interp,"P0DISC") == 0)
@@ -818,9 +821,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
 
 /* Ecriture de la premiere composante du vecteur */
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"1");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"1");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "1");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -828,9 +831,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
       
 /* Ecriture de la seconde composante du vecteur */      
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"2");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"2");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "2");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -838,9 +841,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
       
 /* Ecriture de la troisieme composante du vecteur */      
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"3");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"3");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "3");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -911,7 +914,8 @@ int WriteVTK(sol *solution, char const *filename)
          }
       }   
    }
-   fclose(fout);   
+   fclose(fout);
+   fout = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1009,6 +1013,7 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    int            err;   
    
 /* Corps de la fonction  */
+   fin = NULL;
    fin = fopen(VariableFile,"r");
    if (fin==NULL)
    {
@@ -1061,6 +1066,7 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;   
 }
 /*====================================================================*/
@@ -1074,6 +1080,7 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    int            err;   
    
 /* Corps de la fonction */ 
+   fin = NULL;
    fin = fopen(CoordFile,"r");
    if (fin==NULL)
    {
@@ -1129,6 +1136,7 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1143,6 +1151,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    int            err;
 
 /* Corps de la fonction */  
+   fin = NULL;
    fin = fopen(ConnectFile,"r");
    if (fin==NULL)
    {
@@ -1196,6 +1205,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1210,6 +1220,7 @@ int ReadSolutionFile(sol *solution, char const *SolutionFile)
    int            err;
    
 /* Corps de la fonction */  
+   fin = NULL;
    fin = fopen(SolutionFile,"r");
    if (fin==NULL)
    {
@@ -1266,6 +1277,7 @@ int ReadSolutionFile(sol *solution, char const *SolutionFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;   
 }
 /*====================================================================*/

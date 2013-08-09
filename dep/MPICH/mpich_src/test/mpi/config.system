@@ -1,1 +1,0 @@
-Darwin 11.4.2 i386 gcc gfortran gfortran g++ -O2 -O2 -O2 /opt/intel/composer_xe_2013.1.119/bin/intel64:/opt/intel/composer_xe_2013.1.119/mpirt/bin/intel64:/opt/intel/composer_xe_2013.1.119/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/usr/X11/bin:/usr/local/git/bin:/usr/texbin
