@@ -2,11 +2,11 @@ MXE
 N1P1
 VECT_EDDY_CURRENT
 .false.
-.false.
+.true.
 .true.
 .false.
 1.0d-6
-UMF
+PDS
 .false.
 .false.
 .false.

@@ -100,6 +100,8 @@
       double precision, dimension(:), pointer   :: SOL         => NULL()
       double precision, dimension(:), pointer   :: SOLi        => NULL()
       double precision, dimension(:), pointer   :: SOLii       => NULL()
+      double precision, dimension(:), pointer   :: SOLiii      => NULL()
+      double precision, dimension(:), pointer   :: SOLiv       => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
       double precision, dimension(:), pointer   :: SOLp        => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
@@ -114,7 +116,7 @@
       double precision                          :: time         = 0.0d0
       
 ! GESTION DE L'INITIALISATION
-      logical                                   :: INITIALIZED  =.false.
+      logical                                   :: INITIALIZED = .false.
       
       end type NLSData
 
@@ -560,6 +562,8 @@
       if(err == 0) allocate(NLS%SOL(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLi(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLii(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLiii(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLiv(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLp(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%Dn(NLS%nbDOF), stat=err)     
@@ -692,6 +696,8 @@
       if(associated(NLS%SOL))    deallocate(NLS%SOL)
       if(associated(NLS%SOLi))   deallocate(NLS%SOLi)
       if(associated(NLS%SOLii))  deallocate(NLS%SOLii)
+      if(associated(NLS%SOLiii))  deallocate(NLS%SOLiii)
+      if(associated(NLS%SOLiv))  deallocate(NLS%SOLiv)
       if(associated(NLS%dSOL))    deallocate(NLS%dSOL)
       if(associated(NLS%SOLp))   deallocate(NLS%SOLp)
       if(associated(NLS%Dn))     deallocate(NLS%Dn)
@@ -710,6 +716,8 @@
       nullify(NLS%SOL)
       nullify(NLS%SOLi)
       nullify(NLS%SOLii)
+      nullify(NLS%SOLiii)
+      nullify(NLS%SOLiv)
       nullify(NLS%dSOL)
       nullify(NLS%SOLp)
       nullify(NLS%Dn)
@@ -718,6 +726,8 @@
 
       call delMat(NLS%AMat,err)
       call delMat(NLS%PMat,err)
+      
+      NLS%INITIALIZED = .false.
       
       err = OK()
       return
@@ -744,18 +754,18 @@
       case('NSE')
          call NSEAssembly
      &   (
-     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
-     &   NLS%RHS, err
+     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
+     &   NLS%SOLiv, NLS%pkrylov,NLS%diff, NLS%buildMat, NLS%PERM, 
+     &   NLS%AMat, NLS%PMat,NLS%dSOL, NLS%RHS, err
      &   )      
 
      
       case('MXE')
          call MXEAssembly
      &   (
-     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
-     &   NLS%RHS, err
+     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
+     &   NLS%SOLiv, NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, 
+     &   NLS%AMat, NLS%PMat,NLS%dSOL, NLS%RHS, err
      &   )
       case default
          err = INVALID_ARG_ERR()
@@ -809,8 +819,10 @@
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
-         call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
-         call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
+!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
+!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
+!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
+!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiv, 1)
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 !          NLS%ALGO = 'METIS'
 !          NLS%ALGO = 'SLOAN'
@@ -1365,7 +1377,8 @@
          call NSESolutionInitialize
      &   (
      &   NLS%NSE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
@@ -1377,7 +1390,8 @@
          call MXESolutionInitialize
      &   (
      &   NLS%MXE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
@@ -1459,16 +1473,16 @@
       case('NSE')
          call NSETimeStepInitialize
      &   (
-     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
-     &   err
+     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, NLS%SOLp, err
      &   )
          if(err /= 0) return
          
       case('MXE')
          call MXETimeStepInitialize
      &   (
-     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
-     &   err
+     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, NLS%SOLp, err
      &   )
          if(err /= 0) return
          
@@ -1505,11 +1519,11 @@
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
-            case('NSE')
+      case('NSE')
          call NSETimeStepUpdate
      &   (
      &   NLS%NSE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLp, reallocMat, err
+     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
@@ -1541,7 +1555,7 @@
          call MXETimeStepUpdate
      &   (
      &   NLS%MXE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLp, reallocMat, err
+     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES

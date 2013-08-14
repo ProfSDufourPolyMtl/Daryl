@@ -11,7 +11,8 @@ ARFLAGS = crsu
 OBJS 	= 	Constant.o \
 		IOStream.o \
 		Error.o \
-		ServiceFunction.o
+		ServiceFunction.o \
+		TypeExtension.o
 
 INCLUDE = ../include/
 
@@ -33,6 +34,9 @@ Error.o:./Error.f90 IOStream.o
 	 
 ServiceFunction.o:./ServiceFunction.f90 IOStream.o
 	 $(F90) -c $(FFLAGS) ./ServiceFunction.f90
+	 
+TypeExtension.o:./TypeExtension.f90
+	 $(F90) -c $(FFLAGS) ./TypeExtension.f90
 
 # This entry allows you to type " make clean " to get rid of
 # all object and module files

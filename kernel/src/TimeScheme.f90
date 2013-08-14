@@ -107,7 +107,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TimeDiff(TSD,N, G, Gi, Gii, TimeScheme, dGdt, ddt, err)
+      subroutine TimeDiff
+     &  (
+     &  TSD,N, G, Gi, Gii, Giii, Giv, TimeScheme, dGdt, ddt, err
+     &  )
       implicit none 
 ! ARGUMENT(S)
       type(TimeSchemeData), intent(inout)             :: TSD
@@ -115,6 +118,8 @@
       double precision, dimension(:), intent(in)      :: G
       double precision, dimension(:), intent(in)      :: Gi
       double precision, dimension(:), intent(in)      :: Gii
+      double precision, dimension(:), intent(in)      :: Giii
+      double precision, dimension(:), intent(in)      :: Giv
       character(len=*), intent(in)                    :: TimeScheme
       double precision, dimension(:), intent(out)     :: dGdt
       double precision, intent(out)                   :: ddt
@@ -178,6 +183,31 @@
          call DSCAL(N, invDT, DGDT, 1)
 
          err   = OK()
+         
+      case('BDF3')
+         ddt   = 6.0d0*TSD%DT/11.0d0
+         invDT = 1.0d0/ddt
+
+         call DCOPY(N, G, 1, DGDT, 1)
+         call DAXPY(N, -18.0d0/11.0d0, Gi, 1, DGDT, 1)
+         call DAXPY(N,   9.0d0/11.0d0, Gii, 1, DGDT, 1)
+         call DAXPY(N,  -2.0d0/11.0d0, Giii, 1, DGDT, 1)
+         call DSCAL(N, invDT, DGDT, 1)
+
+         err   = OK()         
+         
+      case('BDF4')
+         ddt   = 12.0d0*TSD%DT/25.0d0
+         invDT = 1.0d0/ddt
+
+         call DCOPY(N, G, 1, DGDT, 1)
+         call DAXPY(N, -48.0d0/25.0d0, Gi, 1, DGDT, 1)
+         call DAXPY(N,  36.0d0/25.0d0, Gii, 1, DGDT, 1)
+         call DAXPY(N, -16.0d0/25.0d0, Giii, 1, DGDT, 1)
+         call DAXPY(N,   3.0d0/25.0d0, Giv, 1, DGDT, 1)
+         call DSCAL(N, invDT, DGDT, 1)
+
+         err   = OK()
 
       case('ABDF2')
          dt0dt1 = TSD%DT0/TSD%DT1
@@ -208,7 +238,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine evalUp(TSD, N, U, Ui, Uii, Up, err)
+      subroutine evalUp(TSD, N, U, Ui, Uii, Uiii, Uiv, Up, err)
       implicit none 
 ! ARGUMENT(S)
       type(TimeSchemeData), intent(inout)             :: TSD
@@ -216,6 +246,8 @@
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:), intent(in)      :: Ui
       double precision, dimension(:), intent(in)      :: Uii
+      double precision, dimension(:), intent(in)      :: Uiii
+      double precision, dimension(:), intent(in)      :: Uiv
       double precision, dimension(:), intent(out)     :: Up
       integer, intent(out)                            :: err
 
@@ -234,7 +266,7 @@
       endif
 
 ! CALCUL DE Up POUR BDF2 ADAPTATIF
-      call TimeDiff(TSD, N, U, Ui, Uii, 'ABDF2', Up, ddum, err)
+      call TimeDiff(TSD,N,U,Ui,Uii,Uiii,Uiv,'ABDF2',Up,ddum,err)
       if(err /= OK()) return
       
       alpha = (1.0d0 + TSD%DT1/TSD%DT0)*TSD%DT1
@@ -420,7 +452,7 @@
 !======================================================================!
       subroutine TimeSchemeUpdate
      &  (
-     &  TSD, N, timeStep, TimeScheme, Dn, Gp, G, Gi, Gii, err
+     &  TSD, N, timeStep, TimeScheme, Dn, Gp, G, Gi, Gii, Giii, Giv, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -433,6 +465,8 @@
       double precision, dimension(:), intent(inout)   :: G
       double precision, dimension(:), intent(inout)   :: Gi
       double precision, dimension(:), intent(inout)   :: Gii
+      double precision, dimension(:), intent(inout)   :: Giii
+      double precision, dimension(:), intent(inout)   :: Giv
       integer, intent(out)                            :: err
 
 ! VERIFICATION
@@ -448,14 +482,22 @@
          return
       endif
 
-! INITIALISATION DES VECTEUR G, Gi, Gii SELON LE SCHEMA EN
-! TEMPS
+! INITIALISATION DES VECTEUR G, Gi, Gii SELON LE SCHEMA EN TEMPS
       if(timeStep == 0) then
          call DCOPY(N ,G, 1, Gi,1)
 
-         if(trim(TimeScheme)=='BDF2' .or. trim(TimeScheme)=='ABDF2')then
+         if(trim(TimeScheme)=='BDF2' .or. trim(TimeScheme)=='ABDF2'.or.
+     &      trim(TimeScheme)=='BDF3' .or. trim(TimeScheme)=='BDF4')then
             call DCOPY(N ,Gi, 1, Gii, 1)
          endif 
+         
+         if(trim(TimeScheme)=='BDF3' .or. trim(TimeScheme)=='BDF4')then 
+            call DCOPY(N ,Gii, 1, Giii, 1)
+         endif        
+         
+         if(trim(TimeScheme)=='BDF4')then 
+            call DCOPY(N ,Giii, 1, Giv, 1)
+         endif
 
       else
 ! MISE A JOUR DES VECTEUR G, Gi, Gii SELON LE SCHEMA EN TEMPS
@@ -471,6 +513,17 @@
          case('BDF2')
             call DCOPY(N ,Gi, 1, Gii, 1)
             call DCOPY(N ,G, 1, Gi, 1)
+            
+         case('BDF3')
+            call DCOPY(N ,Gii, 1, Giii, 1)
+            call DCOPY(N ,Gi, 1, Gii, 1)
+            call DCOPY(N ,G, 1, Gi, 1)   
+
+         case('BDF4')
+            call DCOPY(N ,Giii, 1, Giv, 1)
+            call DCOPY(N ,Gii, 1, Giii, 1)
+            call DCOPY(N ,Gi, 1, Gii, 1)
+            call DCOPY(N ,G, 1, Gi, 1)   
 
          case('ABDF2')
             call DCOPY(N ,Gi, 1, Gii, 1)
@@ -481,6 +534,52 @@
       err = OK()
       return
       end subroutine TimeSchemeUpdate
+ !======================================================================!
+!                                                                      !
+!======================================================================!  
+      subroutine SwitchTimeScheme(TIMESCHEME0, TIMESCHEME, timeStep)
+      implicit none 
+! ARGUMENTS
+      character(len=*), intent(in)           :: TIMESCHEME0
+      character(len=*), intent(inout)        :: TIMESCHEME
+      integer, intent(in)                    :: timeStep
+      
+! CORPS DE LA FONCTION 
+      if(timeStep == 0)then 
+         TIMESCHEME = 'EULER'
+         if(trim(TIMESCHEME0) == 'IMR') TIMESCHEME = 'IMR'
+                
+      elseif(trim(TIMESCHEME0) /= trim(TIMESCHEME))then 
+         select case(trim(TIMESCHEME))
+         case('EULER')
+            if(timeStep >= 1 .and. trim(TIMESCHEME0) == 'ABDF2')then
+               TIMESCHEME = 'ABDF2'
+               
+            elseif(timeStep >= 1 .and. 
+     &            (trim(TIMESCHEME0) == 'BDF2' .or. 
+     &             trim(TIMESCHEME0) == 'BDF3' .or. 
+     &             trim(TIMESCHEME0) == 'BDF4'))then     
+               TIMESCHEME = 'BDF2'
+            endif
+            
+         case('BDF2')
+            if(timeStep >= 2 .and. 
+     &            (trim(TIMESCHEME0) == 'BDF3' .or. 
+     &             trim(TIMESCHEME0) == 'BDF4'))then     
+               TIMESCHEME = 'BDF3'
+            endif
+         
+         case('BDF3')
+            if(timeStep >= 3 .and. trim(TIMESCHEME0) == 'BDF4')then     
+               TIMESCHEME = 'BDF4'
+            endif        
+         end select
+      endif
+      
+!       WRITE(*,*) timeStep, TIMESCHEME, TIMESCHEME0
+      
+      return
+      end subroutine SwitchTimeScheme      
 !======================================================================!
 !                                                                      !
 !======================================================================!
