@@ -1320,7 +1320,10 @@
       material = getMeshMaterial(MXE%MD,e,err)
 
       call MXPermeability(MXE%PD, material, MXE%nbQuad3D, MXE%muk, err)
-      call MXResistivity(MXE%PD,material, MXE%nbQuad3D, MXE%rhok,err)
+      call MXResistivity
+     &     (
+     &     MXE%PD, material, MXE%nbQuad3D, MXE%CurlHk, MXE%rhok, err
+     &     )
 
       if(diff)then
          idum = MAX(MXE%nbPsiH, MXE%nbPhiH)
@@ -1330,7 +1333,8 @@
      &   )
          call MXDResistivity
      &   (
-     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%drhok, MXE%dU, err
+     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%HVI, MXE%CurlHk, 
+     &   MXE%drhok, MXE%dU, err
      &   )
       endif
 

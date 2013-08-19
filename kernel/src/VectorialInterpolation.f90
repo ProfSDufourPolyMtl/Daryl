@@ -475,7 +475,7 @@
       integer function getNbVI(VI)
       implicit none 
 ! ARGUMENT(S) 
-      type(VectInterp), intent(inout)           :: VI
+      type(VectInterp), intent(in)                 :: VI
       
       getNbVI = VI%nbPsi
       return 

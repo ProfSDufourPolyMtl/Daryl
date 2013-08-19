@@ -1,6 +1,8 @@
       module MX3DPhysicsMod
       use ErrorMod
       use BlasAddonsMod
+      use ConstantMod
+      use VectorialInterpolationMod
       
       implicit none 
       integer, parameter                        :: MAXPARAM     = 16
@@ -36,7 +38,7 @@
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
-      
+      private                                   :: NORM2
       contains
       
 !----------------------------------------------------------------------!
@@ -259,17 +261,21 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXResistivity(PD, material, n, rhok, err)
+      subroutine MXResistivity(PD, material, n, CurlHk, rhok, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: material
       integer, intent(in)                             :: n
+      double precision, dimension(:,:), intent(in)    :: CurlHk
       double precision, dimension(:,:,:), intent(out) :: rhok
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
-      integer                                   :: k     
+      integer                                   :: k 
+      double precision                          :: E0
+      double precision                          :: Jc
+      double precision                          :: r
 
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
@@ -301,6 +307,13 @@
             rhok(3,3,k) = PD%rho(material)%PQParam(1)           
          enddo
          err = OK()
+         
+      case('POWERLAW')
+         E0 = PD%rho(material)%PQParam(1)
+         Jc = PD%rho(material)%PQParam(2)
+         r  = PD%rho(material)%PQParam(3)
+         
+         call PowerLawRho(PD, n, E0, Jc, r, CurlHk, rhok, err)
 
       case default
          rhok(1:3,1:3,1:n) = 0.0d0
@@ -314,16 +327,26 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXDResistivity(PD, material, m, n, drhok, dU, err)
+      subroutine MXDResistivity
+     &   (
+     &   PD, material, m, n, HVI, CurlHk, drhok, dU, err
+     &   )
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
       integer, intent(in)                                :: material
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: CurlHk
       double precision, dimension(:,:,:,:), intent(out)  :: drhok
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
+      
+! VARIABLES
+      double precision                          :: E0
+      double precision                          :: Jc
+      double precision                          :: r
 
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
@@ -343,6 +366,13 @@
       case('CONSTANT')
          drhok(1:m,1:3,1:3,1:n) = 0.0d0
          err = OK()
+         
+      case('POWERLAW')
+         E0 = PD%rho(material)%PQParam(1)
+         Jc = PD%rho(material)%PQParam(2)
+         r  = PD%rho(material)%PQParam(3)
+         
+         call DPowerLawRho(PD, n, E0, Jc, r, HVI, CurlHk, drhok, err)
 
       case default 
          drhok(1:m,1:3,1:3,1:n) = 0.0d0
@@ -450,6 +480,130 @@
 
       return
       end subroutine MXDPermitivity
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine PowerLawRho(PD, n, E0, Jc, r, CurlHk, rhok, err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      double precision, intent(in)                    :: E0
+      double precision, intent(in)                    :: Jc
+      double precision, intent(in)                    :: r
+      double precision, dimension(:,:), intent(in)    :: CurlHk
+      double precision, dimension(:,:,:), intent(out) :: rhok
+      integer, intent(out)                            :: err
+      
+
+! VARIABLE(S)
+      integer                                   :: k
+      double precision                          :: rho
+      double precision                          :: CurlHNorm
+
+! INITIALISATION
+
+! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
+      do k = 1, n
+         CurlHNorm = NORM2(CurlHk(1:3,k))
+         rho       = E0*(CurlHNorm/Jc)**(r-1)/Jc
+         
+         rhok(1,1,k) = rho
+         rhok(2,1,k) = 0.0d0
+         rhok(3,1,k) = 0.0d0
+         
+         rhok(1,2,k) = 0.0d0
+         rhok(2,2,k) = rho
+         rhok(3,2,k) = 0.0d0            
+         
+         rhok(1,3,k) = 0.0d0
+         rhok(2,3,k) = 0.0d0
+         rhok(3,3,k) = rho  
+      enddo 
+
+      err = OK()
+      return
+      end subroutine PowerLawRho
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DPowerLawRho(PD, n, E0, Jc, r, HVI, CurlHk, drhok, err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)                 :: PD
+      integer, intent(in)                                :: n
+      double precision, intent(in)                       :: E0
+      double precision, intent(in)                       :: Jc
+      double precision, intent(in)                       :: r
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: CurlHk
+      double precision, dimension(:,:,:,:), intent(out)  :: drhok
+      integer, intent(out)                               :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: k
+      integer                                   :: nbPhiH
+      double precision                          :: invDu
+      double precision                          :: CurlHkPdUnNorm
+      double precision                          :: CurlHkMdUnNorm
+      double precision, dimension(3)            :: CurlHkdUn
+      double precision                          :: drho
+
+! INITIALISATION
+      invDu = 0.5d0/CST_DU
+      
+! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
+      nbPhiH = getNbVI(HVI)
+
+      do k = 1, n
+         do i = 1, nbPhiH
+! ON SHIFT A DROITE DE dU 
+            call ShiftBkVICurl
+     &      (
+     &      HVI, CST_DU, CurlHk(1:3,k), i, k, CurlHkdUn(1:3), err
+     &      )
+            CurlHkPdUnNorm = NORM2(CurlHkdUn)
+
+! ON SHIFT A GAUCHE DE dU 
+            call ShiftBkVICurl
+     &      (
+     &      HVI, -CST_DU, CurlHk(1:3,k), i, k, CurlHkdUn(1:3), err
+     &      )
+            CurlHkMdUnNorm = NORM2(CurlHkdUn)
+
+! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE
+            drho = (CurlHkPdUnNorm/Jc)**(r-1)-(CurlHkMdUnNorm/Jc)**(r-1)
+            drho = E0*drho*invDu/Jc
+            
+            drhok(i,1,1,k) = drho
+            drhok(i,2,1,k) = 0.0d0
+            drhok(i,3,1,k) = 0.0d0
+            
+            drhok(i,1,2,k) = 0.0d0
+            drhok(i,2,2,k) = drho
+            drhok(i,3,2,k) = 0.0d0            
+            
+            drhok(i,1,3,k) = 0.0d0
+            drhok(i,2,3,k) = 0.0d0
+            drhok(i,3,3,k) = drho  
+         enddo 
+      enddo 
+
+      err = OK()
+      return
+      end subroutine DPowerLawRho
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function NORM2(V)
+      implicit none 
+! ARGUMENT
+      double precision, dimension(3)         :: V
+      
+      NORM2 = DSQRT(V(1)*V(1) + V(2)*V(2) + V(3)*V(3))
+      return 
+      end function NORM2
 !======================================================================!
 !                                                                      !
 !======================================================================!

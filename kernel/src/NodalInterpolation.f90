@@ -2558,7 +2558,7 @@
       integer function getNbNI(NI)
       implicit none 
 ! ARGUMENT(S) 
-      type(NodalInterp), intent(inout)               :: NI
+      type(NodalInterp), intent(in)                   :: NI
       
       getNbNI = NI%nbPhi
       return 

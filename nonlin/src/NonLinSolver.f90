@@ -618,13 +618,13 @@
      &   )
       case('MXE')
          call MXWriteDataLog
-     &  (
-     &  NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
-     &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, LPType, 
-     &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
-     &  )
+     &   (
+     &   NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
+     &   MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, 
+     &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
+     &   maxTol, maxPicard, maxNewton, duTol, resTol, du, precdeg, 
+     &   TIMESCHEME, dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
+     &   )
 
       end select
      
@@ -819,10 +819,6 @@
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
-!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
-!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
-!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
-!          call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiv, 1)
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 !          NLS%ALGO = 'METIS'
 !          NLS%ALGO = 'SLOAN'
@@ -884,6 +880,8 @@
 
          NLS%timeStep = 1
          NLS%time     = 0.0d0
+      else
+         call NLSWriteSolution(NLS, './sol/iter_rst', err)
       endif
 
       if(NLS%unsteady) then

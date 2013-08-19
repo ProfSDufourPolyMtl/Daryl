@@ -13,7 +13,7 @@ LDFLAGS	= -L../../nonlin/lib/ -lnonlin \
 	-L../../linalg/lib/ -llinalg \
 	-L../../global/lib/ -lglobal \
 	-L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential \
-	-lmkl_lapack95_lp64 -lmkl_core -lmkl_solver_lp64 \
+	-lmkl_lapack95_lp64 -lmkl_core -lpthread \
 	-L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
 	-L../../dep/SuiteSparse/AMD/Lib/ -lamd \
 	-L../../dep/SuiteSparse/CHOLMOD/Lib/ -lcholmod \
