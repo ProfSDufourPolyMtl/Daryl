@@ -550,9 +550,6 @@
       
 ! CORRECTION 
       if(NLS%pkrylov) NLS%ProjDim = ProjDim
-      
-! CORRECTION 
-      if(NLS%pkrylov) NLS%ProjDim = ProjDim
 
 ! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL    
       NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)

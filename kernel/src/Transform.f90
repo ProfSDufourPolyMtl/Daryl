@@ -287,10 +287,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function AreaJacobian(triaVert)
+      double precision function AreaJacobian(triaVert, normal)
       implicit none
 ! ARGUMENTS
-      double precision, dimension(3,3), intent(in) ::triaVert
+      double precision, dimension(3,3), intent(in) :: triaVert
+      double precision, dimension(3), optional     :: normal
 
 ! VARIABLES
       double precision, dimension(3)               :: u
@@ -302,8 +303,10 @@
       v = triaVert(:,3) - triaVert(:,1)
 
       uXv = CrossProduct(u,v)
+      
+      if(present(normal)) normal = uXv
 
-      AreaJacobian =  uXv(1)*uXv(1) + uXv(2)*uXv(2) + uXv(3)*uXv(3)
+      AreaJacobian = uXv(1)*uXv(1) + uXv(2)*uXv(2) + uXv(3)*uXv(3)
       AreaJacobian = DSQRT(AreaJacobian)
 
       end function AreaJacobian

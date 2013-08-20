@@ -5153,33 +5153,64 @@
             call WriteErrMessage(err,from, message)
             return
          endif
+      endif
    
 ! INITIALISATION DE LA PSEUDO-CONCENTRATION
-         if(NSE%multiPhase)then
-            call cpu_time(time=ti)
+      if(NSE%multiPhase)then
+         call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-            call FreeSurfLocalize(NSE, UTFP, err)
-            
+         call FreeSurfLocalize(NSE, UTFP, err)
+         
+         if(.not. RESTART) then 
             call FreeSurfUpdate(NSE, UTFP, 0, err,.true.)
-
-            call cpu_time(time=tf)
-            if(IOS_STATISTICS) 
-     &      call runtime('Initialisation de F', ti, tf)
-     
-     
-            call cpu_time(time=ti)
-            call CapForceLinFitting(NSE, UTFP, err)
-            if(err /= OK()) then 
-               err = FAILURE()
-               call WriteErrMessage(err, from, 'Force capillaire')
-               return
-            endif
-
-            call cpu_time(time=tf)
-            if(IOS_STATISTICS) 
-     &      call runtime('Reconstruction des derivees', ti, tf)     
+         else
+            call FreeSurfUpdate(NSE, UTFP, 1, err,.true.)
          endif
-      endif      
+      
+
+         call cpu_time(time=tf)
+         if(IOS_STATISTICS) 
+     &      call runtime('Initialisation de F', ti, tf)
+   
+   
+         call cpu_time(time=ti)
+         call CapForceLinFitting(NSE, UTFP, err)
+         if(err /= OK()) then 
+            err = FAILURE()
+            call WriteErrMessage(err, from, 'Force capillaire')
+            return
+         endif
+
+         call cpu_time(time=tf)
+         if(IOS_STATISTICS) 
+     &      call runtime('Reconstruction des derivees', ti, tf)     
+      endif
+!       else
+! ! INITIALISATION DE LA PSEUDO-CONCENTRATION
+!          if(NSE%multiPhase)then
+!             call cpu_time(time=ti)
+!             
+!             call FreeSurfLocalize(NSE, UTFP, err)            
+!             call FreeSurfUpdate(NSE, UTFP, 1, err)
+! 
+!             call cpu_time(time=tf)
+!             if(IOS_STATISTICS) 
+!      &      call runtime('Initialisation de F', ti, tf)
+!      
+!      
+!             call cpu_time(time=ti)
+!             call CapForceLinFitting(NSE, UTFP, err)
+!             if(err /= OK()) then 
+!                err = FAILURE()
+!                call WriteErrMessage(err, from, 'Force capillaire')
+!                return
+!             endif
+! 
+!             call cpu_time(time=tf)
+!             if(IOS_STATISTICS) 
+!      &      call runtime('Reconstruction des derivees', ti, tf)     
+!          endif
+!       endif      
            
       err = OK()
       return

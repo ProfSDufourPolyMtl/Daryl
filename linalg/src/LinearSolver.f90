@@ -1,3 +1,6 @@
+#define PDS_
+#define PDS_MKL_
+! #define PDS_PRJ_
       module LinearSolverMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
@@ -97,6 +100,7 @@
 
 ! HERE WE GO!
       select case(trim(solver))
+#ifdef PDS_
       case('PDS')
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
          if(.not. isMatStorage(A,'CRS'))then
@@ -148,7 +152,7 @@
          deallocate(RS)
          nullify(LS)
          nullify(RS)
-
+#endif
       case('UMF')
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
          if(.not. isMatStorage(A,'CCS'))then
@@ -289,6 +293,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef PDS_MKL_
       subroutine PardisoSolve
      &  (
      &   ARowDim, AVal, ARowPtr, AColInd, x, b, err
@@ -360,6 +365,101 @@
 
       return
       end subroutine PardisoSolve
+#endif
+!======================================================================!
+!                                                                      !
+!======================================================================!
+#ifdef PDS_PRJ_
+      subroutine PardisoSolve
+     &  (
+     &   ARowDim, AVal, ARowPtr, AColInd, x, b, err
+     &  )
+      implicit none 
+! ARGUMENTS
+      integer, intent(in)                             :: ARowDim
+      double precision, dimension(:), intent(in)      :: AVal
+      integer, dimension(:), intent(in)               :: ARowPtr
+      integer, dimension(:), intent(in)               :: AColInd
+      double precision, dimension(:), intent(inout)   :: x
+      double precision, dimension(:), intent(inout)   :: b
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: nrhs        = 0
+      integer                                   :: maxfct      = 0
+      integer                                   :: mnum        = 0
+      integer                                   :: mtype       = 0
+      integer                                   :: phase       = 0
+      integer                                   :: msglvl      = 0
+      integer                                   :: idum        = 0
+
+      integer, dimension(64)                    :: iparm       = 0
+      double precision, dimension(64)           :: dparm       = 0.0d0
+      integer*8, dimension(64)                  :: pt          = 0
+
+      double precision                          :: ddum        = 0.0d0
+
+! INITIALISATION
+      mtype     = 11 ! MATRICE REEl NON-SYMETRIQUE
+      call pardisoinit(pt, mtype, 0, iparm, dparm, err)
+
+      iparm(3)  = 1
+      msglvl    = 0 
+      nrhs      = 1
+      maxfct    = 1 
+      mnum      = 1
+
+! RESOLUTION DU SYSTEME Mx = b
+      phase     = 13  
+      iparm(8)  = 1 
+      iparm(60) = 0
+
+      
+      phase     = 11 
+      call pardiso 
+     &  (
+     &   pt, maxfct, mnum, mtype, phase, ARowDim, AVal, ARowPtr,
+     &   AColInd, idum, nrhs, iparm, msglvl, b, x, err
+     &  )
+     
+      phase     = 22
+      call pardiso 
+     &  (
+     &   pt, maxfct, mnum, mtype, phase, ARowDim, AVal, ARowPtr,
+     &   AColInd, idum, nrhs, iparm, msglvl, b, x, err
+     &  )
+     
+      phase     = 33
+      call pardiso 
+     &  (
+     &   pt, maxfct, mnum, mtype, phase, ARowDim, AVal, ARowPtr,
+     &   AColInd, idum, nrhs, iparm, msglvl, b, x, err
+     &  )
+
+      if( err /= 0) then
+         err = FAILURE()
+         call WriteErrMessage(err, 'PardisoSolve1')
+         return
+      endif 
+
+! LIBERATION DE LA MEMOIRE INTERNE DE PARDISO
+      phase     = -1
+      call pardiso 
+     &  (
+     &   pt, maxfct, mnum, mtype, phase, ARowDim, ddum, idum, idum,
+     &   idum, nrhs, iparm, msglvl, ddum, ddum, err
+     &  )
+
+      if( err /= 0) then
+         err = FAILURE()
+         call WriteErrMessage(err, 'PardisoSolve2')
+      else
+         err = OK()
+      endif 
+
+      return
+      end subroutine PardisoSolve
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!

@@ -251,7 +251,7 @@
 
 ! CORPS DE LA FONCTION
       if(tag == 12) then 
-         Debit = 1.0d-2*CST_Pi
+         Debit = 1.0d-4*CST_Pi
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  

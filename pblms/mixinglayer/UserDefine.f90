@@ -57,6 +57,14 @@
          case('U3')
             ND   = 0.0d0
             flag = 0
+            
+         case('F')
+            ND   = 0.0d0
+            flag = 0   
+         
+         case('P')
+            ND   = 0.0d0
+            flag = 0
 
          case('T')
             ND   = 0.0d0
@@ -78,6 +86,14 @@
          case('U3')
             ND   = 0.0d0
             flag = 1
+            
+         case('F')
+            ND   = 0.0d0
+            flag = 0 
+            
+         case('P')
+            ND   = 0.0d0
+            flag = 0    
 
          case('T')
             ND   = 0.0d0
