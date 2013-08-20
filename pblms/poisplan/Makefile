@@ -40,7 +40,6 @@ LDFLAGS +=-L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
 	-L../../dep/HSL/lib/ -lHSL \
 	-L../../dep/metis/ -lmetis  
 
-
 DESTBIN	= ./bin
 
 DESTQUAD= ./quad
