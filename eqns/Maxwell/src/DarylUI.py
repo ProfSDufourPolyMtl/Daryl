@@ -644,7 +644,8 @@ class DarylDisplay:
 	
 # ACTIVATION ET CHOIX DES PRECONDITIONNEURS ET PARAMETRE POUR LES SOLVEURS LINEAIRE/NON-LINEAIRE
 	def precond_Option(self):
-		PRECOND = []
+		LPRECOND = []
+		RPRECOND = []
 		LPrecond=urwid.CheckBox("PRECONDITIONNEUR A GAUCHE", self.LPrecond.upper()=='.TRUE.', False,
 		on_state_change=self.set_LPrecond_event)
 		LPrecond=urwid.AttrWrap(LPrecond, 'important', 'important')
@@ -657,16 +658,16 @@ class DarylDisplay:
 		on_state_change=self.set_Reordering_event)
 		Reordering=urwid.AttrWrap(Reordering, 'important', 'important')
 		
-		LPType1 = self.create_radio_button(PRECOND, 'ILUO', self.LPType.upper()=='ILUO', self.set_LPType_event)
+		LPType1 = self.create_radio_button(LPRECOND, 'ILUO', self.LPType.upper()=='ILUO', self.set_LPType_event)
 		self.solver_buttons.append( LPType1 )
 		
-		LPType2 = self.create_radio_button(PRECOND, 'MILUP', self.LPType.upper()=='MILUP', self.set_LPType_event)
+		LPType2 = self.create_radio_button(LPRECOND, 'MILUP', self.LPType.upper()=='MILUP', self.set_LPType_event)
 		self.solver_buttons.append( LPType2 )
 		
-		RPType1 = self.create_radio_button(PRECOND, 'ILUO', self.RPType.upper()=='ILUO', self.set_RPType_event)
+		RPType1 = self.create_radio_button(RPRECOND, 'ILUO', self.RPType.upper()=='ILUO', self.set_RPType_event)
 		self.solver_buttons.append( RPType1 )
 		
-		RPType2 = self.create_radio_button(PRECOND, 'MILUP', self.RPType.upper()=='MILUP', self.set_RPType_event)
+		RPType2 = self.create_radio_button(RPRECOND, 'MILUP', self.RPType.upper()=='MILUP', self.set_RPType_event)
 		self.solver_buttons.append( RPType2 )
 		
 		pile1 = urwid.Pile([LPrecond, LPType1, LPType2], focus_item=0)
