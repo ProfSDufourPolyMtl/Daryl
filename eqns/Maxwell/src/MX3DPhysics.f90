@@ -506,7 +506,7 @@
 ! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
       do k = 1, n
          CurlHNorm = NORM2(CurlHk(1:3,k))
-         rho       = E0*(CurlHNorm/Jc)**(r-1)/Jc
+         rho       = E0*(CurlHNorm/abs(Jc))**(r-1.0d0)/Jc
          
          rhok(1,1,k) = rho
          rhok(2,1,k) = 0.0d0
@@ -573,7 +573,8 @@
             CurlHkMdUnNorm = NORM2(CurlHkdUn)
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE
-            drho = (CurlHkPdUnNorm/Jc)**(r-1)-(CurlHkMdUnNorm/Jc)**(r-1)
+            drho = (CurlHkPdUnNorm/abs(Jc))**(r-1)
+     &           - (CurlHkMdUnNorm/abs(Jc))**(r-1)
             drho = E0*drho*invDu/Jc
             
             drhok(i,1,1,k) = drho

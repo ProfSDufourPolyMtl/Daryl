@@ -818,8 +818,8 @@
 !      &   "  -Reordonnement des indices"
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 !          NLS%ALGO = 'METIS'
-!          NLS%ALGO = 'SLOAN'
-         NLS%ALGO = 'RCM'
+         NLS%ALGO = 'SLOAN'
+!          NLS%ALGO = 'RCM'
          cdum = 'DCRS'
          if(trim(NLS%ALGO) /= 'METIS') cdum = 'DCCS'
          
@@ -974,8 +974,8 @@
       integer                                   :: iterNb
       integer                                   :: SOC 
 
-      double precision                          :: UNRM2
-      double precision                          :: dUNRM2
+      double precision                          :: SNRM2
+      double precision                          :: dSNRM2
       double precision                          :: dUNRMINF 
       double precision                          :: errRel
       double precision                          :: ResNRM2
@@ -1035,22 +1035,22 @@
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES
-      dUNRM2   = 0.0d0
+      dSNRM2   = 0.0d0
       dUNRMINF = 0.0d0
       ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       Res0NRM2 = ResNRM2
-      UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+      SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
 
       resRel = ResNRM2
       if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-      errRel = dUNRM2
-      if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
+      errRel = dSNRM2
+      if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
 
 
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
       write(IOS_STDOUT,1000)
-      write(IOS_STDOUT,1001) iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+      write(IOS_STDOUT,1001) iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
 
       SOC = StatusOfConvergence
      &  (
@@ -1126,22 +1126,22 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
             if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-            errRel = dUNRM2
-            if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
+            errRel = dSNRM2
+            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
             
             iterNb = iterNb + 1
 
 ! ECRITURE DES ERREURS ABSOLUES ET DE L'ERREUR RELATIVE
             write(IOS_STDOUT,1001) 
-     &      iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
             SOC = StatusOfConvergence
@@ -1212,22 +1212,22 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             
             resRel = ResNRM2
             if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-            errRel = dUNRM2
-            if(UNRM2 > 1.0d-12) errRel = dUNRM2/UNRM2
+            errRel = dSNRM2
+            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
             
             iterNb = iterNb + 1
 
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
             write(IOS_STDOUT,1001) 
-     &      iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
             SOC = StatusOfConvergence
      &      (
      &       NLS, errRel, dUNRMINF,  ResNRM2, iterNb, NLS%maxNewton
