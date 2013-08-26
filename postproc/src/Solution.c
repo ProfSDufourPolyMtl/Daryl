@@ -490,12 +490,7 @@ int WriteVU(sol *solution, char const *filename)
          if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
          {
             for(j = 0; j < solution->NbElement; j++)
-            {
-//                fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j]-1]);
-//                fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1]);
-//                fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1]);
-//                fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1]);
-               
+            {            
                coeff = 0.0;               
                coeff +=      solution->Data[solution->Variable[i].Numbr[                        j]-1];
                coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1];
@@ -523,6 +518,16 @@ int WriteVU(sol *solution, char const *filename)
                coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1];
                coeff += 0.75*solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1];
                fprintf(fout,"%16.15lE\n", coeff);
+            }
+         }
+         if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)   
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            { 
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j    ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j + 1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j + 2]-1]);
+               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[4*j + 3]-1]);   
             }
          }
          else if(strcmp(solution->Variable[i].Interp,"P0DISC") == 0)
@@ -654,6 +659,11 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
                  solution->Variable[i].Name,solution->Variable[i].Name);
       }
+      else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
+      {        
+         fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
+                 solution->Variable[i].Name,solution->Variable[i].Name);   
+      }
       else
       {
          fclose(fout);
@@ -757,6 +767,11 @@ int WriteVTK(sol *solution, char const *filename)
          solution->NbCstVar++;
       }
       else if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
+      {
+         solution->DiscVar[solution->NbDiscVar] = i;
+         solution->NbDiscVar++;
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
       {
          solution->DiscVar[solution->NbDiscVar] = i;
          solution->NbDiscVar++;
@@ -892,31 +907,51 @@ int WriteVTK(sol *solution, char const *filename)
          solution->NbVal[j] = 0;
       }
 
-      for(j = 0; j < solution->NbElement; j++)
+      if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
       {
-         solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
-         solution->NbVal[solution->Connect[j][0]-1]++;
-         
-         solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
-         solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
-         solution->NbVal[solution->Connect[j][1]-1]++;
-         
-         solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
-         solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
-         solution->NbVal[solution->Connect[j][2]-1]++;
-         
-         solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
-         solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
-         solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
-         solution->NbVal[solution->Connect[j][3]-1]++;
+         for(j = 0; j < solution->NbElement; j++)
+         {
+            solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][0]-1]++;
+            
+            solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][1]-1]++;
+            
+            solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][2]-1]++;
+            
+            solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][3]-1]++;
+         }
+      }
+      else
+      {
+         for(j = 0; j < solution->NbElement; j++)
+         {
+            solution->Val[solution->Connect[j][0]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j    ]-1];
+            solution->NbVal[solution->Connect[j][0]-1]++;
+            
+            solution->Val[solution->Connect[j][1]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 1]-1];
+            solution->NbVal[solution->Connect[j][1]-1]++;
+            
+            solution->Val[solution->Connect[j][2]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 2]-1];
+            solution->NbVal[solution->Connect[j][2]-1]++;
+            
+            solution->Val[solution->Connect[j][3]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 3]-1];
+            solution->NbVal[solution->Connect[j][3]-1]++;
+         }
       }
   
       for(j = 0; j < solution->NbGeoNode; j++)
