@@ -6,7 +6,7 @@
       implicit none 
 
 ! VARIABLE(S)
-      type(NLSData), pointer                             :: NLS =>NULL()
+      type(NLSData)                                      :: NLS
       integer                                            :: err 
       double precision                                   :: ti, tf
 
@@ -17,7 +17,6 @@
       call SplashScreen()
       
 ! INITIALISATION     
-      ALLOCATE(NLS)
       call NLSInitialize(NLS, err)
 
 ! LANCEMENT DE LA SIMULATION (APOCALYPSE NOW!!!!!)
@@ -33,9 +32,7 @@
 
       write(IOS_STDOUT,'(a)') 'DESTRUCTION DU SOLVEUR'
       call NLSFinalize(NLS, err)
-      
-      DEALLOCATE(NLS)
-      NULLIFY(NLS)
+ 
       if(err /= 0) stop
 
       write(IOS_STDOUT,*)

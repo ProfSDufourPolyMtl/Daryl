@@ -39,7 +39,7 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
+     &  duTol, resTol, du, precdeg, TimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
       implicit none 
@@ -102,8 +102,7 @@
       double precision, intent(out)                   :: resTol
       double precision, intent(out)                   :: du
       integer, intent(out)                            :: precdeg
-      character(len=8), intent(out)                   :: NStimeScheme
-      character(len=8), intent(out)                   :: TRtimeScheme
+      character(len=8), intent(out)                   :: TimeScheme
       double precision, intent(out)                   :: dt0
       double precision, intent(out)                   :: dt1
       double precision, intent(out)                   :: dtTol
@@ -204,8 +203,8 @@
       read(IOS_DATA, *) resTol
       read(IOS_DATA, *) du
       read(IOS_DATA, *) precdeg
-      read(IOS_DATA, *) NSTimeScheme
-      read(IOS_DATA, *) TRTimeScheme
+      read(IOS_DATA, *) TimeScheme
+      read(IOS_DATA, *) buffer
       read(IOS_DATA, *) dt0
       read(IOS_DATA, *) dt1
       read(IOS_DATA, *) dtTol
@@ -240,7 +239,7 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
+     &  duTol, resTol, du, precdeg, TimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
      
@@ -260,7 +259,7 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
+     &  duTol, resTol, du, precdeg, TimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, DG, ElementType, FluxType, err
      &  )
       implicit none 
@@ -323,8 +322,7 @@
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
-      character(len=8), intent(in)                    :: NStimeScheme
-      character(len=8), intent(in)                    :: TRtimeScheme
+      character(len=8), intent(in)                    :: TimeScheme
       double precision, intent(in)                    :: dt0
       double precision, intent(in)                    :: dt1
       double precision, intent(in)                    :: dtTol
@@ -487,7 +485,7 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, NStimeScheme, TRtimeScheme, dt0, 
+     &  duTol, resTol, du, precdeg, TimeScheme, dt0, 
      &  dt1, dtTol, maxTimeStep, OptVar, err
      &  )
       implicit none 
@@ -551,8 +549,7 @@
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
-      character(len=8), intent(in)                    :: NStimeScheme
-      character(len=8), intent(in)                    :: TRtimeScheme
+      character(len=8), intent(in)                    :: TimeScheme
       double precision, intent(in)                    :: dt0
       double precision, intent(in)                    :: dt1
       double precision, intent(in)                    :: dtTol
@@ -719,10 +716,7 @@
      &   "| Mode transitoire             : ", trim(on_off),          "|"
       
       write(IOS_LOG,'(a,1x,a,t61,a)') 
-     &   "| Equations de Navier-Stokes   : ",trim(NStimeScheme),     "|"
-     
-      write(IOS_LOG,'(a,1x,a,t61,a)') 
-     &   "| Equation de transport        : ",trim(TRtimeScheme),     "|"
+     &   "| Equations de Navier-Stokes   : ",trim(TimeScheme),     "|"
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Pas de temps                 : ", dt0,                   "|"

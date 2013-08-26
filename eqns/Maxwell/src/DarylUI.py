@@ -502,8 +502,8 @@ class DarylDisplay:
 		TimeScheme3 = self.create_radio_button(TIMESCHEME, 'BDF2', self.TimeScheme.upper()=='BDF2', self.set_TimeScheme_event)
 		self.TimeScheme_buttons.append( TimeScheme3 )
 		
-		TimeScheme4 = self.create_radio_button(TIMESCHEME, 'ABDF2', self.TimeScheme.upper()=='ABDF2', self.set_TimeScheme_event)
-		self.TimeScheme_buttons.append( TimeScheme4 )
+		#TimeScheme4 = self.create_radio_button(TIMESCHEME, 'ABDF2', self.TimeScheme.upper()=='ABDF2', self.set_TimeScheme_event)
+		#self.TimeScheme_buttons.append( TimeScheme4 )
 		
 		TimeScheme5 = self.create_radio_button(TIMESCHEME, 'BDF3', self.TimeScheme.upper()=='BDF3', self.set_TimeScheme_event)
 		self.TimeScheme_buttons.append( TimeScheme5 )
@@ -517,7 +517,7 @@ class DarylDisplay:
 		dtTol      = self.create_edit("dtTol      : ", self.dtTol, self.edit_dtTol_event)
 		
 		pile1 = urwid.Pile([unsteady, dt0, dt1, dtTol, nbTimeStep], focus_item=0)
-		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1, TimeScheme2, TimeScheme3, TimeScheme4, TimeScheme5, TimeScheme6], focus_item=1)
+		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1, TimeScheme2, TimeScheme3, TimeScheme5, TimeScheme6], focus_item=1)
 		#pile3 = urwid.Pile([BlankTitle, nbTimeStep], focus_item=1)
 
 		unsteady = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)

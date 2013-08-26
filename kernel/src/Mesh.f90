@@ -4122,7 +4122,7 @@
 
             idum = getElVarNbIntNode(MD%ED,MD%Var(ID)%name,err)
             if(idum > 0) then
-               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbIntNode
+               MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + idum*MD%nbElement
                c = c + idum
 
             elseif(c < VarNBELDOF) then

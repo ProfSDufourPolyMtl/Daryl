@@ -41,9 +41,6 @@
 ! PROPRIETES PHYSIQUES
       type(NSPhysicsData), pointer              :: PD          => NULL()
 
-! SCHEMA EN TEMPS
-      type(TimeSchemeData), pointer             :: TSD         => NULL()
-
 ! QUADRATURE
       type(QuadratureData), pointer             :: QD          => NULL()
 
@@ -114,7 +111,6 @@
       double precision,dimension(:,:),pointer   :: dnuTurbk     =>NULL()
       double precision,dimension(:,:),pointer   :: daTurbk      =>NULL()
       double precision,dimension(:,:),pointer   :: Uk           =>NULL()
-      double precision,dimension(:,:),pointer   :: UHalfk       =>NULL()
       double precision,dimension(:,:),pointer   :: DivGammaUk   =>NULL()
       double precision,dimension(:,:),pointer   :: Forcek       =>NULL()
       double precision,dimension(:,:),pointer   :: DUkDt        =>NULL()
@@ -160,10 +156,6 @@
       double precision,dimension(:,:),pointer   :: dCkk1        =>NULL()
       double precision,dimension(:,:),pointer   :: dCkk2        =>NULL()
 
-      double precision                          :: Udt
-      double precision                          :: Tdt
-      double precision                          :: Fdt
-
       double precision,dimension(:,:),pointer   :: PhiP1        =>NULL()
       integer                                   :: nbPhiP1      = 0
 
@@ -183,11 +175,6 @@
 ! INTERPOLATION
 ! LE CHAMP DE VITESSE
       double precision,dimension(:),pointer     :: U        => NULL()
-      double precision,dimension(:),pointer     :: UHalf    => NULL()
-      double precision,dimension(:),pointer     :: Ui       => NULL()
-      double precision,dimension(:),pointer     :: Uii      => NULL()   
-      double precision,dimension(:),pointer     :: Uiii     => NULL()
-      double precision,dimension(:),pointer     :: Uiv      => NULL()
 
 ! INTERPOLANT NODAL  
       type(NodalInterp)                           :: UNI      
@@ -200,11 +187,7 @@
 
 ! LA TEMPERATURE
       double precision,dimension(:),pointer     :: T        => NULL()
-      double precision,dimension(:),pointer     :: Ti       => NULL()
-      double precision,dimension(:),pointer     :: Tii      => NULL() 
-      double precision,dimension(:),pointer     :: Tiii     => NULL()
-      double precision,dimension(:),pointer     :: Tiv      => NULL()
-
+      
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: TNI 
       integer                                     :: nbPhiT    = 0
@@ -216,10 +199,6 @@
       
 ! LA CONCENTRATION
       double precision,dimension(:),pointer     :: F        => NULL()
-      double precision,dimension(:),pointer     :: Fi       => NULL()
-      double precision,dimension(:),pointer     :: Fii      => NULL()  
-      double precision,dimension(:),pointer     :: Fiii     => NULL()
-      double precision,dimension(:),pointer     :: Fiv      => NULL()
 
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: FNI    
@@ -243,7 +222,7 @@
 ! SYSTEME LOCAL
       double precision,dimension(:,:),pointer   :: elMat     => NULL()
       double precision, dimension(:), pointer   :: elRHS     => NULL()
-      double precision, dimension(:), pointer   :: eldUTFP   => NULL()
+      double precision, dimension(:), pointer   :: eldSOL   => NULL()
       integer, dimension(:), pointer            :: elNumbr   => NULL()
       integer                                   :: elNb      = 0
       double precision,dimension(:,:),pointer   :: elVert    => NULL()
@@ -284,16 +263,11 @@
       double precision                          :: eps         = 0.1d0
       double precision                          :: FDIFFTOL    = 0.0d0
       double precision                          :: FDISP       = 0.0d0
-      double precision, dimension(:), pointer   :: UTFPSTAR    => NULL()
-      integer                                   :: NBUTFPSTAR  = 0
+      double precision, dimension(:), pointer   :: SOLSTAR    => NULL()
+      integer                                   :: NBSOLSTAR  = 0
       
 ! INTEGRATION EN TEMPS
       logical                                   :: unsteady     =.false.
-      character(len=8)                          :: NSTIMESCHEME = ''
-      character(len=8)                          :: TRTIMESCHEME = ''
-      
-      character(len=8)                          :: NSTIMESCHEME0 = ''
-      character(len=8)                          :: TRTIMESCHEME0 = ''
 
 ! CONNECTION A LA QUADRATURE 3D
       integer                                   :: nbQuad3D     = 0
@@ -350,13 +324,13 @@
 !======================================================================!
       subroutine NSEInitialize
      &  (
-     &  NSE, MD, ED, PD, TSD, QD, problem, thermic, multiPhase, 
+     &  NSE, MD, ED, PD, QD, problem, thermic, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
      &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, du, precdeg, 
-     &  unsteady, NStimeScheme, TRtimeScheme, OptVar, ProjDim, err
+     &  unsteady, OptVar, ProjDim, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -364,7 +338,6 @@
       type(MeshData), pointer, intent(inout)          :: MD
       type(ElementData), pointer, intent(inout)       :: ED
       type(NSPhysicsData), pointer, intent(inout)     :: PD
-      type(TimeSchemeData), pointer, intent(inout)    :: TSD
       type(QuadratureData), pointer, intent(inout)    :: QD
       character(len=16), intent(in)                   :: problem
       logical, intent(in)                             :: thermic
@@ -407,8 +380,6 @@
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
       logical, intent(in)                             :: unsteady
-      character(len=8), intent(in)                    :: NStimeScheme
-      character(len=8), intent(in)                    :: TRtimeScheme
       logical, dimension(12), intent(in)              :: OptVar
       integer, intent(out)                            :: ProjDim
       integer, intent(out)                            :: err
@@ -511,19 +482,6 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Donnees physiques => NULL()')
       endif
-
-! CONNECTION A LA STRUCTURE D'INTEGRATION EN TEMPS
-      if(associated(TSD))then 
-         if(isTimeSchemeInitialized(TSD))then 
-            NSE%TSD => TSD
-         else
-            err = FAILURE()
-            call WriteErrMessage(err, from, 'Maillage non initialise')
-         endif
-      else
-         err = FAILURE()
-         call WriteErrMessage(err, from, 'Maillage => NULL()')
-      endif
       
 ! CONNECTION AUX DONNEES D'INTEGRATION NUMERIQUE
       if(associated(QD))then 
@@ -588,10 +546,6 @@
       
 ! INTEGRATION EN TEMPS
       NSE%unsteady      = unsteady
-      NSE%NSTIMESCHEME0 = NSTIMESCHEME
-      NSE%TRTIMESCHEME0 = TRTIMESCHEME
-      NSE%NSTIMESCHEME  = NSTIMESCHEME
-      NSE%TRTIMESCHEME  = TRTIMESCHEME
       
 ! ADIMENSIONALISATION
       NSE%AdimCoeff = AdimCoeff
@@ -770,13 +724,7 @@
       if(err==0) allocate(NSE%DUDT(3*UNBELDOF), stat=err) 
       if(err==0) allocate(NSE%DUkDT(3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%U(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%Ui(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%Uii(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%Uiii(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%Uiv(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%UHalf(3*UNBELDOF), stat=err)
       if(err==0) allocate(NSE%Uk(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%UHalfk(3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%GradUk(3,3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%GammaUk(3,3,NSE%nbQuad3D), stat=err)
       if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbQuad3D), stat=err)
@@ -792,10 +740,6 @@
          if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%T(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Ti(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tii(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tiii(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tiv(TELDOF), stat=err)
          if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
@@ -816,7 +760,7 @@
       endif
 
 ! LA PSEUDO-CONCENTRATION
-      NSE%NBUTFPSTAR = 0
+      NSE%NBSOLSTAR = 0
       NSE%nbKappa    = 0
       NSE%nbPhiF     = 0
       if(multiPhase) then 
@@ -826,21 +770,17 @@
          if(err==0) allocate(NSE%DFkDT(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%F(FELDOF), stat=err)
          if(err==0) allocate(NSE%FHat(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fi(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fii(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fiii(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fiv(FELDOF), stat=err)
          if(err==0) allocate(NSE%Fk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%FHatk(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%GradFk(3,NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%HesFk(3,3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
+         if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%ASurfTens(NSE%nbQuad3D), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          !!!!!!!
 
-         NSE%NBUTFPSTAR = nbDOF
-         if(err==0) allocate(NSE%UTFPSTAR(nbDOF), stat=err)
+         NSE%NBSOLSTAR = nbDOF
+         if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          
 ! PARI
@@ -876,7 +816,7 @@
       if(err==0) allocate(NSE%elRHS(ELDOF), stat=err)
 
 ! LES VARIABLES
-      if(err==0) allocate(NSE%eldUTFP(ELDOF), stat=err)
+      if(err==0) allocate(NSE%eldSOL(ELDOF), stat=err)
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
       if(err /= 0) then 
@@ -941,7 +881,7 @@
       if(associated(NSE%CapForce))     deallocate(NSE%CapForce)
       if(associated(NSE%CapForcek))    deallocate(NSE%CapForcek)
       if(associated(NSE%CapForceCoef)) deallocate(NSE%CapForceCoef)
-      if(associated(NSE%UTFPSTAR))     deallocate(NSE%UTFPSTAR)
+      if(associated(NSE%SOLSTAR))     deallocate(NSE%SOLSTAR)
       if(associated(NSE%GradFHat))     deallocate(NSE%GradFHat)
       if(associated(NSE%HesFHat))      deallocate(NSE%HesFHat)
       if(associated(NSE%kappa))        deallocate(NSE%kappa)
@@ -982,25 +922,11 @@
       if(associated(NSE%Tk))           deallocate(NSE%Tk)
       if(associated(NSE%F))            deallocate(NSE%F)
       if(associated(NSE%FHat))         deallocate(NSE%FHat)
-      if(associated(NSE%Fi))           deallocate(NSE%Fi)
-      if(associated(NSE%Fii))          deallocate(NSE%Fii)
-      if(associated(NSE%Fiii))         deallocate(NSE%Fiii)
-      if(associated(NSE%Fiv))          deallocate(NSE%Fiv)
       if(associated(NSE%T))            deallocate(NSE%T)
-      if(associated(NSE%Ti))           deallocate(NSE%Ti)
-      if(associated(NSE%Tii))          deallocate(NSE%Tii)
-      if(associated(NSE%Tiii))         deallocate(NSE%Tiii)
-      if(associated(NSE%Tiv))          deallocate(NSE%Tiv)
       if(associated(NSE%P))            deallocate(NSE%P)
-      if(associated(NSE%Uiii))          deallocate(NSE%Uiii)
-      if(associated(NSE%Uiv))          deallocate(NSE%Uiv)
-      if(associated(NSE%Uii))          deallocate(NSE%Uii)
-      if(associated(NSE%Ui))           deallocate(NSE%Ui)
-      if(associated(NSE%UHalf))        deallocate(NSE%UHalf)
-      if(associated(NSE%UHalfk))       deallocate(NSE%UHalfk)
       if(associated(NSE%U))            deallocate(NSE%U)
       if(associated(NSE%elMat))        deallocate(NSE%elMat)
-      if(associated(NSE%eldUTFP))      deallocate(NSE%eldUTFP)
+      if(associated(NSE%eldSOL))       deallocate(NSE%eldSOL)
       if(associated(NSE%elRHS))        deallocate(NSE%elRHS)
       if(associated(NSE%elNumbr))      deallocate(NSE%elNumbr)
       if(associated(NSE%HesFk))        deallocate(NSE%HesFk)
@@ -1037,7 +963,7 @@
       nullify(NSE%CapForce)
       nullify(NSE%CapForcek)
       nullify(NSE%CapForceCoef)      
-      nullify(NSE%UTFPSTAR)
+      nullify(NSE%SOLSTAR)
       nullify(NSE%GradFHat)
       nullify(NSE%HesFHat)
       nullify(NSE%kappa)      
@@ -1046,7 +972,6 @@
       nullify(NSE%MD)
       nullify(NSE%ED)
       nullify(NSE%PD)
-      nullify(NSE%TSD)
       nullify(NSE%QD)
 
       nullify(NSE%OmegaUk)
@@ -1082,25 +1007,11 @@
       nullify(NSE%Tk)
       nullify(NSE%F)
       nullify(NSE%FHat)
-      nullify(NSE%Fi)
-      nullify(NSE%Fii)
-      nullify(NSE%Fiii)
-      nullify(NSE%Fiv)
       nullify(NSE%T)
-      nullify(NSE%Ti)
-      nullify(NSE%Tii)
-      nullify(NSE%Tiii)
-      nullify(NSE%Tiv)
       nullify(NSE%P)
-      nullify(NSE%Uiii)
-      nullify(NSE%Uiv)
-      nullify(NSE%Uii)
-      nullify(NSE%Ui)
-      nullify(NSE%UHalf)
-      nullify(NSE%UHalfk)
       nullify(NSE%U)
       nullify(NSE%elMat)
-      nullify(NSE%eldUTFP)
+      nullify(NSE%eldSOL)
       nullify(NSE%elRHS)
       nullify(NSE%elNumbr)
       nullify(NSE%HesFk)
@@ -1138,11 +1049,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfUpdate(NSE, UTFP, mode, err, lbypass)
+      subroutine FreeSurfUpdate(NSE, SOL, mode, err, lbypass)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
-      double precision, dimension(:), intent(inout):: UTFP
+      double precision, dimension(:), intent(inout):: SOL
       integer, intent(in)                          :: mode
       integer, intent(out)                         :: err
       logical, optional, intent(in)                :: lbypass
@@ -1210,7 +1121,7 @@
       FDIFF = 0.0d0
       do i = 1, FnbDOF
          if(mode*FNumbr(i) <= nbUnknown)then
-            Fi                = UTFP(FNumbr(i))
+            Fi                = SOL(FNumbr(i))
             z                 = Fi - iso
             z                 = sign(NSE%SignedDist(i), z)
             NSE%SignedDist(i) = NSPseudoConcentration(0,z,NSE%eps)
@@ -1226,7 +1137,7 @@
          if(.not. bypass) WRITE(IOS_STDOUT,'(A)') "Mise-a-jour de F"
          do i = 1, FnbDOF
             if(mode*FNumbr(i) <= nbUnknown)then
-               UTFP(FNumbr(i)) = NSE%SignedDist(i)
+               SOL(FNumbr(i)) = NSE%SignedDist(i)
             endif
          enddo
       endif
@@ -1235,17 +1146,17 @@
       if(IOS_STATISTICS) 
      &  call runtime('Mise a jour de la surface libre', ti,tf)
       
-!       NSE%UTFPSTAR = UTFP ! Debug
+!       NSE%SOLSTAR = SOL ! Debug
       return
       end subroutine FreeSurfUpdate
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfInitialize(NSE, UTFP, err)
+      subroutine FreeSurfInitialize(NSE, SOL, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)              :: NSE
-      double precision, dimension(:), intent(in):: UTFP
+      double precision, dimension(:), intent(in):: SOL
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1291,9 +1202,9 @@
 ! L'ARGUMENT mode PERMET DE GERER LA MISE-A-JOUR DES CONDITIONS INITIALES
       do i = 1, FnbDOF
          j = FNumbr(i)
-         z = UTFP(j) - iso
+         z = SOL(j) - iso
          z = sign(NSE%SignedDist(i), z)
-         NSE%UTFPSTAR(j) = NSPseudoConcentration(0,z,NSE%eps)
+         NSE%SOLSTAR(j) = NSPseudoConcentration(0,z,NSE%eps)
       enddo
           
       call cpu_time(time=tf)
@@ -1305,11 +1216,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FreeSurfLocalize(NSE, UTFP, err)
+      subroutine FreeSurfLocalize(NSE, SOL, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)              :: NSE
-      double precision, dimension(:), intent(in):: UTFP
+      double precision, dimension(:), intent(in):: SOL
       integer                                   :: err
 
 ! CONSTANTE(S)
@@ -1457,7 +1368,7 @@
          do i = LBND, UBND
             j = NSE%elNumbr(i)
             k = i - LBND + 1
-            NSE%F(k) = UTFP(j)
+            NSE%F(k) = SOL(j)
 
 ! POUR L'UTILISATION DU THEOREME DE LA VALEUR INTERMEDIAIRE
             if(NSE%F(k) <= ISO + tol) ISOINF = .true.
@@ -1667,11 +1578,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CapForceLinFitting(NSE, UTFP, err)
+      subroutine CapForceLinFitting(NSE, SOL, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)              :: NSE
-      double precision, dimension(:), intent(in):: UTFP
+      double precision, dimension(:), intent(in):: SOL
       integer                                   :: err
 
 ! VARIABLE 
@@ -1703,8 +1614,8 @@
       from = 'CapForceLinFitting'
       
 ! CONSTRUCTION DE F
-      call FreeSurfLocalize(NSE, UTFP, err)
-      call FreeSurfInitialize(NSE, UTFP, err)
+      call FreeSurfLocalize(NSE, SOL, err)
+      call FreeSurfInitialize(NSE, SOL, err)
       
 ! SI IL N'Y A PAS DE TENSION SUPERFICIELLE
       if(.not. NSE%isSurfTens)then
@@ -1744,7 +1655,7 @@
 ! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
       call LinearDerivativeRecovery
      & (
-     & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%UTFPSTAR,
+     & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%SOLSTAR,
      & NSE%GradFHat, NSE%HesFHat, err
      & )
 
@@ -1821,11 +1732,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CtrlPtAssembly(NSE, UTFP, PERM, AMat, PMat, RHS, err)
+      subroutine CtrlPtAssembly(NSE, SOL, PERM, AMat, PMat, RHS, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
-      double precision, dimension(:), intent(in)   :: UTFP
+      double precision, dimension(:), intent(in)   :: SOL
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat      
@@ -1937,9 +1848,9 @@
                   call addMat(AMat, pnumj, pnumi, PhiU(n), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - SOL(numj)*PhiU(n)
 
 ! VL2
                numi  = C2Numbr(m)
@@ -1954,9 +1865,9 @@
                   call addMat(AMat, pnumj, pnumi, PhiU(n), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - SOL(numj)*PhiU(n)
 
 ! WL3
                numi  = C3Numbr(m)
@@ -1971,9 +1882,9 @@
                   call addMat(AMat, pnumj, pnumi, PhiU(n), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj)-UTFP(numi)*PhiU(n)
+                  RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*PhiU(n)
+               RHS(pnumi) = RHS(pnumi) - SOL(numj)*PhiU(n)
             enddo
 
 ! PENALISATION
@@ -1983,7 +1894,7 @@
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
+!                RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsL
 
             numj  = C2Numbr(m) 
             pnumj = PERM(numj)
@@ -1991,7 +1902,7 @@
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
+!                RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsL
 
             numj  = C3Numbr(m) 
             pnumj = PERM(numj)
@@ -1999,7 +1910,7 @@
             call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
             if(err /= OK()) stop
 
-!                RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsL
+!                RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsL
          else
 ! POUR LES POINTS DE CONTROLES NON UTILISES
             numj  = C1Numbr(m) 
@@ -2031,7 +1942,7 @@
             call addMat(AMat, pnumj, pnumj, NSE%epsP, err)
             if(err /= OK()) stop
 
-!              RHS(pnumj) = RHS(pnumj)-UTFP(numj)*NSE%epsP
+!              RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsP
          endif
       enddo
 
@@ -2050,12 +1961,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine DirCndAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
+      subroutine DirCndAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(in)   :: UTFP
+      double precision, dimension(:), intent(in)   :: SOL
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat
@@ -2153,10 +2064,10 @@
             call addMat(AMat, pnumj, pnumi, nx(1), err)
             if(err /= OK()) stop
 
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)*nx(1)
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(1)
          endif
 
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)*nx(1)
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(1)
 
 ! COMPOSANTE V
          numj = U2numbr(nodeNb)
@@ -2171,9 +2082,9 @@
             call addMat(AMat, pnumj, pnumi, nx(2), err)
             if(err /= OK()) stop
 
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)*nx(2)            
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(2)            
          endif
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)*nx(2)
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(2)
 
 ! COMPOSANTE W
          numj = U3numbr(nodeNb)
@@ -2188,9 +2099,9 @@
             call addMat(AMat, pnumj, pnumi, nx(3), err)
             if(err /= OK()) stop
 
-            RHS(pnumj) = RHS(pnumj) - UTFP(numi)*nx(3)            
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(3)            
          endif
-         RHS(pnumi) = RHS(pnumi) - UTFP(numj)*nx(3)         
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(3)         
 
          if(LOZ)then
             call addMat(AMat, pnumi, pnumi, 1.0d0, err)
@@ -2206,12 +2117,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DebitAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
+      subroutine DebitAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(in)   :: UTFP
+      double precision, dimension(:), intent(in)   :: SOL
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat
@@ -2354,9 +2265,9 @@
                   call addMat(AMat, pnumj, pnumi, NxPhiU(n,i), err)
                   if(err /= OK()) stop
 
-                  RHS(pnumj) = RHS(pnumj) - UTFP(numi)*NxPhiU(n,i)
+                  RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxPhiU(n,i)
                endif
-               RHS(pnumi) = RHS(pnumi) - UTFP(numj)*NxPhiU(n,i)
+               RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxPhiU(n,i)
             enddo
          enddo         
       enddo 
@@ -2390,22 +2301,19 @@
 !======================================================================!
       subroutine NSEAssemblySetup
      &  (
-     &  NSE, e, time, UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, PERM, diff, 
-     &  dUTFP, err
+     &  NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       integer, intent(in)                          :: e
       double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(in)   :: UTFP
-      double precision, dimension(:), intent(in)   :: UTFPi
-      double precision, dimension(:), intent(in)   :: UTFPii
-      double precision, dimension(:), intent(in)   :: UTFPiii
-      double precision, dimension(:), intent(in)   :: UTFPiv
+      double precision, dimension(:), intent(in)   :: SOL
+      double precision, dimension(:), intent(in)   :: dSOLdt
+      double precision                             :: SOLdt
       integer, dimension(:), intent(in)            :: PERM
       logical, intent(in)                          :: diff
-      double precision, dimension(:), intent(inout):: dUTFP 
+      double precision, dimension(:), intent(inout):: dSOL 
       integer, intent(out)                         :: err
 
 ! VARIABLE(S)
@@ -2466,15 +2374,15 @@
 ! LES COEFFICIENTS 
          i = 1
          j = NSE%nbPhiU
-         call getElVarCoef(NSE%ED,'U1',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+         call getElVarCoef(NSE%ED,'U1',NSE%elNumbr,SOL,NSE%U(i:j),err)
          
          i =   NSE%nbPhiU + 1
          j = 2*NSE%nbPhiU
-         call getElVarCoef(NSE%ED,'U2',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+         call getElVarCoef(NSE%ED,'U2',NSE%elNumbr,SOL,NSE%U(i:j),err)
          
          i = 2*NSE%nbPhiU + 1
          j = 3*NSE%nbPhiU
-         call getElVarCoef(NSE%ED,'U3',NSE%elNumbr,UTFP,NSE%U(i:j),err)
+         call getElVarCoef(NSE%ED,'U3',NSE%elNumbr,SOL,NSE%U(i:j),err)
 
 ! TRANSFORMATION DES INTERPOLANTS
          call evalBkNIGrad(NSE%UNI, NSE%Bk, err)
@@ -2490,101 +2398,21 @@
             j = NSE%nbPhiU
             call getElVarCoef
      &      (
-     &      NSE%ED, 'U1', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
+     &      NSE%ED, 'U1', NSE%elNumbr, dSOLdt, NSE%DUDT(i:j), err
      &      )
          
             i =   NSE%nbPhiU + 1
             j = 2*NSE%nbPhiU
             call getElVarCoef
      &      (
-     &      NSE%ED, 'U2', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
+     &      NSE%ED, 'U2', NSE%elNumbr, dSOLdt, NSE%DUDT(i:j), err
      &      )
          
             i = 2*NSE%nbPhiU + 1
             j = 3*NSE%nbPhiU
             call getElVarCoef
      &      (
-     &      NSE%ED, 'U3', NSE%elNumbr, UTFPi, NSE%Ui(i:j), err
-     &      )
-
-            if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'ABDF2'.or. 
-     &         trim(NSE%NSTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               i = 1
-               j = NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U1', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
-     &         )
-         
-               i =   NSE%nbPhiU + 1
-               j = 2*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U2', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
-     &         )
-         
-               i = 2*NSE%nbPhiU + 1
-               j = 3*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U3', NSE%elNumbr, UTFPii, NSE%Uii(i:j), err
-     &         )
-            endif
-            
-            if(trim(NSE%NSTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               i = 1
-               j = NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U1', NSE%elNumbr, UTFPiii, NSE%Uiii(i:j), err
-     &         )
-         
-               i =   NSE%nbPhiU + 1
-               j = 2*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U2', NSE%elNumbr, UTFPiii, NSE%Uiii(i:j), err
-     &         )
-         
-               i = 2*NSE%nbPhiU + 1
-               j = 3*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U3', NSE%elNumbr, UTFPiii, NSE%Uiii(i:j), err
-     &         )
-            endif
-            
-            if(trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               i = 1
-               j = NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U1', NSE%elNumbr, UTFPiv, NSE%Uiv(i:j), err
-     &         )
-         
-               i =   NSE%nbPhiU + 1
-               j = 2*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U2', NSE%elNumbr, UTFPiv, NSE%Uiv(i:j), err
-     &         )
-         
-               i = 2*NSE%nbPhiU + 1
-               j = 3*NSE%nbPhiU
-               call getElVarCoef
-     &         (
-     &         NSE%ED, 'U3', NSE%elNumbr, UTFPiv, NSE%Uiv(i:j), err
-     &         )
-            endif
-
-! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-          call TimeDiff
-     &      (
-     &      NSE%TSD, 3*NSE%nbPhiU, NSE%U, NSE%Ui, NSE%Uii, NSE%Uiii, 
-     &      NSE%Uiv, NSE%NSTIMESCHEME, NSE%DUDT, NSE%Udt, err
+     &      NSE%ED, 'U3', NSE%elNumbr, dSOLdt, NSE%DUDT(i:j), err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
@@ -2615,7 +2443,7 @@
       if(getVarDOF(NSE%ED,'T',err)>0)then
          NSE%nbPhiT = getNbNI(NSE%TNI)
 ! LES COEFFICIENTS 
-         call getElVarCoef(NSE%ED,'T',NSE%elNumbr,UTFP,NSE%T,err)
+         call getElVarCoef(NSE%ED,'T',NSE%elNumbr,SOL,NSE%T,err)
 
 ! TRANSFORMATION DES INTERPOLANTS
          call evalBkNIGrad(NSE%TNI, NSE%Bk, err)
@@ -2628,40 +2456,9 @@
          if(NSE%unsteady)then
             call getElVarCoef
      &      (
-     &      NSE%ED,'T',NSE%elNumbr,UTFPi,NSE%Ti,err
+     &      NSE%ED,'T',NSE%elNumbr,dSOLdt,NSE%DTDT,err
      &      )
 
-            if(trim(NSE%NSTIMESCHEME) == 'BDF2' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'ABDF2'.or.
-     &         trim(NSE%NSTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'T',NSE%elNumbr,UTFPii,NSE%Tii,err
-     &         )
-            endif
-            
-            if(trim(NSE%NSTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'T',NSE%elNumbr,UTFPiii,NSE%Tiii,err
-     &         )
-            endif   
-            
-            if(trim(NSE%NSTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'T',NSE%elNumbr,UTFPiv,NSE%Tiv,err
-     &         )
-            endif            
-
-! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call TimeDiff
-     &      (
-     &      NSE%TSD, NSE%nbPhiT, NSE%T, NSE%Ti, NSE%Tii, NSE%Tiii, 
-     &      NSE%Tiv, NSE%NSTIMESCHEME, NSE%DTDT, NSE%Tdt, err
-     &      )
 
 ! INTERPOLATION DE LA DERIVEE 
             call InterpNI(NSE%TNI,NSE%dTdt,NSE%dTkdt,err)
@@ -2685,9 +2482,9 @@
          NSE%nbPhiF = getNbNI(NSE%FNI)
 
 ! LES COEFFICIENTS
-         call getElVarCoef(NSE%ED,'F',NSE%elNumbr,UTFP,NSE%F,err)
+         call getElVarCoef(NSE%ED,'F',NSE%elNumbr,SOL,NSE%F,err)
          call 
-     &   getElVarCoef(NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err)
+     &   getElVarCoef(NSE%ED,'F',NSE%elNumbr,NSE%SOLSTAR,NSE%Fhat,err)
 
 ! TRANSFORMATION DES INTERPOLANTS
          call evalBkNIGrad(NSE%FNI, NSE%Bk, err)
@@ -2698,67 +2495,16 @@
 ! TENSION SUPERFICIELLE AVEC DERIVEES NON RECONSTRUITES
          call getBKNIHes(NSE%FNI, NSE%BkHesPhiF, err)
 
-! SUPPORT POUR L'UTILISATION DE SCHEMAS DE TEMPS DIFFERENTS
-! POUR NAVIER-Stokes ET L'EQUATION DE TRANSPORT
-         call DCOPY(3*UNBELDOF, NSE%U, 1, NSE%UHalf,1)
-
-! CALCUL DE LA MASSE (CE N'EST PAS UNE ERREUR, IL FAUT QUE 
-! Fi CONTIENNE LES VALEURS DE F DANS LE CAS PERMANENT)
-         call getElVarCoef(NSE%ED,'F',NSE%elNumbr,UTFP,NSE%Fi,err)
-
 ! CAS TRANSITOIRE
          if(NSE%unsteady)then
             call getElVarCoef
      &      (
-     &      NSE%ED,'F',NSE%elNumbr,UTFPi,NSE%Fi,err
+     &      NSE%ED,'F',NSE%elNumbr,dSOLdt,NSE%DFDT,err
      &      )
-
-            if(trim(NSE%TRTIMESCHEME) == 'BDF2' .or.
-     &         trim(NSE%TRTIMESCHEME) == 'ABDF2'.or.
-     &         trim(NSE%TRTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%TRTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'F',NSE%elNumbr,UTFPii,NSE%Fii,err
-     &         )
-            endif
-            
-            if(trim(NSE%TRTIMESCHEME) == 'BDF3' .or.
-     &         trim(NSE%TRTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'F',NSE%elNumbr,UTFPiii,NSE%Fiii,err
-     &         )
-            endif
-            
-            if(trim(NSE%TRTIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         NSE%ED,'F',NSE%elNumbr,UTFPiv,NSE%Fiv,err
-     &         )
-            endif            
-
-! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call TimeDiff
-     &      (
-     &      NSE%TSD, NSE%nbPhiF, NSE%F, NSE%Fi, NSE%Fii, NSE%Fiii, 
-     &      NSE%Fiv, NSE%TRTIMESCHEME, NSE%dFdt, NSE%Fdt, err
-     &      )
-
-! ON POSE U_(N+1/2) = (U_(N+1) + U_N)/2
-            if(trim(NSE%TRTIMESCHEME) == 'IMR'  .and.
-     &         .not. trim(NSE%NSTIMESCHEME) /= 'IMR') then
-
-               call DAXPY(3*UNBELDOF, 1.0d0, NSE%Ui, 1, NSE%UHalf,1)
-               call DSCAL(3*UNBELDOF, 0.5d0, NSE%UHalf, 1)
-            endif
             
 ! INTERPOLATION DE LA DERIVEE 
             call InterpNI(NSE%FNI,NSE%dFdt,NSE%dFkdt,err)
          endif
-
-! INTERPOLATION DE UHalfk
-         call VectInterpNI(NSE%UNI,NSE%UHalf,NSE%UHalfk,err)
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
          call InterpNI(NSE%FNI,NSE%F,NSE%Fk,err)
@@ -2792,7 +2538,7 @@
       if(getVarDOF(NSE%ED,'P',err)>0)then
          NSE%nbPhiP = getNbNI(NSE%PNI)
 ! LES COEFFICIENTS
-         call getElVarCoef(NSE%ED,'P',NSE%elNumbr,UTFP,NSE%P,err)
+         call getElVarCoef(NSE%ED,'P',NSE%elNumbr,SOL,NSE%P,err)
             
 ! TRANSFORMATION DES DERIVEES
          call evalBkNIGrad(NSE%PNI, NSE%Bk, err)
@@ -3051,11 +2797,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  Stokes(NSE, time, buildmat, diff, err)
+      subroutine  Stokes(NSE, time, dt, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)              :: NSE
       double precision, intent(in)              :: time
+      double precision, intent(in)              :: dt
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
       integer, intent(out)                      :: err
@@ -3130,7 +2877,7 @@
       if(NSE%unsteady) then
          call MassU
      &   (
-     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%Udt, NSE%ArhoMassU, 
+     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, NSE%ArhoMassU, 
      &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &   diff, NSE%elMat, NSE%elRHS, err
      &   )
@@ -3182,7 +2929,7 @@
      &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
      &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%Udt, NSE%elMat, NSE%elRHS, err
+     &      diff, dt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -3224,7 +2971,7 @@
      &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
      &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &         diff, NSE%Udt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
+     &         diff, dt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
      &         )
             endif 
@@ -3265,7 +3012,7 @@
             call MassT
      &      (
      &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
-     &      NSE%Tdt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
+     &      dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
      &      buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
@@ -3309,7 +3056,7 @@
      &         (
      &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
      &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt, 
-     &         NSE%ArhoCvMassT, alphaStab, NSE%Tdt, NSE%nbQuad3D, 
+     &         NSE%ArhoCvMassT, alphaStab, dt, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &         diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &         )
@@ -3318,13 +3065,10 @@
       endif
 
 ! L'EQUATION DE TRANSPORT 
-! ATTENTION : UHalf CONTIENT 0.5D0*(U+Ui) SI ON EST EN TRANSITOIRE
-!             ET QUE SEULE L'EQUATION DE TRANSPORT UTILISE IMR. SI 
-!             SE N'EST PAS LE CAS, ALORS UHalf = U.
       if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%UHalfk, NSE%F, NSE%PhiF, 
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
      &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3333,7 +3077,7 @@
          if(NSE%unsteady) then
             call MassF
      &      (
-     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, NSE%Fdt, 
+     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &      diff, NSE%elMat, NSE%elRHS, err
      &      )
@@ -3344,7 +3088,7 @@
             call SUPGTransportF
      &      (
      &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
-     &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbQuad3D, 
+     &      NSE%nbPhiF, NSE%Uk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
@@ -3353,8 +3097,8 @@
                call SUPGMassF
      &         (
      &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
-     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%UHalfk, NSE%dFkdt, 
-     &         NSE%Fdt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
+     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%Uk, NSE%dFkdt, 
+     &         dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
      &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
      &         NSE%elRHS, err
      &         )
@@ -3368,11 +3112,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NavierStokes(NSE, time, buildmat, diff, err)
+      subroutine NavierStokes(NSE, time, dt, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)              :: NSE
       double precision, intent(in)              :: time
+      double precision, intent(in)              :: dt
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
       integer, intent(out)                      :: err
@@ -3453,7 +3198,7 @@
       if(NSE%unsteady) then
          call MassU
      &   (
-     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%Udt, NSE%ArhoMassU, 
+     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, NSE%ArhoMassU, 
      &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &   diff, NSE%elMat, NSE%elRHS, err
      &   )
@@ -3519,7 +3264,7 @@
      &   NSE%ED, NSE%U, NSE%dUdt, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
      &   NSE%Uk, NSE%dUkdt, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
-     &   NSE%Udt, NSE%elMat, NSE%elRHS, err
+     &   dt, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -3568,7 +3313,7 @@
      &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
      &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%Udt, NSE%elMat, NSE%elRHS, err
+     &      diff, dt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -3620,7 +3365,7 @@
      &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
      &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &         diff, NSE%Udt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
+     &         diff, dt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
      &         )
             endif 
@@ -3661,7 +3406,7 @@
             call MassT
      &      (
      &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
-     &      NSE%Tdt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
+     &      dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
      &      buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
@@ -3704,7 +3449,7 @@
      &         (
      &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
      &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt,
-     &         NSE%ArhoCvMassT, alphaStab, NSE%Tdt, NSE%nbQuad3D, 
+     &         NSE%ArhoCvMassT, alphaStab, dt, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &         diff, NSE%dU, NSE%elMat, NSE%elRHS, err
      &         )
@@ -3714,13 +3459,10 @@
 
 
 ! L'EQUATION DE TRANSPORT 
-! ATTENTION : UHalf CONTIENT 0.5D0*(U+Ui) SI ON EST EN TRANSITOIRE
-!             ET QUE SEULE L'EQUATION DE TRANSPORT UTILISE IMR. SI 
-!             SE N'EST PAS LE CAS, ALORS UHalf = U.
       if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%UHalfk, NSE%F, NSE%PhiF, 
+     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
      &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3729,7 +3471,7 @@
          if(NSE%unsteady) then
             call MassF
      &      (
-     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, NSE%Fdt, 
+     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &      diff, NSE%elMat, NSE%elRHS, err
      &      )
@@ -3740,7 +3482,7 @@
             call SUPGTransportF
      &      (
      &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
-     &      NSE%nbPhiF, NSE%UHalfk, NSE%GradFk, NSE%nbQuad3D, 
+     &      NSE%nbPhiF, NSE%Uk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &      )
@@ -3749,8 +3491,8 @@
                call SUPGMassF
      &         (
      &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
-     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%UHalfk, NSE%dFkdt, 
-     &         NSE%Fdt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
+     &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%Uk, NSE%dFkdt, 
+     &         dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
      &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
      &         NSE%elRHS, err
      &         )
@@ -3766,25 +3508,23 @@
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, pkrylov, diff, 
-     &  buildMat, PERM, AMat, PMat, dUTFP, RHS, err
+     &  NSE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, 
+     &  buildMat, PERM, AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(inout):: UTFP
-      double precision, dimension(:), intent(in)   :: UTFPi
-      double precision, dimension(:), intent(in)   :: UTFPii
-      double precision, dimension(:), intent(in)   :: UTFPiii
-      double precision, dimension(:), intent(in)   :: UTFPiv
+      double precision, dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(in)   :: dSOLdt
+      double precision, intent(in)                 :: SOLdt
       logical, intent(in)                          :: pkrylov
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat
-      double precision, dimension(:), intent(inout):: dUTFP
+      double precision, dimension(:), intent(inout):: dSOL
       double precision, dimension(:), intent(inout):: RHS
       integer, intent(out)                         :: err
 
@@ -3880,8 +3620,7 @@
 ! INITIALISATION DES DONNES LOCALES
          call NSEAssemblySetup
      &   (
-     &   NSE, e, time, UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, PERM, diff, 
-     &   dUTFP, err
+     &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )
 
 ! CALCUL DE LA MASSE
@@ -3927,10 +3666,10 @@
          select case(trim(NSE%problem))
          case ('STOKES')
 
-            call Stokes(NSE, time, buildmat, diff, err)
+            call Stokes(NSE, time, SOLdt, buildmat, diff, err)
 
          case ('NAVIER-STOKES')
-            call NavierStokes(NSE, time, buildmat, diff, err)
+            call NavierStokes(NSE, time, SOLdt, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
@@ -4043,17 +3782,17 @@
 ! ASSEMBLAGE DES CONTRAINTES 
 ! CAS DES POINTS DE CONTROLES
       if(isCtrlPt(NSE%MD))then
-         call CtrlPtAssembly(NSE,UTFP,PERM,AMat,PMat,RHS,err)
+         call CtrlPtAssembly(NSE,SOL,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE DIRICHET DIRECTIONELLES
       if(isDirCnd(NSE%MD))then
-         call DirCndAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
+         call DirCndAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE DEBITS
       if(isDebit(NSE%MD))then
-         call DebitAssembly(NSE,time,UTFP,PERM,AMat,PMat,RHS,err)
+         call DebitAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
       endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
@@ -4071,16 +3810,17 @@
 !======================================================================!
       subroutine NSEWriteSolution
      &  (
-     &  NSE, filename, maxTimeStep, iterNb, time, UTFP, err, restart
+     &  NSE, TSD, filename, maxTimeStep, iterNb, time, SOL, err, restart
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
+      type(TimeSchemeData), intent(in)                :: TSD      
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(in)                             :: iterNb
       double precision, intent(in)                    :: time
-      double precision, dimension(:), intent(in)      :: UTFP
+      double precision, dimension(:), intent(in)      :: SOL
       integer, intent(out)                            :: err
       logical, optional                               :: restart
       
@@ -4184,7 +3924,7 @@
 ! LES VARIABLES ESSENTIELLES 
       if(nbDOF > 0) then 
          do i = 1, nbDOF
-           write(IOS_SOL,'(E23.16)') UTFP(i)
+           write(IOS_SOL,'(E23.16)') SOL(i)
          enddo
       endif
 
@@ -4225,7 +3965,7 @@
 ! LES COEFFICIENTS 
                   call getElVarCoef
      &            (
-     &            NSE%ED,'U',NSE%elNumbr,UTFP,NSE%U,err
+     &            NSE%ED,'U',NSE%elNumbr,SOL,NSE%U,err
      &            )
 
 ! TRANSFORMATION DES DERIVEES 
@@ -4257,7 +3997,7 @@
 ! LES COEFFICIENTS
                call getElVarCoef
      &         (
-     &         NSE%ED,'F',NSE%elNumbr,NSE%UTFPSTAR,NSE%Fhat,err
+     &         NSE%ED,'F',NSE%elNumbr,NSE%SOLSTAR,NSE%Fhat,err
      &         )
 
 ! INTERPOLATION DE LA PSEUDO CONCENTRATION
@@ -4781,7 +4521,7 @@
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(NSE%TSD, dt0, dt1, err)
+      call getDT0DT1(TSD, dt0, dt1, err)
 
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt0
@@ -4810,7 +4550,7 @@
       subroutine NSEReadSolution
      &  (
      &  NSE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
-     &  UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, RESTART, err
+     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
      &  )
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
@@ -4820,11 +4560,11 @@
       double precision, intent(inout)                 :: time
       double precision, intent(inout)                 :: dt0
       double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: UTFP
-      double precision, dimension(:), intent(inout)   :: UTFPi
-      double precision, dimension(:), intent(inout)   :: UTFPii
-      double precision, dimension(:), intent(inout)   :: UTFPiii
-      double precision, dimension(:), intent(inout)   :: UTFPiv
+      double precision, dimension(:), intent(inout)   :: SOL
+      double precision, dimension(:), intent(inout)   :: SOLi
+      double precision, dimension(:), intent(inout)   :: SOLii
+      double precision, dimension(:), intent(inout)   :: SOLiii
+      double precision, dimension(:), intent(inout)   :: SOLiv
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
 
@@ -4877,7 +4617,7 @@
       
 ! LECTURE DES DONNEES     
       do i = 1, nbDOF
-         read(IOS_SOL,*) UTFP(i)
+         read(IOS_SOL,*) SOL(i)
       enddo  
       
  ! FICHIER DE SOLUTION ITINIAL (ON PEUT ARRETER ICI)
@@ -4958,7 +4698,7 @@
          
 ! LECTURE DES DONNEES     
          do i = 1, nbDOF
-            read(IOS_SOL,*) UTFPi(i)
+            read(IOS_SOL,*) SOLi(i)
          enddo      
          close(IOS_SOL)          
          
@@ -4995,7 +4735,7 @@
          
 ! LECTURE DES DONNEES     
          do i = 1, nbDOF
-            read(IOS_SOL,*) UTFPii(i)
+            read(IOS_SOL,*) SOLii(i)
          enddo      
          close(IOS_SOL) 
          
@@ -5032,7 +4772,7 @@
          
 ! LECTURE DES DONNEES     
          do i = 1, nbDOF
-            read(IOS_SOL,*) UTFPiii(i)
+            read(IOS_SOL,*) SOLiii(i)
          enddo      
          close(IOS_SOL)          
          
@@ -5070,7 +4810,7 @@
          
 ! LECTURE DES DONNEES     
          do i = 1, nbDOF
-            read(IOS_SOL,*) UTFPiv(i)
+            read(IOS_SOL,*) SOLiv(i)
          enddo      
          close(IOS_SOL)          
       else
@@ -5087,8 +4827,8 @@
 !======================================================================!
       subroutine NSESolutionInitialize
      &  (
-     &  NSE, maxTimeStep, iterNb, time, dt0, dt1, UTFP, UTFPi, UTFPii, 
-     &  UTFPiii, UTFPiv, RESTART, err
+     &  NSE, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
+     &  SOLiii, SOLiv, RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
@@ -5098,11 +4838,11 @@
       double precision, intent(inout)                 :: time
       double precision, intent(inout)                 :: dt0
       double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: UTFP
-      double precision, dimension(:), intent(inout)   :: UTFPi
-      double precision, dimension(:), intent(inout)   :: UTFPii
-      double precision, dimension(:), intent(inout)   :: UTFPiii
-      double precision, dimension(:), intent(inout)   :: UTFPiv
+      double precision, dimension(:), intent(inout)   :: SOL
+      double precision, dimension(:), intent(inout)   :: SOLi
+      double precision, dimension(:), intent(inout)   :: SOLii
+      double precision, dimension(:), intent(inout)   :: SOLiii
+      double precision, dimension(:), intent(inout)   :: SOLiv
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
       
@@ -5115,17 +4855,17 @@
       from = 'NSESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
-      call SetInitialSolution(NSE%MD, UTFP, err)
+      call SetInitialSolution(NSE%MD, SOL, err)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
          call WriteErrMessage(err,from, message)
          return
       endif  
-      UTFPi   = UTFP
-      UTFPii  = UTFP
-      UTFPiii = UTFP
-      UTFPiv  = UTFP
+      SOLi   = SOL
+      SOLii  = SOL
+      SOLiii = SOL
+      SOLiv  = SOL
 !       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
 !       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
 !       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
@@ -5135,7 +4875,7 @@
       call NSEReadSolution
      &  (
      &  NSE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
-     &  UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, RESTART, err
+     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
      &  )     
       if(err /= 0) then
          err = FAILURE()
@@ -5146,7 +4886,7 @@
       
       if(.not. RESTART)then      
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call NSEBoundaryCondition(NSE, time, UTFP, err)
+         call NSEBoundaryCondition(NSE, time, SOL, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
@@ -5159,12 +4899,12 @@
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-         call FreeSurfLocalize(NSE, UTFP, err)
+         call FreeSurfLocalize(NSE, SOL, err)
          
          if(.not. RESTART) then 
-            call FreeSurfUpdate(NSE, UTFP, 0, err,.true.)
+            call FreeSurfUpdate(NSE, SOL, 0, err,.true.)
          else
-            call FreeSurfUpdate(NSE, UTFP, 1, err,.true.)
+            call FreeSurfUpdate(NSE, SOL, 1, err,.true.)
          endif
       
 
@@ -5174,7 +4914,7 @@
    
    
          call cpu_time(time=ti)
-         call CapForceLinFitting(NSE, UTFP, err)
+         call CapForceLinFitting(NSE, SOL, err)
          if(err /= OK()) then 
             err = FAILURE()
             call WriteErrMessage(err, from, 'Force capillaire')
@@ -5190,8 +4930,8 @@
 !          if(NSE%multiPhase)then
 !             call cpu_time(time=ti)
 !             
-!             call FreeSurfLocalize(NSE, UTFP, err)            
-!             call FreeSurfUpdate(NSE, UTFP, 1, err)
+!             call FreeSurfLocalize(NSE, SOL, err)            
+!             call FreeSurfUpdate(NSE, SOL, 1, err)
 ! 
 !             call cpu_time(time=tf)
 !             if(IOS_STATISTICS) 
@@ -5199,7 +4939,7 @@
 !      
 !      
 !             call cpu_time(time=ti)
-!             call CapForceLinFitting(NSE, UTFP, err)
+!             call CapForceLinFitting(NSE, SOL, err)
 !             if(err /= OK()) then 
 !                err = FAILURE()
 !                call WriteErrMessage(err, from, 'Force capillaire')
@@ -5218,12 +4958,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!            
-      subroutine NSEBoundaryCondition(NSE, time, UTFP, err)
+      subroutine NSEBoundaryCondition(NSE, time, SOL, err)
       implicit none     
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
       double precision, intent(in)                    :: time
-      double precision, dimension(:), intent(inout)   :: UTFP
+      double precision, dimension(:), intent(inout)   :: SOL
       integer, intent(out)                            :: err
 
  ! VARIABLES
@@ -5234,7 +4974,7 @@
       from = 'NSEBoundaryCondition'
       
 ! IMPOSITION DES CONDITION DE DIRICHLET
-      call DirichletUpdate(NSE%MD, UTFP, time, err)
+      call DirichletUpdate(NSE%MD, SOL, time, err)
       if(err /= 0) then 
          err = FAILURE()
          message = 'DirichletUpdate'
@@ -5248,11 +4988,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine NSESolutionUpdate(NSE, UTFP, err)
+      subroutine NSESolutionUpdate(NSE, SOL, err)
       implicit none     
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
-      double precision, dimension(:), intent(inout)   :: UTFP
+      double precision, dimension(:), intent(inout)   :: SOL
       integer, intent(out)                            :: err
 
  ! VARIABLES
@@ -5268,7 +5008,7 @@
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 
-         call CapForceLinFitting(NSE, UTFP, err)
+         call CapForceLinFitting(NSE, SOL, err)
          if(err /= OK()) then 
             err = FAILURE()
             call WriteErrMessage(err, from, 'Force capillaire')
@@ -5286,70 +5026,23 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine NSETimeStepInitialize
-     &   (
-     &   NSE, Dn, UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, UTFPp, err
-     &   )
+      subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLdt, err)
       implicit none 
 ! ARGUMENTS
       type(NSEData) , intent(inout)                :: NSE
-      double precision, dimension(:), intent(inout):: Dn
-      double precision, dimension(:), intent(inout):: UTFP
-      double precision, dimension(:), intent(inout):: UTFPi
-      double precision, dimension(:), intent(inout):: UTFPii
-      double precision, dimension(:), intent(inout):: UTFPiii
-      double precision, dimension(:), intent(inout):: UTFPiv
-      double precision, dimension(:), intent(inout):: UTFPp
+      double precision, dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout):: dSOLdt
+      double precision                             :: SOLdt
       integer, intent(out)                         :: err
 
 ! VARIABLES
-      integer                                   :: N
-      integer                                   :: LBND
-      integer                                   :: IBND
-      integer                                   :: UBND
-      integer                                   :: nbUnknown
-      integer                                   :: nbDOF
-
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
       from = 'NSETimeStepInitialize'      
       
-! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(NSE%MD, err)
-      nbUnknown = getMeshVarNbUnknown(NSE%MD, '', err)    
-      
-! INITIALISATION DE UTFP 
-      LBND = 1
-      UBND = nbDOF
-      N    = nbDOF
-      call TimeSchemeUpdate
-     &   (
-     &   NSE%TSD, N, 0, NSE%NSTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
-     &   UTFPii, UTFPiii, UTFPiv, err
-     &   )
 
-! EQUATION DU MOUVEMENT DE TRANSPORT F
-      if(NSE%multiPhase)then
-         call TimeSchemeUpdate
-     &   (
-     &   NSE%TSD, N, 0, NSE%TRTIMESCHEME, Dn, UTFPp, UTFP, UTFPi, 
-     &   UTFPii, UTFPiii, UTFPiv, err
-     &   )
-      endif
-      
-! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER
-      call SwitchTimeScheme
-     &   (
-     &   NSE%NSTIMESCHEME0, NSE%NSTIMESCHEME, 0
-     &   )
-     
-      call SwitchTimeScheme
-     &   (
-     &   NSE%TRTIMESCHEME0, NSE%TRTIMESCHEME, 0
-     &   )
-      
       err = OK()
       return
       end subroutine  NSETimeStepInitialize         
@@ -5358,136 +5051,52 @@
 !======================================================================! 
       subroutine NSETimeStepUpdate
      &   (
-     &   NSE, time, timeStep, Dn, UTFP, UTFPi, UTFPii, UTFPiii, UTFPiv, 
-     &   UTFPp, reallocMat, err
+     &   NSE,time,SOL,dSOLdt,realloc,err
      &   )
       implicit none 
 ! ARGUMENTS
       type(NSEData) , intent(inout)                :: NSE
       double precision, intent(in)                 :: time
-      integer, intent(in)                          :: timeStep
-      double precision, dimension(:), intent(inout):: Dn
-      double precision, dimension(:), intent(inout):: UTFP
-      double precision, dimension(:), intent(inout):: UTFPi
-      double precision, dimension(:), intent(inout):: UTFPii
-      double precision, dimension(:), intent(inout):: UTFPiii
-      double precision, dimension(:), intent(inout):: UTFPiv
-      double precision, dimension(:), intent(inout):: UTFPp
-      logical, intent(out)                         :: reallocMat
+      double precision, dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout):: dSOLdt
+      logical, intent(out)                         :: realloc
       integer, intent(out)                         :: err
 
 ! VARIABLES
-      integer                                   :: i
-      integer                                   :: N
-      integer                                   :: LBND
-      integer                                   :: IBND
-      integer                                   :: UBND
-      integer                                   :: nbUnknown
-      integer                                   :: nbDOF
-      double precision                          :: ddum
       double precision                          :: ti, tf
       
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
-      from = 'NSETimeStepUpdate'   
-      
-! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(NSE%MD, err)
-      nbUnknown = getMeshVarNbUnknown(NSE%MD, '', err)    
+      from = 'NSETimeStepUpdate'    
       
 ! MISE A JOURS DE LA PSEUDO-CONCENTRATION
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-         call FreeSurfLocalize(NSE, UTFP, err)
-         call FreeSurfUpdate(NSE, UTFP, 1, err)
+         call FreeSurfLocalize(NSE, SOL, err)
+         call FreeSurfUpdate(NSE, SOL, 1, err)
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
      &   call runtime('Initialisation de F', ti, tf)
       endif      
-      
-! MISE-A-JOUR DU PAS DE TEMPS
-      call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
-      call getMeshVarRange(NSE%MD,'U3', IBND, UBND, err)
-      N   = UBND - LBND + 1
-
-      if(trim(NSE%NSTIMESCHEME) == 'ABDF2' .and. N > 0) then
-         call evalUp
-     &   (
-     &   NSE%TSD, N, UTFP(LBND:UBND), UTFPi(LBND:UBND), 
-     &   UTFPii(LBND:UBND), UTFPiii(LBND:UBND), UTFPiv(LBND:UBND), 
-     &   UTFPp(LBND:UBND), err
-     &   )
-
-         if(timeStep > 1)then
-            call TimeStepUpdate
-     &      (
-     &      NSE%TSD, N, Dn(LBND:UBND), UTFPp(LBND:UBND), 
-     &      UTFP(LBND:UBND), err
-     &      )
-         endif
-      endif      
-
-! MISE A JOUR DE UTFP AUX TEMPS n+1, n et n-1
-! VARIABLES U ET T
-      if(NSE%thermic)then
-            call getMeshVarRange(NSE%MD,'U1', LBND, IBND, err)
-            call getMeshVarRange(NSE%MD,'T', IBND, UBND, err)
-            N   = UBND - LBND + 1
-      endif
-      call TimeSchemeUpdate
-     &     (
-     &     NSE%TSD, N, timeStep, NSE%NSTIMESCHEME, Dn(LBND:UBND), 
-     &     UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
-     &     UTFPii(LBND:UBND), UTFPiii(LBND:UBND), UTFPiv(LBND:UBND), err
-     &     )
-! VARIABLE F
-      if(NSE%multiPhase)then
-         call getMeshVarRange(NSE%MD,'F', LBND, UBND, err)
-         N = UBND - LBND + 1
-
-         ddum = 0.0d0
-         do i = LBND, UBND
-            ddum = MAX(ddum, ABS(UTFP(i)-UTFPi(i)))
-         enddo
-         NSE%FDISP = NSE%FDISP + ddum          
-         
-         call TimeSchemeUpdate
-     &   (
-     &   NSE%TSD, N, timeStep, NSE%TRTIMESCHEME, Dn(LBND:UBND), 
-     &   UTFPp(LBND:UBND), UTFP(LBND:UBND), UTFPi(LBND:UBND), 
-     &   UTFPii(LBND:UBND), UTFPiii(LBND:UBND), UTFPiv(LBND:UBND), err
-     &   )
-      endif
 
 ! MISE-A-JOURS DES DOMAINES FICTIFS
-      reallocMat = .false.
+      realloc = .false.
       if(isCtrlPt(NSE%MD))then
-         reallocMat = NSECtrlPtUpdate(NSE, time, err)
+         realloc = NSECtrlPtUpdate(NSE, time, err)
       endif     
       
 ! A VENIR
 ! MISE A JOUR  DES CONDITIONS FRONTIERES
-!       call NSEBoundaryCondition(NSE, time, UTFP, err)
+!       call NSEBoundaryCondition(NSE, time, SOL, err)
 !       if(err /= 0) then
 !          err = FAILURE()
 !          message = 'SetInitialSolution'
 !          call WriteErrMessage(err,from, message)
 !          return
 !       endif   
-
-! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      call SwitchTimeScheme
-     &   (
-     &   NSE%NSTIMESCHEME0, NSE%NSTIMESCHEME, timeStep
-     &   )
-     
-      call SwitchTimeScheme
-     &   (
-     &   NSE%TRTIMESCHEME0, NSE%TRTIMESCHEME, timeStep
-     &   )
 
       err = OK()
       return

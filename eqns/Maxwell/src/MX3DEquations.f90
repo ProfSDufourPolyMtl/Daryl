@@ -36,9 +36,6 @@
 ! PROPRIETES PHYSIQUES
       type(MXPhysicsData), pointer              :: PD          => NULL()
 
-! SCHEMA EN TEMPS
-      type(TimeSchemeData), pointer             :: TSD         => NULL()
-
 ! QUADRATURE
       type(QuadratureData), pointer             :: QD          => NULL()
 
@@ -67,17 +64,11 @@
 
 ! INTERPOLATION
 ! LE CHAMP MAGNETIQUE
-      double precision,dimension(MAXNBELDOF)       :: H          
-      double precision,dimension(MAXNBELDOF)       :: Hi         
-      double precision,dimension(MAXNBELDOF)       :: Hii  
-      double precision,dimension(MAXNBELDOF)       :: Hiii
-      double precision,dimension(MAXNBELDOF)       :: Hiv
-      
+      double precision,dimension(MAXNBELDOF)       :: H               
       double precision,dimension(3,MAXQUAD)        :: Hk         
       double precision,dimension(3,3,MAXQUAD)      :: GradHk     
       double precision,dimension(3,MAXQUAD)        :: CurlHk     
                  
-      double precision                             :: Hdt
       double precision,dimension(MAXNBELDOF)       :: dHdt       
       double precision,dimension(3,MAXQUAD)        :: dHkdt
 
@@ -130,8 +121,6 @@
       
 ! INTEGRATION EN TEMPS
       logical                                   :: unsteady     =.false.
-      character(len=8)                          :: TIMESCHEME   = ''     
-      character(len=8)                          :: TIMESCHEME0  = ''
 
 ! CONNECTION A LA QUADRATURE 3D
       integer                                   :: nbQuad3D     = 0
@@ -165,8 +154,8 @@
 ! LISTE DES FONCTIONS PRIVEES                                          !
 !======================================================================!
 ! ! FONCTIONS DE SERVICES INTERNES
-!       private                                   :: MXEAssemblySetup
-!       private                                   :: MXEReadSolution
+      private                                   :: MXEAssemblySetup
+      private                                   :: MXEReadSolution
 ! 
 ! ! DEFINITION DES PROBLEMES DE LA DYNAMIQUE DES FLUIDES
 !       private                                   :: VectEddyCurrent
@@ -183,8 +172,8 @@
 !======================================================================!
       subroutine MXEInitialize
      &  (
-     &  MXE, MD, ED, PD, TSD, QD, problem, du, precdeg, unsteady, 
-     &  mixed, regularized, rparam, TimeScheme, OptVar, ProjDim, err
+     &  MXE, MD, ED, PD, QD, problem, du, precdeg, unsteady, 
+     &  mixed, regularized, rparam, OptVar, ProjDim, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -192,7 +181,6 @@
       type(MeshData), pointer, intent(inout)          :: MD
       type(ElementData), pointer, intent(inout)       :: ED
       type(MXPhysicsData), pointer, intent(inout)     :: PD
-      type(TimeSchemeData), pointer, intent(inout)    :: TSD
       type(QuadratureData), pointer, intent(inout)    :: QD
       character(len=*), intent(in)                    :: problem
       double precision, intent(in)                    :: du
@@ -201,7 +189,6 @@
       logical, intent(in)                             :: mixed
       logical, intent(in)                             :: regularized
       double precision, intent(in)                    :: rparam
-      character(len=*), intent(in)                    :: TimeScheme
       integer, intent(out)                            :: ProjDim
       logical, dimension(12), intent(out)             :: OptVar
       integer, intent(out)                            :: err
@@ -313,19 +300,8 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Donnees physiques => NULL()')
       endif
-      
-! CONNECTION A LA STRUCTURE D'INTEGRATION EN TEMPS
-      if(associated(TSD))then 
-         if(isTimeSchemeInitialized(TSD))then 
-            MXE%TSD => TSD
-         else
-            err = FAILURE()
-            call WriteErrMessage(err, from, 'Maillage non initialise')
-         endif
-      else
-         err = FAILURE()
-         call WriteErrMessage(err, from, 'Maillage => NULL()')
-      endif
+      deallocate(tocheck)
+      nullify(tocheck)
       
 ! CONNECTION AUX DONNEES D'INTEGRATION NUMERIQUE
       if(associated(QD))then 
@@ -358,8 +334,6 @@
       
 ! INTEGRATION EN TEMPS
       MXE%unsteady      = unsteady
-      MXE%TIMESCHEME0   = TIMESCHEME
-      MXE%TIMESCHEME    = TIMESCHEME
       
 ! STABILISATION
       MXE%mixed         = mixed
@@ -453,7 +427,6 @@
       nullify(MXE%ED)
       nullify(MXE%MD)
       nullify(MXE%PD)
-      nullify(MXE%TSD)
       nullify(MXE%QD)
       
       nullify(MXE%Quad3D)
@@ -1026,8 +999,7 @@
 !======================================================================!
       subroutine MXEAssemblySetup
      &  (
-     &  MXE, e, time, SOL, SOLi, SOLii, SOLiii, SOLiv, PERM, diff, 
-     &  dSOL, err
+     &  MXE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -1035,10 +1007,8 @@
       integer, intent(in)                          :: e
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
-      double precision, dimension(:), intent(in)   :: SOLi
-      double precision, dimension(:), intent(in)   :: SOLii
-      double precision, dimension(:), intent(in)   :: SOLiii
-      double precision, dimension(:), intent(in)   :: SOLiv
+      double precision, dimension(:), intent(in)   :: dSOLdt
+      double precision                             :: SOLdt
       integer, dimension(:), intent(in)            :: PERM
       logical, intent(in)                          :: diff
       double precision, dimension(:), intent(inout):: dSOL 
@@ -1116,38 +1086,9 @@
 
 ! CAS TRANSITOIRE
          if(MXE%unsteady)then
-            call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOLi,MXE%Hi,err)
-
-            if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
-     &         trim(MXE%TIMESCHEME) == 'ABDF2'.or.
-     &         trim(MXE%TIMESCHEME) == 'BDF3' .or.
-     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
-               call getElVarCoef
-     &         (
-     &         MXE%ED,'H',MXE%elNumbr,SOLii,MXE%Hii,err
-     &         )
-            endif
-            
-            if(trim(MXE%TIMESCHEME) == 'BDF3' .or.
-     &         trim(MXE%TIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         MXE%ED,'H',MXE%elNumbr,SOLiii,MXE%Hiii,err
-     &         )
-            endif
-            
-            if(trim(MXE%TIMESCHEME) == 'BDF4')then
-               call getElVarCoef
-     &         (
-     &         MXE%ED,'H',MXE%elNumbr,SOLiv,MXE%Hiv,err
-     &         )
-            endif
-
-! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call TimeDiff
+            call getElVarCoef
      &      (
-     &      MXE%TSD, HNBELDOF, MXE%H, MXE%Hi, MXE%Hii, MXE%Hiii,  
-     &      MXE%Hiv, MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
+     &      MXE%ED,'H',MXE%elNumbr,dSOLdt,MXE%DHDT,err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
@@ -1192,101 +1133,21 @@
             j = MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      MXE%ED, 'H1', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
+     &      MXE%ED, 'H1', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
      &      )
          
             i =   MXE%nbPhiH + 1
             j = 2*MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      MXE%ED, 'H2', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
+     &      MXE%ED, 'H2', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
      &      )
          
             i = 2*MXE%nbPhiH + 1
             j = 3*MXE%nbPhiH
             call getElVarCoef
      &      (
-     &      MXE%ED, 'H3', MXE%elNumbr, SOLi, MXE%Hi(i:j), err
-     &      )
-
-            if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
-     &         trim(MXE%TIMESCHEME) == 'ABDF2'.or.
-     &         trim(MXE%TIMESCHEME) == 'BDF3' .or.
-     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
-               i = 1
-               j = MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H1', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
-     &         )
-         
-               i =   MXE%nbPhiH + 1
-               j = 2*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H2', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
-     &         )
-         
-               i = 2*MXE%nbPhiH + 1
-               j = 3*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H3', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
-     &         )
-            endif
-            
-            if(trim(MXE%TIMESCHEME) == 'BDF3' .or.
-     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
-               i = 1
-               j = MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H1', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
-     &         )
-         
-               i =   MXE%nbPhiH + 1
-               j = 2*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H2', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
-     &         )
-         
-               i = 2*MXE%nbPhiH + 1
-               j = 3*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H3', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
-     &         )
-            endif
-            
-            if(trim(MXE%TIMESCHEME) == 'BDF4' )then
-               i = 1
-               j = MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H1', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
-     &         )
-         
-               i =   MXE%nbPhiH + 1
-               j = 2*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H2', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
-     &         )
-         
-               i = 2*MXE%nbPhiH + 1
-               j = 3*MXE%nbPhiH
-               call getElVarCoef
-     &         (
-     &         MXE%ED, 'H3', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
-     &         )
-            endif
-
-! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
-            call TimeDiff
-     &      (
-     &      MXE%TSD, 3*MXE%nbPhiH, MXE%H, MXE%Hi, MXE%Hii, MXE%Hiii, 
-     &      MXE%Hiv, MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
+     &      MXE%ED, 'H3', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
@@ -1361,12 +1222,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  VectEddyCurrent(MXE, time, buildmat, diff, err)
+      subroutine  VectEddyCurrent(MXE, time, dt, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
       type(MXEData), intent(inout)              :: MXE
       double precision, intent(in)              :: time
       logical, intent(in)                       :: buildMat
+      double precision, intent(in)              :: dt
       logical, intent(in)                       :: diff
       integer, intent(out)                      :: err
 
@@ -1403,7 +1265,7 @@
       if(MXE%unsteady) then
          call VectMassH
      &   (
-     &   MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH, MXE%Hdt, 
+     &   MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH, dt, 
      &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
      &   buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )      
@@ -1415,11 +1277,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine  NodalEddyCurrent(MXE, time, buildmat, diff, err)
+      subroutine  NodalEddyCurrent(MXE, time, dt, buildmat, diff, err)
       implicit none 
 ! ARGUMENT(S)
       type(MXEData), intent(inout)              :: MXE
       double precision, intent(in)              :: time
+      double precision, intent(in)              :: dt
       logical, intent(in)                       :: buildMat
       logical, intent(in)                       :: diff
       integer, intent(out)                      :: err
@@ -1457,7 +1320,7 @@
       if(MXE%unsteady) then
          call NodalMassH
      &   (
-     &   MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, MXE%Hdt, 
+     &   MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, dt, 
      &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, 
      &   buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )   
@@ -1474,7 +1337,7 @@
 !======================================================================!
       subroutine MXEAssembly
      &  (
-     &  MXE, time, SOL, SOLi, SOLii, SOLiii, SOLiv, pkrylov, diff, 
+     &  MXE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, 
      &  buildMat, PERM, AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
@@ -1482,10 +1345,8 @@
       type(MXEData), intent(inout)                 :: MXE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(in)   :: SOLi
-      double precision, dimension(:), intent(in)   :: SOLii
-      double precision, dimension(:), intent(in)   :: SOLiii
-      double precision, dimension(:), intent(in)   :: SOLiv
+      double precision, dimension(:), intent(in)   :: dSOLdt
+      double precision, intent(in)                 :: SOLdt
       logical, intent(in)                          :: pkrylov
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
@@ -1537,17 +1398,16 @@
 ! INITIALISATION DES DONNES LOCALES
          call MXEAssemblySetup
      &   (
-     &   MXE, e, time, SOL, SOLi, SOLii, SOLiii, SOLiv, PERM, diff, 
-     &   dSOL, err
+     &   MXE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )  
 
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
          select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
-            call VectEddyCurrent(MXE, time, buildmat, diff, err)
+            call VectEddyCurrent(MXE, time, SOLdt, buildmat, diff, err)
             
          case ('NODAL_EDDY_CURRENT')   
-            call NodalEddyCurrent(MXE, time, buildmat, diff, err)
+            call NodalEddyCurrent(MXE, time, SOLdt, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
@@ -1684,11 +1544,12 @@ CONTRAITES DE DEBITS
 !======================================================================!
       subroutine MXEWriteSolution
      &  (
-     &  MXE, filename, maxTimeStep, iterNb, time, SOL, err, restart
+     &  MXE, TSD, filename, maxTimeStep, iterNb, time, SOL, err, restart
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MXEData), intent(inout)                    :: MXE
+      type(TimeSchemeData), intent(in)                :: TSD
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(in)                             :: iterNb
@@ -1958,7 +1819,7 @@ CONTRAITES DE DEBITS
                enddo                          
             endif                    
 !             
-! !  LE TENSEUR DU TAUX DES DEFORMATIONS
+! !  LE TEMXEUR DU TAUX DES DEFORMATIONS
 !             if(MXE%OptVar(10))then 
 ! ! COMPOSANTE 12            
 ! ! INTEGRATION
@@ -2083,7 +1944,7 @@ CONTRAITES DE DEBITS
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(MXE%TSD, dt0, dt1, err)
+      call getDT0DT1(TSD, dt0, dt1, err)
 
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt0
@@ -2480,55 +2341,22 @@ CONTRAITES DE DEBITS
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine MXETimeStepInitialize
-     &   (
-     &   MXE, Dn, SOL, SOLi, SOLii, SOLiii, SOLiv, SOLp, err
-     &   )
+      subroutine MXETimeStepInitialize(MXE, SOL, dSOLdt, SOLdt, err)
       implicit none 
 ! ARGUMENTS
       type(MXEData) , intent(inout)                :: MXE
-      double precision, dimension(:), intent(inout):: Dn
       double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: SOLi
-      double precision, dimension(:), intent(inout):: SOLii
-      double precision, dimension(:), intent(inout):: SOLiii
-      double precision, dimension(:), intent(inout):: SOLiv
-      double precision, dimension(:), intent(inout):: SOLp
+      double precision, dimension(:), intent(inout):: dSOLdt
+      double precision                             :: SOLdt
       integer, intent(out)                         :: err
 
 ! VARIABLES
-      integer                                   :: N
-      integer                                   :: LBND
-      integer                                   :: IBND
-      integer                                   :: UBND
-      integer                                   :: nbUnknown
-      integer                                   :: nbDOF
 
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
       from = 'MXETimeStepInitialize'      
-      
-! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(MXE%MD, err)
-      nbUnknown = getMeshVarNbUnknown(MXE%MD, '', err)    
-      
-! INITIALISATION DE SOL 
-      LBND = 1
-      UBND = nbDOF
-      N    = nbDOF
-      call TimeSchemeUpdate
-     &   (
-     &   MXE%TSD, N, 0, MXE%TIMESCHEME, Dn, SOLp, SOL, SOLi, 
-     &   SOLii, SOLiii, SOLiv, err
-     &   )
-      
-! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER
-      call SwitchTimeScheme
-     &   (
-     &   MXE%TIMESCHEME0, MXE%TIMESCHEME, 0
-     &   )
       
       err = OK()
       return
@@ -2538,91 +2366,27 @@ CONTRAITES DE DEBITS
 !======================================================================! 
       subroutine MXETimeStepUpdate
      &   (
-     &   MXE, time, timeStep, Dn, SOL, SOLi, SOLii, SOLiii, SOLiv, SOLp, 
-     &   reallocMat, err
+     &   MXE,time,SOL,dSOLdt,realloc,err
      &   )
       implicit none 
 ! ARGUMENTS
       type(MXEData) , intent(inout)                :: MXE
       double precision, intent(in)                 :: time
-      integer, intent(in)                          :: timeStep
-      double precision, dimension(:), intent(inout):: Dn
       double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: SOLi
-      double precision, dimension(:), intent(inout):: SOLii
-      double precision, dimension(:), intent(inout):: SOLiii
-      double precision, dimension(:), intent(inout):: SOLiv
-      double precision, dimension(:), intent(inout):: SOLp
-      logical, intent(out)                         :: reallocMat
+      double precision, dimension(:), intent(inout):: dSOLdt
+      logical, intent(out)                         :: realloc
       integer, intent(out)                         :: err
 
 ! VARIABLES
-      integer                                   :: i
-      integer                                   :: N
-      integer                                   :: LBND
-      integer                                   :: IBND
-      integer                                   :: UBND
-      integer                                   :: nbUnknown
-      integer                                   :: nbDOF
-      double precision                          :: ddum
-      double precision                          :: ti, tf
       
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message = ''     
       
 ! INITIALISATION
       from = 'MXETimeStepUpdate'   
-      
-! RECCUPERATION DE DONNEES
-      nbDOF     = getMeshNbDOF(MXE%MD, err)
-      nbUnknown = getMeshVarNbUnknown(MXE%MD, '', err)         
-      
-! MISE-A-JOUR DU PAS DE TEMPS
-      if(getVarDOF(MXE%ED,'H',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
-         
-      elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
-      endif
-      
-      N = UBND - LBND + 1
-
-      if(trim(MXE%TIMESCHEME) == 'ABDF2' .and. N > 0) then
-         call evalUp
-     &   (
-     &   MXE%TSD, N, SOL(LBND:UBND), SOLi(LBND:UBND), 
-     &   SOLii(LBND:UBND), SOLiii(LBND:UBND), SOLiv(LBND:UBND), 
-     &   SOLp(LBND:UBND), err
-     &   )
-
-         if(timeStep > 1)then
-            call TimeStepUpdate
-     &      (
-     &      MXE%TSD, N, Dn(LBND:UBND), SOLp(LBND:UBND), 
-     &      SOL(LBND:UBND), err
-     &      )
-         endif
-      endif      
-
-! MISE A JOUR DE SOL AUX TEMPS n+1, n et n-1
-      if(getVarDOF(MXE%ED,'H',err) > 0)then
-      call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
-         
-      elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
-      endif
-      
-      N = UBND - LBND + 1
-
-      call TimeSchemeUpdate
-     &  (
-     &  MXE%TSD, N, timeStep, MXE%TIMESCHEME, Dn(LBND:UBND), 
-     &  SOLp(LBND:UBND), SOL(LBND:UBND), SOLi(LBND:UBND), 
-     &  SOLii(LBND:UBND), SOLiii(LBND:UBND), SOLiv(LBND:UBND), err
-     &  )
 
 ! MISE-A-JOURS 
-      reallocMat = .false.
+      realloc = .false.
    
       
 ! A VENIR
@@ -2634,12 +2398,6 @@ CONTRAITES DE DEBITS
 !          call WriteErrMessage(err,from, message)
 !          return
 !       endif   
-
-! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      call SwitchTimeScheme
-     &   (
-     &   MXE%TIMESCHEME0, MXE%TIMESCHEME, timeStep
-     &   )
       
       err = OK()
       return

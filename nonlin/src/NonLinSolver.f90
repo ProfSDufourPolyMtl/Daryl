@@ -62,6 +62,8 @@
 
 ! DONNEES DU PROBLEME
       logical                                   :: unsteady     =.false.
+      character(len=8)                          :: TimeScheme   ='EULER'
+      character(len=8)                          :: TimeScheme0  ='EULER'
       integer                                   :: timeStep     = 0
       integer                                   :: maxTimeStep  = 0
       
@@ -97,13 +99,15 @@
       type(Matrix)                              :: PMat
       
       integer                                   :: nbDOF       = 0
+      double precision                          :: SOLdt       = 1.0d0
       double precision, dimension(:), pointer   :: SOL         => NULL()
+      double precision, dimension(:), pointer   :: dSOLdt      => NULL()
       double precision, dimension(:), pointer   :: SOLi        => NULL()
       double precision, dimension(:), pointer   :: SOLii       => NULL()
       double precision, dimension(:), pointer   :: SOLiii      => NULL()
       double precision, dimension(:), pointer   :: SOLiv       => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
-      double precision, dimension(:), pointer   :: SOLp        => NULL()
+      double precision, dimension(:), pointer   :: SOLGuess    => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
       double precision,dimension(:),pointer     :: Dn          => NULL()
 
@@ -221,8 +225,6 @@
       logical                                   :: NSPstabilize
       character(len=8)                          :: NSPstabType      
       logical                                   :: NSmultiPhase
-      character(len=8)                          :: NStimeScheme
-      character(len=8)                          :: TRtimeScheme
       logical, dimension(12)                    :: NSOptVar  
       logical                                   :: NSDG
       character(len=8)                          :: NSElementType
@@ -285,9 +287,9 @@
      &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NSTIMESCHEME, 
-     &   TRTIMESCHEME, dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, 
-     &   NSElementType, NSFluxType, err
+     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
+     &   dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, NSElementType, 
+     &   NSFluxType, err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -391,15 +393,15 @@
 
          call NSEInitialize
      &   (
-     &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%TSD, NLS%QD, problem, 
+     &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%QD, problem, 
      &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
      &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
      &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
      &   NSlambda, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt, 
      &   NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, NSUstabType, 
      &   NSTstabilize, NSTstabType, NSFstabilize, NSFstabType, 
-     &   NSPstabilize, NSPstabType, du, precdeg, unsteady, NStimeScheme, 
-     &   TRtimeScheme, NSOptVar, ProjDim, err
+     &   NSPstabilize, NSPstabType, du, precdeg, unsteady, NSOptVar, 
+     &   ProjDim, err
      &   )
          if(err /= 0) stop
      
@@ -519,9 +521,9 @@
 
          call MXEInitialize
      &   (
-     &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
+     &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%QD, 
      &   problem, du, precdeg, unsteady, MXmixed, MXregularized,  
-     &   MXeps,TimeScheme, MXOptVar, ProjDim, err
+     &   MXeps, MXOptVar, ProjDim, err
      &   )
          if(err /= 0) stop
       end select
@@ -544,6 +546,7 @@
       NLS%maxNewton      = maxNewton
       NLS%duTol          = duTol
       NLS%resTol         = resTol
+      NLS%TimeScheme     = trim(TimeScheme)
       NLS%maxTimeStep    = maxTimeStep
       NLS%ProjDim        = 0
       NLS%time           = 0.0d0
@@ -557,12 +560,13 @@
 
 ! ON EN ALLOUE UN PEU PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
       if(err == 0) allocate(NLS%SOL(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%dSOLdt(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLi(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLii(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLiii(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLiv(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLp(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLGuess(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%Dn(NLS%nbDOF), stat=err)     
       if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
       if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
@@ -577,8 +581,6 @@
       do i = 1, NLS%nbUnknown 
          NLS%PERM(i)  = i
       enddo  
-
-
       NLS%INITIALIZED  =.true.  
       
 ! ECRITUDE DE LA PARTIE STATIQUE DE LA SORTIE GENERIQUE DE DARYL   
@@ -610,8 +612,8 @@
      &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, NStimeScheme,
-     &   TRtimeScheme, dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
+     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme,
+     &   dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
      &   )
       case('MXE')
          call MXWriteDataLog
@@ -620,7 +622,7 @@
      &   MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, 
      &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
      &   maxTol, maxPicard, maxNewton, duTol, resTol, du, precdeg, 
-     &   TIMESCHEME, dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
+     &   TimeScheme, dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
      &   )
 
       end select
@@ -629,7 +631,7 @@
      &   '|                                                           |'
       write(IOS_STDOUT,'(a)') 
      &   '|___________________________________________________________|'
-     
+
       err = OK()
       return
       end subroutine NLSInitialize
@@ -682,24 +684,25 @@
       call ElementFinalize(NLS%ED,err)
 
 ! DESALLOCATION LOCALE
-      if(associated(NLS%QD))     deallocate(NLS%QD)
-      if(associated(NLS%TSD))    deallocate(NLS%TSD)
-      if(associated(NLS%MXE))    deallocate(NLS%MXE)
-      if(associated(NLS%MXPD))   deallocate(NLS%MXPD)
-      if(associated(NLS%NSE))    deallocate(NLS%NSE)
-      if(associated(NLS%NSPD))   deallocate(NLS%NSPD)
-      if(associated(NLS%MD))     deallocate(NLS%MD)
-      if(associated(NLS%ED))     deallocate(NLS%ED)
-      if(associated(NLS%SOL))    deallocate(NLS%SOL)
-      if(associated(NLS%SOLi))   deallocate(NLS%SOLi)
-      if(associated(NLS%SOLii))  deallocate(NLS%SOLii)
-      if(associated(NLS%SOLiii))  deallocate(NLS%SOLiii)
-      if(associated(NLS%SOLiv))  deallocate(NLS%SOLiv)
-      if(associated(NLS%dSOL))    deallocate(NLS%dSOL)
-      if(associated(NLS%SOLp))   deallocate(NLS%SOLp)
-      if(associated(NLS%Dn))     deallocate(NLS%Dn)
-      if(associated(NLS%RHS))     deallocate(NLS%RHS)
-      if(associated(NLS%PERM))   deallocate(NLS%PERM)
+      if(associated(NLS%QD))        deallocate(NLS%QD)
+      if(associated(NLS%TSD))       deallocate(NLS%TSD)
+      if(associated(NLS%MXE))       deallocate(NLS%MXE)
+      if(associated(NLS%MXPD))      deallocate(NLS%MXPD)
+      if(associated(NLS%NSE))       deallocate(NLS%NSE)
+      if(associated(NLS%NSPD))      deallocate(NLS%NSPD)
+      if(associated(NLS%MD))        deallocate(NLS%MD)
+      if(associated(NLS%ED))        deallocate(NLS%ED)
+      if(associated(NLS%SOL))       deallocate(NLS%SOL)
+      if(associated(NLS%dSOLdt))    deallocate(NLS%dSOLdt)
+      if(associated(NLS%SOLi))      deallocate(NLS%SOLi)
+      if(associated(NLS%SOLii))     deallocate(NLS%SOLii)
+      if(associated(NLS%SOLiii))    deallocate(NLS%SOLiii)
+      if(associated(NLS%SOLiv))     deallocate(NLS%SOLiv)
+      if(associated(NLS%dSOL))      deallocate(NLS%dSOL)
+      if(associated(NLS%SOLGuess))  deallocate(NLS%SOLGuess)
+      if(associated(NLS%Dn))        deallocate(NLS%Dn)
+      if(associated(NLS%RHS))       deallocate(NLS%RHS)
+      if(associated(NLS%PERM))      deallocate(NLS%PERM)
       
       
       nullify(NLS%QD)
@@ -711,12 +714,13 @@
       nullify(NLS%MD)
       nullify(NLS%ED)
       nullify(NLS%SOL)
+      nullify(NLS%dSOLdt)
       nullify(NLS%SOLi)
       nullify(NLS%SOLii)
       nullify(NLS%SOLiii)
       nullify(NLS%SOLiv)
       nullify(NLS%dSOL)
-      nullify(NLS%SOLp)
+      nullify(NLS%SOLGuess)
       nullify(NLS%Dn)
       nullify(NLS%RHS)
       nullify(NLS%PERM)
@@ -751,18 +755,17 @@
       case('NSE')
          call NSEAssembly
      &   (
-     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
-     &   NLS%SOLiv, NLS%pkrylov,NLS%diff, NLS%buildMat, NLS%PERM, 
-     &   NLS%AMat, NLS%PMat,NLS%dSOL, NLS%RHS, err
+     &   NLS%NSE, NLS%time, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, NLS%pkrylov,
+     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
+     &   NLS%RHS, err
      &   )      
-
      
       case('MXE')
          call MXEAssembly
      &   (
-     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
-     &   NLS%SOLiv, NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, 
-     &   NLS%AMat, NLS%PMat,NLS%dSOL, NLS%RHS, err
+     &   NLS%MXE, NLS%time, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, NLS%pkrylov, 
+     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
+     &   NLS%RHS, err
      &   )
       case default
          err = INVALID_ARG_ERR()
@@ -1079,15 +1082,6 @@
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
             
-!             filename = 'RHS'
-!             open(unit=IOS_VAR, file=trim(filename), action='write')
-!             do a = 1, size(NLS%RHS) ! Debug
-!               write(IOS_VAR,'(E23.16)') NLS%RHS(a)
-!             end do 
-
-!             close(IOS_VAR) ! debug
-
-
             NLS%dSOL = 0.0d0
             call LinSolve
      &      (
@@ -1194,8 +1188,6 @@
             call cpu_time(time=tf)
             if(IOS_STATISTICS) 
      &      call runtime('Resolution lineaire', ti, tf)
-
-
 
 ! MISE-A-JOUR DE LA SOLUTION
             call NLSSolutionUpdate(NLS,err)
@@ -1463,21 +1455,40 @@
       from = 'NLSTimeStepInitialize'
       message = ''
       
+      
+! INITIALISATION
+      NLS%TimeScheme0 = trim(NLS%TimeScheme)
+     
+! INITIALISATION DE SOL 
+      call TimeSchemeUpdate
+     &   (
+     &   NLS%TSD, NLS%nbDOF, 0, NLS%TimeScheme, NLS%Dn, NLS%SOLGuess, 
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, err
+     &   )
+        
+! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER (NE PAS DEPLACER!!!)
+      call SwitchTimeScheme(NLS%TimeScheme0, NLS%TimeScheme, 0)     
+     
+! CALCUL DE L'APPROXIMATION DE DSOLDT
+      call TimeDiff
+     &   (
+     &   NLS%TSD, NLS%nbDOF, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, NLS%TIMESCHEME, NLS%dSOLdt, NLS%SOLdt, err
+     &   )
+      
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
       case('NSE')
          call NSETimeStepInitialize
      &   (
-     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
-     &   NLS%SOLiv, NLS%SOLp, err
+     &   NLS%NSE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
      &   )
          if(err /= 0) return
          
       case('MXE')
          call MXETimeStepInitialize
      &   (
-     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
-     &   NLS%SOLiv, NLS%SOLp, err
+     &   NLS%MXE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
      &   )
          if(err /= 0) return
          
@@ -1511,14 +1522,25 @@
 ! INITIALISATION
       from = 'NLSTimeStepUpdate'
       message = ''
-      
+
+! MISES A JOUR DES SOLUTIONS
+! INITIALISATION DE SOL 
+      call TimeSchemeUpdate
+     &   (
+     &   NLS%TSD, NLS%nbDOF, NLS%timeStep, NLS%TimeScheme, NLS%Dn, 
+     &   NLS%SOLGuess, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, err
+     &   )     
+     
+! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
+      call SwitchTimeScheme(NLS%TimeScheme0,NLS%TimeScheme,NLS%timeStep)
+          
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
       case('NSE')
          call NSETimeStepUpdate
      &   (
-     &   NLS%NSE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
+     &   NLS%NSE, NLS%time, NLS%SOL, NLS%dSOLdt, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
@@ -1549,8 +1571,7 @@
       case('MXE')
          call MXETimeStepUpdate
      &   (
-     &   NLS%MXE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
+     &   NLS%MXE, NLS%time, NLS%SOL, NLS%dSOLdt, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
@@ -1611,16 +1632,16 @@
       case('NSE')
          call NSEWriteSolution
      &   (
-     &   NLS%NSE, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
-     &   NLS%time, NLS%SOL, err
+     &   NLS%NSE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
+     &   NLS%timeStep, NLS%time, NLS%SOL, err
      &   )
          if(err /= 0) return
          
       case('MXE')
          call MXEWriteSolution
      &   (
-     &   NLS%MXE, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
-     &   NLS%time, NLS%SOL, err
+     &   NLS%MXE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
+     &   NLS%timeStep, NLS%time, NLS%SOL, err
      &   )
          if(err /= 0) return
          

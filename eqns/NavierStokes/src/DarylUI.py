@@ -1081,7 +1081,7 @@ class DarylDisplay:
 	def unsteady_Option(self):
 		UNSTEADY     = []
 		NSTIMESCHEME = []
-		TRTIMESCHEME = []
+		#TRTIMESCHEME = []
 		
 		unsteady=urwid.CheckBox("ECOULEMENT TRANSITOIRE", self.unsteady.upper()=='.TRUE.', False,
 		on_state_change=self.set_unsteady_event)
@@ -1112,38 +1112,38 @@ class DarylDisplay:
 		self.set_NSTimeScheme_event)
 		self.NSTimeScheme_buttons.append( NSTimeScheme6 )
 		
-		TRTimeSchemeTitle=urwid.Text( [('important',"EQUATION DE TRANSPORT")])
-		TRTimeScheme1 = self.create_radio_button(TRTIMESCHEME, 'EULER', self.TRTimeScheme.upper()=='EULER', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme1 )
+		#TRTimeSchemeTitle=urwid.Text( [('important',"EQUATION DE TRANSPORT")])
+		#TRTimeScheme1 = self.create_radio_button(TRTIMESCHEME, 'EULER', self.TRTimeScheme.upper()=='EULER', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme1 )
 		
-		TRTimeScheme2 = self.create_radio_button(TRTIMESCHEME, 'IMR', self.TRTimeScheme.upper()=='IMR', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme2 )
+		#TRTimeScheme2 = self.create_radio_button(TRTIMESCHEME, 'IMR', self.TRTimeScheme.upper()=='IMR', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme2 )
 		
-		TRTimeScheme3 = self.create_radio_button(TRTIMESCHEME, 'BDF2', self.TRTimeScheme.upper()=='BDF2', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme3 )
+		#TRTimeScheme3 = self.create_radio_button(TRTIMESCHEME, 'BDF2', self.TRTimeScheme.upper()=='BDF2', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme3 )
 		
-		TRTimeScheme4 = self.create_radio_button(TRTIMESCHEME, 'ABDF2', self.TRTimeScheme.upper()=='ABDF2', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme4 )
+		#TRTimeScheme4 = self.create_radio_button(TRTIMESCHEME, 'ABDF2', self.TRTimeScheme.upper()=='ABDF2', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme4 )
 		
-		TRTimeScheme5 = self.create_radio_button(TRTIMESCHEME, 'BDF3', self.TRTimeScheme.upper()=='BDF3', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme5 )
+		#TRTimeScheme5 = self.create_radio_button(TRTIMESCHEME, 'BDF3', self.TRTimeScheme.upper()=='BDF3', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme5 )
 		
-		TRTimeScheme6 = self.create_radio_button(TRTIMESCHEME, 'BDF4', self.TRTimeScheme.upper()=='BDF4', 
-		self.set_TRTimeScheme_event)
-		self.TRTimeScheme_buttons.append( TRTimeScheme6 )
+		#TRTimeScheme6 = self.create_radio_button(TRTIMESCHEME, 'BDF4', self.TRTimeScheme.upper()=='BDF4', 
+		#self.set_TRTimeScheme_event)
+		#self.TRTimeScheme_buttons.append( TRTimeScheme6 )
 		
 		pile1 = urwid.Pile([unsteady], focus_item=0)
-		pile2 = urwid.Pile([NSTimeSchemeTitle, NSTimeScheme1, NSTimeScheme2, NSTimeScheme3, NSTimeScheme4, NSTimeScheme5, NSTimeScheme6], 
+		pile2 = urwid.Pile([BlankTitle, NSTimeScheme1, NSTimeScheme2, NSTimeScheme3, NSTimeScheme5, NSTimeScheme6], 
 		focus_item=1)
-		pile3 = urwid.Pile([TRTimeSchemeTitle, TRTimeScheme1, TRTimeScheme2, TRTimeScheme3, TRTimeScheme4, TRTimeScheme5, TRTimeScheme6], 
-		focus_item=1)
+		#pile3 = urwid.Pile([TRTimeSchemeTitle, TRTimeScheme1, TRTimeScheme2, TRTimeScheme3, TRTimeScheme4, TRTimeScheme5, TRTimeScheme6], 
+		#focus_item=1)
 
-		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
+		unsteady = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)
 		
 		return unsteady
 	
