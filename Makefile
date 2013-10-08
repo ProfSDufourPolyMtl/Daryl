@@ -7,13 +7,14 @@ default: deps pstprc daryl
 
 deps: 
 	(cd dep/Sundials; ./configure --prefix=$(shell pwd)/dep/Subdials_lib/; make; make install)
-	(cd dep/MPICH; make)
+	# (cd dep/MPICH; make)
 	(cd dep/ANN; make unix-g++)
 	(cd dep/metis; make)
 #	(cd dep/ParMetisSrc; make config; make install)
 	(cd dep/SuiteSparse; make)
 	(cd dep/HSL/src; make)
 	(cd dep/BLAS/BLAS; make)
+	(cd dep/lapack; make)
 
 daryl: 
 	(cd global/src; make clean; make)
@@ -39,13 +40,14 @@ pstprc:
 
 clean:
 	(cd dep/Sundials; make clean)
-	(cd dep/MPICH; make clean)
+	# (cd dep/MPICH; make clean)
 	(cd dep/ANN; make clean)
 	(cd dep/metis; make clean)
 #	(cd dep/ParMetisSrc; make distclean)
 	(cd dep/SuiteSparse; make clean)
 	(cd dep/HSL/src; make clean)
 	(cd dep/BLAS/BLAS; make clean)
+	(cd dep/lapack; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make clean)
 	(cd linalg/src; make clean)
@@ -59,13 +61,14 @@ clean:
 
 purge:
 	(cd dep/Sundials; make clean; make uninstall)
-	(cd dep/MPICH; make purge)
+	# (cd dep/MPICH; make purge)
 	(cd dep/ANN; make realclean)
 	(cd dep/metis; make realclean)
 #	(cd dep/ParMetisSrc; make uninstall; make distclean)
 	(cd dep/SuiteSparse; make purge)
 	(cd dep/HSL/src; make purge)
 	(cd dep/BLAS/BLAS; make clean)
+	(cd dep/lapack; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make purge)
 	(cd linalg/src; make purge)
