@@ -1301,6 +1301,114 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine DLUITERREF(D, W1, W2, M, x, b, n, tol, err)
+!  ITERATIVE REFINEMENT OF JAMES H. WILKINSON
+!     ARGUMENTS : 
+!                 D EST LA DIMENSION DE LA MATRICE
+!                 W1, W2 SONT DES VECTEURS DE TRAVAIL
+!                 M EST LA FACTORISATION LU DE LA MATRICE 
+!                 x EST LA SOLUTION
+!                 b EST LE MEMBRE DE DROITE
+!                 n EST LE NOMBRE D'ITERATION MAXIMUM
+!                 tol EST LA TOLERANCE SUR LA NORME INFINI DU RESIDU
+      implicit none 
+
+! ARGUMENTS
+      integer, intent(in)                             :: D
+      double precision, dimension(:), intent(inout)   :: W1
+      double precision, dimension(:), intent(inout)   :: W2
+      double precision, dimension(:,:), intent(in)    :: M
+      double precision, dimension(:), intent(inout)   :: x
+      double precision, dimension(:), intent(in)      :: b
+      integer, intent(in)                             :: n
+      double precision, intent(in)                    :: tol
+      integer, intent(out)                            :: err
+
+! VARIABLE
+      integer                                   :: i
+      integer                                   :: j
+      double precision                          :: norm
+
+! INITIALISATION
+      W1 = 1.0d0
+      W2 = 0.0d0
+      i = 0
+      norm = 1.0d0
+
+! RESOLUTION LU STANDARD
+      call DLUSOLVE(D, M, x, b, err)
+
+! ITERATIVE REFINEMENT ALGORITHM 
+      do while(i < n .and. norm > tol)
+         i = i + 1
+!  1) COMPUTE THE RESIDUAL r = b-Mx_m 
+         do j = 1, D-1
+!       COMPUTE U*x = y
+            W1(j) = sum(M(j,j+1:D)*x(j+1:D)) + x(j)
+!       COMPUTE L*y = r
+            W2(j) = sum(M(j,1:j)*W1(1:j))
+         enddo
+         W1(D) = x(D)
+         W2(D) = sum(M(D,1:D)*W1(1:D))
+
+         W1 = b - W2
+         norm =  DNRMINF(D,W1)
+
+!  2) SOLVE THE SYSTEM
+         call DLUSOLVE(D, M, W2, W1, err)
+
+!  3) ADD THE CORRECTION
+         x = x + W2
+
+      enddo
+
+      err =0 
+
+      end subroutine DLUITERREF
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine RESCALINGELMAT(D, M, L, R, err)
+!     RESCALING DE LA MATRICE 
+!     ARGUMENTS : 
+!                 D EST LA DIMENSION DE LA MATRICE
+!                 M EST LA MATRICE A METTRE A L ECHELLE
+!                 L EST LE VECTEUR REPRESENTANT D_1
+!                 R EST LE VECTEUR REPRESENTANT D_2
+!     ATTENTION :   
+!                 SEULEMENT LA MATRICE EST QUI EST MISE A L ECHELLE. IL
+!                 FAUT FAIRE LES OPERATIONS SUR x et b PAR APRES. 
+      implicit none 
+
+! ARGUMENTS
+      integer, intent(in)                             :: D
+      double precision, dimension(:,:), intent(inout) :: M
+      double precision, dimension(:), intent(inout)   :: L
+      double precision, dimension(:), intent(inout)   :: R
+      integer, intent(out)                            :: err
+
+! VARIABLE
+      integer                                   :: i
+
+! 1) TROUVE LES MAX SUR LES LIGNES ET COLONNES DE M EN VALEUR ABSOLUE
+!     LIGNES
+      L = maxval(abs(M),2)
+      L = sqrt(L)
+!     COLONNES  
+      R = maxval(abs(M),1)
+      R = sqrt(R)
+
+! 2) Application sur M => inv(D1_hat)*M*inv(D2_hat) 
+      do i = 1, D
+         M(1:D,i) = M(:,i)/(L*R(i))
+      enddo
+
+      err =0 
+
+      end subroutine RESCALINGELMAT
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine DLLTFACTORIZE(D,L,err)
       implicit none 
 ! ARGUMENTS

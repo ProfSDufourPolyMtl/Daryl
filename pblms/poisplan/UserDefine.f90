@@ -6,7 +6,9 @@
 !======================================================================!      
       double precision, parameter, private      :: Re    =  1.0d0
       double precision, parameter, private      :: Q     =  0.5d0
-      double precision, parameter, private      :: vTop  =  0.0d0      
+      double precision, parameter, private      :: vTop  =  0.0d0     
+      double precision, parameter, private      :: UDeps        = 1.0d0    
+ 
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
 !======================================================================!
@@ -46,10 +48,16 @@
 ! CORPS DE LA FONCTION
 
 ! ENTREE
-      if(tag == 6 ) then
+      if(tag == 3 ) then !6
          select case(var)
          case('U1')
-            ND = x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx))
+!             ND = 64.0d0*x(3)*(2.0d0-x(3))!x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx)) 
+!             flag = 1
+            if(x(3)<1.0d0)then
+              ND = 64.0d0*x(3)*(1.0d0-x(3))
+            else
+              ND = 64.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
+            endif
             flag = 1
 
          case('U2')
@@ -67,7 +75,7 @@
       endif 
 
 ! SORTIE
-      if(tag == 28)then
+      if(tag == 2)then !28
           select case(var)
           case('U1')
              ND = 0.0d0
@@ -88,11 +96,11 @@
        endif 
 
 ! DESSUS/DESSOUS
-      if(tag == 15)then
+      if(tag == 1)then !15
          select case(var)
          case('U1')
             ND = vTop
-            flag = 1
+            flag = 0
 
            case('U2')
             ND = 0.0d0 
@@ -100,7 +108,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
            case('T')
             ND = 1.0d0
@@ -108,11 +116,11 @@
          end select
       endif 
 
-      if(tag == 23)then
+      if(tag == 4)then !23
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
            case('U2')
             ND = 0.0d0 
@@ -120,7 +128,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
            case('T')
             ND = 0.0d0
@@ -129,11 +137,11 @@
       endif 
 
 ! COTES
-      if(tag == 19 .or. tag == 27) then
+      if(tag == 5 .or. tag == 6) then ! 19 27
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
          case('U2')
             ND = 0.0d0 
@@ -141,7 +149,7 @@
 
          case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
          case('T')
             ND = 0.0d0
@@ -182,12 +190,16 @@
       double precision                          :: NIS
 
 ! VARIABLE(S)
-      
+      double precision                          :: dpdx
+
+      dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
+
 ! CORPS DE LA FONCTION      
       select case(var)
       case('U1')
-         NIS = 0.0D0
-
+!          NIS = 1.0D0
+!          NIS = x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx))
+          NIS = 0.0d0
       case('U2')
          NIS = 0.0D0
 
@@ -201,7 +213,32 @@
          NIS = 0.0d0
 
       case('F')
-         NIS = 0.0d0
+         if(x(1)<1.0d-5)then
+         if(x(3) > UDeps) then
+            NIS=  1.0d0
+
+!             ND = 1.0d0!2.0d0*x(3) + 0.5d0
+!               ND = 0.5d0
+
+         elseif(x(3) <= UDeps) then
+            NIS = 0.0d0
+         
+         endif
+         else 
+            NIS = 0.0D0
+         endif
+
+
+
+
+!          if(x(2)<1.0d-2)then
+!           NIS = 1.0d0
+
+! !           NIS = 2.0d0*x(3) + 0.5d0
+! !             NIS = 0.5d0
+!          else
+!           NIS = 0.0D0
+!          endif
          
       case default
          NIS = 0.0d0
@@ -393,7 +430,7 @@
       double precision, intent(in)              :: t
 
 ! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
-      Gravity = (/0.0d0, 0.0d0, 1.0d1/)
+      Gravity = (/0.0d0, 0.0d0, 0.0d0/)
 
       return
       end function Gravity
@@ -552,34 +589,95 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
+      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
-      double precision, dimension(:,:,:),intent(inout)       :: FlNum
-      double precision, dimension(:),intent(in)              :: x
-      double precision, dimension(:),intent(in)              :: U
-      integer,intent(in)                                     :: face
-      integer,intent(in)                                     :: noeud
-      double precision,intent(in)                            :: t
+      double precision, dimension(:),intent(inout)       :: F
+      integer, intent(in)                                :: tag
+      double precision, dimension(:),intent(in)          :: x
+!       integer,intent(in)                                 :: face
+      integer,intent(in)                                 :: noeud
+      double precision,intent(in)                        :: t
 
 ! VARIABLE(S)
       double precision,parameter                  :: tol        =1d-8
-      double precision,dimension(:),pointer       :: Mat        =>NULL()   
-      double precision                            :: f        
-
-      allocate(Mat(size(U)))
+      double precision                            :: ND        
  
+! INITIALISATION
+      ND = F(noeud)
+
 ! IMPOSITION CONDITION FRONTIERE
-        if(x(2)<x(1))then
-          f = 0.0d0!*x(3)
-        elseif(x(2)>=x(1))then
-          f = 1.0d0
-        endif
+!   ENTREE
+!       if(abs(x(1))<1.0d-8)then
+!          ND = 0.5d0*x(2)/UDeps + 0.5d0
+!       endif
+      if(tag==3)then ! 33
+         if(x(3) > UDeps) then
+            ND =  1.0d0
 
-        Mat = spread(f,1,3)
-        FlNum(:,face,noeud) = U*Mat
+            ND = 1.0d0!2.0d0*x(3) + 0.5d0
+!               ND = 0.5d0
 
-      if(associated(Mat)) deallocate(Mat)
+         elseif(x(3) <= UDeps) then
+            ND = 0.0d0
+!          else
+!             ND = 2.0d0*x(3)/UDeps + 2.0d0
+         endif
+
+
+
+!          write(6,'(a)') 'allo'
+!          if(x(2) > UDeps) then
+!             ND =  1.0d0
+!          elseif(x(2) < -UDeps) then
+!             ND = 0.0d0
+!          else
+!             ND = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+
+
+
+!          if(x(2) > 0.0d0) then
+!             ND =  1.0d0
+!          elseif(x(2) <= 0.0d0) then
+!             ND = 1.0d0!0.0d0
+! !          else
+! !             NIS = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+      endif
+!   ENTREE
+!       if(tag==35)then
+!          if(x(2) > UDeps) then
+!             ND =  1.0d0
+!          elseif(x(2) < -UDeps) then
+!             ND = 0.0d0
+!          else
+!             ND = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+
+
+
+!          if(x(2) > UDeps) then
+!             ND =  1.0d0
+!          elseif(x(2) < -UDeps) then
+!             ND = 0.0d0
+!          else
+!             ND = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+
+
+
+!          if(x(2) > 0.0d0) then
+!             ND =  1.0d0
+!          elseif(x(2) <= 0.0d0) then
+!             ND = 1.0d0!0.0d0
+! !          else
+! !             NIS = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+!       endif
+
+!       f = EXP(x(1)-t)!+x(2)-2.0d0*x(3))
+      F(noeud) = ND 
 
       return
       end subroutine DGBoundaryCdn
@@ -632,7 +730,7 @@
 
       maxF = 1.0d0
       minF = 0.0d0
-      alpha = 0.0d0
+      alpha = 1.0d0
 
       return
       end subroutine parameterSL

@@ -40,12 +40,21 @@ typedef struct
    int            ElNbVect;
    int            ElNbEdgeVect;
    int            ElNbFaceVect;
+   int            ElNbDNode;
+   int            ElNbVertDNode;
+   int            ElNbEdgeDNode;
+   int            ElNbFaceDNode;
+   int            ElNbIntDNode;
 
    int            NbNode;
    int            NbGeoNode;
    int            NbEdgeNode;
    int            NbFaceNode;
    int            NbIntNode;
+   int            NbGeoDNode;
+   int            NbEdgeDNode;
+   int            NbFaceDNode;
+   int            NbIntDNode;
    double       **Coord;
    
    int            NbElement;

@@ -1,9 +1,9 @@
-#CFLAGS = -m64 -O2 -ansi -std=c99 -pedantic
-CFLAGS = -O2 -m64 -traceback -fstack-protector
+CFLAGS = -m64 -O2 -ansi -std=c99 -pedantic
+#CFLAGS = -O2 -m64 -traceback -fstack-protector
 
 LDFLAGS =  
 
-CC 	 = icc
+CC 	 = gcc
 #CC       = gcc
 
 DESTBIN  = ../bin

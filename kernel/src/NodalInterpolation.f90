@@ -82,6 +82,9 @@
          
       case('P1LAGR')
          getNbPhi = 4
+
+      case('P1LAGRDG')
+         getNbPhi = 4
          
       case('P2LAGR')
          getNbPhi = 10              
@@ -129,9 +132,15 @@
          
       case('P1LAGR')
          getPhiDeg = 1
+
+      case('P1LAGRDG')
+         getPhiDeg = 1
          
       case('P2LAGR')
-         getPhiDeg = 2              
+         getPhiDeg = 2   
+
+      case('P2LAGRDG')      
+         getPhiDeg = 2     
 
       case('P1BULLE')
          getPhiDeg = 4
@@ -2630,20 +2639,19 @@
          call WriteErrMessage(err, from)
          return
       endif
-      
+
 ! INITIALISATION
       NI%PhiType   = trim(PhiType)
       NI%nbPhi     = nbPhi
       NI%nbPoint   = nbPoint
       NI%nbPoint0  = nbPoint
       NI%PhiDeg    = getPhiDeg(PhiType,err)
-      
+
       NI%INITIALIZED = .true.
-      
       call evalNI(NI, Point, nbPoint, err)
       call evalNIGrad(NI, Point, nbPoint, err)
       call evalNIHes(NI, Point, nbPoint, err)
-      
+
       err = OK()
       return
       end subroutine newNI
@@ -3051,7 +3059,12 @@
          do k = 1, nbPoint
             call P1LAGR(Point(:,k), NI%Phi(:,k), err)
          enddo
-         
+      
+      case('P1LAGRDG')
+         do k = 1, nbPoint
+            call P1LAGR(Point(:,k), NI%Phi(:,k), err)
+         enddo
+
       case('P2LAGR')
          do k = 1, nbPoint
             call P2LAGR(Point(:,k), NI%Phi(:,k), err)
@@ -3092,7 +3105,6 @@
          call WriteErrMessage(err, 'evalNI')
          return
       end select
-
       err = OK()
       return
       end subroutine evalNI
@@ -3142,7 +3154,12 @@
          do k = 1, nbPoint
             call P1LAGRGrad(Point(:,k), NI%GradPhi(:,:,k), err)
          enddo 
-         
+      
+      case('P1LAGRDG')
+         do k = 1, nbPoint
+            call P1LAGRGrad(Point(:,k), NI%GradPhi(:,:,k), err)
+         enddo 
+
       case('P2LAGR')
          do k = 1, nbPoint
             call P2LAGRGrad(Point(:,k), NI%GradPhi(:,:,k), err)
@@ -3230,6 +3247,11 @@
          enddo
          
       case('P1LAGR')
+         do k = 1, nbPoint
+            call P1LAGRHes(Point(:,k), NI%HesPhi(:,:,:,k), err)
+         enddo
+
+      case('P1LAGRDG')
          do k = 1, nbPoint
             call P1LAGRHes(Point(:,k), NI%HesPhi(:,:,:,k), err)
          enddo
@@ -3321,7 +3343,7 @@
       NI%PhiDeg   = 0
       NI%nbPoint  = 0
       NI%nbPoint0 = 0
-      
+     
       if(associated(NI%Phi))        deallocate(NI%Phi)
       if(associated(NI%GradPhi))    deallocate(NI%GradPhi)
       if(associated(NI%BkGradPhi))  deallocate(NI%BkGradPhi)

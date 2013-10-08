@@ -65,7 +65,7 @@ void transform(double *V1, double *V2, double *V3, double *V4, double Bk[3][3])
 
 
 /*====================================================================*/
-/* Protoypes des fonction de service                                  */
+/* Prototypes des fonction de service                                  */
 /*====================================================================*/
 int NewVariable(var *Variable, FILE *fin);
 int FreeVariable(var *Variable);
@@ -101,12 +101,21 @@ int NewSolution(sol *solution, char const *CoordFile, char const *ConnectFile,
    solution->ElNbVect     = 0;
    solution->ElNbEdgeVect = 0;
    solution->ElNbFaceVect = 0;
-   
+   solution->ElNbDNode    = 0;
+   solution->ElNbVertDNode= 0;
+   solution->ElNbEdgeDNode= 0;
+   solution->ElNbFaceDNode= 0;
+   solution->ElNbIntDNode = 0;
+
    solution->NbNode       = 0;
    solution->NbGeoNode    = 0;
    solution->NbEdgeNode   = 0;
    solution->NbFaceNode   = 0;
-   solution->NbIntNode    = 0;   
+   solution->NbIntNode    = 0;  
+   solution->NbGeoDNode   = 0;
+   solution->NbEdgeDNode  = 0;
+   solution->NbFaceDNode  = 0;
+   solution->NbIntDNode   = 0; 
    solution->Coord        = NULL;
    
    solution->NbElement    = 0;
@@ -187,7 +196,12 @@ int FreeSolution(sol *solution)
    solution->ElNbVect     = 0;
    solution->ElNbEdgeVect = 0;
    solution->ElNbFaceVect = 0;
-   
+   solution->ElNbDNode    = 0;
+   solution->ElNbVertDNode= 0;
+   solution->ElNbEdgeDNode= 0;
+   solution->ElNbFaceDNode= 0;
+   solution->ElNbIntDNode = 0;
+
 /* Desallocation de la table des coordonnees */   
    for(i = 0; i < solution->NbNode; i++)
    {
@@ -200,7 +214,11 @@ int FreeSolution(sol *solution)
    solution->NbGeoNode  = 0;
    solution->NbEdgeNode = 0;
    solution->NbFaceNode = 0;
-   solution->NbIntNode  = 0;  
+   solution->NbIntNode  = 0; 
+   solution->NbGeoDNode = 0;
+   solution->NbEdgeDNode= 0;
+   solution->NbFaceDNode= 0;
+   solution->NbIntDNode = 0;  
    solution->Coord      = NULL;
    
 /* Desallocation de la table de connectivite */  
@@ -309,6 +327,7 @@ int WriteVU(sol *solution, char const *filename)
    strcat(filename_ext,".vu"); 
    
 /* Overture et ecriture du fichier */
+   fout = NULL;
    fout = fopen(filename_ext,"w");
    if(fout == NULL)
    {
@@ -321,18 +340,41 @@ int WriteVU(sol *solution, char const *filename)
    fprintf(fout,"\n");
 /*   fprintf(fout,"\n"); */
 
+
 /* Attribution du type d'element */
    if(solution->ElNbNode == 4 || solution->ElNbNode == 9 || solution->ElNbVect > 0)
    {
       NbNode   = solution->NbGeoNode; 
       ElNbNode = 4;
+
+      // if(solution->ElNbDNode != 0)
+      // {
+      //    NbNode = solution->NbGeoNode + solution->NbElement*solution->ElNbDNode;
+      //    ElNbNode = 4 + solution->ElNbDNode;
+      // }
       strcpy(elType,"LagrTetra04");
    }
    else if(solution->ElNbNode == 5)
    {
       NbNode   = solution->NbNode;
       ElNbNode = solution->ElNbNode;
+      // 
+      // NbNode   = solution->NbGeoNode; 
+      // ElNbNode = 4;
+      // if(solution->ElNbDNode != 0)
+      // {
+      //    NbNode = solution->NbNode + solution->NbElement*solution->ElNbDNode;
+      //    ElNbNode = solution->ElNbNode + solution->ElNbDNode;
+      // }
+      //if(solution->ElNbDNode != 0)
+      //{
+      //   NbNode = solution->NbNode;
+      //   ElNbNode = solution->ElNbNode + solution->ElNbDNode;
+      //}
       strcpy(elType,"LagrTetra05");
+      // 
+      // strcpy(elType,"LagrTetra04");
+
    }
    else if(solution->ElNbNode == 10)
    {
@@ -367,14 +409,28 @@ int WriteVU(sol *solution, char const *filename)
 /* Ecriture de la table de connectivite */  
    fprintf(fout,"CHAMP<int> Connect() =\n");
    fprintf(fout,"{\n");
-     
+
    for(i = 0; i < solution->NbElement; i++)
    {
       for(j = 0; j < ElNbNode-1; j++)
       {
-         fprintf(fout,"%i ",solution->Connect[i][j]);
+         // if(j>=(solution->ElNbNode))
+         // {
+         //    fprintf(fout,"%i ",solution->Connect[i][j]+solution->NbNode-solution->ElNbDNode*solution->NbElement);
+         // }
+         // else
+         // {
+            fprintf(fout,"%i ",solution->Connect[i][j]);
+         // }
       }
-      fprintf(fout,"%i\n",solution->Connect[i][j]);
+      // if(j>=(solution->ElNbNode))
+      // {
+      //    fprintf(fout,"%i\n",solution->Connect[i][j]+solution->NbNode-solution->ElNbDNode*solution->NbElement);
+      // }
+      // else
+      // {
+         fprintf(fout,"%i\n",solution->Connect[i][j]);
+      // }
    }
    fprintf(fout,"};\n\n");
    
@@ -449,9 +505,9 @@ int WriteVU(sol *solution, char const *filename)
          }
 
 /* Ecriture de la premiere composante du vecteur */
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"1");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"1");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"1");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -460,9 +516,9 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"};\n\n");
       
 /* Ecriture de la seconde composante du vecteur */      
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"2");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"2");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"2");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -471,9 +527,9 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"};\n\n");
          
 /* Ecriture de la troisieme composante du vecteur */      
-         strcpy(buffer, solution->Variable[i].Name);
-         strcat(buffer,"3");
-         fprintf(fout,"CHAMP<double> %s() =\n",buffer);
+//          strcpy(buffer, solution->Variable[i].Name);
+//          strcat(buffer,"3");
+         fprintf(fout,"CHAMP<double> %s%s() =\n",solution->Variable[i].Name,"3");
          fprintf(fout,"{\n");
          for(j = 0; j < solution->NbGeoNode; j++)
          {
@@ -489,11 +545,44 @@ int WriteVU(sol *solution, char const *filename)
          if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
          {
             for(j = 0; j < solution->NbElement; j++)
-            {
-               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
-               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
-               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
-               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);
+            {            
+               coeff = 0.0;               
+               coeff +=      solution->Data[solution->Variable[i].Numbr[                        j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1];
+               fprintf(fout,"%16.15lE ", coeff);
+                             
+               coeff = 0.0; 
+               coeff +=      solution->Data[solution->Variable[i].Numbr[                        j]-1];
+               coeff += 0.75*solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1];
+               fprintf(fout,"%16.15lE ", coeff);
+               
+               coeff = 0.0; 
+               coeff +=      solution->Data[solution->Variable[i].Numbr[                        j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1];
+               coeff += 0.75*solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1];
+               fprintf(fout,"%16.15lE ", coeff);
+               
+               coeff = 0.0; 
+               coeff +=      solution->Data[solution->Variable[i].Numbr[                        j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[  solution->NbElement + j]-1];
+               coeff -= 0.25*solution->Data[solution->Variable[i].Numbr[2*solution->NbElement + j]-1];
+               coeff += 0.75*solution->Data[solution->Variable[i].Numbr[3*solution->NbElement + j]-1];
+               fprintf(fout,"%16.15lE\n", coeff);
+            }
+         }
+         if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)   
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            { 
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j    ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j + 1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[4*j + 2]-1]);
+               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[4*j + 3]-1]);   
             }
          }
          else if(strcmp(solution->Variable[i].Interp,"P0DISC") == 0)
@@ -501,6 +590,37 @@ int WriteVU(sol *solution, char const *filename)
             for(j = 0; j < solution->Variable[i].NumbrLen ; j++)
             {
                fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j]-1]);
+            }
+         }
+         else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0)
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            {
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               // fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4  ]-1]<-100)
+               // {
+               //    printf("%i %i \n",j,solution->Variable[i].Numbr[j*4]);
+
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4+1 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+1 ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +2 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+2  ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +3 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+3  ]);
+               // }        
             }
          }
          else if(solution->Variable[i].NumbrLen > NbNode)
@@ -542,6 +662,11 @@ int WriteVU(sol *solution, char const *filename)
          strcpy(buffer, solution->Variable[i].Name);
          strcat(buffer,"3");
          fprintf(fout,"VARIABLE %s(LagrTetra04, %s, Connect, Zone1);\n",buffer,buffer);
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0)
+      {
+         fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
+               solution->Variable[i].Name,solution->Variable[i].Name);
       }
       else if(strcmp(solution->Variable[i].Interp,"P1LAGR") == 0 || 
          strcmp(solution->Variable[i].Interp,"P1PLUS") == 0 ||
@@ -625,6 +750,11 @@ int WriteVU(sol *solution, char const *filename)
          fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
                  solution->Variable[i].Name,solution->Variable[i].Name);
       }
+      else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
+      {        
+         fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
+                 solution->Variable[i].Name,solution->Variable[i].Name);   
+      }
       else
       {
          fclose(fout);
@@ -634,7 +764,7 @@ int WriteVU(sol *solution, char const *filename)
    fprintf(fout,"};\n\n");
    fprintf(fout,"// End\n");
    fclose(fout);
-   
+   fout = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -668,6 +798,7 @@ int WriteVTK(sol *solution, char const *filename)
    strcat(filename_ext,".vtk");
    
 /* Overture et ecriture du fichier */
+   fout = NULL;
    fout = fopen(filename_ext,"w");
    if(fout == NULL)
    {
@@ -718,6 +849,7 @@ int WriteVTK(sol *solution, char const *filename)
    solution->NbCstVar  = 0;
    solution->NbDiscVar = 0;
    solution->NbCntVar  = 0;
+   solution->NbEdgVar  = 0;
    for(i = 0; i < solution->NbVariable; i++)
    {
       if(strcmp(solution->Variable[i].Interp,"P0DISC") == 0)
@@ -726,6 +858,11 @@ int WriteVTK(sol *solution, char const *filename)
          solution->NbCstVar++;
       }
       else if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
+      {
+         solution->DiscVar[solution->NbDiscVar] = i;
+         solution->NbDiscVar++;
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
       {
          solution->DiscVar[solution->NbDiscVar] = i;
          solution->NbDiscVar++;
@@ -818,9 +955,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
 
 /* Ecriture de la premiere composante du vecteur */
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"1");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"1");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "1");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -828,9 +965,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
       
 /* Ecriture de la seconde composante du vecteur */      
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"2");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"2");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "2");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -838,9 +975,9 @@ int WriteVTK(sol *solution, char const *filename)
       }
       
 /* Ecriture de la troisieme composante du vecteur */      
-      strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
-      strcat(buffer,"3");
-      fprintf(fout,"SCALARS %s float\n", buffer);
+//       strcpy(buffer, solution->Variable[solution->EdgVar[i]].Name);
+//       strcat(buffer,"3");
+      fprintf(fout,"SCALARS %s%s float\n", solution->Variable[solution->EdgVar[i]].Name, "3");
       fprintf(fout,"LOOKUP_TABLE default\n");
       for(j = 0; j < solution->NbGeoNode; j++)
       {
@@ -861,31 +998,51 @@ int WriteVTK(sol *solution, char const *filename)
          solution->NbVal[j] = 0;
       }
 
-      for(j = 0; j < solution->NbElement; j++)
+      if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
       {
-         solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-//          solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
-         solution->NbVal[solution->Connect[j][0]-1]++;
-         
-         solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-//          solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-//          solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-//          solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
-         solution->NbVal[solution->Connect[j][1]-1]++;
-         
-         solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-//          solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-//          solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-//          solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
-         solution->NbVal[solution->Connect[j][2]-1]++;
-         
-         solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 0]-1];
-//          solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 1]-1];
-//          solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 2]-1];
-//          solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j*solution->ElNbVertNode + 3]-1];
-         solution->NbVal[solution->Connect[j][3]-1]++;
+         for(j = 0; j < solution->NbElement; j++)
+         {
+            solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][0]-1]++;
+            
+            solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][1]-1]++;
+            
+            solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][2]-1]++;
+            
+            solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][3]-1]++;
+         }
+      }
+      else
+      {
+         for(j = 0; j < solution->NbElement; j++)
+         {
+            solution->Val[solution->Connect[j][0]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j    ]-1];
+            solution->NbVal[solution->Connect[j][0]-1]++;
+            
+            solution->Val[solution->Connect[j][1]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 1]-1];
+            solution->NbVal[solution->Connect[j][1]-1]++;
+            
+            solution->Val[solution->Connect[j][2]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 2]-1];
+            solution->NbVal[solution->Connect[j][2]-1]++;
+            
+            solution->Val[solution->Connect[j][3]-1] += solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[4*j + 3]-1];
+            solution->NbVal[solution->Connect[j][3]-1]++;
+         }
       }
   
       for(j = 0; j < solution->NbGeoNode; j++)
@@ -911,7 +1068,8 @@ int WriteVTK(sol *solution, char const *filename)
          }
       }   
    }
-   fclose(fout);   
+   fclose(fout);
+   fout = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1009,6 +1167,7 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    int            err;   
    
 /* Corps de la fonction  */
+   fin = NULL;
    fin = fopen(VariableFile,"r");
    if (fin==NULL)
    {
@@ -1025,12 +1184,17 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    err = fscanf(fin,"%s", solution->ElType);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVect);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbDNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVertNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbIntNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeVect);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceVect);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVertDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbIntDNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->NbVariable);  
    if(err == EOF)
    {
@@ -1061,6 +1225,7 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;   
 }
 /*====================================================================*/
@@ -1074,6 +1239,7 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    int            err;   
    
 /* Corps de la fonction */ 
+   fin = NULL;
    fin = fopen(CoordFile,"r");
    if (fin==NULL)
    {
@@ -1092,6 +1258,10 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbEdgeNode);
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbFaceNode);
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbIntNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbGeoDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbEdgeDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbFaceDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbIntDNode);
    if(err == EOF)
    {
       printf("Atteinte inattendue de la fin du fichier %s.\n", CoordFile);
@@ -1129,6 +1299,7 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1143,6 +1314,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    int            err;
 
 /* Corps de la fonction */  
+   fin = NULL;
    fin = fopen(ConnectFile,"r");
    if (fin==NULL)
    {
@@ -1156,7 +1328,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    rewind(fin);
    
 /* Lecture du nombre d'elements */
-   err = fscanf(fin,"%i %i %i",&solution->NbElement,&solution->NbElNode,&solution->ElNbVect);
+   err = fscanf(fin,"%i %i %i %i",&solution->NbElement,&solution->NbElNode,&solution->ElNbVect,&solution->ElNbDNode);
    if(err == EOF)
    {
       printf("Atteinte inattendue de la fin du fichier %s.\n",ConnectFile);
@@ -1176,14 +1348,14 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    
    for(i = 0; i < solution->NbElement; i++)
    {
-      solution->Connect[i] = (int *) calloc(solution->ElNbNode + solution->ElNbVect, sizeof(int));
+      solution->Connect[i] = (int *) calloc(solution->ElNbNode + solution->ElNbVect + solution->ElNbDNode, sizeof(int));
       if(solution->Connect[i] == NULL)
       {
          fclose(fin);
          return EXIT_FAILURE;
       }
          
-      for(j = 0; j < solution->ElNbNode + solution->ElNbVect; j++)
+      for(j = 0; j < solution->ElNbNode + solution->ElNbVect + solution->ElNbDNode; j++)
       {
          err = fscanf(fin, "%i", &solution->Connect[i][j]);
          if(err == EOF)
@@ -1196,6 +1368,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;
 }
 /*====================================================================*/
@@ -1210,6 +1383,7 @@ int ReadSolutionFile(sol *solution, char const *SolutionFile)
    int            err;
    
 /* Corps de la fonction */  
+   fin = NULL;
    fin = fopen(SolutionFile,"r");
    if (fin==NULL)
    {
@@ -1266,6 +1440,7 @@ int ReadSolutionFile(sol *solution, char const *SolutionFile)
    }
    
    fclose(fin);
+   fin = NULL;
    return EXIT_SUCCESS;   
 }
 /*====================================================================*/

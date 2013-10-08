@@ -2403,10 +2403,10 @@ CONTRAITES DE DEBITS
       
 ! MISE-A-JOUR DU PAS DE TEMPS
       if(getVarDOF(MXE%ED,'H',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
+         call getMeshVarUnknownRange(MXE%MD,'H', LBND, UBND, err)
          
       elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
+         call getMeshVarUnknownRange(MXE%MD,'H1', LBND, UBND, err)
       endif
       
       N = UBND - LBND + 1
@@ -2429,10 +2429,10 @@ CONTRAITES DE DEBITS
 
 ! MISE A JOUR DE SOL AUX TEMPS n+1, n et n-1
       if(getVarDOF(MXE%ED,'H',err) > 0)then
-      call getMeshVarRange(MXE%MD,'H', LBND, UBND, err)
+      call getMeshVarUnknownRange(MXE%MD,'H', LBND, UBND, err)
          
       elseif(getVarDOF(MXE%ED,'H1',err) > 0)then
-         call getMeshVarRange(MXE%MD,'H1', LBND, UBND, err)
+         call getMeshVarUnknownRange(MXE%MD,'H1', LBND, UBND, err)
       endif
       
       N = UBND - LBND + 1

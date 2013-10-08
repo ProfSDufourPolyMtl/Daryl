@@ -36,8 +36,14 @@
       integer                                   :: ElNbVect    = 0
       integer                                   :: nbEdgeVect  = 0 
       integer                                   :: nbFaceVect  = 0 
-      logical                                   :: disc        = .false.
+      integer                                   :: ElNbDNode   = 0
+      integer                                   :: nbVertDNode = 0
+      integer                                   :: nbEdgeDNode = 0
+      integer                                   :: nbFaceDNode = 0
+      integer                                   :: nbIntDNode  = 0
+      logical                                   :: discPress   = .false.
       logical                                   :: vect        = .false.
+      logical                                   :: disc        = .false.
       end type ElVar           
 !======================================================================!
 !                                                                      !
@@ -78,10 +84,15 @@
 
 ! LE NOMBRE DE NOEUDS INTERIEURS 
       integer                                   :: nbIntNode    = 0
+      integer                                   :: nbVertDNode  = 0
+      integer                                   :: nbEdgeDNode  = 0
+      integer                                   :: nbFaceDNode  = 0
+      integer                                   :: nbIntDNode   = 0
 
 ! LE NOMBRE DE NOEUDS ET DE VECTEURS TOTAL
       integer                                   :: elNbNode     = 0
       integer                                   :: elNbVect     = 0
+      integer                                   :: elNbDNode    = 0
       
 ! LE NOMBRE DE DDLS SUR L'ELEMENT
       integer                                   :: NBELDOF      = 0
@@ -152,6 +163,24 @@
          
       case('L')
          getVarID = 12
+
+      case('T11')
+         getVarID = 13
+
+      case('T12') 
+         getVarID = 14
+
+      case('T13')
+         getVarID = 15
+
+      case('T22')
+         getVarID = 16
+
+      case('T23')
+         getVarID = 17
+
+      case('T33')
+         getVarID = 18
          
       case default
          getVarID = -1
@@ -176,20 +205,26 @@
       
 ! INITIALISATION
       do i = 1, MAXELVAR
-         ED%Var(i)%name       = 'DUMMY'
-         ED%Var(i)%DOF        = 0
-         ED%Var(i)%NBELDOF    = 0
-         ED%Var(i)%InterpType = 'P1LAGR'
-         ED%Var(i)%ElNbNode   = 0
-         ED%Var(i)%nbVertNode = 0
-         ED%Var(i)%nbEdgeNode = 0
-         ED%Var(i)%nbFaceNode = 0
-         ED%Var(i)%nbIntNode  = 0
-         ED%Var(i)%elNbVect   = 0
-         ED%Var(i)%nbEdgeVect = 0
-         ED%Var(i)%nbFaceVect = 0 
-         ED%Var(i)%disc       = .false.
-         ED%Var(i)%vect       = .false.
+         ED%Var(i)%name        = 'DUMMY'
+         ED%Var(i)%DOF         = 0
+         ED%Var(i)%NBELDOF     = 0
+         ED%Var(i)%InterpType  = 'P1LAGR'
+         ED%Var(i)%ElNbNode    = 0
+         ED%Var(i)%nbVertNode  = 0
+         ED%Var(i)%nbEdgeNode  = 0
+         ED%Var(i)%nbFaceNode  = 0
+         ED%Var(i)%nbIntNode   = 0
+         ED%Var(i)%elNbVect    = 0
+         ED%Var(i)%nbEdgeVect  = 0
+         ED%Var(i)%nbFaceVect  = 0 
+         ED%Var(i)%elNbDNode   = 0
+         ED%Var(i)%nbVertDNode = 0
+         ED%Var(i)%nbEdgeDNode = 0
+         ED%Var(i)%nbFaceDNode = 0
+         ED%Var(i)%nbIntDNode  = 0
+         ED%Var(i)%discPress   = .false.
+         ED%Var(i)%vect        = .false.
+         ED%Var(i)%disc        = .false.
 
          nullify(ED%Var(i)%ELDOFIND)
       enddo 
@@ -203,7 +238,8 @@
      &  (
      &  ED, name, DOF, NBELDOF, ELDOFIND, InterpType, ElNbNode, 
      &  nbVertNode, nbEdgeNode, nbFaceNode, nbIntNode, elNbVect, 
-     &  nbEdgeVect, nbFaceVect, Disc, err
+     &  nbEdgeVect, nbFaceVect, elNbDNode, nbVertDNode, 
+     &  nbEdgeDNode, nbFaceDNode, nbIntDNode, discPress, err
      &  )
       implicit none 
       type(ElementData)                         :: ED
@@ -220,7 +256,12 @@
       integer, intent(in)                       :: elNbVect
       integer, intent(in)                       :: nbEdgeVect
       integer, intent(in)                       :: nbFaceVect
-      logical, intent(in)                       :: Disc
+      integer, intent(in)                       :: elNbDNode
+      integer, intent(in)                       :: nbVertDNode
+      integer, intent(in)                       :: nbEdgeDNode
+      integer, intent(in)                       :: nbFaceDNode
+      integer, intent(in)                       :: nbIntDNode
+      logical, intent(in)                       :: discPress
       integer, intent(out)                      :: err
       
 ! VARIABLE
@@ -229,8 +270,9 @@
 ! ALLOCATION ET INITIALISATION
       i = getVarID(name,err)
       nullify(ED%Var(i)%ELDOFIND)
-      if(ElNbNode + ElNbVect > 0)then 
-         allocate(ED%Var(i)%ELDOFIND(ElNbNode + elNbVect), stat=err)
+      if(ElNbNode + ElNbVect + ElNbDNode > 0)then 
+         allocate(ED%Var(i)%ELDOFIND(ElNbNode + elNbVect + elNbDNode),
+     &            stat=err)
          if(err /= 0)then 
             err = MEMORY_ERR()
             call WriteErrMessage(err,'SetVar')
@@ -238,7 +280,7 @@
          endif 
       endif 
       ED%Var(i)%ELDOFIND = ELDOFIND
-      
+   
       ED%Var(i)%name       = trim(name)
       ED%Var(i)%DOF        = DOF
       ED%Var(i)%NBELDOF      = NBELDOF
@@ -251,8 +293,17 @@
       ED%Var(i)%ElNbVect   = elNbVect
       ED%Var(i)%nbEdgeVect = nbEdgeVect
       ED%Var(i)%nbFaceVect = nbFaceVect
-      ED%Var(i)%Disc       = Disc
+      ED%Var(i)%ElNbDNode  = elNbDNode
+      ED%Var(i)%nbVertDNode= nbVertDNode
+      ED%Var(i)%nbEdgeDNode= nbEdgeDNode
+      ED%Var(i)%nbFaceDNode= nbFaceDNode
+      ED%Var(i)%nbIntDNode = nbIntDNode
+      ED%Var(i)%discPress  = discPress
       ED%Var(i)%vect       = trim(InterpType) == 'NEDELECI0'
+      if(trim(InterpType) == 'P1LAGRDG' 
+     &             .or. trim(InterpType) == 'P2LAGRDG')then
+         ED%Var(i)%disc       = .true.
+      endif
       
       err = OK()
       return
@@ -286,9 +337,15 @@
          ED%Var(i)%nbIntNode  = 0
          ED%Var(i)%elNbVect   = 0
          ED%Var(i)%nbEdgeVect = 0
-         ED%Var(i)%nbFaceVect = 0 
-         ED%Var(i)%disc       = .false.
+         ED%Var(i)%nbFaceVect = 0
+         ED%Var(i)%ElNbDNode  = 0
+         ED%Var(i)%nbVertDNode= 0
+         ED%Var(i)%nbEdgeDNode= 0
+         ED%Var(i)%nbFaceDNode= 0
+         ED%Var(i)%nbIntDNode = 0
+         ED%Var(i)%discPress  = .false.
          ED%Var(i)%vect       = .false.
+         ED%Var(i)%disc       = .false.
       enddo 
             
       err = OK()
@@ -537,6 +594,7 @@
       integer                                   :: i
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
+      integer                                   :: elNbTotNode
       
 ! INITIALISATION
       from    = 'N1P1'
@@ -552,7 +610,7 @@
          call SetVar
      &   (
      &   ED, 'H', 1, 6, (/5,6,7,8,9,10/), 'NEDELECI0', 0, 0, 0, 0, 0, 6, 
-     &   1, 0, .false., err
+     &   1, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
 ! FORMULATION MIXTE
@@ -560,7 +618,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif
 
@@ -578,20 +636,26 @@
       
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
-      if(DG) ED%ElNbNode  = 8
       ED%ElNbVect  = 6
-      
+      if(DG) ED%ElNbDNode  = 4
+
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
-      if(DG) ED%nbIntNode = 4
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif
       ED%nbEdgeVect = 1
       ED%nbFaceVect = 0           
 
 ! ALLOCATIONS ET INITIALISATION      
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'N1P1')
@@ -629,6 +693,7 @@
 
 ! VARIABLE(S)
       integer                                   :: i
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -640,19 +705,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
@@ -660,7 +725,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif
       
@@ -670,19 +735,19 @@
          call SetVar
      &   (
      &   ED, 'U1', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   )
      
          call SetVar
      &   (
      &   ED, 'U3', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   )
      
 ! TEMPERATURE
@@ -690,7 +755,7 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
          
@@ -699,14 +764,14 @@
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGR', 4, 0, 0, 0, 4, 0,  
-     &         0, 0, .false., err
+     &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGRDG', 0, 0, 0, 0, 0, 0,  
+     &         0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
@@ -715,7 +780,7 @@
          call SetVar
      &   (
      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
       case default
@@ -732,7 +797,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
-      if(DG) ED%ElNbNode  = 8
+      if(DG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -740,12 +805,18 @@
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
-      if(DG) ED%nbIntNode  = 4
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
 ! ALLOCATIONS ET INITIALISATION 
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'P1P1')
@@ -782,6 +853,7 @@
 
 ! VARIABLE(S)
       integer                                   :: i
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -793,19 +865,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
@@ -813,7 +885,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif
       
@@ -823,19 +895,19 @@
          call SetVar
      &   (
      &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
 ! TEMPERATURE
@@ -843,7 +915,7 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
          
@@ -852,14 +924,14 @@
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGR', 4, 0, 0, 0, 4,   
-     &         0, 0, 0, .false., err
+     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
@@ -868,7 +940,7 @@
          call SetVar
      &   (
      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
       case default
@@ -885,7 +957,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbNode  = 14
+      if(DG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -893,12 +965,18 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0  
-      if(DG) ED%nbIntNode  = 4
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
 ! ALLOCATIONS ET INITIALISATION 
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'P2P1')
@@ -944,6 +1022,7 @@
 
 ! VARIABLE(S)
       integer                                   :: i
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -955,19 +1034,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
@@ -975,7 +1054,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif
       
@@ -986,19 +1065,19 @@
          call SetVar
      &   (
      &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
-     &   0, 0, 0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
 ! TEMPERATURE
@@ -1006,7 +1085,7 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
          
@@ -1015,14 +1094,14 @@
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGR', 4, 0, 0, 0, 4,   
-     &         0, 0, 0, .false., err
+     &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
@@ -1031,7 +1110,7 @@
          call SetVar
      &   (
      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
       case default
@@ -1048,7 +1127,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbNode  = 14
+      if(DG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1056,12 +1135,18 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0   
-      if(DG) ED%nbIntNode  = 4 
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
 ! ALLOCATIONS ET INITIALISATION 
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'H2P1')
@@ -1107,6 +1192,7 @@
 
 ! VARIABLE(S)
       integer                                   :: i
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -1118,19 +1204,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
 ! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
@@ -1138,7 +1224,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif
          
@@ -1148,19 +1234,19 @@
          call SetVar
      &   (
      &   ED, 'U1', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   ) 
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   ) 
       
          call SetVar
      &   (
      &   ED, 'U3', 1, 5, (/1,2,3,4,5/), 'P1BULLE', 5, 1, 0, 0, 1, 0, 0, 
-     &   0, .false., err
+     &   0, 0, 0, 0, 0, 0, .false., err
      &   )
      
 ! TEMPERATURE
@@ -1168,32 +1254,32 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
-         
+
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/6,7,8,9/), 'P1LAGR', 4, 0, 0, 0, 4,   
-     &         0, 0, 0, .false., err
+     &         ED, 'F', 1, 4, (/6,7,8,9/), 'P1LAGRDG', 0, 0, 0, 0, 0,   
+     &         0, 0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
-     
+
 ! PRESSION
          call SetVar
      &   (
      &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
-     &   .false., err
+     &   0, 0, 0, 0, 0, .false., err
      &   ) 
      
       case default
@@ -1210,7 +1296,8 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 5
-      if(DG) ED%ElNbNode  = 9
+      ED%ElNbDNode = 0
+      if(DG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1218,12 +1305,18 @@
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 1   
-      if(DG) ED%nbIntNode  = 9 
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
       
 ! ALLOCATIONS ET INITIALISATION 
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'P1BP1')
@@ -1262,6 +1355,7 @@
 ! VARIABLE(S)
       integer                                   :: i
       logical                                   :: switch
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -1275,19 +1369,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
 ! FORMULATION MIXTE IMPOSSIBLE   
@@ -1295,7 +1389,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0,
-     &      .true., err
+     &      0, 0, 0, 0, 0, .true., err
      &      )
             switch = .true.
          endif
@@ -1306,19 +1400,19 @@
         call SetVar
      &   (
      &   ED, 'U1', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
       
          call SetVar
      &   (
      &   ED, 'U3', 1, 8, (/1,2,3,4,5,6,7,8/), 'P1PLUS', 8, 1, 0, 1, 0, 
-     &   0, 0, 0, .false., err
+     &   0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
 ! TEMPERATURE
@@ -1326,7 +1420,7 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
          
@@ -1335,14 +1429,14 @@
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/10,11,12,13/), 'P1LAGR', 4, 0, 0, 0, 4,   
-     &         0, 0, 0, .false., err
+     &         ED, 'F', 1, 4, (/10,11,12,13/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
@@ -1350,8 +1444,8 @@
 ! PRESSION
          call SetVar
      &   (
-     &   ED, 'P', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0, .true., 
-     &   err
+     &   ED, 'P', 1, 1, (/9/), 'P0DISC', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 
+     &   0, 0, 0, .true., err
      &   )
         switch = .true.
      
@@ -1370,7 +1464,7 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 8
       if(switch) ED%ElNbNode  = 9
-      if(DG)     ED%ElNbNode  = 13
+      if(DG)     ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1379,12 +1473,18 @@
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 1
-      if(DG)     ED%nbIntNode  = 5
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
 
 ! ALLOCATIONS ET INITIALISATION
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'P1PP0')
@@ -1436,6 +1536,7 @@
 ! VARIABLE(S)
       integer                                   :: i
       logical                                   :: switch
+      integer                                   :: elNbTotNode
 
 ! CONSTRUCTION DU GRAPHE ELEMENTAIRE
       call TETRAGraph(ED, err)
@@ -1449,19 +1550,19 @@
          call SetVar
      &   (
      &   ED, 'H1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
          call SetVar
      &   (
      &   ED, 'H2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
       
          call SetVar
      &   (
      &   ED, 'H3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
 ! FORMULATION MIXTE IMPOSSIBLE   
@@ -1469,7 +1570,7 @@
             call SetVar
      &      (
      &      ED, 'L', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
-     &      0, 0, .true., err
+     &      0, 0, 0, 0, 0, 0, 0, .true., err
      &      )
             switch = .true.
          endif
@@ -1480,19 +1581,19 @@
         call SetVar
      &   (
      &   ED, 'U1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
          call SetVar
      &   (
      &   ED, 'U2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
       
          call SetVar
      &   (
      &   ED, 'U3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
-     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, .false., err
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &   )
      
 ! TEMPERATURE
@@ -1500,7 +1601,7 @@
             call SetVar
      &      (
      &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
-     &      0, .false., err
+     &      0, 0, 0, 0, 0, 0, .false., err
      &      ) 
          endif 
          
@@ -1509,14 +1610,14 @@
             if(DG)then
                call SetVar
      &         (
-     &         ED, 'F', 1, 4, (/19,20,21,22/), 'P1LAGR', 4, 0, 0, 0, 4,   
-     &         0, 0, 0, .false., err
+     &         ED, 'F', 1, 4, (/19,20,21,22/), 'P1LAGRDG', 0, 0, 0, 0,   
+     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0,  
-     &         0, 0, .false., err
+     &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
          endif
@@ -1525,13 +1626,13 @@
          call SetVar
      &   (
      &   ED, 'P', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
-     &   0, 0, .true., err
+     &   0, 0, 0, 0, 0, 0, 0, .true., err
      &   )
          switch = .true.
      
       case default
          err = INVALID_ARG_ERR()
-         call WriteErrMessage(err,'P1PP0')
+         call WriteErrMessage(err,'P2PP1')
          return
       end select            
          
@@ -1545,7 +1646,7 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 15
       if(switch) ED%ElNbNode  = 18
-      if(DG)     ED%ElNbNode  = 22
+      if(DG)     ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS      
@@ -1554,12 +1655,18 @@
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 4
-      if(DG)     ED%nbIntNode  = 8
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 0
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
       ED%nbEdgeVect = 0
       ED%nbFaceVect = 0
 
 ! ALLOCATIONS ET INITIALISATION
-      allocate(ED%elCoord(3,ED%ElNbNode), stat=err)
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
       if(err /= 0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err,'P2PP1')
@@ -1758,7 +1865,39 @@
       endif 
 
       return
-      end function getVarElNbVect      
+      end function getVarElNbVect 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getVarElNbDNode(ED, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+      
+! VARIABLE
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         getVarElNbDNode = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getVarElNbNode')
+         return
+      endif
+
+! DONNER LE NOMBRE DE NOEUDS POUR LA VARIABLE VAR
+      err = OK()
+      if(trim(var) == '')then
+         getVarElNbDNode = ED%ElNbDNode
+      else
+         i = getVarId(var,err)
+         if(err == 0) getVarElNbDNode = ED%Var(i)%ElNbDNode
+      endif 
+
+      return
+      end function getVarElNbDNode    
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1894,6 +2033,38 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      integer function getElVarNbVertDNode(ED, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+      
+! VARIABLE
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         getElVarNbVertDNode = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getElVarNbVertNode')
+         return
+      endif
+
+! CORPS DE LA FONCTION
+      err = OK()
+      if(trim(var) == '')then
+         getElVarNbVertDNode = ED%nbVertDNode
+      else
+         i = getVarId(var,err)
+         if(err == 0) getElVarNbVertDNode = ED%Var(i)%nbVertDNode
+      endif 
+
+      return
+      end function getElVarNbVertDNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
       integer function getElVarNbFaceNode(ED, var, err)
       implicit none 
 ! ARGUMENT(S)
@@ -1955,6 +2126,38 @@
 
       return
       end function getElVarNbFaceVect
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getElVarNbFaceDNode(ED, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+      
+! VARIABLE
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         getElVarNbFaceDNode = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getElVarNbFaceNode')
+         return
+      endif
+
+! CORPS DE LA FONCTION
+      err = OK()
+      if(trim(var) == '')then
+         getElVarNbFaceDNode = ED%nbFaceDNode
+      else
+         i = getVarId(var,err)
+         if(err == 0) getElVarNbFaceDNode = ED%Var(i)%nbFaceDNode
+      endif 
+
+      return
+      end function getElVarNbFaceDNode
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2043,6 +2246,38 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      integer function getElVarNbEdgeDNode(ED, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+      
+! VARIABLE
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         getElVarNbEdgeDNode = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getElVarNbEdgeNode')
+         return
+      endif
+
+! CORPS DE LA FONCTION
+      err = OK()
+      if(trim(var) == '')then
+         getElVarNbEdgeDNode = ED%nbEdgeDNode
+      else
+         i = getVarId(var,err)
+         if(err == 0) getElVarNbEdgeDNode = ED%Var(i)%nbEdgeDNode
+      endif 
+
+      return
+      end function getElVarNbEdgeDNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
       integer function getElVarNbIntNode(ED, var, err)
       implicit none 
 ! ARGUMENT(S)
@@ -2072,6 +2307,38 @@
 
       return
       end function getElVarNbIntNode
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getElVarNbIntDNode(ED, var, err)
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+      
+! VARIABLE
+      integer                                   :: i
+
+! VERIFICATION
+      if(.not. ED%INITIALIZED) then
+         getElVarNbIntDNode = 0
+         err = FAILURE()
+         call WriteErrMessage(err,'getElVarNbIntNode')
+         return
+      endif
+
+! CORPS DE LA FONCTION
+      err = OK()
+      if(trim(var) == '')then
+         getElVarNbIntDNode = ED%nbIntDNode
+      else
+         i = getVarId(var,err)
+         if(err == 0) getElVarNbIntDNode = ED%Var(i)%nbIntDNode
+      endif 
+
+      return
+      end function getElVarNbIntDNode
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2735,7 +3002,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isDiscontinuousVar(ED, var, err)
+      logical function isDiscPress(ED, var, err)
       implicit none
 ! ARGUMENT(S)
       type(ElementData), intent(in)             :: ED
@@ -2749,11 +3016,33 @@
       err = OK()
       i = getVarID(var,err)
       
-      if(err == 0) isDiscontinuousVar = ED%Var(i)%Disc
+      if(err == 0) isDiscPress = ED%Var(i)%DiscPress
 
       err = OK()
       return
-      end function isDiscontinuousVar
+      end function isDiscPress
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isDiscVar(ED, var, err)
+      implicit none
+! ARGUMENT(S)
+      type(ElementData), intent(in)             :: ED
+      character(len=*), intent(in)              :: var
+      integer, intent(out)                      :: err
+
+! VARIABLES 
+      integer                                   :: i 
+      
+! CORPS DE LA FONCTION 
+      err = OK()
+      i = getVarID(var,err)
+      
+      if(err == 0) isDiscVar = ED%Var(i)%Disc
+
+      err = OK()
+      return
+      end function isDiscVar
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2879,6 +3168,44 @@
 
       close(MFILE)
       end subroutine WriteElMat
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine putElVarCoef(ED,var,elNumbr,Vect,coeff,err)
+      implicit none
+! ARGUMENT(S)
+      type(ElementData), intent(in)                   :: ED
+      character(len=*), intent(in)                    :: var
+      integer, dimension(:), intent(in)               :: elNumbr
+      double precision, dimension(:), intent(inout)   :: Vect
+      double precision, dimension(:), intent(in)      :: coeff
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: LBND
+      integer                                   :: UBND
+
+! RECCUPERATION DES COEFFICIENTS LOCAUX DANS LE VECTEURC GLOBAL.
+      LBND = 1
+      UBND = ED%NBELDOF
+      if(trim(var) /= '')then
+         call getElVarRange(ED,trim(var),LBND,UBND,err)
+         if(err /= OK()) return
+      endif 
+
+      do i = LBND, UBND
+         j        = elNumbr(i)
+         k        = i - LBND + 1
+!          coeff(k) = Vect(j)
+         Vect(j)  = coeff(k)
+      enddo
+      
+      err = OK()
+      return
+      end subroutine putElVarCoef
 !======================================================================!
 !                                                                      !
 !======================================================================!

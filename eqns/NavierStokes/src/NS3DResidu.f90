@@ -2,6 +2,7 @@
       use ErrorMod
       use BlasAddonsMod
       use ElementMod
+      use MeshMod ! DG
       use QuadratureMod
       use NodalInterpolationMod
       implicit none 
@@ -19,12 +20,23 @@
 !======================================================================!
 ! ATTENTION : LA TAILLE DE CES VARIABLES NE DOIT PAS DEPASSER 2GO SINON SIGSEGV.
       double precision,dimension(MAXNBELDOF),private         :: RESIDU
+      double precision, dimension(MAXNBELDOF),private        :: ERESIDU ! DG
       double precision,dimension(MAXNBELDOF,3),private       :: VRESIDU
       double precision,dimension(MAXNBELDOF,MAXQUAD),private :: DVRESIDU
       double precision,dimension(MAXVARDOF,MAXQUAD),private  :: ETA
       double precision,dimension(MAXVARDOF,3,MAXQUAD),private::GRADETA
       double precision,dimension(MAXVARDOF,3,3,MAXQUAD),private::HESETA
       double precision, dimension(MAXQUAD), private          :: TAU
+      double precision, dimension(MAXELVAR,MAXELVAR),private :: DGMat
+      double precision, dimension(MAXELVAR),private          :: DGRHS
+      double precision, dimension(MAXELVAR),private          :: DGdSOL
+      double precision, dimension(MAXELVAR),private          :: W1
+      double precision, dimension(MAXELVAR),private          :: W2
+      double precision, dimension(MAXELVAR),private          :: W3  
+      double precision, dimension(MAXELVAR),private          :: W4
+      integer, dimension(MAXELVAR),private                   :: W5
+      double precision, dimension(MAXELVAR),private          :: L
+      double precision, dimension(MAXELVAR),private          :: R
 
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
@@ -4843,6 +4855,628 @@
 
       return
       end function evalOmega
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGTransportF
+     &  (
+     &  ED, MD ,e , UTFP, UTFPTemp, nbPhiU, U, Uk3D, GradUk3D, F,    
+     &  nbPhiF, PhiF3D, GradPhiF, time, nbQuad2D, Quad2D, weight2D,  
+     &  nbQuad3D, ptQuad3D, ptQuad3DK, weight3D, jac3D, FNI2D, UNI2D,  
+     &  buildMat, diff, elNumbr, ResNRM2, dUNRM2, dUNRMINF, unsteady, 
+     &  dFdt, dt, isTrSL, TrSLType, err
+     &  )
+
+! ARGUMENT(S)
+      type(ElementData), intent(in)                   :: ED
+      type(MeshData), intent(in)                      :: MD
+      integer, intent(in)                             :: e
+      double precision, dimension(:), intent(inout)   :: UTFP
+      double precision, dimension(:), intent(in)      :: UTFPTemp
+      integer, intent(in)                             :: nbPhiU
+      double precision, dimension(:), intent(in)      :: U
+      double precision, dimension(:,:), intent(in)    :: Uk3D
+      double precision, dimension(:,:,:), intent(in)  :: GradUk3D
+      double precision, dimension(:), intent(inout)   :: F
+      integer, intent(in)                             :: nbPhiF
+      double precision, dimension(:,:), intent(in)    :: PhiF3D
+      double precision, dimension(:,:,:), intent(in)  :: GradPhiF
+      double precision, intent(in)                    :: time
+      integer, intent(in)                             :: nbQuad2D
+      double precision, dimension(:,:), intent(in)    :: Quad2D
+      double precision, dimension(:), intent(in)      :: weight2D
+      integer, intent(in)                             :: nbQuad3D
+      double precision, dimension(:,:), intent(in)    :: ptQuad3D ! DG err
+      double precision, dimension(:,:), intent(in)    :: ptQuad3DK
+      double precision, dimension(:), intent(in)      :: weight3D
+      double precision, intent(in)                    :: jac3D
+      type(NodalInterp), intent(inout)                :: FNI2D
+      type(NodalInterp), intent(inout)                :: UNI2D
+      logical, intent(in)                             :: buildMat
+      logical, intent(in)                             :: diff
+      integer, dimension(:), intent(in)               :: elNumbr
+      double precision, intent(inout)                 :: ResNRM2
+      double precision, intent(inout)                 :: dUNRM2
+      double precision, intent(inout)                 :: dUNRMINF
+      logical, intent(in)                             :: unsteady
+      double precision, dimension(:), intent(in)      :: dFdt
+      double precision, intent(in)                    :: dt
+      logical, intent(in)                             :: isTrSL
+      character(len=*), intent(in)                    :: TrSLType                 
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                      :: b ! debug
+      integer                                      :: a 
+      integer                                      :: i
+      integer                                      :: j
+      integer                                      :: n
+      integer                                      :: k
+      integer                                      :: noeud
+      integer                                      :: elNbFace
+      integer                                      :: elNbFaceVert
+      integer                                      :: elNbVert
+      integer                                      :: eAnalog
+      integer                                      :: elNbNode
+      integer                                      :: elNbVect
+      integer                                      :: elOffset
+      integer                                      :: elDOF
+      integer                                      :: INFO
+      integer                                      :: elNbEdge
+      double precision                             :: AreaJac
+      double precision, parameter                  :: tol        =1.0d-8 ! ATTENTION : DEPEND GRANDEMENT DE LA SOLUTION INITIALE
+      double precision                             :: errRel     = 0.0d0
+      double precision                             :: eldUNRMINF = 0.0d0
+      double precision                             :: invdt
+      character(len=16)                            :: FPhiType
+      character(len=16)                            :: UPhiType
+      integer,dimension(:,:), pointer              :: TagFace  => NULL() 
+      integer, dimension(:,:), pointer             :: connect  => NULL()
+      integer, dimension(:,:), pointer             ::elFaceGraph=>NULL()
+      integer, dimension(:,:),pointer              :: indUTFP  => NULL()
+      integer, dimension(:), pointer               ::indUTFPFace=>NULL()
+      integer, dimension(:), pointer               :: Perm     => NULL()
+      integer,dimension(:,:),pointer               ::elEdgeGraph=>NULL()
+      double precision, dimension(:,:), pointer    :: Quad2D3D => NULL()
+      double precision, dimension(:,:), pointer    :: U2D      => NULL()
+      double precision, dimension(:,:), pointer    :: phiF2D   => NULL()
+      double precision, dimension(:,:), pointer    :: coord    => NULL()
+      double precision, dimension(:,:), pointer    :: triaVert => NULL()
+      double precision, dimension(:,:), pointer    :: tetraVert=> NULL()
+      double precision, dimension(:), pointer      :: Fmoins   => NULL()
+      double precision, dimension(:), pointer      :: FStar    => NULL()
+      double precision, dimension(:), pointer      :: UFNod    => NULL()
+      double precision, dimension(3)               :: normal   
+      double precision, dimension(3)               :: UFace    
+!       double precision, dimension(:), pointer      :: Umiddle  => NULL()
+      integer, dimension(4)                        :: NodExclu
+      double precision, dimension(3)               :: FaceBarycenter
+      character(len=16)                               :: filename
+      logical                                       :: test =.false.
+      double precision, dimension(4,4)              :: matTest = 0.0d0
+      double precision, dimension(4)                :: vecTemp =0.0d0
+      double precision, dimension(4)                :: RHSTEMP = 0.0d0
+      double precision, dimension(4)                :: vecFtemp 
+! FONCTION
+      double precision                          :: DNRM2
+
+      external                                  :: DNRM2
+      external                                  :: DGESV
+
+      write(IOS_STDOUT,'(i0)') nbPhiF
+!       call testscale(nbPhiF)
+!       stop
+        filename = 'ele.test' ! DG
+      open(unit=IOS_VAR, file=filename, action='write')
+! INFORMATIONS sur L'ELEMENT DE REFERENCE
+      elNbFaceVert = getElNbFaceVert(ED, err)
+      elNbVert     = getElNBVert(ED, err)
+      elNbFace     = getElNbFace(ED, err)
+      elNbEdge     = getElNbEdge(ED, err)
+      FPhiType     = getVarInterpType(ED,'F',err)
+      UPhiType     = getVarInterpType(ED,'U1',err)
+      elDOF        = getVarNBELDOF(ED,'',err)
+      elNbNode     = getVarElNbNode(ED,'',err)
+      elNbVect     = getVarElNbVect(ED, '', err)
+
+      call getElFaceGraph(ED, elFaceGraph,err)
+
+! NOEUDS EXCLUS POUR LES FACES
+      NodExclu = (/4,3,1,2/)
+
+! INFORMATION SUR LE MESH
+      call getMeshCoord(MD, coord, err)
+      call getMeshConnect(MD, connect, err)
+
+!  ON CHERCHE LA LISTE DES TAGS POUR LES NOEUDS
+      call getMeshTagFace(MD, TagFace, err)
+
+! ALLOCATION
+      allocate(Quad2D3D(3,nbQuad2D), stat=err)
+      if(err==0) allocate(triaVert(3,elNbFaceVert), stat=err)
+      if(err==0) allocate(tetraVert(3,elNbVert), stat=err)
+      if(err==0) allocate(U2D(3,nbQuad2D), stat=err)
+      if(err==0) allocate(Fmoins(nbPhiF), stat=err)
+      if(err==0) allocate(indUTFP(nbPhiF,elNbFace),stat=err)
+      if(err==0) allocate(indUTFPFace(elNbFaceVert),stat=err)
+      if(err==0) allocate(FStar(nbPhiF), stat=err)
+      if(err==0) allocate(UFNod(3*nbPhiF), stat=err)
+      if(err==0) allocate(Perm(nbPhiF), stat=err)
+
+! VALEUR DU CHAMP DE VITESSE SITUEE AU MEME NOEUD GEOMETRIQUE QUE F
+      UFNod(1:nbPhiF) = U(1:nbPhiF)
+      UFNod(nbPhiF+1:2*nbPhiF) = U(nbPhiU+1:nbPhiU+nbPhiF)
+      UFNod(2*nbPhiF+1:3*nbPhiF) = U(2*nbPhiU+1:2*nbPhiU+nbPhiF)
+
+      if(MAXVAL(abs(UFNod))>tol)then
+
+! INFORMATIONS SUR L'ELEMENT COURANT
+        call getMeshElVertex(MD, e, tetraVert, err)
+      
+! INITIALISATION
+        do i = 1, nbPhiF
+          call DZEROS(nbPhiF, DGMat(1:nbPhiF,i))
+          call DZEROS(nbPhiF, matTest(1:nbPhiF,i))
+        enddo
+
+        call DZEROS(nbPhiF, DGRHS(1:nbPhiF))
+        call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+        call DZEROS(nbPhiF, ERESIDU(1:nbPhiF))
+        call DZEROS(nbPhiF, DGdSOL(1:nbPhiF))
+        call DZEROS(nbPhiF, L(1:nbPhiF))
+        call DZEROS(nbPhiF, R(1:nbPhiF))
+        call DZEROS(nbPhiF, W1(1:nbPhiF))
+        call DZEROS(nbPhiF, W2(1:nbPhiF))
+        call DZEROS(nbPhiF, W3(1:nbPhiF))
+        call DZEROS(nbPhiF, W4(1:nbPhiF))
+        W5 = 0
+
+        if(unsteady) invdt = 1.0d0/dt
+!         testFace = 1  
+
+        do n = 1, nbPhiF
+          call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+          call DZEROS(nbPhiF, ERESIDU(1:nbPhiF))
+
+          do k = 1, nbQuad3D
+! INTEGRATION DE (U*GRAD)Phi_i*Phi_j
+              RESIDU(1:nbPhiF) = 
+     &        RESIDU(1:nbPhiF) +
+     &       (Uk3D(1,k)*GradPhiF(n,1,k) + 
+     &        Uk3D(2,k)*GradPhiF(n,2,k) +
+     &        Uk3D(3,k)*GradPhiF(n,3,k) 
+     &       )*weight3D(k)*PhiF3D(1:nbPhiF,k)
+! INTEGRATION DE (Grad*U)Phi_i*Phi_j
+!               RESIDU(1:nbPhiF) = 
+!      &        RESIDU(1:nbPhiF) +
+!      &       (GradUk3D(1,1,k) + 
+!      &        GradUk3D(2,2,k) +
+!      &        GradUk3D(3,3,k) 
+!      &       )*weight3D(k)*PhiF3D(n,k)*PhiF3D(1:nbPhiF,k)
+            
+            if(unsteady)then
+              ERESIDU(1:nbPhiF) =
+     &        ERESIDU(1:nbPhiF) +
+     &        PhiF3D(n,k)*weight3D(k)*
+     &        PhiF3D(1:nbPhiF,k)*abs(jac3D)
+            endif
+          enddo
+          RESIDU(1:nbPhiF) = RESIDU(1:nbPhiF)*abs(jac3D)
+
+! MATRICE ELEMENTAIRE
+          if(buildMat)then
+            DGMat(1:nbPhiF, n) = 
+     &      DGMat(1:nbPhiF, n) +
+     &      RESIDU(1:nbPhiF)
+
+            if(unsteady)then
+              DGMat(1:nbPhiF, n) = 
+     &        DGMat(1:nbPhiF, n) +
+     &        ERESIDU(1:nbPhiF)*invdt
+            endif
+          endif
+! MEMBRE DE DROITE
+          DGRHS(1:nbPhiF) = 
+     &    DGRHS(1:nbPhiF) - 
+     &    RESIDU(1:nbPhiF)*F(n)
+          if(unsteady)then
+            DGRHS(1:nbPhiF) = 
+     &      DGRHS(1:nbPhiF) -
+     &      ERESIDU(1:nbPhiF)*dFdt(n)
+          endif
+        enddo
+          call WriteElMat(DGMat, nbPhiF, 'masse')
+
+! LES F DES ELEMENTS PARTAGEANT UNE FACE CORRESPONDANTS AU NOEUD DE 
+! L'ELEMENT COURANT
+        call getMeshFluxTable
+     &       (
+     &       W5, MD, ED, e, elNbFace, elNbVert, indUTFP, err
+     &       )
+
+        vecFtemp = F
+
+        do i = 1, elNbFace
+
+! INITIALISATION
+! ON MET Fmoins A ZERO POUR ETRE SUR DE NOTRE INTEGRATION SUR LA FACE
+          call DZEROS(nbPhiF, Fmoins(1:nbPhiF))
+          Fmoins(elFaceGraph(:,i))= F(elFaceGraph(:,i)) ! on lui attribue les valeurs de F initialement sur la face
+
+          triaVert = coord(:,connect(elFaceGraph(:,i),e))
+          FaceBarycenter(1) = sum(triaVert(1,:))/3.0d0
+          FaceBarycenter(2) = sum(triaVert(2,:))/3.0d0
+          FaceBarycenter(3) = sum(triaVert(3,:))/3.0d0
+          UFace(1) = sum(U(elFaceGraph(:,i)))/3.0d0
+          UFace(2) = sum(U(elFaceGraph(:,i)+nbPhiU))/3.0d0
+          UFace(3) = sum(U(elFaceGraph(:,i)+2*nbPhiU))/3.0d0
+
+! TRANSFERT DES POINTS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU 
+! TETRAEDRE 
+          call coord2DCoord3D
+     &      (
+     &      Quad2D, nbQuad2D, triaVert, tetraVert, Quad2D3D, err
+     &      )
+
+! CALCUL DE LA NORMALE SUR LA FACE ET DU JACOBIEN SUR LA FACE
+          AreaJac = AreaJacobian(triaVert,normal)
+          call DirectionNormal
+     &         (
+     &         normal,FaceBarycenter,coord(:,connect(NodExclu(i),e))
+     &         )
+
+! VERIFICATION DU INFOW
+          if((UFace(1)*normal(1)+UFace(2)*normal(2)+UFace(3)*normal(3))
+     &        <0.0d0)then
+              vecTemp(i) = 
+     &        (UFace(1)*normal(1)+UFace(2)*normal(2)+UFace(3)*normal(3))
+!             
+! EVALUATION DU CHAMP DE VITESSE SUR LES POINTS DE GAUSS DE LA FACE
+! ATTENTION: LA VITESSE EST CONTINU
+          call evalNI(UNI2D, Quad2D3D, nbQuad2D, err)
+          call VectInterpNI(UNI2D, U, U2D, err)
+
+! EVALUATION DE F SUR LES POINTS DE GAUSS DE LA FACE 
+! ATTENTION: F EST DISCONTINU
+! PHI 2D SUR LA FACE DE L'ELEMENT COURANT
+          call evalNI(FNI2D, Quad2D3D, nbQuad2D, err)
+          call getNI(FNI2D, PhiF2D, err)
+
+! CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
+          eAnalog = getMeshFaceAssociatedElement(MD, e, i, err)
+
+! SI C'EST UN ELEMENT SUR LA FRONTIERE,
+          if(eAnalog==e)then
+! ON IMPOSE LE FLUX. SI CE N'EST PAS UN INFLOW, IL NE SERA PAS CONSIDERE
+! A L'ASSEMBLAGE
+            Fmoins(elFaceGraph(:,i))= F(elFaceGraph(:,i))
+            do a = 1, elNbFaceVert
+              noeud = elFaceGraph(a,i)
+              call DGBoundaryCdn
+     &             (
+     &             Fmoins,TagFace(e,i),
+     &             coord(:,connect(elFaceGraph(a,i),e)), noeud, time
+     &             )
+            enddo
+          else
+! CHERCHE LES NOEUDS CORRESPONDANT SUR L'ELEMENT ANALOGUE
+            indUTFPFace = indUTFP(elFaceGraph(:,i),i)
+            Fmoins(elFaceGraph(:,i)) = UTFPTemp(indUTFPFace)
+!             Fmoins(elFaceGraph(:,i)) = UTFP(indUTFPFace)
+
+          endif
+
+          do n = 1, nbPhiF
+
+! INITIALISATION
+            call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+            call DZEROS(nbPhiF, ERESIDU(1:nbPhiF))
+            do k = 1, nbQuad2D
+
+! VERIFICATION SI C EST UN INFLOW
+! CALCUL DE -(U*n)*Phi_i*Phi_j
+                RESIDU(1:nbPhiF) = 
+     &          RESIDU(1:nbPhiF) -
+     &          (U2D(1,k)*normal(1) + 
+     &          U2D(2,k)*normal(2) +
+     &          U2D(3,k)*normal(3) 
+     &          )*weight2D(k)*PhiF2D(n,k)*PhiF2D(1:nbPhiF,k)
+
+! CALCUL DE -(U*n)*F_moins*Phi_i*Phi_j
+                ERESIDU(1:nbPhiF) = 
+     &          ERESIDU(1:nbPhiF) -
+     &          (U2D(1,k)*normal(1) + 
+     &          U2D(2,k)*normal(2) +
+     &          U2D(3,k)*normal(3) 
+     &          )*weight2D(k)*PhiF2D(n,k)*PhiF2D(1:nbPhiF,k)
+
+            enddo
+            RESIDU(1:nbPhiF) = RESIDU(1:nbPhiF)*abs(AreaJac)
+            ERESIDU(1:nbPhiF) = ERESIDU(1:nbPhiF)*abs(AreaJac)
+
+! MATRICE ELEMENTAIRE
+            if(buildMat)then
+              write(IOS_STDOUT,'(i0)') e
+              DGMat(1:nbPhiF, n) = 
+     &        DGMat(1:nbPhiF, n) +
+     &        RESIDU(1:nbPhiF)
+              matTest(1:nbPhiF, n) = 
+     &        matTest(1:nbPhiF, n)  +
+     &        RESIDU(1:nbPhiF)
+            endif
+! MEMBRE DE DROITE
+            DGRHS(1:nbPhiF) = 
+     &      DGRHS(1:nbPhiF) - 
+     &      RESIDU(1:nbPhiF)*F(n) +
+     &      ERESIDU(1:nbPhiF)*Fmoins(n)
+          enddo          
+          nullify(PhiF2D)
+          endif ! verification du inflow
+        enddo
+          call WriteElMat(matTest, nbPhiF, 'bor')
+
+          call WriteElMat(DGMat, nbPhiF, 'elMatbf')
+
+! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
+! EN D'AUTRES TERMES, SI LA COMPOSANTE I DU MEMBRE DE 
+! DROITE EST PLUS PETITE QUE LE EPSILON MACHINE, C'EST 0.0D0.
+        do i = 1, nbPhiF
+           if(ABS(DGRHS(i)) < epsilon(1.0d0)) DGRHS(i)=0.0d0
+        enddo
+!           elMat = elMat + matTest
+!           call WriteElMat(elMat, nbPhiF, 'testmat')
+        RHSTEMP = DGRHS(1:nbPhiF)
+! 1) RESCALING DE LA MATRICE
+      call RESCALINGELMAT(nbPhiF, DGMat, L, R, err)
+
+! 2) Application sur elRHS => inv(D1_hat)*elRHS
+      DGRHS(1:nbPhiF) = DGRHS(1:nbPhiF)/L(1:nbPhiF)
+
+! 3) Resolution locale
+      call DLUFACTORIZE(nbPhiF, DGMat, err)
+      call DLUITERREF(nbPhiF,W1,W2,DGMat,DGdSOL,DGRHS,10,1.d-18,err)
+
+! 4) Recuperation de la solution
+      DGdSOL(1:nbPhiF) = DGdSOL(1:nbPhiF)/R(1:nbPhiF)
+! RESOLUTION DU SYSTEME LOCAL
+!       call DGSolveMat
+!            (
+!            nbPhiF,W1(1:nbPhiF),W2(1:nbPhiF),DGMat(1:nbPhiF,1:nbPhiF),
+!            DGRHS(1:nbPhiF),DGdSOL(1:nbPhiF),L(1:nbPhiF),R(1:nbPhiF),n,
+!            epsilon,err
+!            )
+
+! APPLICATION DE LA CORRECTION
+        FStar = F + DGdSOL(1:nbPhiF)
+
+! ON APPLIQUE LE SLOPE LIMITER
+        if(isTrSL)then
+          call getElEdgeGraph(ED, elEdgeGraph, err)
+          call slopeLimiter(elEdgeGraph,elnbEdge,FStar,nbPhiF,err)
+
+! ATTENTION : ON CONSIDERE QUE SI LA CORRECTION SUR F SANS SLOPE LIMITER
+!             NE BOUGE PLUS, ALORS, LA CORRECTION SUR F AVEC SLOPE
+!             LIMITER NE BOUGE PLUS AUSSI. CA EVITE D'EMMAGASINER UN 
+!             AUTRE UTFP.
+
+          DGdSOL(1:nbPhiF) = F-FStar  
+          F = FStar
+        else
+          F = FStar
+! CALCUL DE LA NORME DU RESIDU          
+          ResNRM2  = sqrt(ResNRM2**2.0d0+DNRM2(nbPhiF, DGRHS, 1)**2.0d0)
+
+        endif
+
+! CALCUL DES NORMES
+        dUNRM2   = sqrt(dUNRM2**2.0d0+DNRM2(nbPhiF, DGdSOL, 1)**2.0d0)
+        eldUNRMINF  = DNRMINF(nbPhiF, DGdSOL)
+
+        if(maxval(abs(F))>10.0d0)then
+
+          write(IOS_VAR,'(a)') 'element'
+          write(IOS_VAR,'(i0)') e
+          write(IOS_VAR,'(a)') 'correction'
+          write(IOS_VAR,'(E23.16)') DNRMINF(nbPhiF, DGdSOL)
+          write(IOS_VAR,'(a)') 'eldSOL'
+          do i = 1, nbPhiF
+          write(IOS_VAR,'(E23.16)') DGdSOL(i)
+          enddo
+          write(IOS_VAR,'(a)') 'Vertex'
+          do i = 1, 4
+          write(IOS_VAR,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &    tetraVert(1,i), tetraVert(2,i), tetraVert(3,i)
+          enddo
+           write(IOS_VAR,'(a)') 'prod scalaire'
+          do i = 1, nbPhiF
+          write(IOS_VAR,'(E23.16)') vecTemp(i)
+          enddo
+           write(IOS_VAR,'(a)') 'Fbf'
+          do i = 1, nbPhiF
+          write(IOS_VAR,'(E23.16)') vecFtemp(i)
+          enddo
+           write(IOS_VAR,'(a)') 'F'
+          do i = 1, nbPhiF
+          write(IOS_VAR,'(E23.16)') F(i)
+          enddo
+          write(IOS_VAR,'(a)') 'U'
+          do i = 1, 3*nbPhiU
+            write(IOS_VAR,'(E23.16)') U(i)
+          enddo
+          write(IOS_VAR,'(a)') 'elRHSbf'
+          do i = 1, nbPhiF
+            write(IOS_VAR,'(E23.16)') RHSTEMP(i)
+          enddo
+          write(IOS_VAR,'(a)') 'elRHSaf'
+          do i = 1, nbPhiF
+            write(IOS_VAR,'(E23.16)') DGRHS(i)
+          enddo
+          stop
+        endif
+
+        if(eldUNRMINF > dUNRMINF) dUNRMINF = eldUNRMINF
+
+! ON L'INSERE DANS UTFP
+        call putElVarCoef(ED,'F',elNumbr,UTFP,F,err)
+
+      endif
+
+! DESALLOCATION
+        if(associated(Quad2D3D)) deallocate(Quad2D3D)
+        if(associated(triaVert)) deallocate(triaVert)
+        if(associated(tetraVert)) deallocate(tetraVert)
+        if(associated(U2D)) deallocate(U2D)
+        if(associated(Fmoins)) deallocate(Fmoins)
+        if(associated(indUTFP)) deallocate(indUTFP)
+        if(associated(indUTFPFace)) deallocate(indUTFPFace)
+        if(associated(FStar)) deallocate(FStar)
+        if(associated(UFNod)) deallocate(UFNod)
+        if(associated(Perm)) deallocate(Perm)
+
+        nullify(Quad2D3D)
+        nullify(triaVert)
+        nullify(tetraVert)
+        nullify(U2D)
+        nullify(Fmoins)
+        nullify(indUTFP)
+        nullify(indUTFPFace)
+        nullify(FStar)
+        nullify(UFNod)
+        nullify(Perm)
+
+        nullify(coord)
+        nullify(connect)
+        nullify(elFaceGraph)
+        nullify(TagFace)
+        nullify(elEdgeGraph)
+        close(IOS_VAR)
+      err = OK()
+
+      end subroutine DGTransportF
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine parameterSL(maxF,minF,alpha)
+      implicit none 
+!     ARGUMENT(S)
+      double precision, intent(inout)                   :: maxF
+      double precision, intent(inout)                   :: minF
+      double precision, intent(inout)                   :: alpha
+
+      maxF = 1.0d0
+      minF = 0.0d0
+      alpha = 2.0d0
+
+      return
+      end subroutine parameterSL
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function minmod(x)
+      implicit none 
+!     ARGUMENT(S)
+      double precision,dimension(:),intent(in)              :: x
+!     VARIABLE(S)
+      double precision,dimension(3)                         :: y
+      integer                                               :: i
+      
+      do i = 1 ,3
+        if(x(i)<0.0d0)    y(i) = -1.0d0
+        if(x(i)==0.0d0)   y(i) = 0.0d0
+        if(x(i)>0.0d0)    y(i) = 1.0d0 
+      enddo
+
+      if(y(1)==y(2) .and. y(1)==y(3))then
+        minmod = minval(abs(x))
+      else
+        minmod = 0.0d0
+      endif
+      return
+      end function minmod
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine slopeLimiter(elEdgeGraph,elnbEdge,F,nbPhiF,err)
+! ARGUMENT(S)
+      integer,dimension(:,:),intent(in)               :: elEdgeGraph
+      integer,intent(in)                              :: elnbEdge
+      double precision,dimension(:),intent(inout)     :: F 
+      integer,intent(in)                              :: nbPhiF 
+      integer,intent(inout)                           :: err
+
+! VARIABLES
+      integer                                         :: j
+      double precision                                :: upperBound
+      double precision                                :: lowerBound
+      double precision                                :: um1
+      double precision                                :: um2
+      double precision                                :: umoy
+      double precision                                :: sm
+      double precision                                :: alpha
+      double precision,dimension(3)                   :: x
+      double precision,dimension(:),pointer           :: Fbefore
+      double precision, parameter                     :: tol = 1.0e-12
+      double precision, parameter                     :: tol1 = 1.0e-14
+      integer, parameter                              :: iterMax = 10
+      integer                                         :: iter = 0
+
+! ALLOCATION
+      allocate(Fbefore(nbPhiF),stat=err)
+
+! INITIALISATION
+        call parameterSL(upperBound,lowerBound,alpha)
+        iter = 0
+!                   if(maxval(T%F)>upperBound .or. minval(T%F)<lowerBound)
+!                   do while(maxval(T%F-upperBound)<tol .or. 
+!       BIEN REFLECHIR AU IF : c' est adapter pour min = 0 et max = 1
+        if((maxval(F)-upperBound)>tol .or. 
+     &                  (lowerBound - minval(F))>tol)then
+          do while(iter<itermax)
+            Fbefore = F
+            do j = 1, elNbEdge
+              um1 = F(elEdgeGraph(1,j))
+              um2 = F(elEdgeGraph(2,j))
+              if((um1-upperBound)>tol .or. (lowerBound-um1)>tol .or.
+     &           (um2-upperBound)>tol .or. (lowerBound-um2)>tol)then
+                  
+                umoy = (um1+um2)/2.0d0
+                                          
+                if(um1>um2)then !
+!               CAS 1 : 1 umoy 0
+                  x(1) = um2-um1
+                  x(2) = alpha*(umoy-upperBound)
+                  x(3) = alpha*(lowerBound-umoy)
+                  sm = minmod(x)
+      !                                     um1 = umoy - sm/2.0d0
+      !                                     um2 = umoy + sm/2.0d0
+                elseif(um1<um2)then !
+!               CAS 2 : 0 umoy 1
+            !                             if(max(um1,um2)>upperbound .or. min...)
+                  x(1) = um2-um1
+                  x(2) = alpha*(umoy-lowerBound)
+                  x(3) = alpha*(upperBound-umoy)
+                  sm = minmod(x)
+                else
+                  sm = 0.0d0
+                endif 
+                um1 = umoy - sm/2.0d0
+                um2 = umoy + sm/2.0d0
+                F(elEdgeGraph(1,j)) = um1
+                F(elEdgeGraph(2,j)) = um2
+              endif
+            enddo
+            iter = iter + 1
+            if(maxval(abs(F-Fbefore))<tol1)then
+              iter = iterMax
+            endif
+          enddo
+        endif
+      
+ 
+      if(associated(Fbefore)) deallocate(Fbefore)
+      nullify(Fbefore)
+
+      end subroutine slopeLimiter
 !======================================================================!
 !                                                                      !
 !======================================================================!

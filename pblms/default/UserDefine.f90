@@ -1,7 +1,13 @@
       module UserDefineMod
       use ConstantMod
       implicit none 
-      
+!======================================================================!
+! LES CONSTANTES                                                       !
+!======================================================================!      
+      double precision, parameter, private      :: Re    =  1.0d0
+      double precision, parameter, private      :: Q     =  0.5d0
+      double precision, parameter, private      :: vTop  =  0.0d0  
+      double precision, parameter, private      :: UDeps        = 0.2d0    
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
 !======================================================================!
@@ -29,240 +35,141 @@
       double precision                          :: ND
 
 ! VARIABLE(S)
+      double precision                          :: dpdx
+
+      dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
 
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      ND   = 0.0d0
+      ND = 0.0d0
 
 ! CORPS DE LA FONCTION
-! CYLINDRE INTERIEUR
-      if(tag==3) then
-         select case(var)
-         case('H1')
-            ND   = -x(2)*0.1d0
-            flag = 1
-            
-         case('H2')
-            ND   =  x(1)*0.1
-            flag = 1
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 1
 
+! ENTREE
+      if(tag == 33 ) then
+         select case(var)
          case('U1')
-            ND   = 0.0D0
-            flag = 1
+            ND = 64.0d0*x(2)*(0.25-x(2))
+            flag = 1!0
 
          case('U2')
-            ND   = 0.0D0
-            flag = 1
+            ND = 0.0d0
+            flag = 0
 
          case('U3')
-            ND   = 0.0D0
+            ND = 0.0d0
+            flag = 0
+
+         case('F')
+!             ND = 2.0d0
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
             flag = 1
 
          case('T')
-            ND   = 0.0D0
-            flag = 0
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
+            ND = 1.0d0
+            flag = 2
          end select
       endif 
+! ENTREE
+      if(tag == 35 ) then
+         select case(var)
+         case('U1')
+            ND = -192.0d0*x(2)*(0.25+x(2))
+            flag = 1!0
+
+         case('U2')
+            ND = 0.0d0
+            flag = 0
+
+         case('U3')
+            ND = 0.0d0
+            flag = 0
+
+         case('F')
+!             ND = 2.0d0
+            if(x(2) > UDeps) then
+               ND = 1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
+            flag = 1
+
+         case('T')
+            ND = 0.5d0
+            flag = 1
+         end select
+      endif 
+
+! SORTIE
+      if(tag == 38 .or. tag == 40)then
+          select case(var)
+          case('U1')
+             ND = 0.0d0
+             flag = 0
+ 
+          case('U2')
+             ND = 0.0d0 
+             flag = 1
+ 
+          case('U3')
+             ND = 0.0d0
+             flag = 1
+ 
+          case('T')
+             ND = 0.0d0
+             flag = 0
+          end select
+       endif 
 
 ! DESSUS/DESSOUS
-      if(tag==5 .or. tag==6) then
+      if(tag == 11 .or. tag == 23)then
          select case(var)
-         case('H1')
-            ND   = 0.0D0
-            flag = 0 
-            
-         case('H2')
-            ND   =  0.0d0
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-
          case('U1')
-            ND   = 0.0D0
+            ND = 0.0d0
             flag = 1
 
-         case('U2')
-            ND   = 0.0D0
+           case('U2')
+            ND = 0.0d0 
             flag = 1
 
-         case('U3')
-            ND   = 0.0D0
+           case('U3')
+            ND = 0.0d0
             flag = 1
 
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
-         end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==4) then
-         select case(var)
-         case('H1')
-            ND   = 0.0D0
-            flag = 0 
-            
-         case('H2')
-            ND   =  0.0d0
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
-         end select
-      endif 
-      
-      if(0==0)then
- ! CYLINDRE INTERIEUR
-      if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
-         select case(var)
-         case('H1')
-            ND   = -x(2)*0.1d0
-            flag = 1
-            
-         case('H2')
-            ND   =  x(1)*0.1
-            flag = 1
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
+           case('F')
+            ND = 0.0d0!1.0d0!0.0d0
             flag = 0
          end select
       endif 
 
-! DESSUS/DESSOUS
-      if(tag==11 .or. tag==53) then
+! COTES
+      if(tag == 31 .or. tag == 27 .or. tag == 19 .or. tag == 15) then
          select case(var)
-         case('H1')
-            ND   = 0.0d0
-            flag = 0 
-            
-         case('H2')
-            ND   = 0.0d0
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-
          case('U1')
-            ND   = 0.0D0
-            flag = 1
+            ND = 0.0d0
+            flag = 0
 
          case('U2')
-            ND   = 0.0D0
-            flag = 1
+            ND = 0.0d0 
+            flag = 0
 
          case('U3')
-            ND   = 0.0D0
+            ND = 0.0d0
             flag = 1
 
          case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
+            ND = 0.0d0
             flag = 0
-            
          end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
-         select case(var)
-         case('H1')
-            ND   = -x(2)/160.0d0
-            flag = 0 
-            
-         case('H2')
-            ND   =  x(1)/160.0d0
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-
-         case('U1')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U2')
-            ND   = 0.0D0
-            flag = 1
-
-         case('U3')
-            ND   = 0.0D0
-            flag = 1
-
-         case('T')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('F')
-            ND   = 0.0D0
-            flag = 0
-            
-         end select
-      endif 
       endif
 
       return
@@ -283,65 +190,6 @@
 ! INITIALISATION DES FLAGS
       flag = 0
       VD   = 0.0d0
-! CORPS DE LA FONCTION
-
-! CYLINDRE INTERIEUR
-      if(tag==3) then
-         select case(var)
-         case('H')
-            VD   = (/-x(2),x(1),0.0d0/)*0.1d0
-!             VD = (/1.0d0,1.0d0,1.0d0/)
-!             if(dsqrt(x(1)*x(1) + x(2)*x(2))>10.05d0) VD=0.0d0
-            flag = 1
-         end select
-      endif 
-
-! DESSUS/DESSOUS
-      if(tag==5 .or. tag==6) then
-         select case(var)
-         case('H')
-            VD   = 0.0d0
-            flag = 0
-         end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==4) then
-         select case(var)
-         case('H')
-            VD   = 0.0d0
-            flag = 0
-         end select
-      endif 
-      
-      if(0==0)then
- ! CYLINDRE INTERIEUR
-      if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
-         select case(var)
-         case('H')
-            VD   = (/-x(2),x(1),0.0d0/)*0.1d0
-            flag = 1
-         end select
-      endif 
-
-! DESSUS/DESSOUS
-      if(tag==11 .or. tag==53) then
-         select case(var)
-         case('H')
-            VD   = 0.0d0
-            flag = 0
-         end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
-         select case(var)
-         case('H')
-            VD   = 0.0d0
-            flag = 0
-         end select
-      endif 
-      endif
       
 
       return
@@ -357,34 +205,34 @@
       double precision                          :: NIS
 
 ! VARIABLE(S)
-      double precision                          :: R
       
 ! CORPS DE LA FONCTION      
-      R   = x(1)*x(1) + x(2)*x(2) 
       select case(var)
-      case('H1')
-         NIS = -x(2)*1.0d1/R
-         
-      case('H2')
-         NIS = x(1)*1.0d1/R
-         
-      case('H3')
-         NIS = 0.0D0
-
       case('U1')
-         NIS = 0.0D0
-
+!          NIS = 1.0d-6
+         if(x(2)>=0.0d0)then 
+            NIS = 64.0d0*x(2)*(0.25-x(2))!1.0d-6!exp(x(1)+x(2)+x(3))
+         elseif(x(2)<0.0d0)then
+            NIS =  -192.0d0*x(2)*(0.25+x(2))
+         endif
       case('U2')
-         NIS = 0.0D0
+         NIS = 1.0d-6
 
       case('U3')
-         NIS = 0.0D0
+         NIS = 1.0d-6
 
       case('T')
-         NIS = 0.0d0
+         NIS = 1.0d-6
 
       case('F')
-         NIS = 0.0d0
+!          NIS = 2.0d0
+         if(x(2) > UDeps) then
+            NIS =  1.0d0
+         elseif(x(2) < -UDeps) then
+            NIS = 0.0d0
+         else
+            NIS = 0.5d0*x(2)/UDeps + 0.5d0
+         endif
          
       case default
          NIS = 0.0d0
@@ -406,14 +254,7 @@
       double precision                          :: R
       
 ! CORPS DE LA FONCTION
-      select case(var)
-      case('H')
-         R   = x(1)*x(1) + x(2)*x(2)         
-         VIS = (/-x(2),x(1),0.0d0/)*1.0d1/R
-!          VIS = (/1.0d0,1.0d0,1.0d0/)*1.0d-1
-      case default
-         VIS = 0.0d0
-      end select
+      VIS = 0.0d0
       return
       end subroutine VectInitialSolution       
 !======================================================================!
@@ -490,13 +331,13 @@
 !       if(tag == 33) then 
 !          Debit = 0.5d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 1
+!          flag = 0!1
 !       endif  
-! 
+
 !       if(tag == 35) then 
 !          Debit = 1.0d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 2
+!          flag = 0!2
 !       endif 
 
       return
@@ -583,7 +424,7 @@
       double precision, intent(in)              :: t
 
 ! RETOURNER LE VECTEUR FORCE GRAVITATIONNELLE
-      Gravity = (/0.0d0, 0.0d0, 1.0d1/)
+      Gravity = (/0.0d0, 0.0d0, 0.0d0/)
 
       return
       end function Gravity
@@ -742,64 +583,103 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
+      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
-      double precision, dimension(:,:,:),intent(inout)       :: FlNum
-      double precision, dimension(:),intent(in)              :: x
-      double precision, dimension(:),intent(in)              :: U
-      integer,intent(in)                                     :: face
-      integer,intent(in)                                     :: noeud
-      double precision,intent(in)                            :: t
+      double precision, dimension(:),intent(inout)       :: F
+      integer, intent(in)                                :: tag
+      double precision, dimension(:),intent(in)          :: x
+!       integer,intent(in)                                 :: face
+      integer,intent(in)                                 :: noeud
+      double precision,intent(in)                        :: t
 
 ! VARIABLE(S)
       double precision,parameter                  :: tol        =1d-8
-      double precision,dimension(:),pointer       :: Mat        =>NULL()   
-      double precision                            :: f        
-
-      allocate(Mat(size(U)))
+      double precision                            :: ND        
  
 ! IMPOSITION CONDITION FRONTIERE
-        if(x(2)<x(1))then
-          f = 0.0d0!*x(3)
-        elseif(x(2)>=x(1))then
-          f = 1.0d0
-        endif
+!   ENTREE
+      if(tag==33)then
+!          write(6,'(a)') 'allo'
+         if(x(2) > UDeps) then
+            ND =  1.0d0
+         elseif(x(2) < -UDeps) then
+            ND = 0.0d0
+         else
+            ND = 0.5d0*x(2)/UDeps + 0.5d0
+         endif
+      endif
+!   ENTREE
+      if(tag==35)then
+         if(x(2) > UDeps) then
+            ND =  1.0d0
+         elseif(x(2) < -UDeps) then
+            ND = 0.0d0
+         else
+            ND = 0.5d0*x(2)/UDeps + 0.5d0
+         endif
+      endif
 
-        Mat = spread(f,1,3)
-        FlNum(:,face,noeud) = U*Mat
-
-      if(associated(Mat)) deallocate(Mat)
+!       f = EXP(x(1)-t)!+x(2)-2.0d0*x(3))
+      F(noeud) = ND 
 
       return
       end subroutine DGBoundaryCdn
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      integer function isDGBoundaryCdn(x)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:,:),intent(in)            :: x
+!       subroutine DGBoundaryCdn(FlNum, tag, x, U, face, noeud, t)
+!       implicit none 
+! ! ARGUMENT(S)
+!       double precision, dimension(:,:,:),intent(inout)       :: FlNum
+!       integer, intent(in)                                    :: tag
+!       double precision, dimension(:),intent(in)              :: x
+!       double precision, dimension(:),intent(in)              :: U
+!       integer,intent(in)                                     :: face
+!       integer,intent(in)                                     :: noeud
+!       double precision,intent(in)                            :: t
 
-! VARIABLE(S)
-      double precision,parameter                  :: tol        =1d-8  
-      isDGBoundaryCdn = 0
-! VERIFICATION SI C EST UNE FACE QU ON VEUT IMPOSER
-      if(abs(x(1,1))<tol.AND.abs(x(1,2))<tol.AND.abs(x(1,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-      if(abs(x(2,1))<tol.AND.abs(x(2,2))<tol.AND.abs(x(2,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-!       if(abs(x(3,1))<tol.AND.abs(x(3,2))<tol.AND.abs(x(3,3))<tol)then
-!         isDGBoundaryCdn = 1
+! ! VARIABLE(S)
+!       double precision,parameter                  :: tol        =1d-8
+!       double precision,dimension(:),pointer       :: Mat        =>NULL()   
+!       double precision                            :: f        
+
+!       allocate(Mat(size(U)))
+ 
+! ! IMPOSITION CONDITION FRONTIERE
+! !   ENTREE
+!       if(tag==33)then
+! !          write(6,'(a)') 'allo'
+!          if(x(2) > UDeps) then
+!             f =  1.0d0
+!          elseif(x(2) < -UDeps) then
+!             f = 0.0d0
+!          else
+!             f = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
+!       endif
+! !   ENTREE
+!       if(tag==35)then
+!          if(x(2) > UDeps) then
+!             f =  1.0d0
+!          elseif(x(2) < -UDeps) then
+!             f = 0.0d0
+!          else
+!             f = 0.5d0*x(2)/UDeps + 0.5d0
+!          endif
 !       endif
 
-      return
-      end function isDGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
+! !       f = EXP(x(1)-t)!+x(2)-2.0d0*x(3))
+!       Mat = spread(f,1,3)
+!       FlNum(:,face,noeud) = U*Mat
+
+!       if(associated(Mat)) deallocate(Mat)
+
+!       return
+!       end subroutine DGBoundaryCdn
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
       integer function isSlopeLimiter(x)
       implicit none 
 !     ARGUMENT(S)
@@ -813,43 +693,43 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine parameterSL(maxF,minF,alpha)
-      implicit none 
-!     ARGUMENT(S)
-      double precision, intent(inout)                   :: maxF
-      double precision, intent(inout)                   :: minF
-      double precision, intent(inout)                   :: alpha
+!       subroutine parameterSL(maxF,minF,alpha)
+!       implicit none 
+! !     ARGUMENT(S)
+!       double precision, intent(inout)                   :: maxF
+!       double precision, intent(inout)                   :: minF
+!       double precision, intent(inout)                   :: alpha
 
-      maxF = 1.0d0
-      minF = 0.0d0
-      alpha = 0.0d0
+!       maxF = 1.0d0
+!       minF = 0.0d0
+!       alpha = 0.0d0
 
-      return
-      end subroutine parameterSL
+!       return
+!       end subroutine parameterSL
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function minmod(x)
-      implicit none 
-!     ARGUMENT(S)
-      double precision,dimension(:),intent(in)              :: x
-!     VARIABLE(S)
-      double precision,dimension(3)                         :: y
-      integer                                               :: i
+!       double precision function minmod(x)
+!       implicit none 
+! !     ARGUMENT(S)
+!       double precision,dimension(:),intent(in)              :: x
+! !     VARIABLE(S)
+!       double precision,dimension(3)                         :: y
+!       integer                                               :: i
       
-      do i = 1 ,3
-        if(x(i)<0.0d0)    y(i) = -1.0d0
-        if(x(i)==0.0d0)   y(i) = 0.0d0
-        if(x(i)>0.0d0)    y(i) = 1.0d0 
-      enddo
+!       do i = 1 ,3
+!         if(x(i)<0.0d0)    y(i) = -1.0d0
+!         if(x(i)==0.0d0)   y(i) = 0.0d0
+!         if(x(i)>0.0d0)    y(i) = 1.0d0 
+!       enddo
 
-      if(y(1)==y(2) .and. y(1)==y(3))then
-        minmod = minval(abs(x))
-      else
-        minmod = 0.0d0
-      endif
-      return
-      end function minmod
+!       if(y(1)==y(2) .and. y(1)==y(3))then
+!         minmod = minval(abs(x))
+!       else
+!         minmod = 0.0d0
+!       endif
+!       return
+!       end function minmod
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -936,7 +816,7 @@
       end select
       
       
-      end subroutine PhysicalQuantity
+      end subroutine PhysicalQuantity      
 !======================================================================!
 !                                                                      !
 !======================================================================!
