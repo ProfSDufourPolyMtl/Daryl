@@ -283,9 +283,10 @@ endif
 
 F77 = gfortran
 CC  = gcc
+CPLUSPLUS = g++
 CFLAGS = -O3 -m64
-BLAS   = -L$(DARYL_DIR)/Dependencies/BLAS/BLAS/ -lblas
-LAPACK = -L$(DARYL_DIR)/Dependencies/lapack/ -llapack
+BLAS   = -L../../../BLAS/BLAS/libblas.a
+LAPACK = -L../../../lapack/liblapack.a -L../../../BLAS/BLAS/libblas.a
 
 # SUSE Linux 10.1, AMD Opteron, with GOTO Blas
 # F77 = gfortran

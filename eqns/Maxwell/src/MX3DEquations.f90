@@ -69,7 +69,9 @@
 ! LE CHAMP MAGNETIQUE
       double precision,dimension(MAXNBELDOF)       :: H          
       double precision,dimension(MAXNBELDOF)       :: Hi         
-      double precision,dimension(MAXNBELDOF)       :: Hii        
+      double precision,dimension(MAXNBELDOF)       :: Hii  
+      double precision,dimension(MAXNBELDOF)       :: Hiii
+      double precision,dimension(MAXNBELDOF)       :: Hiv
       
       double precision,dimension(3,MAXQUAD)        :: Hk         
       double precision,dimension(3,3,MAXQUAD)      :: GradHk     
@@ -182,7 +184,7 @@
       subroutine MXEInitialize
      &  (
      &  MXE, MD, ED, PD, TSD, QD, problem, du, precdeg, unsteady, 
-     &  mixed, regularized, rparam, TimeScheme, ProjDim, err
+     &  mixed, regularized, rparam, TimeScheme, OptVar, ProjDim, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -201,6 +203,7 @@
       double precision, intent(in)                    :: rparam
       character(len=*), intent(in)                    :: TimeScheme
       integer, intent(out)                            :: ProjDim
+      logical, dimension(12), intent(out)             :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -365,9 +368,6 @@
       
 ! ADIMENSIONALISATION
 !       MXE%AdimCoeff = 1.0d0
-      
-! IMPRESSION DES VARIABLES OPTIONNELLES
-!       MXE%OptVar = .false.
  
 ! DERIVATION DE GATEAUX
       MXE%dU = dU
@@ -403,11 +403,16 @@
          call WriteErrMessage(err, from, message)
          return
       endif 
+
+! IMPRESSION DES VARIABLES OPTIONNELLES
+      MXE%OptVar = .false.
+      MXE%OptVar = OptVar
       
-      MXE%OptVar(1) = .true.
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH1',err)
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH2',err)
-      if(MXE%OptVar(1)) call AddMeshOptional(MXE%MD,'CURLH3',err)
+      if(MXE%OptVar(1))then 
+         call AddMeshOptional(MXE%MD,'CURLH1',err)
+         call AddMeshOptional(MXE%MD,'CURLH2',err)
+         call AddMeshOptional(MXE%MD,'CURLH3',err)
+      endif
      
       MXE%INITIALIZED   = .true.     
      
@@ -578,7 +583,7 @@
          call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
          call BkMat(MXE%elVert, MXE%Bk, jac, err)
 
-! PREPARATION DE L'INTEGRATIONO
+! PREPARATION DE L'INTEGRATION
          tetraVert = MXE%elVert(:,1:4)
          AreaJac   = AreaJacobian(triaVert)
 
@@ -600,19 +605,19 @@
          NxCurlH = 0.0d0
          do k = 1, MXE%nbQuad2D
             NxCurlH(1:nbPhiH,1) = NxCurlH(1:nbPhiH,1)
-     &                         + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
-     &                         -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
+     &                          -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
+     &                          *  MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,2) = NxCurlH(1:nbPhiH,2)
-     &                         + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
-     &                         -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
+     &                          -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
+     &                          *  MXE%Weight2D(k)
 
             NxCurlH(1:nbPhiH,3) = NxCurlH(1:nbPhiH,3)
-     &                         + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
-     &                         -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
-     &                          *MXE%Weight2D(k)
+     &                          + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
+     &                          -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
+     &                          *  MXE%Weight2D(k)
          enddo
          NxCurlH(1:nbPhiH,:) = NxCurlH(1:nbPhiH,:)*AreaJac 
 
@@ -822,6 +827,7 @@
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
+         WRITE(*,*) 'Debit = ', Q(m)
       enddo
 
       deallocate(Quad2D3D)
@@ -1020,7 +1026,8 @@
 !======================================================================!
       subroutine MXEAssemblySetup
      &  (
-     &  MXE, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
+     &  MXE, e, time, SOL, SOLi, SOLii, SOLiii, SOLiv, PERM, diff, 
+     &  dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -1030,6 +1037,8 @@
       double precision, dimension(:), intent(in)   :: SOL
       double precision, dimension(:), intent(in)   :: SOLi
       double precision, dimension(:), intent(in)   :: SOLii
+      double precision, dimension(:), intent(in)   :: SOLiii
+      double precision, dimension(:), intent(in)   :: SOLiv
       integer, dimension(:), intent(in)            :: PERM
       logical, intent(in)                          :: diff
       double precision, dimension(:), intent(inout):: dSOL 
@@ -1110,18 +1119,35 @@
             call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOLi,MXE%Hi,err)
 
             if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
-     &         trim(MXE%TIMESCHEME) == 'ABDF2')then
+     &         trim(MXE%TIMESCHEME) == 'ABDF2'.or.
+     &         trim(MXE%TIMESCHEME) == 'BDF3' .or.
+     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
                call getElVarCoef
      &         (
      &         MXE%ED,'H',MXE%elNumbr,SOLii,MXE%Hii,err
+     &         )
+            endif
+            
+            if(trim(MXE%TIMESCHEME) == 'BDF3' .or.
+     &         trim(MXE%TIMESCHEME) == 'BDF4')then
+               call getElVarCoef
+     &         (
+     &         MXE%ED,'H',MXE%elNumbr,SOLiii,MXE%Hiii,err
+     &         )
+            endif
+            
+            if(trim(MXE%TIMESCHEME) == 'BDF4')then
+               call getElVarCoef
+     &         (
+     &         MXE%ED,'H',MXE%elNumbr,SOLiv,MXE%Hiv,err
      &         )
             endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
             call TimeDiff
      &      (
-     &      MXE%TSD, HNBELDOF, MXE%H, MXE%Hi, MXE%Hii, MXE%TIMESCHEME, 
-     &      MXE%DHDT, MXE%Hdt, err
+     &      MXE%TSD, HNBELDOF, MXE%H, MXE%Hi, MXE%Hii, MXE%Hiii,  
+     &      MXE%Hiv, MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
@@ -1184,7 +1210,9 @@
      &      )
 
             if(trim(MXE%TIMESCHEME) == 'BDF2' .or.
-     &         trim(MXE%TIMESCHEME) == 'ABDF2')then
+     &         trim(MXE%TIMESCHEME) == 'ABDF2'.or.
+     &         trim(MXE%TIMESCHEME) == 'BDF3' .or.
+     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
                i = 1
                j = MXE%nbPhiH
                call getElVarCoef
@@ -1206,12 +1234,59 @@
      &         MXE%ED, 'H3', MXE%elNumbr, SOLii, MXE%Hii(i:j), err
      &         )
             endif
+            
+            if(trim(MXE%TIMESCHEME) == 'BDF3' .or.
+     &         trim(MXE%TIMESCHEME) == 'BDF4' )then
+               i = 1
+               j = MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H1', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
+     &         )
+         
+               i =   MXE%nbPhiH + 1
+               j = 2*MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H2', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
+     &         )
+         
+               i = 2*MXE%nbPhiH + 1
+               j = 3*MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H3', MXE%elNumbr, SOLiii, MXE%Hiii(i:j), err
+     &         )
+            endif
+            
+            if(trim(MXE%TIMESCHEME) == 'BDF4' )then
+               i = 1
+               j = MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H1', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
+     &         )
+         
+               i =   MXE%nbPhiH + 1
+               j = 2*MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H2', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
+     &         )
+         
+               i = 2*MXE%nbPhiH + 1
+               j = 3*MXE%nbPhiH
+               call getElVarCoef
+     &         (
+     &         MXE%ED, 'H3', MXE%elNumbr, SOLiv, MXE%Hiv(i:j), err
+     &         )
+            endif
 
 ! COEFFICIENTS DE LA DERIVEE NUMERIQUE EN TEMPS
             call TimeDiff
      &      (
-     &      MXE%TSD, 3*MXE%nbPhiH, MXE%H, MXE%Hi, MXE%Hii, 
-     &      MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
+     &      MXE%TSD, 3*MXE%nbPhiH, MXE%H, MXE%Hi, MXE%Hii, MXE%Hiii, 
+     &      MXE%Hiv, MXE%TIMESCHEME, MXE%DHDT, MXE%Hdt, err
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
@@ -1245,7 +1320,10 @@
       material = getMeshMaterial(MXE%MD,e,err)
 
       call MXPermeability(MXE%PD, material, MXE%nbQuad3D, MXE%muk, err)
-      call MXResistivity(MXE%PD,material, MXE%nbQuad3D, MXE%rhok,err)
+      call MXResistivity
+     &     (
+     &     MXE%PD, material, MXE%nbQuad3D, MXE%CurlHk, MXE%rhok, err
+     &     )
 
       if(diff)then
          idum = MAX(MXE%nbPsiH, MXE%nbPhiH)
@@ -1255,7 +1333,8 @@
      &   )
          call MXDResistivity
      &   (
-     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%drhok, MXE%dU, err
+     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%HVI, MXE%CurlHk, 
+     &   MXE%drhok, MXE%dU, err
      &   )
       endif
 
@@ -1395,8 +1474,8 @@
 !======================================================================!
       subroutine MXEAssembly
      &  (
-     &  MXE, time, SOL, SOLi, SOLii, pkrylov, diff, buildMat, PERM, 
-     &  AMat, PMat, dSOL, RHS, err
+     &  MXE, time, SOL, SOLi, SOLii, SOLiii, SOLiv, pkrylov, diff, 
+     &  buildMat, PERM, AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -1405,6 +1484,8 @@
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(in)   :: SOLi
       double precision, dimension(:), intent(in)   :: SOLii
+      double precision, dimension(:), intent(in)   :: SOLiii
+      double precision, dimension(:), intent(in)   :: SOLiv
       logical, intent(in)                          :: pkrylov
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
@@ -1456,7 +1537,8 @@
 ! INITIALISATION DES DONNES LOCALES
          call MXEAssemblySetup
      &   (
-     &   MXE, e, time, SOL, SOLi, SOLii, PERM, diff, dSOL, err
+     &   MXE, e, time, SOL, SOLi, SOLii, SOLiii, SOLiv, PERM, diff, 
+     &   dSOL, err
      &   )  
 
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
@@ -2020,7 +2102,7 @@ CONTRAITES DE DEBITS
       subroutine MXEReadSolution
      &  (
      &  MXE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, RESTART, err
+     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
      &  )
 ! ARGUMENT(S)
       type(MXEData), intent(inout)                    :: MXE
@@ -2033,6 +2115,8 @@ CONTRAITES DE DEBITS
       double precision, dimension(:), intent(inout)   :: SOL
       double precision, dimension(:), intent(inout)   :: SOLi
       double precision, dimension(:), intent(inout)   :: SOLii
+      double precision, dimension(:), intent(inout)   :: SOLiii
+      double precision, dimension(:), intent(inout)   :: SOLiv
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
 
@@ -2112,7 +2196,8 @@ CONTRAITES DE DEBITS
 ! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
          nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
          filename_ext = 'iter_'
-         nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+         nbz = 0
+         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
 
          if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
             do i = 1, nbOfZero - nbz
@@ -2148,15 +2233,16 @@ CONTRAITES DE DEBITS
 ! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
          nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
          filename_ext = 'iter_'
-         nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
+         nbz = 0
+         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+         
          if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
             do i = 1, nbOfZero - nbz
                filename_ext = trim(filename_ext)//'0'
             enddo
          endif
          
-         idum = iterNb - 2
+         idum = iterNb - 1
          if(idum < 0) idum = 0 
          filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
          filename_ext = trim(filename_ext)//'.sol'
@@ -2180,6 +2266,81 @@ CONTRAITES DE DEBITS
             read(IOS_SOL,*) SOLii(i)
          enddo      
          close(IOS_SOL) 
+         
+         
+! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
+         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
+         filename_ext = 'iter_'
+         nbz = 0
+         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+
+         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
+            do i = 1, nbOfZero - nbz
+               filename_ext = trim(filename_ext)//'0'
+            enddo
+         endif
+         
+         idum = iterNb - 1
+         if(idum < 0) idum = 0 
+         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
+         filename_ext = trim(filename_ext)//'.sol'
+         
+! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
+         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
+         read(IOS_SOL,*) iterNb
+         read(IOS_SOL,*) nbDOF
+         read(IOS_SOL,*) nbOptDOF
+      
+! VERIFICATION 
+         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
+            err = FAILURE()
+            call 
+     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
+            return
+         endif  
+         
+! LECTURE DES DONNEES     
+         do i = 1, nbDOF
+            read(IOS_SOL,*) SOLiii(i)
+         enddo      
+         close(IOS_SOL)  
+         
+! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
+         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
+         filename_ext = 'iter_'
+         nbz = 0
+         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+
+         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
+            do i = 1, nbOfZero - nbz
+               filename_ext = trim(filename_ext)//'0'
+            enddo
+         endif
+         
+         idum = iterNb - 1
+         if(idum < 0) idum = 0 
+         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
+         filename_ext = trim(filename_ext)//'.sol'
+         
+! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
+         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
+         read(IOS_SOL,*) iterNb
+         read(IOS_SOL,*) nbDOF
+         read(IOS_SOL,*) nbOptDOF
+      
+! VERIFICATION 
+         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
+            err = FAILURE()
+            call 
+     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
+            return
+         endif  
+         
+! LECTURE DES DONNEES     
+         do i = 1, nbDOF
+            read(IOS_SOL,*) SOLiv(i)
+         enddo      
+         close(IOS_SOL)          
       else
          err = FAILURE()
          message = 'Un redemarrage necessite au moins 3 fichiers *.sol.'
@@ -2195,7 +2356,7 @@ CONTRAITES DE DEBITS
       subroutine MXESolutionInitialize
      &  (
      &  MXE, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
-     &  RESTART, err
+     &  SOLiii, SOLiv, RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
@@ -2208,6 +2369,8 @@ CONTRAITES DE DEBITS
       double precision, dimension(:), intent(inout)   :: SOL
       double precision, dimension(:), intent(inout)   :: SOLi
       double precision, dimension(:), intent(inout)   :: SOLii
+      double precision, dimension(:), intent(inout)   :: SOLiii
+      double precision, dimension(:), intent(inout)   :: SOLiv
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
       
@@ -2226,13 +2389,21 @@ CONTRAITES DE DEBITS
          message = 'SetInitialSolution'
          call WriteErrMessage(err,from, message)
          return
-      endif     
+      endif   
+      SOLi   = SOL
+      SOLii  = SOL
+      SOLiii = SOL
+      SOLiv  = SOL
+!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
+!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
+!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
+!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiv, 1)
  
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
       call MXEReadSolution
      &  (
      &  MXE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, RESTART, err
+     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
      &  )     
       if(err /= 0) then
          err = FAILURE()
@@ -2311,7 +2482,7 @@ CONTRAITES DE DEBITS
 !======================================================================! 
       subroutine MXETimeStepInitialize
      &   (
-     &   MXE, Dn, SOL, SOLi, SOLii, SOLp, err
+     &   MXE, Dn, SOL, SOLi, SOLii, SOLiii, SOLiv, SOLp, err
      &   )
       implicit none 
 ! ARGUMENTS
@@ -2320,6 +2491,8 @@ CONTRAITES DE DEBITS
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(inout):: SOLi
       double precision, dimension(:), intent(inout):: SOLii
+      double precision, dimension(:), intent(inout):: SOLiii
+      double precision, dimension(:), intent(inout):: SOLiv
       double precision, dimension(:), intent(inout):: SOLp
       integer, intent(out)                         :: err
 
@@ -2348,13 +2521,14 @@ CONTRAITES DE DEBITS
       call TimeSchemeUpdate
      &   (
      &   MXE%TSD, N, 0, MXE%TIMESCHEME, Dn, SOLp, SOL, SOLi, 
-     &   SOLii, err
+     &   SOLii, SOLiii, SOLiv, err
      &   )
       
 ! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER
-      if(trim(MXE%TIMESCHEME)=='BDF2' .or. 
-     &   trim(MXE%TIMESCHEME)=='ABDF2')
-     &   MXE%TIMESCHEME = 'EULER'
+      call SwitchTimeScheme
+     &   (
+     &   MXE%TIMESCHEME0, MXE%TIMESCHEME, 0
+     &   )
       
       err = OK()
       return
@@ -2364,7 +2538,7 @@ CONTRAITES DE DEBITS
 !======================================================================! 
       subroutine MXETimeStepUpdate
      &   (
-     &   MXE, time, timeStep, Dn, SOL, SOLi, SOLii, SOLp, 
+     &   MXE, time, timeStep, Dn, SOL, SOLi, SOLii, SOLiii, SOLiv, SOLp, 
      &   reallocMat, err
      &   )
       implicit none 
@@ -2376,6 +2550,8 @@ CONTRAITES DE DEBITS
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(inout):: SOLi
       double precision, dimension(:), intent(inout):: SOLii
+      double precision, dimension(:), intent(inout):: SOLiii
+      double precision, dimension(:), intent(inout):: SOLiv
       double precision, dimension(:), intent(inout):: SOLp
       logical, intent(out)                         :: reallocMat
       integer, intent(out)                         :: err
@@ -2415,7 +2591,8 @@ CONTRAITES DE DEBITS
          call evalUp
      &   (
      &   MXE%TSD, N, SOL(LBND:UBND), SOLi(LBND:UBND), 
-     &   SOLii(LBND:UBND), SOLp(LBND:UBND), err
+     &   SOLii(LBND:UBND), SOLiii(LBND:UBND), SOLiv(LBND:UBND), 
+     &   SOLp(LBND:UBND), err
      &   )
 
          if(timeStep > 1)then
@@ -2441,7 +2618,7 @@ CONTRAITES DE DEBITS
      &  (
      &  MXE%TSD, N, timeStep, MXE%TIMESCHEME, Dn(LBND:UBND), 
      &  SOLp(LBND:UBND), SOL(LBND:UBND), SOLi(LBND:UBND), 
-     &  SOLii(LBND:UBND), err
+     &  SOLii(LBND:UBND), SOLiii(LBND:UBND), SOLiv(LBND:UBND), err
      &  )
 
 ! MISE-A-JOURS 
@@ -2459,7 +2636,10 @@ CONTRAITES DE DEBITS
 !       endif   
 
 ! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      MXE%TIMESCHEME = MXE%TIMESCHEME0
+      call SwitchTimeScheme
+     &   (
+     &   MXE%TIMESCHEME0, MXE%TIMESCHEME, timeStep
+     &   )
       
       err = OK()
       return

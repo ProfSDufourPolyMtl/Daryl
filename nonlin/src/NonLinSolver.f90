@@ -88,7 +88,7 @@
       logical                                   :: isSL      = .false.
       double precision                          :: DGResNRM2   = 0.0d0
 !       double precision                          :: DGResNRMINF = 0.0d0
-      double precision                          :: DGdUNRM2    = 0.0d0
+      double precision                          :: DGdSNRM2    = 0.0d0
       double precision                          :: DGdUNRMINF  = 0.0d0
 
 ! NON-LINEAIRE
@@ -109,6 +109,8 @@
       double precision, dimension(:), pointer   :: SOL         => NULL()
       double precision, dimension(:), pointer   :: SOLi        => NULL()
       double precision, dimension(:), pointer   :: SOLii       => NULL()
+      double precision, dimension(:), pointer   :: SOLiii      => NULL()
+      double precision, dimension(:), pointer   :: SOLiv       => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
       double precision, dimension(:), pointer   :: SOLp        => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
@@ -124,7 +126,7 @@
       double precision                          :: time         = 0.0d0
       
 ! GESTION DE L'INITIALISATION
-      logical                                   :: INITIALIZED  =.false.
+      logical                                   :: INITIALIZED = .false.
       
       end type NLSData
 
@@ -246,6 +248,7 @@
       logical                                   :: MXmixed
       logical                                   :: MXregularized
       double precision                          :: MXeps
+      logical, dimension(12)                    :: MXOptVar 
       
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
@@ -428,7 +431,7 @@
      &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond,  
      &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
+     &  dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
      &  )
      
       if(err /= 0)then 
@@ -538,7 +541,7 @@
      &   (
      &   NLS%MXE, NLS%MD, NLS%ED, NLS%MXPD, NLS%TSD, NLS%QD, 
      &   problem, du, precdeg, unsteady, MXmixed, MXregularized,  
-     &   MXeps,TimeScheme, ProjDim, err
+     &   MXeps,TimeScheme, MXOptVar, ProjDim, err
      &   )
          if(err /= 0) stop
       end select
@@ -567,9 +570,6 @@
       
 ! CORRECTION 
       if(NLS%pkrylov) NLS%ProjDim = ProjDim
-      
-! CORRECTION 
-      if(NLS%pkrylov) NLS%ProjDim = ProjDim
 
 ! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL    
       NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)
@@ -578,6 +578,8 @@
       if(err == 0) allocate(NLS%SOL(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLi(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLii(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLiii(NLS%nbDOF), stat=err)
+      if(err == 0) allocate(NLS%SOLiv(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%SOLp(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%Dn(NLS%nbDOF), stat=err)     
@@ -649,13 +651,13 @@
      &   )
       case('MXE')
          call MXWriteDataLog
-     &  (
-     &  NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
-     &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, LPType, 
-     &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, err
-     &  )
+     &   (
+     &   NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
+     &   MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, 
+     &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
+     &   maxTol, maxPicard, maxNewton, duTol, resTol, du, precdeg, 
+     &   TIMESCHEME, dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
+     &   )
 
       end select
      
@@ -727,6 +729,8 @@
       if(associated(NLS%SOL))    deallocate(NLS%SOL)
       if(associated(NLS%SOLi))   deallocate(NLS%SOLi)
       if(associated(NLS%SOLii))  deallocate(NLS%SOLii)
+      if(associated(NLS%SOLiii))  deallocate(NLS%SOLiii)
+      if(associated(NLS%SOLiv))  deallocate(NLS%SOLiv)
       if(associated(NLS%dSOL))    deallocate(NLS%dSOL)
       if(associated(NLS%SOLp))   deallocate(NLS%SOLp)
       if(associated(NLS%Dn))     deallocate(NLS%Dn)
@@ -745,6 +749,8 @@
       nullify(NLS%SOL)
       nullify(NLS%SOLi)
       nullify(NLS%SOLii)
+      nullify(NLS%SOLiii)
+      nullify(NLS%SOLiv)
       nullify(NLS%dSOL)
       nullify(NLS%SOLp)
       nullify(NLS%Dn)
@@ -753,6 +759,8 @@
 
       call delMat(NLS%AMat,err)
       call delMat(NLS%PMat,err)
+      
+      NLS%INITIALIZED = .false.
       
       err = OK()
       return
@@ -779,19 +787,21 @@
       case('NSE')
          call NSEAssembly
      &   (
-     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat, 
-     &   NLS%dSOL, NLS%RHS, NLS%DGResNRM2, NLS%DGdUNRM2, NLS%DGdUNRMINF, 
+     &   NLS%NSE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
+     &   NLS%SOLiv, NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, 
+     &   NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%DGResNRM2, 
+     &   NLS%DGdSNRM2, NLS%DGdUNRMINF, 
      &   err
      &   )      ! ajout de DG MAt
+
 
      
       case('MXE')
          call MXEAssembly
      &   (
-     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%pkrylov, 
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
-     &   NLS%RHS, err
+     &   NLS%MXE, NLS%time, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii,
+     &   NLS%SOLiv, NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, 
+     &   NLS%AMat, NLS%PMat,NLS%dSOL, NLS%RHS, err
      &   )
       case default
          err = INVALID_ARG_ERR()
@@ -846,11 +856,10 @@
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
-
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 !          NLS%ALGO = 'METIS'
-!          NLS%ALGO = 'SLOAN'
-         NLS%ALGO = 'RCM'
+         NLS%ALGO = 'SLOAN'
+!          NLS%ALGO = 'RCM'
          cdum = 'DCRS'
          if(trim(NLS%ALGO) /= 'METIS') cdum = 'DCCS'
          
@@ -945,6 +954,8 @@
 
          NLS%timeStep = 1
          NLS%time     = 0.0d0
+      else
+         call NLSWriteSolution(NLS, './sol/iter_rst', err)
       endif
 
       if(NLS%unsteady) then
@@ -1056,8 +1067,8 @@
       integer                                   :: iterNb
       integer                                   :: SOC 
 
-      double precision                          :: UNRM2
-      double precision                          :: dUNRM2
+      double precision                          :: SNRM2
+      double precision                          :: dSNRM2
       double precision                          :: dUNRMINF 
       double precision                          :: errRel
       double precision                          :: ResNRM2
@@ -1117,7 +1128,7 @@
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES
-      dUNRM2   = 0.0d0
+      dSNRM2   = 0.0d0
       dUNRMINF = 0.0d0
       ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       if(NLS%isDG)then
@@ -1126,25 +1137,25 @@
         ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
 !               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
         NLS%DGResNRM2   = 0.0d0
-        dUNRM2   = sqrt(NLS%DGdUNRM2**2.0d0+dUNRM2**2.0d0)
+        dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
         if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
 !       else
 !         ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       endif
 
       Res0NRM2 = ResNRM2
-      UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+      SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
 
       resRel = ResNRM2
-      if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+      if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-      errRel = dUNRM2
-      if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+      errRel = dSNRM2
+      if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
 
 
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
       write(IOS_STDOUT,1000)
-      write(IOS_STDOUT,1001) iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+      write(IOS_STDOUT,1001) iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
 
       SOC = StatusOfConvergence
      &  (
@@ -1239,20 +1250,20 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             if(NLS%isDG)then
 !               ResNRM2 = DNRM2
 !      &                 ((NLS%nbUnknown-NLS%nbDGUnknown), NLS%RHS, 1)
               ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dUNRM2   = sqrt(NLS%DGdUNRM2**2.0d0+dUNRM2**2.0d0)
+              dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
               if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
 !               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
               NLS%DGResNRM2   = 0.0d0
 !               NLS%DGResNRMINF = 0.0d0
-              NLS%DGdUNRM2    = 0.0d0
+              NLS%DGdSNRM2    = 0.0d0
               NLS%DGdUNRMINF  = 0.0d0
 
             else
@@ -1261,16 +1272,16 @@
 !             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
-            if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-            errRel = dUNRM2
-            if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+            errRel = dSNRM2
+            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
             
             iterNb = iterNb + 1
 
 ! ECRITURE DES ERREURS ABSOLUES ET DE L'ERREUR RELATIVE
             write(IOS_STDOUT,1001) 
-     &      iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
             SOC = StatusOfConvergence
@@ -1354,36 +1365,36 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dUNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
+            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            UNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             if(NLS%isDG)then
 !               ResNRM2 = DNRM2
 !      &                 ((NLS%nbUnknown-NLS%nbDGUnknown), NLS%RHS, 1)
               ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dUNRM2   = sqrt(NLS%DGdUNRM2**2.0d0+dUNRM2**2.0d0)
+              dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
               if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
 !               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
               NLS%DGResNRM2   = 0.0d0
 !               NLS%DGResNRMINF = 0.0d0
-              NLS%DGdUNRM2    = 0.0d0
+              NLS%DGdSNRM2    = 0.0d0
               NLS%DGdUNRMINF  = 0.0d0
 !             else
 !               ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             endif
 
             resRel = ResNRM2
-            if(Res0NRM2 /= 0.0d0) resRel = resRel/Res0NRM2
+            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
 
-            errRel = dUNRM2
-            if(UNRM2 /= 0.0d0) errRel = dUNRM2/UNRM2
+            errRel = dSNRM2
+            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
             
             iterNb = iterNb + 1
 
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
             write(IOS_STDOUT,1001) 
-     &      iterNb, dUNRM2, errRel, ResNRM2, dUNRMINF
+     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
             SOC = StatusOfConvergence
      &      (
      &       NLS, errRel, dUNRMINF,  ResNRM2, iterNb, NLS%maxNewton
@@ -1528,7 +1539,8 @@
          call NSESolutionInitialize
      &   (
      &   NLS%NSE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
@@ -1540,7 +1552,8 @@
          call MXESolutionInitialize
      &   (
      &   NLS%MXE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%RESTART, err
+     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
@@ -1622,16 +1635,16 @@
       case('NSE')
          call NSETimeStepInitialize
      &   (
-     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
-     &   err
+     &   NLS%NSE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, NLS%SOLp, err
      &   )
          if(err /= 0) return
          
       case('MXE')
          call MXETimeStepInitialize
      &   (
-     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLp, 
-     &   err
+     &   NLS%MXE, NLS%Dn, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
+     &   NLS%SOLiv, NLS%SOLp, err
      &   )
          if(err /= 0) return
          
@@ -1668,11 +1681,11 @@
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
-            case('NSE')
+      case('NSE')
          call NSETimeStepUpdate
      &   (
      &   NLS%NSE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLp, reallocMat, err
+     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
@@ -1736,7 +1749,7 @@
          call MXETimeStepUpdate
      &   (
      &   NLS%MXE, NLS%time, NLS%timeStep, NLS%Dn, NLS%SOL, NLS%SOLi, 
-     &   NLS%SOLii, NLS%SOLp, reallocMat, err
+     &   NLS%SOLii, NLS%SOLiii, NLS%SOLiv, NLS%SOLp, reallocMat, err
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES

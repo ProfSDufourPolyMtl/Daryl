@@ -11,10 +11,16 @@
           
       integer, dimension(3,4), parameter, private        :: face = 
      &   reshape((/1,2,3,1,2,4,2,3,4,1,3,4/),[3,4])
+     
+      integer, dimension(3,6), parameter, private        :: perm = 
+     &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
 
 ! VERSION SYLVESTER
       double precision, dimension(6),parameter, private  :: edgeLen = 
      &   (/1.0d0,1.0d0,1.0d0,1.0d0,1.0d0,1.0d0/) 
+     
+      double precision, dimension(4),parameter, private  :: faceArea = 
+     &   (/1.0d0,1.0d0,1.0d0,1.0d0/) 
      
 ! VERSION JIN
 !       double precision, dimension(6),parameter, private  :: edgeLen = 
@@ -289,7 +295,128 @@
       
       err = OK()
       return
-      end subroutine NEDELECII1Curl       
+      end subroutine NEDELECII1Curl  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine RAVTHOM1(Phi, GradPhi, Psi, err)
+      implicit none 
+! ARGUMENTS
+      double precision, dimension(:), intent(in)      :: Phi
+      double precision, dimension(:,:), intent(in)    :: GradPhi
+      double precision, dimension(:,:), intent(out)   :: Psi
+      integer, intent(out)                            :: err
+      
+! VARIABLES 
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: l
+      integer                                   :: m
+      integer                                   :: n
+      
+      character(len=CST_BUFFLEN)                :: from    = ''
+      character(len=CST_BUFFLEN)                :: message = ''
+      
+! CONSTRUCTION DE L'INTERPOLANT
+      do k = 1, 4
+         Psi(k,1:3) = 0.0d0
+         do j = 1, 3
+            l = perm(face(1,k),j)
+            m = perm(face(2,k),j)
+            n = perm(face(3,k),j)
+            
+            Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
+     &                                 - GradPhi(2,m)*GradPhi(2,m))
+     
+            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(3,m)*GradPhi(1,m)
+     &                                 - GradPhi(1,m)*GradPhi(3,m))
+     
+            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,m)
+     &                                 - GradPhi(2,m)*GradPhi(1,m))     
+         enddo 
+         Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
+      enddo      
+      
+      err = OK()
+      return 
+      end subroutine RAVTHOM1
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine RAVTHOM1Grad(Phi, GradPhi, GradPsi, err)
+      implicit none 
+! ARGUMENTS
+      double precision, dimension(:), intent(in)      :: Phi
+      double precision, dimension(:,:), intent(in)    :: GradPhi
+      double precision, dimension(:,:,:), intent(out) :: GradPsi
+      integer, intent(out)                            :: err
+      
+! VARIABLES 
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: l
+      integer                                   :: m
+      integer                                   :: n
+      
+      character(len=CST_BUFFLEN)                :: from    = ''
+      character(len=CST_BUFFLEN)                :: message = ''
+      
+! CONSTRUCTION DE L'INTERPOLANT
+      do k = 1, 4
+         GradPsi(k,1:3,1:3) = 0.0d0
+         do j = 1, 3
+            l = perm(face(1,k),j)
+            m = perm(face(2,k),j)
+            n = perm(face(3,k),j)
+            
+            GradPsi(k,1,1) = GradPsi(k,1,1)
+     &                     + GradPhi(l,1)*(GradPhi(2,m)*GradPhi(3,m)
+     &                                   - GradPhi(2,m)*GradPhi(2,m))
+          
+            GradPsi(k,2,1) = GradPsi(k,2,1)
+     &                     + GradPhi(l,1)*(GradPhi(3,m)*GradPhi(1,m)
+     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     
+            GradPsi(k,3,1) = GradPsi(k,3,1)
+     &                     + GradPhi(l,1)*(GradPhi(1,m)*GradPhi(2,m)
+     &                                   - GradPhi(2,m)*GradPhi(1,m)) 
+     
+
+            GradPsi(k,1,2) = GradPsi(k,1,2)
+     &                     + GradPhi(l,2)*(GradPhi(2,m)*GradPhi(3,m)
+     &                                   - GradPhi(2,m)*GradPhi(2,m))
+          
+            GradPsi(k,2,2) = GradPsi(k,2,2)
+     &                     + GradPhi(l,2)*(GradPhi(3,m)*GradPhi(1,m)
+     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     
+            GradPsi(k,3,2) = GradPsi(k,3,2)
+     &                     + GradPhi(l,2)*(GradPhi(1,m)*GradPhi(2,m)
+     &                                   - GradPhi(2,m)*GradPhi(1,m))
+     
+     
+            GradPsi(k,1,3) = GradPsi(k,1,3)
+     &                     + GradPhi(l,3)*(GradPhi(2,m)*GradPhi(3,m)
+     &                                   - GradPhi(2,m)*GradPhi(2,m))
+          
+            GradPsi(k,2,3) = GradPsi(k,2,3)
+     &                     + GradPhi(l,3)*(GradPhi(3,m)*GradPhi(1,m)
+     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     
+            GradPsi(k,3,3) = GradPsi(k,3,3)
+     &                     + GradPhi(l,3)*(GradPhi(1,m)*GradPhi(2,m)
+     &                                   - GradPhi(2,m)*GradPhi(1,m))     
+     
+     
+         enddo 
+         GradPsi(k,1:3,1:3) = GradPsi(k,1:3,1:3)*faceArea(k)
+      enddo      
+      
+      err = OK()
+      return 
+      end subroutine RAVTHOM1Grad      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -305,8 +432,8 @@
       case('NEDELECI0')
          getNbPsi = 6
 
-!       case('RAVTHOM1')
-!          getNbPsi = 4
+      case('RAVTHOM1')
+         getNbPsi = 4
 
       case default
          getNbPsi= 0
@@ -331,8 +458,8 @@
       case('NEDELECI0')
          getPsiDeg = 1
          
-!       case('RAVTHOM1')
-!          getVIDeg = 1
+      case('RAVTHOM1')
+         getPsiDeg = 1
 
       case default
          getPsiDeg= 0
@@ -348,7 +475,7 @@
       integer function getNbVI(VI)
       implicit none 
 ! ARGUMENT(S) 
-      type(VectInterp), intent(inout)           :: VI
+      type(VectInterp), intent(in)                 :: VI
       
       getNbVI = VI%nbPsi
       return 
@@ -688,12 +815,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine evalBkVI(VI, Bk, edgeSign, err)
+      subroutine evalBkVI(VI, Bk, efSign, err)
       implicit none 
 ! ARGUMENTS
       type(VectInterp), intent(inout)                       :: VI
       double precision, dimension(:,:)                      :: Bk
-      double precision, dimension(:)                        :: edgeSign
+      double precision, dimension(:)                        :: efSign
       integer, intent(out)                                  :: err      
 
 ! VARIABLE(S)
@@ -729,8 +856,25 @@
  
 ! ORIENTATION DES FONCTIONS TESTS
          do n = 1, 6 
-            VI%BkPsi(n,:,:) = VI%BkPsi(n,:,:)*edgeSign(n)
+            VI%BkPsi(n,:,:) = VI%BkPsi(n,:,:)*efSign(n)
          enddo 
+         
+      case('RAVTHOM1')
+         call evalBkNIGrad(VI%NI, Bk, err)      
+         call getNI(VI%NI, VI%Phi, err)
+         call getBkNIGrad(VI%NI, VI%BkGradPhi, err)      
+         
+         do n = 1, VI%nbPoint
+            call RAVTHOM1
+     &      (
+     &      VI%Phi(:,n),VI%BkGradPhi(:,:,n),VI%BkPsi(:,:,n),err
+     &      )
+         enddo    
+ 
+! ORIENTATION DES FONCTIONS TESTS
+         do n = 1, 4 
+            VI%BkPsi(n,:,:) = VI%BkPsi(n,:,:)*efSign(n)
+         enddo    
          
       case default
          err = INVALID_ARG_ERR()
@@ -744,12 +888,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine evalBkVIGrad(VI, Bk, edgeSign, err)
+      subroutine evalBkVIGrad(VI, Bk, efSign, err)
       implicit none 
 ! ARGUMENTS
       type(VectInterp), intent(inout)                       :: VI
       double precision, dimension(:,:)                      :: Bk
-      double precision, dimension(:)                        :: edgeSign
+      double precision, dimension(:)                        :: efSign
       integer, intent(out)                                  :: err      
 
 ! VARIABLE(S)
@@ -785,9 +929,26 @@
 
 ! ORIENTATION DES FONCTIONS TESTS
          do n = 1, 6 
-            VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*edgeSign(n)
+            VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*efSign(n)
          enddo         
-         
+ 
+      case('RAVTHOM1')
+         call evalBkNIGrad(VI%NI, Bk, err)
+         call getNI(VI%NI, VI%Phi, err)
+         call getBkNIGrad(VI%NI, VI%BkGradPhi, err)   
+      
+         do n = 1, VI%nbPoint
+            call RAVTHOM1Grad
+     &      (
+     &      VI%Phi(:,n),VI%BkGradPhi(:,:,n),VI%BkGradPsi(:,:,:,n),err
+     &      )
+         enddo 
+
+! ORIENTATION DES FONCTIONS TESTS
+         do n = 1, 4 
+            VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*efSign(n)
+         enddo          
+
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'evalBkVIGrad')
@@ -800,12 +961,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine evalBkVICurl(VI, Bk, edgeSign, err)
+      subroutine evalBkVICurl(VI, Bk, efSign, err)
       implicit none 
 ! ARGUMENTS
       type(VectInterp), intent(inout)                       :: VI
       double precision, dimension(:,:)                      :: Bk
-      double precision, dimension(:)                        :: edgeSign
+      double precision, dimension(:)                        :: efSign
       integer, intent(out)                                  :: err      
 
 ! VARIABLE(S)
@@ -841,7 +1002,7 @@
          
 ! ORIENTATION DES FONCTIONS TESTS
          do n = 1, 6 
-            VI%BkCurlPsi(n,:,:) = VI%BkCurlPsi(n,:,:)*edgeSign(n)
+            VI%BkCurlPsi(n,:,:) = VI%BkCurlPsi(n,:,:)*efSign(n)
          enddo  
 
       case default
@@ -853,30 +1014,30 @@
       err = OK()
       return
       end subroutine evalBkVICurl
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine evalBkVIAll(VI, Bk,  edgeSign, err)
-      implicit none 
-! ARGUMENTS
-      type(VectInterp), intent(inout)                       :: VI
-      double precision, dimension(:,:)                      :: Bk
-      double precision, dimension(:)                        :: edgeSign
-      integer, intent(out)                                  :: err  
-      
-! VARIABLE(S)
-      integer                                   :: n            = 0
-      character(len=CST_BUFFLEN)                :: from         = ''
-      character(len=CST_BUFFLEN)                :: message      = ''
-      
-! EVALUATION
-      err = OK()
-      call evalBkVI(VI, Bk, edgeSign, err)
-      if(err == 0) call evalBkVIGrad(VI, Bk, edgeSign, err)
-      if(err == 0) call evalBkVICurl(VI, Bk, edgeSign, err)
-      
-      return
-      end subroutine evalBkVIAll
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine evalBkVIAll(VI, Bk,  efSign, err)
+!       implicit none 
+! ! ARGUMENTS
+!       type(VectInterp), intent(inout)                       :: VI
+!       double precision, dimension(:,:)                      :: Bk
+!       double precision, dimension(:)                        :: efSign
+!       integer, intent(out)                                  :: err  
+!       
+! ! VARIABLE(S)
+!       integer                                   :: n            = 0
+!       character(len=CST_BUFFLEN)                :: from         = ''
+!       character(len=CST_BUFFLEN)                :: message      = ''
+!       
+! ! EVALUATION
+!       err = OK()
+!       call evalBkVI(VI, Bk, efSign, err)
+!       if(err == 0) call evalBkVIGrad(VI, Bk, efSign, err)
+!       if(err == 0) call evalBkVICurl(VI, Bk, efSign, err)
+!       
+!       return
+!       end subroutine evalBkVIAll
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -926,6 +1087,19 @@
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%Psi(:,:,n),err
      &      )
          enddo
+         
+      case('RAVTHOM1')
+         call evalNI(VI%NI, Point, nbPoint, err)
+         call evalNIGrad(VI%NI, Point, nbPoint, err)         
+         call getNI(VI%NI, VI%Phi, err)
+         call getNIGrad(VI%NI, VI%GradPhi, err)
+         
+         do n = 1, nbPoint
+            call RAVTHOM1
+     &      (
+     &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%Psi(:,:,n),err
+     &      )
+         enddo         
          
       case default
          err = INVALID_ARG_ERR()
@@ -985,7 +1159,20 @@
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%GradPsi(:,:,:,n),err
      &      )
          enddo
+ 
+      case('RAVTHOM1')
+         call evalNI(VI%NI, Point, nbPoint, err)
+         call evalNIGrad(VI%NI, Point, nbPoint, err)
+         call getNI(VI%NI, VI%Phi, err)
+         call getNIGrad(VI%NI, VI%GradPhi, err)
          
+         do n = 1, nbPoint
+            call RAVTHOM1Grad
+     &      (
+     &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%GradPsi(:,:,:,n),err
+     &      )
+         enddo 
+
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'evalVIGrad')
@@ -1056,25 +1243,25 @@
       err = OK()
       return
       end subroutine evalVICurl
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine evalVIAll(VI, Point, nbPoint, err)
-      implicit none 
-! ARGUMENT(S)     
-      type(VectInterp), intent(inout)                       :: VI
-      double precision, dimension(:,:), intent(in)          :: Point
-      integer, intent(in)                                   :: nbPoint
-      integer, intent(out)                                  :: err    
-      
-! EVALUATION
-      err = OK()
-      call evalVI(VI, Point, nbPoint, err)
-      if(err == 0) call evalVIGrad(VI, Point, nbPoint, err)
-      if(err == 0) call evalVICurl(VI, Point, nbPoint, err)
-      
-      return 
-      end subroutine evalVIAll      
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine evalVIAll(VI, Point, nbPoint, err)
+!       implicit none 
+! ! ARGUMENT(S)     
+!       type(VectInterp), intent(inout)                       :: VI
+!       double precision, dimension(:,:), intent(in)          :: Point
+!       integer, intent(in)                                   :: nbPoint
+!       integer, intent(out)                                  :: err    
+!       
+! ! EVALUATION
+!       err = OK()
+!       call evalVI(VI, Point, nbPoint, err)
+!       if(err == 0) call evalVIGrad(VI, Point, nbPoint, err)
+!       if(err == 0) call evalVICurl(VI, Point, nbPoint, err)
+!       
+!       return 
+!       end subroutine evalVIAll      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1127,8 +1314,8 @@
       case('NEDELECI0')
          PsiToPhi = 'P1LAGR'
       
-!       case('RAVTHOM1')
-!          PsiToPhi = 'P1LAGR'
+      case('RAVTHOM1')
+         PsiToPhi = 'P1LAGR'
       
       case default 
          PsiToPhi = ''

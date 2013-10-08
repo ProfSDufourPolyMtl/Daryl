@@ -1806,4 +1806,29 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      double precision function WeightAverage(g, nbWeight, Weight)
+! ARGUMENTS
+      double precision, dimension(:), intent(in)   :: g
+      integer, intent(in)                          :: nbWeight
+      double precision, dimension(:), intent(in)   :: Weight
+      
+! VARIABLES
+      double precision                             :: TotalWeight
+      integer                                      :: i
+      
+! CORPS DE LA FONCTION 
+      WeightAverage = 0.0d0
+      TotalWeight   = 0.0d0
+      do i = 1, nbWeight
+         WeightAverage = WeightAverage + Weight(i)*g(i)
+         TotalWeight   = TotalWeight + Weight(i)
+      enddo
+      
+      WeightAverage = WeightAverage/TotalWeight
+      
+      return 
+      end function WeightAverage      
+!======================================================================!
+!                                                                      !
+!======================================================================!
       end module BlasAddonsMod

@@ -13,7 +13,7 @@ SHELL = /bin/sh
 #  desired load options for your machine.
 #
 FORTRAN  = gfortran 
-OPTS     = -O2
+OPTS     = -O2 -m64 -ffixed-form
 DRVOPTS  = $(OPTS)
 NOOPT    = -O0
 LOADER   = gfortran

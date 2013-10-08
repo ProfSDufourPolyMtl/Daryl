@@ -1164,6 +1164,14 @@ class DarylDisplay:
 		self.set_NSTimeScheme_event)
 		self.NSTimeScheme_buttons.append( NSTimeScheme4 )
 		
+		NSTimeScheme5 = self.create_radio_button(NSTIMESCHEME, 'BDF3', self.NSTimeScheme.upper()=='BDF3', 
+		self.set_NSTimeScheme_event)
+		self.NSTimeScheme_buttons.append( NSTimeScheme5 )
+		
+		NSTimeScheme6 = self.create_radio_button(NSTIMESCHEME, 'BDF4', self.NSTimeScheme.upper()=='BDF4', 
+		self.set_NSTimeScheme_event)
+		self.NSTimeScheme_buttons.append( NSTimeScheme6 )
+		
 		TRTimeSchemeTitle=urwid.Text( [('important',"EQUATION DE TRANSPORT")])
 		TRTimeScheme1 = self.create_radio_button(TRTIMESCHEME, 'EULER', self.TRTimeScheme.upper()=='EULER', 
 		self.set_TRTimeScheme_event)
@@ -1181,10 +1189,18 @@ class DarylDisplay:
 		self.set_TRTimeScheme_event)
 		self.TRTimeScheme_buttons.append( TRTimeScheme4 )
 		
+		TRTimeScheme5 = self.create_radio_button(TRTIMESCHEME, 'BDF3', self.TRTimeScheme.upper()=='BDF3', 
+		self.set_TRTimeScheme_event)
+		self.TRTimeScheme_buttons.append( TRTimeScheme5 )
+		
+		TRTimeScheme6 = self.create_radio_button(TRTIMESCHEME, 'BDF4', self.TRTimeScheme.upper()=='BDF4', 
+		self.set_TRTimeScheme_event)
+		self.TRTimeScheme_buttons.append( TRTimeScheme6 )
+		
 		pile1 = urwid.Pile([unsteady], focus_item=0)
-		pile2 = urwid.Pile([NSTimeSchemeTitle, NSTimeScheme1, NSTimeScheme2,  NSTimeScheme3, NSTimeScheme4], 
+		pile2 = urwid.Pile([NSTimeSchemeTitle, NSTimeScheme1, NSTimeScheme2, NSTimeScheme3, NSTimeScheme4, NSTimeScheme5, NSTimeScheme6], 
 		focus_item=1)
-		pile3 = urwid.Pile([TRTimeSchemeTitle, TRTimeScheme1, TRTimeScheme2,  TRTimeScheme3, TRTimeScheme4], 
+		pile3 = urwid.Pile([TRTimeSchemeTitle, TRTimeScheme1, TRTimeScheme2, TRTimeScheme3, TRTimeScheme4, TRTimeScheme5, TRTimeScheme6], 
 		focus_item=1)
 
 		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
@@ -1358,20 +1374,20 @@ class DarylDisplay:
                 self.set_EddyType_event)
                 self.EddyType_buttons.append(EddyType1)
                 
-                EddyType2  = self.create_radio_button(EDDYTYPE, 'GERMANO', self.EddyType=='GERMANO', 
-                self.set_EddyType_event)
-                self.EddyType_buttons.append(EddyType2)
+                #EddyType2  = self.create_radio_button(EDDYTYPE, 'GERMANO', self.EddyType=='GERMANO', 
+                #self.set_EddyType_event)
+                #self.EddyType_buttons.append(EddyType2)
                 
-                EddyType3  = self.create_radio_button(EDDYTYPE, 'PIOMELLI', self.EddyType=='PIOMELLI', 
-                self.set_EddyType_event)
-                self.EddyType_buttons.append(EddyType3)
+                #EddyType3  = self.create_radio_button(EDDYTYPE, 'PIOMELLI', self.EddyType=='PIOMELLI', 
+                #self.set_EddyType_event)
+                #self.EddyType_buttons.append(EddyType3)
                 
                 EddyType4  = self.create_radio_button(EDDYTYPE, 'WALE', self.EddyType=='WALE', 
                 self.set_EddyType_event)
                 self.EddyType_buttons.append(EddyType4)
 
                 pile1 = urwid.Pile([turbulence], focus_item=0)
-		pile2 = urwid.Pile([EddyType, EddyType1, EddyType2, EddyType3, EddyType4], focus_item=1)
+		pile2 = urwid.Pile([EddyType, EddyType1, EddyType4], focus_item=1)
                 
                 turbulenceData = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0) 
                 

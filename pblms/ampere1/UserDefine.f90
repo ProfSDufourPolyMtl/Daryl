@@ -40,11 +40,11 @@
       if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
          select case(var)
          case('H1')
-            ND   = -x(2)/0.1d0
+            ND   = -x(2)/0.01d0
             flag = 1
             
          case('H2')
-            ND   =  x(1)/0.1d0
+            ND   =  x(1)/0.01d0
             flag = 1
             
          case('H3')
@@ -80,11 +80,11 @@
       if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
          select case(var)
          case('H1')
-            ND   = -x(2)/1.6d0
+            ND   = -x(2)/1.6d-1
             flag = 0 
             
          case('H2')
-            ND   =  x(1)/1.6d0
+            ND   =  x(1)/1.6d-1
             flag = 0
             
          case('H3')
@@ -117,7 +117,7 @@
       if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
          select case(var)
          case('H')
-            VD   = (/-x(2),x(1),0.0d0/)/0.1d0
+            VD   = (/-x(2),x(1),0.0d0/)/0.01d0
             flag = 1
          end select
       endif 
@@ -135,7 +135,7 @@
       if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
          select case(var)
          case('H')
-            VD   = (/-x(2),x(1),0.0d0/)/1.6d0
+            VD   = (/-x(2),x(1),0.0d0/)/1.6d-1
             flag = 0
          end select
       endif 
@@ -581,8 +581,8 @@
       select case(var)
       case('H')
          R   = x(1)*x(1) + x(2)*x(2)  
-!          VIS = (/-x(2),x(1),0.0d0/)*0.1d0/R
-         VIS = (/1.0d0,1.0d0,1.0d0/)*1.0d-6
+         VIS = (/-x(2),x(1),0.0d0/)*0.1d0/R
+!         VIS = (/1.0d0,1.0d0,1.0d0/)*1.0d-6
       case default
          VIS = 0.0d0
       end select

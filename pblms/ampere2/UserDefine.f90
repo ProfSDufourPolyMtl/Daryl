@@ -94,7 +94,7 @@
             
          case('H3')
             ND   = 0.0D0
-            flag = 1
+            flag = 0
          end select
       endif
       
@@ -103,26 +103,26 @@
          case('H1')
             ND   = 0.0d0
             flag = 0 
-!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            if(MAXVAL(ABS(x))==0.0d0) flag = 1
             
          case('H2')
             ND   = 0.0d0
             flag = 0
-!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            if(MAXVAL(ABS(x))==0.0d0) flag = 1
             
          case('H3')
             ND   = 0.0D0
-            flag = 1
+            if(MAXVAL(ABS(x))==0.0d0) flag = 1
             
          case('L')
             ND = 0.0d0
             flag = 0 
-!             if(MAXVAL(ABS(x))==0.0d0) flag = 1
+            if(MAXVAL(ABS(x))==0.0d0) flag = 1
             
          end select
          
       endif 
- 
+
       return
       end subroutine NodalDirichlet
 !======================================================================!
@@ -213,6 +213,11 @@
 ! INITIALISATION DES FLAGS
       flag = 0
       xT = x
+      
+!       if(tag == 11 .or. flag == 12)then 
+!          xT(3) = 0.1d0
+!          flag = 1
+!       endif
      
       return
       end subroutine PeriodicCondition
@@ -246,7 +251,7 @@
 
 ! CORPS DE LA FONCTION
       if(tag == 12) then 
-         Debit = 1.0d-2*CST_Pi
+         Debit = 1.0d-4*CST_Pi
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
