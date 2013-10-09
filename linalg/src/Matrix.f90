@@ -686,8 +686,10 @@
 
 ! VERIFICATION DE LA VALIDITE DES INDICES
       if((colInd <= 0) .or. (rowInd <= 0))then
+         write(IOS_STDOUT,'(i0)') colInd
+         write(IOS_STDOUT,'(i0)') rowInd
          err = DOMAIN_ERR()
-         call WriteErrMessage(err, 'addDCRSMat')
+         call WriteErrMessage(err, 'addDCRSMat1')
          return
       endif 
 
@@ -3114,6 +3116,36 @@
          call qsortTblCoef(tbl, coefTbl, i, right)
       endif
       end subroutine qsortTblCoef
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine WriteVect(V,name)
+! ARGUMENT(S)
+      double precision, dimension(:),intent(inout)   :: V
+      character(len=*), intent(in)                   :: name
+
+! VARIABLE(S)
+      integer                                   :: i 
+      integer                                   :: err
+
+! IMPRESSION
+      open(unit = IOS_VAR, file = trim(name)//'.mat', action='write') 
+      write(IOS_VAR,'(a)') '# Daryl : Fichier de vecteurs'
+
+! LE TYPE D'EMMAGASINAGE
+      write(IOS_VAR,'(a)') 'storage'
+
+! LES DIMENSIONS ET LE NOMBRE D'ELEMENTS
+      write(IOS_VAR,'(i0)') size(V)
+
+! LES VALEURS
+      do i = 1, size(V)
+         write(IOS_VAR,'(E23.16)') V(i)
+      enddo
+
+      close(IOS_VAR)
+      return
+      end subroutine WriteVect
 !======================================================================!
 !                                                                      !
 !======================================================================!

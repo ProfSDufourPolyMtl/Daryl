@@ -40,8 +40,8 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, DG, ElementType, 
-     &  FluxType, err
+     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -112,9 +112,12 @@
       double precision, intent(out)                   :: dtAtol
       integer, intent(out)                            :: maxTimeStep
       logical, dimension(12), intent(out)             :: OptVar
-      logical, intent(out)                            :: DG
-      character(len=8)                                :: ElementType
-      character(len=8)                                :: FluxType
+      logical, intent(out)                            :: TrDG
+      logical, intent(out)                            :: isTrSL
+      character(len=8)                                :: TrSLType
+      logical, intent(out)                            :: viscoelastic
+      logical, intent(out)                            :: isVisSL
+      character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -227,9 +230,12 @@
       read(IOS_DATA, *) OptVar(10)
       read(IOS_DATA, *) OptVar(11)
       read(IOS_DATA, *) OptVar(12)
-      read(IOS_DATA, *) DG
-      read(IOS_DATA, *) ElementType
-      read(IOS_DATA, *) FluxType
+      read(IOS_DATA, *) TrDG
+      read(IOS_DATA, *) isTrSL
+      read(IOS_DATA, *) TrSLType
+      read(IOS_DATA, *) viscoelastic
+      read(IOS_DATA, *) isVisSL
+      read(IOS_DATA, *) VisSLType
 
       close(IOS_DATA)
  
@@ -246,8 +252,8 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, DG, ElementType, 
-     &  FluxType, err
+     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
      
       err = OK()
@@ -267,8 +273,8 @@
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, DG, ElementType, 
-     &  FluxType, err
+     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -339,10 +345,14 @@
       double precision, intent(in)                    :: dtAtol
       integer, intent(inout)                          :: maxTimeStep
       logical, dimension(12), intent(in)              :: OptVar
-      logical, intent(out)                            :: DG
-      character(len=8)                                :: ElementType
-      character(len=8)                                :: FluxType
+      logical, intent(out)                            :: TrDG
+      logical, intent(out)                            :: isTrSL
+      character(len=8)                                :: TrSLType
+      logical, intent(out)                            :: viscoelastic
+      logical, intent(out)                            :: isVisSL
+      character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
+
       
 ! VARIABLES
       integer                                         :: tag
@@ -432,6 +442,34 @@
         stop
       endif
       
+      if(TrDG .and. Fstabilize)then
+         write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
+     & 'SUPG est incompatible avec DG'
+         write(IOS_STDOUT,'(a)') 'Make your choice!'
+         write(IOS_STDOUT,'(a)')
+        stop
+      endif
+
+!       if(TrDG .and. (trim(TrElementType) == 'P2') .and. 
+!      &  (trim(elType) == 'P1BP1') .and. (trim(elType) == 'P1PP0'))then
+!          write(IOS_STDOUT,'(a)')
+!          write(IOS_STDOUT,'(a)')
+!      & 'Element du champ de vitesse est incompatible avec celui de F'
+!          write(IOS_STDOUT,'(a)') 'Make your choice!'
+!          write(IOS_STDOUT,'(a)')
+!         stop
+!       endif
+
+!       if ((trim(TrElementType) /= 'P1') .and. TrDG)then
+!          write(IOS_STDOUT,'(a)')
+!          write(IOS_STDOUT,'(a)')
+!      & 'Seulement P1 est fonctionnel avec DG pour le moment'
+!          write(IOS_STDOUT,'(a)') 'Coming soon on computer!'
+!          write(IOS_STDOUT,'(a)')
+!         stop 
+!       endif
+
       
 ! MISES EN GARDE
       if(Coriolis)then 
@@ -467,14 +505,6 @@
          write(IOS_STDOUT,'(a)') 
      & '            Il y a du travail a faire...'
       endif 
-      if ((trim(ElementType) /= 'P1') .and. DG)then
-         write(IOS_STDOUT,'(a)')
-         write(IOS_STDOUT,'(a)')
-     & 'Seulement P1 est fonctionnel avec DG pour le moment'
-         write(IOS_STDOUT,'(a)') 'Coming soon on computer!'
-         write(IOS_STDOUT,'(a)')
-        stop 
-      endif
 
       if(.not. unsteady)then
          maxTimeStep = 1

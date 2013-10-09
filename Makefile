@@ -14,6 +14,7 @@ deps:
 	(cd dep/SuiteSparse; make library)
 	(cd dep/HSL/src; make)
 	(cd dep/BLAS/BLAS; make)
+	(cd dep/lapack; make)
 
 daryl: 
 	(cd global/src; make clean; make)
@@ -46,6 +47,7 @@ clean:
 	(cd dep/SuiteSparse; make clean)
 	(cd dep/HSL/src; make clean)
 	(cd dep/BLAS/BLAS; make clean)
+	(cd dep/lapack; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make clean)
 	(cd linalg/src; make clean)
@@ -66,6 +68,7 @@ purge:
 	(cd dep/SuiteSparse; make purge)
 	(cd dep/HSL/src; make purge)
 	(cd dep/BLAS/BLAS; make clean)
+	(cd dep/lapack; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make purge)
 	(cd linalg/src; make purge)

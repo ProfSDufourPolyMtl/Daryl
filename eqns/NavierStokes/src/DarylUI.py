@@ -135,13 +135,22 @@ class DarylDisplay:
 			self.multiphase = '.false.'
                         self.SurfTens   = '.false.'
 			self.FStabilize = '.false.'
-			        
+			self.DG = '.false.'
+			self.SL = '.false.'
+
         def set_SurfTens_event(self, rb, state):
                 if state:
                         self.SurfTens = '.true.'
                 else:
                         self.SurfTens = '.false.'
-                        
+	
+	def set_loicomportement_event(self, rb, state):
+		if state:
+			self.loicomportement = '.true.'
+		else:
+			self.loicomportement = '.false.'
+			self.LCSL = '.false.'
+
 	def set_Gravity_event(self, rb, state):
                 if state:
                         self.Gravity = '.true.'
@@ -341,13 +350,25 @@ class DarylDisplay:
 		else:
 			self.DG = '.false.'
 
-	def set_ElementType_event(self, rb, state):
+	def set_SlopeLimiter_event(self, rb, state):
 		if state:
-			self.ElementType = rb.get_label()
+			self.SlopeLimiter = '.true.'
+		else:
+			self.SlopeLimiter = '.false.'
 
-	def set_FluxType_event(self, rb, state):
+	def set_SLType_event(self, rb, state):
 		if state:
-			self.FluxType = rb.get_label()
+			self.SLType = rb.get_label()
+
+	def set_LCSlopeLimiter_event(self, rb, state):
+		if state:
+			self.LCSlopeLimiter = '.true.'
+		else:
+			self.LCSlopeLimiter = '.false.'
+
+	def set_LCSLType_event(self, rb, state):
+		if state:
+			self.LCSLType = rb.get_label()
 
 			
 # CREATION D'UN ESPACE D'EDITION
@@ -631,9 +652,18 @@ class DarylDisplay:
 		self.PrintGammaU    = '.false.'
 		self.PrintDivU      = '.false.'
 		self.PrintCPHull    = '.false.'
+<<<<<<< HEAD
 		self.DG             = '.false.'
 		self.ElementType    = 'P1'
 		self.FluxType       = 'UPWIND'
+=======
+		self.DG 			= '.false.'
+		self.SlopeLimiter 		= '.false.'
+		self.SLType    = 'SL1'
+		self.loicomportement     = '.false.'
+		self.LCSlopeLimiter 		= '.false.'
+		self.LCSLType    = 'SL1'
+>>>>>>> 40a1479c57cfe3854c8dac383f612fb2288b9bc4
 
 		self.elType_buttons       = []
 		self.problem_buttons      = []
@@ -663,8 +693,11 @@ class DarylDisplay:
 		self.RPType_buttons       = []
 		self.Reordering_buttons   = []
 		self.DG_buttons			  = []
-		self.ElementType_buttons  = []
-		self.FluxType_buttons	  = []
+		self.SlopeLimiter_buttons	  = []
+		self.SLType_buttons  = []
+		self.loicomportement_buttons   = []
+		self.LCSlopeLimiter_buttons	  = []
+		self.LCSLType_buttons  = []
 
 # CHARGEMENT D'UN FICHIER DATA EN ENTREE
 	def loadDataFile(self, filename):
@@ -770,10 +803,20 @@ class DarylDisplay:
 		self.PrintVorticity = dataFile.readline().replace ( "\n", "" )
 		self.PrintGammaU    = dataFile.readline().replace ( "\n", "" )
 		self.PrintDivU      = dataFile.readline().replace ( "\n", "" )
+<<<<<<< HEAD
 		self.PrintCPHull    = dataFile.readline().replace ( "\n", "" )
 		self.DG             = dataFile.readline().replace ( "\n", "" )
 		self.ElementType    = dataFile.readline().replace ( "\n", "" )
 		self.FluxType       = dataFile.readline().replace ( "\n", "" )		
+=======
+		self.PrintCPHull      = dataFile.readline().replace ( "\n", "" )
+		self.DG 			= dataFile.readline().replace ( "\n", "" )
+		self.SlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
+		self.SLType    = dataFile.readline().replace ( "\n", "" )
+		self.loicomportement     = dataFile.readline().replace ( "\n", "" )
+		self.LCSlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
+		self.LCSLType    = dataFile.readline().replace ( "\n", "" )	
+>>>>>>> 40a1479c57cfe3854c8dac383f612fb2288b9bc4
 		dataFile.close()
 		
 		self.elType_buttons       = []
@@ -804,8 +847,11 @@ class DarylDisplay:
 		self.RPType_buttons       = []
 		self.Reordering_buttons   = []
 		self.DG_buttons			  = []
-		self.ElementType_buttons  = []
-		self.FluxType_buttons	  = []
+		self.SlopeLimiter_buttons	  = []
+		self.SLType_buttons  = []
+		self.loicomportement_buttons   = []
+		self.LCSlopeLimiter_buttons	  = []
+		self.LCSLType_buttons  = []
 
 # IMPRESSION DU FICHIER DATA
 	def printDataFile(self):
@@ -915,8 +961,11 @@ class DarylDisplay:
 		dataFile.write(self.PrintDivU.strip().upper()+'\n')  
 		dataFile.write(self.PrintCPHull.strip().upper()+'\n') 
 		dataFile.write(self.DG.strip()+'\n')
-		dataFile.write(self.ElementType.strip()+'\n')
-		dataFile.write(self.FluxType.strip().upper()+'\n')		
+		dataFile.write(self.SlopeLimiter.strip()+'\n')	
+		dataFile.write(self.SLType.strip()+'\n')
+		dataFile.write(self.loicomportement.strip()+'\n')
+		dataFile.write(self.LCSlopeLimiter.strip()+'\n')	
+		dataFile.write(self.LCSLType.strip()+'\n')
 		dataFile.write('END\n')
 		dataFile.close()
 			
@@ -1028,8 +1077,8 @@ class DarylDisplay:
 	def multiphase_Option(self):
 		FSTABTYPE   = []
 		FLUXTYPE 	= []
-		ELEMENTTYPE = []
-
+		SLTYPE = []
+		
 		multiphase=urwid.CheckBox("EQUATION DE TRANSPORT", self.multiphase.upper()=='.TRUE.', False,
 		on_state_change=self.set_multiphase_event)
 		multiphase=urwid.AttrWrap(multiphase, 'important', 'important')
@@ -1044,29 +1093,53 @@ class DarylDisplay:
 		on_state_change=self.set_DG_event)
 		discontinuousGalerkin=urwid.AttrWrap(discontinuousGalerkin, 'important', 'important')
 
-       # ElementTypeTitle=urwid.Text( [('important',',"Type d'element")])
-
-		element1 = self.create_radio_button(ELEMENTTYPE, 'P1', self.ElementType.upper()=='P1',
-		self.set_ElementType_event)
-		self.ElementType_buttons.append( element1 )
-
-		element2 = self.create_radio_button(ELEMENTTYPE, 'P2', self.ElementType.upper()=='P2',
-		self.set_ElementType_event)
-		self.ElementType_buttons.append( element2 )		
-
         #FluxTypeTitle=urwid.Text( [('important',"Type de flux numerique")])
 
-		flux1 = self.create_radio_button(FLUXTYPE, 'UPWIND', self.FluxType.upper()=='UPWIND',
-		self.set_FluxType_event)
-		self.FluxType_buttons.append( flux1 )
+		slopeLimiter1=urwid.CheckBox("SLOPE LIMITER",self.SlopeLimiter.upper()=='.TRUE.', False, 
+		on_state_change=self.set_SlopeLimiter_event)
+		slopeLimiter1=urwid.AttrWrap(slopeLimiter1, 'important', 'important')
+
+		sl1 = self.create_radio_button(SLTYPE, 'SL1', self.SLType.upper()=='SL1',
+		self.set_SLType_event)
+		self.SLType_buttons.append( sl1 )
+
+		sl2 = self.create_radio_button(SLTYPE, 'SL2', self.SLType.upper()=='SL2',
+		self.set_SLType_event)
+		self.SLType_buttons.append( sl2 )
 
 		pile1 = urwid.Pile([multiphase], focus_item=0)
 		pile2 = urwid.Pile([stabilize, stabType], focus_item=0)
-		pile3 = urwid.Pile([discontinuousGalerkin, element1, element2, flux1] ,focus_item=0)		
-		multiphase = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
-		
+		pile3 = urwid.Pile([discontinuousGalerkin] ,focus_item=0)	
+		pile4 = urwid.Pile([slopeLimiter1, sl1, sl2] ,focus_item=0)		
+		multiphase = urwid.Columns([pile1, pile2, pile3, pile4], 0, focus_column=0)				
 		return multiphase
+
+# LOI DE COMPORTEMENT
+	def loicomportement_Option(self):
+		SLOPELIMITER 	= []
+		SLTYPE = []
+
+		loicomportement=urwid.CheckBox("LOI DE COMPORTEMENT", self.loicomportement.upper()=='.TRUE.', False,
+		on_state_change=self.set_loicomportement_event)
+		loicomportement=urwid.AttrWrap(loicomportement, 'important', 'important')
 		
+		slopeLimiter=urwid.CheckBox("SLOPE LIMITER",self.LCSlopeLimiter.upper()=='.TRUE.', False, 
+		on_state_change=self.set_LCSlopeLimiter_event)
+		slopeLimiter=urwid.AttrWrap(slopeLimiter, 'important', 'important')
+
+		sl1 = self.create_radio_button(SLTYPE, 'SL1', self.LCSLType.upper()=='SL1',
+		self.set_LCSLType_event)
+		self.LCSLType_buttons.append( sl1 )
+
+		sl2 = self.create_radio_button(SLTYPE, 'SL2', self.LCSLType.upper()=='SL2',
+		self.set_LCSLType_event)
+		self.LCSLType_buttons.append( sl2 )		
+
+		pile1 = urwid.Pile([loicomportement] ,focus_item=0)	
+		pile2 = urwid.Pile([slopeLimiter, sl1, sl2] ,focus_item=0)		
+		loicomportement = urwid.Columns([pile1, pile2], 0, focus_column=0)		
+		return loicomportement
+
 # LISTE DES FORCES ACTIVABLES
 	def force_Option(self):
 		Gravity=urwid.CheckBox("FORCE GRAVITATIONNELLE", self.Gravity.upper()=='.TRUE.', False,
@@ -1605,7 +1678,11 @@ class DarylDisplay:
 		multiphase  = self.multiphase_Option()
 		lst.append(urwid.Divider())
 		lst.append(multiphase)
-		
+
+		loicomportement  = self.loicomportement_Option()
+		lst.append(urwid.Divider())
+		lst.append(loicomportement)
+
 		unsteady  = self.unsteady_Option()
 		lst.append(urwid.Divider())
 		lst.append(unsteady)

@@ -3,7 +3,7 @@ P1BP1
 STOKES
 .false.
 .false.
-.false.
+.true.
 2
 0.1d0
 1.0d6
@@ -73,10 +73,10 @@ ILUO
 1.0d-7
 1.0d-6
 1.0d-1
-15
-10
-1.0d-5
+5
+0
 1.0d-6
+1.0d-0
 1.0d-6
 7
 BDF2
@@ -97,7 +97,10 @@ BDF2
 .FALSE.
 .FALSE.
 .FALSE.
+.true.
+.true.
+SL1
 .false.
-P1
-UPWIND
+.false.
+SL1
 END

@@ -65,7 +65,7 @@ void transform(double *V1, double *V2, double *V3, double *V4, double Bk[3][3])
 
 
 /*====================================================================*/
-/* Protoypes des fonction de service                                  */
+/* Prototypes des fonction de service                                  */
 /*====================================================================*/
 int NewVariable(var *Variable, FILE *fin);
 int FreeVariable(var *Variable);
@@ -101,12 +101,21 @@ int NewSolution(sol *solution, char const *CoordFile, char const *ConnectFile,
    solution->ElNbVect     = 0;
    solution->ElNbEdgeVect = 0;
    solution->ElNbFaceVect = 0;
-   
+   solution->ElNbDNode    = 0;
+   solution->ElNbVertDNode= 0;
+   solution->ElNbEdgeDNode= 0;
+   solution->ElNbFaceDNode= 0;
+   solution->ElNbIntDNode = 0;
+
    solution->NbNode       = 0;
    solution->NbGeoNode    = 0;
    solution->NbEdgeNode   = 0;
    solution->NbFaceNode   = 0;
-   solution->NbIntNode    = 0;   
+   solution->NbIntNode    = 0;  
+   solution->NbGeoDNode   = 0;
+   solution->NbEdgeDNode  = 0;
+   solution->NbFaceDNode  = 0;
+   solution->NbIntDNode   = 0; 
    solution->Coord        = NULL;
    
    solution->NbElement    = 0;
@@ -187,7 +196,12 @@ int FreeSolution(sol *solution)
    solution->ElNbVect     = 0;
    solution->ElNbEdgeVect = 0;
    solution->ElNbFaceVect = 0;
-   
+   solution->ElNbDNode    = 0;
+   solution->ElNbVertDNode= 0;
+   solution->ElNbEdgeDNode= 0;
+   solution->ElNbFaceDNode= 0;
+   solution->ElNbIntDNode = 0;
+
 /* Desallocation de la table des coordonnees */   
    for(i = 0; i < solution->NbNode; i++)
    {
@@ -200,7 +214,11 @@ int FreeSolution(sol *solution)
    solution->NbGeoNode  = 0;
    solution->NbEdgeNode = 0;
    solution->NbFaceNode = 0;
-   solution->NbIntNode  = 0;  
+   solution->NbIntNode  = 0; 
+   solution->NbGeoDNode = 0;
+   solution->NbEdgeDNode= 0;
+   solution->NbFaceDNode= 0;
+   solution->NbIntDNode = 0;  
    solution->Coord      = NULL;
    
 /* Desallocation de la table de connectivite */  
@@ -322,18 +340,41 @@ int WriteVU(sol *solution, char const *filename)
    fprintf(fout,"\n");
 /*   fprintf(fout,"\n"); */
 
+
 /* Attribution du type d'element */
    if(solution->ElNbNode == 4 || solution->ElNbNode == 9 || solution->ElNbVect > 0)
    {
       NbNode   = solution->NbGeoNode; 
       ElNbNode = 4;
+
+      // if(solution->ElNbDNode != 0)
+      // {
+      //    NbNode = solution->NbGeoNode + solution->NbElement*solution->ElNbDNode;
+      //    ElNbNode = 4 + solution->ElNbDNode;
+      // }
       strcpy(elType,"LagrTetra04");
    }
    else if(solution->ElNbNode == 5)
    {
       NbNode   = solution->NbNode;
       ElNbNode = solution->ElNbNode;
+      // 
+      // NbNode   = solution->NbGeoNode; 
+      // ElNbNode = 4;
+      // if(solution->ElNbDNode != 0)
+      // {
+      //    NbNode = solution->NbNode + solution->NbElement*solution->ElNbDNode;
+      //    ElNbNode = solution->ElNbNode + solution->ElNbDNode;
+      // }
+      //if(solution->ElNbDNode != 0)
+      //{
+      //   NbNode = solution->NbNode;
+      //   ElNbNode = solution->ElNbNode + solution->ElNbDNode;
+      //}
       strcpy(elType,"LagrTetra05");
+      // 
+      // strcpy(elType,"LagrTetra04");
+
    }
    else if(solution->ElNbNode == 10)
    {
@@ -368,14 +409,28 @@ int WriteVU(sol *solution, char const *filename)
 /* Ecriture de la table de connectivite */  
    fprintf(fout,"CHAMP<int> Connect() =\n");
    fprintf(fout,"{\n");
-     
+
    for(i = 0; i < solution->NbElement; i++)
    {
       for(j = 0; j < ElNbNode-1; j++)
       {
-         fprintf(fout,"%i ",solution->Connect[i][j]);
+         // if(j>=(solution->ElNbNode))
+         // {
+         //    fprintf(fout,"%i ",solution->Connect[i][j]+solution->NbNode-solution->ElNbDNode*solution->NbElement);
+         // }
+         // else
+         // {
+            fprintf(fout,"%i ",solution->Connect[i][j]);
+         // }
       }
-      fprintf(fout,"%i\n",solution->Connect[i][j]);
+      // if(j>=(solution->ElNbNode))
+      // {
+      //    fprintf(fout,"%i\n",solution->Connect[i][j]+solution->NbNode-solution->ElNbDNode*solution->NbElement);
+      // }
+      // else
+      // {
+         fprintf(fout,"%i\n",solution->Connect[i][j]);
+      // }
    }
    fprintf(fout,"};\n\n");
    
@@ -537,6 +592,37 @@ int WriteVU(sol *solution, char const *filename)
                fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j]-1]);
             }
          }
+         else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0)
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            {
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               // fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4  ]-1]<-100)
+               // {
+               //    printf("%i %i \n",j,solution->Variable[i].Numbr[j*4]);
+
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4+1 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+1 ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +2 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+2  ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +3 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+3  ]);
+               // }        
+            }
+         }
          else if(solution->Variable[i].NumbrLen > NbNode)
          {
             for(j = 0; j < solution->NbGeoNode; j++)
@@ -576,6 +662,11 @@ int WriteVU(sol *solution, char const *filename)
          strcpy(buffer, solution->Variable[i].Name);
          strcat(buffer,"3");
          fprintf(fout,"VARIABLE %s(LagrTetra04, %s, Connect, Zone1);\n",buffer,buffer);
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0)
+      {
+         fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
+               solution->Variable[i].Name,solution->Variable[i].Name);
       }
       else if(strcmp(solution->Variable[i].Interp,"P1LAGR") == 0 || 
          strcmp(solution->Variable[i].Interp,"P1PLUS") == 0 ||
@@ -1093,12 +1184,17 @@ int ReadVariableFile(sol *solution, char const *VariableFile)
    err = fscanf(fin,"%s", solution->ElType);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVect);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbDNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVertNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbIntNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeVect);
    if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceVect);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbVertDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbEdgeDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbFaceDNode);
+   if(err != EOF) err = fscanf(fin,"%i", &solution->ElNbIntDNode);
    if(err != EOF) err = fscanf(fin,"%i", &solution->NbVariable);  
    if(err == EOF)
    {
@@ -1162,6 +1258,10 @@ int ReadCoordFile(sol *solution, char const *CoordFile)
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbEdgeNode);
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbFaceNode);
    if(err != EOF) err = fscanf(fin,"%i",&solution->NbIntNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbGeoDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbEdgeDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbFaceDNode);
+   if(err != EOF) err = fscanf(fin,"%i",&solution->NbIntDNode);
    if(err == EOF)
    {
       printf("Atteinte inattendue de la fin du fichier %s.\n", CoordFile);
@@ -1228,7 +1328,7 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    rewind(fin);
    
 /* Lecture du nombre d'elements */
-   err = fscanf(fin,"%i %i %i",&solution->NbElement,&solution->NbElNode,&solution->ElNbVect);
+   err = fscanf(fin,"%i %i %i %i",&solution->NbElement,&solution->NbElNode,&solution->ElNbVect,&solution->ElNbDNode);
    if(err == EOF)
    {
       printf("Atteinte inattendue de la fin du fichier %s.\n",ConnectFile);
@@ -1248,14 +1348,14 @@ int ReadConnectFile(sol *solution, char const *ConnectFile)
    
    for(i = 0; i < solution->NbElement; i++)
    {
-      solution->Connect[i] = (int *) calloc(solution->ElNbNode + solution->ElNbVect, sizeof(int));
+      solution->Connect[i] = (int *) calloc(solution->ElNbNode + solution->ElNbVect + solution->ElNbDNode, sizeof(int));
       if(solution->Connect[i] == NULL)
       {
          fclose(fin);
          return EXIT_FAILURE;
       }
          
-      for(j = 0; j < solution->ElNbNode + solution->ElNbVect; j++)
+      for(j = 0; j < solution->ElNbNode + solution->ElNbVect + solution->ElNbDNode; j++)
       {
          err = fscanf(fin, "%i", &solution->Connect[i][j]);
          if(err == EOF)

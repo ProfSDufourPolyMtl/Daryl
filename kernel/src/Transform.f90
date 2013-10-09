@@ -287,10 +287,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function AreaJacobian(triaVert, normal)
+      double precision function AreaJacobian(triaVert,normal)
       implicit none
 ! ARGUMENTS
-      double precision, dimension(3,3), intent(in) :: triaVert
+      double precision, dimension(3,3), intent(in) ::triaVert
       double precision, dimension(3), optional     :: normal
 
 ! VARIABLES
@@ -307,8 +307,8 @@
       if(present(normal)) normal = uXv
 
       AreaJacobian = uXv(1)*uXv(1) + uXv(2)*uXv(2) + uXv(3)*uXv(3)
+      
       AreaJacobian = DSQRT(AreaJacobian)
-
       end function AreaJacobian
 !======================================================================!
 !                                                                      !
@@ -329,6 +329,36 @@
 
       return
       end function CrossProduct    
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DirectionNormal(normal,NodRef,NodExclu)
+      implicit none 
+
+! ARGUMENTS
+      double precision, dimension(:), intent(inout)   :: normal
+      double precision, dimension(:), intent(in)      :: NodRef
+      double precision, dimension(:), intent(in)      :: NodExclu
+! VARIABLES
+      double precision, dimension(3)                  :: vect
+      double precision                                :: dist1
+      double precision                                :: dist2
+
+
+! CALCUL DE LA DISTANCE 1
+      vect = normal+NodRef
+      dist1 = sqrt((vect(1)-NodExclu(1))**2+(vect(2)-NodExclu(2))**2+
+     &            (vect(3)-NodExclu(3))**2)
+      vect = NodRef-normal
+      dist2 = sqrt((vect(1)-NodExclu(1))**2+(vect(2)-NodExclu(2))**2+
+     &            (vect(3)-NodExclu(3))**2)
+      if(dist1<dist2)then
+         normal = -normal
+      endif
+
+
+      return
+      end subroutine DirectionNormal  
 !======================================================================!
 !                                                                      !
 !======================================================================!
