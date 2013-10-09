@@ -15,6 +15,7 @@
       use ServiceFunctionMod
       use MX3DPhysicsMod
       use MX3DResiduMod
+      use TypeExtensionMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -38,6 +39,9 @@
 
 ! QUADRATURE
       type(QuadratureData), pointer             :: QD          => NULL()
+      
+! LES RESIDUS
+      type(MX3DResiduWorkspace)                 :: RW
 
 ! POUR LA DERIVATION NUMERIQUE 
       double precision                          :: dU           = 0.0d0
@@ -53,24 +57,24 @@
 ! IMPRESSION      
 !       logical, dimension(12)                    :: OptVar       =.false.      
 
-! APPROCHE WORKSPACE (IL FAUT EVITER DE FAIE (:) ET FAIRE (N:M))
-! PHYSIQUE   
-      double precision,dimension(3,3,MAXQUAD)             :: muk          
-      double precision,dimension(3,3,MAXQUAD)             :: rhok         
-      double precision,dimension(3,3,MAXQUAD)             :: epsk     
-      double precision,dimension(MAXNBELDOF,3,3,MAXQUAD)  :: dmuk         
-      double precision,dimension(MAXNBELDOF,3,3,MAXQUAD)  :: drhok        
-      double precision,dimension(MAXNBELDOF,3,3,MAXQUAD)  :: depsk        
-
-! INTERPOLATION
-! LE CHAMP MAGNETIQUE
-      double precision,dimension(MAXNBELDOF)       :: H               
-      double precision,dimension(3,MAXQUAD)        :: Hk         
-      double precision,dimension(3,3,MAXQUAD)      :: GradHk     
-      double precision,dimension(3,MAXQUAD)        :: CurlHk     
+! ! APPROCHE WORKSPACE (IL FAUT EVITER DE FAIE (:) ET FAIRE (N:M))
+! ! PHYSIQUE   
+      double precision,dimension(:,:,:), pointer   :: muk       =>NULL()     
+      double precision,dimension(:,:,:), pointer   :: rhok      =>NULL()       
+      double precision,dimension(:,:,:), pointer   :: epsk      =>NULL()
+      double precision,dimension(:,:,:,:), pointer :: dmuk      =>NULL() 
+      double precision,dimension(:,:,:,:), pointer :: drhok     =>NULL()
+      double precision,dimension(:,:,:,:), pointer :: depsk     =>NULL()      
+! 
+! ! INTERPOLATION
+! ! LE CHAMP MAGNETIQUE
+      double precision,dimension(:), pointer      :: H          =>NULL()    
+      double precision,dimension(:,:), pointer    :: Hk         =>NULL()
+      double precision,dimension(:,:,:), pointer  :: GradHk     =>NULL()
+      double precision,dimension(:,:), pointer    :: CurlHk     =>NULL()
                  
-      double precision,dimension(MAXNBELDOF)       :: dHdt       
-      double precision,dimension(3,MAXQUAD)        :: dHkdt
+      double precision,dimension(:), pointer      :: dHdt       =>NULL()
+      double precision,dimension(:,:), pointer    :: dHkdt      =>NULL()
 
 ! INTERPOLANT VECTORIEL
       type(VectInterp)                            :: HVI      
@@ -94,7 +98,7 @@
       double precision,dimension(:,:,:),pointer   :: BkGradPhiH =>NULL()
 
 ! LES MULTIPLICATEURS DE LAGRANGE
-      double precision,dimension(MAXNBELDOF)      :: L 
+      double precision, dimension(:), pointer     :: L          =>NULL()
       
       type(NodalInterp)                           :: LNI      
       integer                                     :: nbPhiL     = 0
@@ -104,16 +108,16 @@
       double precision,dimension(:,:,:),pointer   :: BkGradPhiL =>NULL()          
       
 ! SYSTEME LOCAL
-      integer                                            :: NBELDOF
-      double precision, dimension(MAXNBELDOF,MAXNBELDOF) :: elMat
-      double precision, dimension(MAXNBELDOF)            :: elRHS
-      integer, dimension(MAXNBELDOF)                     :: elnumbr
+      integer                                      :: NBELDOF
+      double precision, dimension(:,:), pointer    :: elMat     =>NULL()
+      double precision, dimension(:), pointer      :: elRHS     =>NULL()
+      integer, dimension(:), pointer               :: elNumbr   =>NULL()
 
       integer                                      :: elNbVert  = 0
-      double precision, dimension(3,MAXNBELDOF)    :: elVert    = 0.0d0
-      integer, dimension(MAXNBELDOF)               :: elVertInd = 0
+      double precision, dimension(:,:), pointer    :: elVert    =>NULL()
+      integer, dimension(:), pointer               :: elVertInd =>NULL()
       integer                                      :: elNbEdge  = 0
-      double precision, dimension(MAXNBELDOF)      :: elEdgeSign
+      double precision, dimension(:), pointer      :: elEdgeSign=>NULL()
       
       
       double precision, dimension(3)            :: elDim     = 0.0d0
@@ -239,6 +243,9 @@
          call WriteErrMessage(err, from, 'Maillage => NULL()')
       endif
       
+! LES RESIDUS
+      call MX3DResiduInitialize(MXE%RW,err)
+      
 ! TAILLE DE LA PROJECTION 
       ProjDim     = getMeshVarNbUnknown(MXE%MD,'L',err)
  
@@ -255,6 +262,43 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Element => NULL()')
       endif
+      
+! ALLOCATION 
+      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%dmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%drhok(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%depsk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      
+      if(err==0) allocate(MXE%H(MAXNBELDOF),stat=err)
+      if(err==0) allocate(MXE%Hk(3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%GradHk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%CurlHk(3,MAXQUAD),stat=err)
+      
+      if(err==0) allocate(MXE%dHdT(MAXNBELDOF),stat=err)
+      if(err==0) allocate(MXE%dHkdt(3,MAXQUAD),stat=err)
+
+      if(err==0) allocate(MXE%L(MAXNBELDOF),stat=err)
+      
+      if(err==0) allocate(MXE%elVertInd(MAXNBELDOF), stat=err)
+      if(err==0) allocate(MXE%elVert(3,MAXNBELDOF), stat=err)
+      if(err==0) allocate(MXE%elNumbr(MAXNBELDOF), stat=err)
+
+! LE SYSTEME ELEMENTAIRE
+! LA MATRICE
+      if(err==0) allocate(MXE%elMat(MAXNBELDOF,MAXNBELDOF), stat=err)
+
+! LE MEMBRE DE DROITE
+      if(err==0) allocate(MXE%elRHS(MAXNBELDOF), stat=err)
+      
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'MXEInitialize')
+         return
+      endif
+
 
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
@@ -449,6 +493,50 @@
       nullify(MXE%PhiH)
       nullify(MXE%GradPhiH)
       nullify(MXE%BkGradPhiH)
+            
+! DESALLOCATION 
+      deallocate(MXE%muk)
+      deallocate(MXE%muk)
+      deallocate(MXE%rhok)
+      deallocate(MXE%epsk)
+      deallocate(MXE%dmuk)
+      deallocate(MXE%drhok)
+      deallocate(MXE%depsk)   
+      deallocate(MXE%H)
+      deallocate(MXE%Hk)
+      deallocate(MXE%GradHk)
+      deallocate(MXE%CurlHk)   
+      deallocate(MXE%dHdT)
+      deallocate(MXE%dHkdt)
+      deallocate(MXE%L)   
+      deallocate(MXE%elVertInd)
+      deallocate(MXE%elVert)
+      deallocate(MXE%elNumbr)
+      deallocate(MXE%elMat)
+      deallocate(MXE%elRHS)
+      
+      nullify(MXE%muk)
+      nullify(MXE%muk)
+      nullify(MXE%rhok)
+      nullify(MXE%epsk)
+      nullify(MXE%dmuk)
+      nullify(MXE%drhok)
+      nullify(MXE%depsk)   
+      nullify(MXE%H)
+      nullify(MXE%Hk)
+      nullify(MXE%GradHk)
+      nullify(MXE%CurlHk)   
+      nullify(MXE%dHdT)
+      nullify(MXE%dHkdt)
+      nullify(MXE%L)   
+      nullify(MXE%elVertInd)
+      nullify(MXE%elVert)
+      nullify(MXE%elNumbr)
+      nullify(MXE%elMat)
+      nullify(MXE%elRHS)
+      
+! LES RESIDUS
+      call MX3DResiduFinalize(MXE%RW,err)      
       
       MXE%INITIALIZED = .false.
 
@@ -458,12 +546,16 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+      subroutine NodalDebitAssembly
+     &  (
+     &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &  )
       implicit none 
 ! ARGHMENT(S)
       type(MXEData), intent(inout)                 :: MXE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat
@@ -605,12 +697,13 @@
 
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
-
-                  call addMat(AMat, pnumi, pnumj, NxCurlH(n,i), err)
-                  if(err /= OK()) stop
-                  
-                  call addMat(AMat, pnumj, pnumi, NxCurlH(n,i), err)
-                  if(err /= OK()) stop
+                  if(buildMat)then
+                     call addMat(AMat, pnumi, pnumj, NxCurlH(n,i), err)
+                     if(err /= OK()) stop
+                     
+                     call addMat(AMat, pnumj, pnumi, NxCurlH(n,i), err)
+                     if(err /= OK()) stop
+                  endif
 
                   RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n,i)
                endif
@@ -640,12 +733,15 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+      subroutine VectDebitAssembly
+     &  (
+     &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err)
       implicit none 
 ! ARGUMENT(S)
       type(MXEData), intent(inout)                 :: MXE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat
@@ -782,12 +878,14 @@
 
             if(numj <= AMatDim)then
                pnumj = PERM(numj)
-
-               call addMat(AMat, pnumi, pnumj, NxCurlH(n), err)
-               if(err /= OK()) stop
                
-               call addMat(AMat, pnumj, pnumi, NxCurlH(n), err)
-               if(err /= OK()) stop
+               if(buildMat)then
+                  call addMat(AMat, pnumi, pnumj, NxCurlH(n), err)
+                  if(err /= OK()) stop
+                  
+                  call addMat(AMat, pnumj, pnumi, NxCurlH(n), err)
+                  if(err /= OK()) stop
+               endif 
 
                RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n)
             endif
@@ -815,179 +913,6 @@
 
       return
       end subroutine VectDebitAssembly  
-!======================================================================!
-!                                                                      !
-!======================================================================!
-!       subroutine VectCurrentAssembly(MXE,time,SOL,PERM,AMat,RHS,err)
-!       implicit none 
-! ! ARGUMENT(S)
-!       type(MXEData), intent(inout)                 :: MXE
-!       double precision, intent(in)                 :: time
-!       double precision, dimension(:), intent(in)   :: SOL
-!       integer, dimension(:), intent(in)            :: PERM
-!       type(Matrix), intent(inout)                  :: AMat
-!       double precision, dimension(:), intent(inout):: RHS
-!       integer, intent(out)                         :: err
-! 
-! ! VARIABLES
-!       integer                                   :: i            = 0
-!       integer                                   :: e            = 0
-!       integer                                   :: k            = 0
-!       integer                                   :: m            = 0
-!       integer                                   :: n            = 0
-!       integer                                   :: numi         = 0
-!       integer                                   :: numj         = 0
-!       integer                                   :: pnumi        = 0
-!       integer                                   :: pnumj        = 0
-! 
-!       integer, dimension(5)                     :: IData       = 0
-!       integer, dimension(:), pointer            :: INumbr      => NULL()
-!       integer                                   :: INbNode     = 0 
-!       integer                                   :: INbData     = 0
-! 
-!       integer                                   :: AMatDim     = 0
-!       
-!       integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
-!       integer, dimension(:), pointer            :: IDataList   => NULL()
-! 
-!       type(VectInterp)                          :: HVI
-!       double precision,dimension(:,:,:),pointer :: BkCurlPsiH  => NULL()
-!       double precision, dimension(:,:), pointer :: Coord       => NULL()
-!       double precision, dimension(:,:), pointer :: Quad2D3D    => NULL()
-!       double precision, dimension(:), pointer   :: NxCurlH      => NULL()
-!       double precision, dimension(3,3)          :: triaVert
-!       double precision, dimension(3,4)          :: tetraVert
-!       double precision, dimension(3)            :: vect
-!       double precision, dimension(3)            :: normal
-!       double precision                          :: AreaJac
-!       double precision                          :: jac
-!       character(len=16)                         :: HPsiType
-!       integer                                   :: nbPsiH
-!       integer                                   :: tag
-!       integer                                   :: flag
-!       double precision                          :: Ic
-!       double precision, dimension(3)            :: Nx
-! 
-! ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE IUE J'AI POUR 
-! ! LE MOMENT.
-! 
-! ! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
-! ! GLOBALE.
-! 
-! ! RECCUPERATION DE DONNEES DU MAILLAGE
-! !       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
-!       AMatDim    = getColDim(AMat)
-!       INbNode    = getMeshVarNbDOF(MXE%MD, 'I', err)
-!       INbData    = GetMeshCurrentNbData(MXE%MD)
-! 
-!       call getMeshVarNumbr(MXE%MD, 'I', INumbr, err)
-!       call getMeshCoord(MXE%MD, Coord, err)
-!       
-!       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-!       call getMeshCurrentData(MXE%MD, IDataList, err)
-! 
-! ! ALLOCATION
-!       HPsiType = getVarInterpType(MXE%ED,'H',err)
-! 
-!       allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
-!       if(err==0) call newVI(HVI, Quad2D3D, MXE%nbQuad2D, HPsiType, err)
-!       nbPsiH = getNbVI(HVI)
-!       
-!       if(err == 0) allocate(NxCurlH(nbPsiH), stat=err)
-!       if(err/=0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err, 'CurrentAssembly')
-!          return
-!       endif
-! 
-!       do m = 1, INbData
-! ! LECTURE DES DONNEES 
-!          IData = SurfElTag(1:5,IDataList(m))
-!          triaVert(:,1) = Coord(:,IData(1))
-!          triaVert(:,2) = Coord(:,IData(2))
-!          triaVert(:,3) = Coord(:,IData(3))
-!          e    = IData(4)
-!          tag  = IData(5)
-! 
-! ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
-!          call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
-!          call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
-!          call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
-!          
-! ! LA MATRICE DE TRANSFORMATION DES DERIVEES
-!          call BkMat(MXE%elVert, MXE%Bk, jac, err)
-! ! PREPARATION DE L'INTEGRATIONO
-!          tetraVert = MXE%elVert(1:3,1:4)
-!          AreaJac   = AreaJacobian(triaVert)
-! 
-! ! TRANSFERE DES POINTS DE Quad DU TRIANGLE DE REFERENCE DANS LE 
-! ! TETRAEDRE DE REFERENCE ET EVALUATION DES FONCTIONS TESTS EN CES 
-! ! POINTS.
-!          call coord2DCoord3D
-!      &   (
-!      &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
-!      &   )
-!          call evalVICurl(HVI, Quad2D3D, MXE%nbQuad2D, err)
-!          
-! ! TRANSFORMATION DES INTERPOLANTS
-!          MXE%elEdgeSign(1:MXE%elNbEdge) = 
-!      &   EdgeVectSign(MXE%ED,MXE%elVertInd)
-!      
-!          call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
-!          call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
-!          
-!          Ix = Current(tag, time, Nx, flag)
-!          I(flag) = Ix
-! ! INTEGRATION
-!          NxCurlH = 0.0d0
-!          do k = 1, MXE%nbQuad2D
-!             NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)
-!      &                       + (Nx(1)*BkCurlPsiH(1:nbPsiH,1,k)
-!      &                       +  Nx(2)*BkCurlPsiH(1:nbPsiH,2,k)
-!      &                       +  Nx(3)*BkCurlPsiH(1:nbPsiH,3,k))
-!      &                       * MXE%Weight2D(k)
-!          enddo
-!          NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)*AreaJac
-!                   
-! ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-!          numi  = INumbr(flag)
-!          pnumi = PERM(numi)
-! 
-! ! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
-!          do n = 1, nbPsiH
-!             numj  = MXE%elNumbr(n)
-! 
-!             if(numj <= AMatDim)then
-!                pnumj = PERM(numj)
-! 
-!                call addMat(AMat, pnumi, pnumj, NxCurlH(n), err)
-!                if(err /= OK()) stop
-!                
-!                call addMat(AMat, pnumj, pnumi, NxCurlH(n), err)
-!                if(err /= OK()) stop
-! 
-!                RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n)
-!             endif
-!             RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxCurlH(n)
-!          enddo 
-!          ! IMPOSITION DES CurrentS
-!          numi  = INumbr(m)
-!          pnumi = PERM(numi)
-!          RHS(pnumi) = RHS(pnumi) + I(m)        
-!       enddo 
-! 
-!       deallocate(Quad2D3D)
-!       nullify(Quad2D3D)
-! 
-!       deallocate(NxCurlH)
-!       nullify(NxCurlH)
-! 
-!       call delVI(HVI, err)
-! 
-!       err = OK()
-! 
-!       return
-!       end subroutine VectCurrentAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1236,8 +1161,8 @@
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
       call VectCurlCurlH
      &  (
-     &  MXE%ED, MXE%H, MXE%BkCurlPsiH, MXE%CurlHk, MXE%nbPsiH, MXE%rhok, 
-     &  MXE%drhok, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
+     &  MXE%RW, MXE%ED, MXE%H, MXE%BkCurlPsiH, MXE%CurlHk, MXE%nbPsiH,  
+     &  MXE%rhok, MXE%drhok, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
      &  buildMat, diff, MXE%elMat, MXE%elRHS, err
      &  )
      
@@ -1245,7 +1170,7 @@
       if(MXE%mixed)then
          call VectMixedH
      &   (
-     &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%Hk, MXE%nbPsiH, MXE%L, 
+     &   MXE%RW, MXE%ED, MXE%H, MXE%BkPsiH, MXE%Hk, MXE%nbPsiH, MXE%L, 
      &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk,  MXE%nbQuad3D,  
      &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
      &   MXE%elRHS, err
@@ -1255,7 +1180,7 @@
       if(MXE%regularized)then
          call VectRegularizedH
      &   (
-     &   MXE%ED, MXE%H, MXE%BkPsiH, MXE%nbPsiH, MXE%rparam, 
+     &   MXE%RW, MXE%ED, MXE%H, MXE%BkPsiH, MXE%nbPsiH, MXE%rparam, 
      &   MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, buildMat, diff, 
      &   MXE%elMat, MXE%elRHS, err
      &   )
@@ -1265,9 +1190,9 @@
       if(MXE%unsteady) then
          call VectMassH
      &   (
-     &   MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH, dt, 
-     &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
-     &   buildMat, diff, MXE%elMat, MXE%elRHS, err
+     &   MXE%RW, MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH,
+     &   dt, MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D,  
+     &   MXE%absJac3D, buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )      
       endif
 
@@ -1291,16 +1216,16 @@
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
       call NodalCurlCurlH
      &  (
-     &  MXE%ED, MXE%H, MXE%BkGradPhiH, MXE%GradHk, MXE%nbPhiH, MXE%rhok, 
-     &  MXE%drhok, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, buildMat, 
-     &  diff, MXE%elMat, MXE%elRHS, err
+     &  MXE%RW, MXE%ED, MXE%H, MXE%BkGradPhiH, MXE%GradHk, MXE%nbPhiH, 
+     &  MXE%rhok, MXE%drhok, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D,  
+     &  buildMat, diff, MXE%elMat, MXE%elRHS, err
      &  )
      
 ! STABILISATIONS
       if(MXE%mixed)then
          call NodalMixedH
      &   (
-     &   MXE%ED, MXE%H, MXE%PhiH, MXE%Hk, MXE%nbPhiH, MXE%L, 
+     &   MXE%RW, MXE%ED, MXE%H, MXE%PhiH, MXE%Hk, MXE%nbPhiH, MXE%L, 
      &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk, MXE%nbQuad3D, 
      &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
      &   MXE%elRHS, err
@@ -1310,9 +1235,9 @@
       if(MXE%regularized)then
          call NodalRegularizedH
      &   (
-     &   MXE%ED, MXE%H, MXE%PhiH, MXE%nbPhiH, MXE%rparam, MXE%nbQuad3D, 
-     &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
-     &   MXE%elRHS, err
+     &   MXE%RW, MXE%ED, MXE%H, MXE%PhiH, MXE%nbPhiH, MXE%rparam, 
+     &   MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, buildMat, diff, 
+     &   MXE%elMat, MXE%elRHS, err
      &   )
       endif
 
@@ -1320,7 +1245,7 @@
       if(MXE%unsteady) then
          call NodalMassH
      &   (
-     &   MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, dt, 
+     &   MXE%RW, MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, dt, 
      &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, 
      &   buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )   
@@ -1478,63 +1403,65 @@
          endif
       enddo
       
-! ! POUR L'UTILISATION DE PRECONDITIONNEURS POUR LES METHODES ITERATIVES
-!       if(isMatStorage(AMat,'DCRS') .or. isMatStorage(AMat,'DCCS')) then
-! 
-!          do i = 1, nbUnknown
-!             call addMat(AMat, i, i, 0.0d0, err)
-!             if(err/=OK()) STOP
-!          enddo
-!       endif
-      
 ! PROJECTION POUR LES METHODES PROJETEES
-      if(pkrylov) then
-         nbUnknown = getColDim(AMat)
-         do i = 1, nbUnknown
-            call addMat(PMat, i, i, 1.0d0, err)
-            if(err/=OK()) STOP
-         enddo
+      if(buildMat)then
+         if(pkrylov) then
+            nbUnknown = getColDim(AMat)
+            do i = 1, nbUnknown
+               call addMat(PMat, i, i, 1.0d0, err)
+               if(err/=OK()) STOP
+            enddo
 
-         if(isMatStorage(AMat,'DCRS').or.isMatStorage(AMat,'DCCS'))then
+            if(isMatStorage(AMat,'DCRS').or.
+     &         isMatStorage(AMat,'DCCS'))then
+               do i = 1, nbUnknown
+                  call addMat(AMat, i, i, 0.0d0, err)
+                  if(err/=OK()) STOP
+               enddo
+            endif
+
+            if(isMatStorage(PMat,'DCRS').or.
+     &         isMatStorage(PMat,'DCCS'))then
+               nbUnknown = getColDim(PMat)
+               do i = 1, nbUnknown
+                  call addMat(PMat, i, i, 0.0d0, err)
+                  if(err/=OK()) STOP
+               enddo
+            endif
+   ! POUR L'UTILISATION DE PRECONDITIONNEURS POUR LES METHODES ITERATIVES
+         elseif(isMatStorage(AMat,'DCRS').or.
+     &          isMatStorage(AMat,'DCCS'))then
+            nbUnknown = getColDim(AMat)
             do i = 1, nbUnknown
                call addMat(AMat, i, i, 0.0d0, err)
                if(err/=OK()) STOP
             enddo
          endif
-
-         if(isMatStorage(PMat,'DCRS').or.isMatStorage(PMat,'DCCS'))then
-            nbUnknown = getColDim(PMat)
-            do i = 1, nbUnknown
-               call addMat(PMat, i, i, 0.0d0, err)
-               if(err/=OK()) STOP
-            enddo
-         endif
-! POUR L'UTILISATION DE PRECONDITIONNEURS POUR LES METHODES ITERATIVES
-      elseif(isMatStorage(AMat,'DCRS').or.isMatStorage(AMat,'DCCS'))then
-         nbUnknown = getColDim(AMat)
-         do i = 1, nbUnknown
-            call addMat(AMat, i, i, 0.0d0, err)
-            if(err/=OK()) STOP
-         enddo
       endif
 
 CONTRAITES DE DEBITS
       if(isDebit(MXE%MD))then
          select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
-            call VectDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+            call VectDebitAssembly
+     &      (
+     &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &      )
             
          case ('NODAL_EDDY_CURRENT')   
-            call NodalDebitAssembly(MXE,time,SOL,PERM,AMat,PMat,RHS,err)
+            call NodalDebitAssembly
+     &      (
+     &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &      )
          end select
       endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
 ! EN D'AUTRES TERMES, SI LA COMPOSANTE I DU MEMBRE DE 
 ! DROITE EST PLUS PETITE QUE LE EPSILON MACHINE, C'EST 0.0D0.
-!       do i = 1, nbUnknown
-!          if(ABS(RHS(i)) <= 1.0d-30) RHS(i)=0.0d0
-!       enddo
+      do i = 1, nbUnknown
+         if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
+      enddo
 
       err = OK()
       return
@@ -1573,8 +1500,7 @@ CONTRAITES DE DEBITS
       integer                                   :: nbDOF
       integer                                   :: nbOpt
       integer                                   :: nbOptDOF
-      double precision                          :: dt0
-      double precision                          :: dt1
+      double precision                          :: dt
       type(NodalInterp)                         :: P1DNI
       double precision, dimension(:,:), pointer :: Psi
       integer                                   :: nbPsi
@@ -1944,11 +1870,10 @@ CONTRAITES DE DEBITS
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(TSD, dt0, dt1, err)
+      dt = getTimeStep(TSD, err)
 
       write(IOS_SOL, '(E23.16)')  time
-      write(IOS_SOL, '(E23.16)')  dt0
-      write(IOS_SOL, '(E23.16)')  dt1
+      write(IOS_SOL, '(E23.16)')  dt
       
       close(IOS_SOL)
       
@@ -1962,22 +1887,17 @@ CONTRAITES DE DEBITS
 !======================================================================!
       subroutine MXEReadSolution
      &  (
-     &  MXE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
+     &  MXE, filename, maxTimeStep, timeStep, t, dt, SOL, RESTART, 
+     &  err
      &  )
 ! ARGUMENT(S)
       type(MXEData), intent(inout)                    :: MXE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: timeStep
-      double precision, intent(inout)                 :: time
-      double precision, intent(inout)                 :: dt0
-      double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: SOL
-      double precision, dimension(:), intent(inout)   :: SOLi
-      double precision, dimension(:), intent(inout)   :: SOLii
-      double precision, dimension(:), intent(inout)   :: SOLiii
-      double precision, dimension(:), intent(inout)   :: SOLiv
+      double precision, dimension(:), intent(inout)   :: t
+      double precision, intent(inout)                 :: dt
+      type(DoublePointer), dimension(:), intent(inout):: SOL
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
 
@@ -2009,6 +1929,7 @@ CONTRAITES DE DEBITS
       restart = .false.
       if(iterNb < 0) then
          timeStep = 0
+         t        = 0.0d0
          close(IOS_SOL)
          err = OK()
          return
@@ -2026,7 +1947,7 @@ CONTRAITES DE DEBITS
       
 ! LECTURE DES DONNEES     
       do i = 1, nbDOF
-         read(IOS_SOL,*) SOL(i)
+         read(IOS_SOL,*) SOL(1)%DP(i)
       enddo  
       
  ! FICHIER DE SOLUTION ITINIAL (ON PEUT ARRETER ICI)
@@ -2043,9 +1964,8 @@ CONTRAITES DE DEBITS
       enddo
       
 ! LECTURE DES AUTRES DONNEES NECESSAIRES AU REDEMARRAGE
-      read(IOS_SOL,*) time
-      read(IOS_SOL,*) dt0
-      read(IOS_SOL,*) dt1
+      read(IOS_SOL,*) t(1)
+      read(IOS_SOL,*) dt
       
 ! C'EST UN FICHIER DE REDEMARRAGE      
       if(iterNb > 1 .and. MXE%unsteady)then
@@ -2054,154 +1974,10 @@ CONTRAITES DE DEBITS
 ! C'EST UN FICHIER DE REDEMARRAGE
          restart = .true.
          
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb 
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
-            err = FAILURE()
+         do i = 2, MAXNBSOL 
             call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLi(i)
-         enddo      
-         close(IOS_SOL)          
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-         
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLii(i)
-         enddo      
-         close(IOS_SOL) 
-         
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLiii(i)
-         enddo      
-         close(IOS_SOL)  
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLiv(i)
-         enddo      
-         close(IOS_SOL)          
+     &      MXEReadRestartSOL(MXE,iterNb,maxTimeStep,t(i),SOL(i)%DP,err) 
+         enddo
       else
          err = FAILURE()
          message = 'Un redemarrage necessite au moins 3 fichiers *.sol.'
@@ -2213,29 +1989,100 @@ CONTRAITES DE DEBITS
       end subroutine MXEReadSolution
 !======================================================================!
 !                                                                      !
+!======================================================================! 
+      subroutine MXEReadRestartSOL(MXE, iterNb, maxTimeStep, t,SOL, err)
+      implicit none
+! ARGUMENTS
+      type(MXEData), intent(inout)                    :: MXE
+      integer, intent(inout)                          :: iterNb
+      integer, intent(in)                             :: maxTimeStep
+      double precision, intent(inout)                 :: t
+      double precision, dimension(:), intent(inout)   :: SOL
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: i  
+      integer                                   :: idum
+      double precision                          :: ddum
+      integer                                   :: nbDOF
+      integer                                   :: nbOptDOF
+      integer                                   :: nbz
+      integer                                   :: nbOfZero
+      character(len=CST_BUFFLEN)                :: filename_ext = ''
+      
+      character(len=CST_BUFFLEN)                :: from
+      character(len=CST_BUFFLEN)                :: message
+
+! INITIALISATION
+      from     = 'NSEReadSolution'
+      message  = ''      
+      
+! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
+      nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
+      filename_ext = 'iter_'
+      nbz = 0
+      if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+
+      if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
+         do i = 1, nbOfZero - nbz
+            filename_ext = trim(filename_ext)//'0'
+         enddo
+      endif
+         
+      idum = iterNb - 1
+      if(idum < 0) idum = 0 
+      filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
+      filename_ext = trim(filename_ext)//'.sol'
+         
+! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
+      open(unit=IOS_SOL, file=trim(filename_ext), action='read')
+      read(IOS_SOL,*) iterNb
+      read(IOS_SOL,*) nbDOF
+      read(IOS_SOL,*) nbOptDOF
+      
+! VERIFICATION 
+      if(nbDOF /= getMeshNbDOF(MXE%MD,err))then 
+         err = FAILURE()
+         call WriteErrMessage(err,from,'file nbDOF /= nbDOF')
+         return
+      endif  
+         
+! LECTURE DES DONNEES     
+      do i = 1, nbDOF
+         read(IOS_SOL,*) SOL(i)
+      enddo    
+         
+! LECTURE DE DONNEES OPTIONNELLES
+      do i = 1,nbOptDOF
+         read(IOS_SOL,*) ddum
+      enddo         
+         
+! LECTURE DES AUTRES DONNEES NECESSAIRES AU REDEMARRAGE
+      read(IOS_SOL,*) t
+      
+      close(IOS_SOL) 
+      end subroutine MXEReadRestartSOL
+!======================================================================!
+!                                                                      !
 !======================================================================!
       subroutine MXESolutionInitialize
      &  (
-     &  MXE, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
-     &  SOLiii, SOLiv, RESTART, err
+     &  MXE, maxTimeStep, iterNb, t, dt, SOL, RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
       type(MXEData), intent(inout)                    :: MXE
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: iterNb
-      double precision, intent(inout)                 :: time
-      double precision, intent(inout)                 :: dt0
-      double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: SOL
-      double precision, dimension(:), intent(inout)   :: SOLi
-      double precision, dimension(:), intent(inout)   :: SOLii
-      double precision, dimension(:), intent(inout)   :: SOLiii
-      double precision, dimension(:), intent(inout)   :: SOLiv
+      double precision, dimension(:), intent(inout)   :: t 
+      double precision, intent(inout)                 :: dt
+      type(DoublePointer), dimension(:), intent(inout):: SOL
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
       
 ! VARIABLES
+      integer                                         :: i
+      integer                                         :: nbDOF
       double precision                                :: ti, tf
       character(len=CST_BUFFLEN)                      :: from
       character(len=CST_BUFFLEN)                      :: message = ''
@@ -2244,27 +2091,19 @@ CONTRAITES DE DEBITS
       from = 'MXESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
-      call SetInitialSolution(MXE%MD, SOL, err)
+      call SetInitialSolution(MXE%MD, SOL(1)%DP, err)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
          call WriteErrMessage(err,from, message)
          return
       endif   
-      SOLi   = SOL
-      SOLii  = SOL
-      SOLiii = SOL
-      SOLiv  = SOL
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiv, 1)
- 
+
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
       call MXEReadSolution
      &  (
-     &  MXE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
+     &  MXE, 'Daryl.sol', maxTimeStep, iterNb, t, dt, SOL, RESTART, 
+     &  err
      &  )     
       if(err /= 0) then
          err = FAILURE()
@@ -2273,15 +2112,22 @@ CONTRAITES DE DEBITS
          return
       endif 
       
-      if(.not. RESTART)then      
+      if(.not. RESTART)then   
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call MXEBoundaryCondition(MXE, time, SOL, err)
+         call MXEBoundaryCondition(MXE, 0.0d0, SOL(1)%DP, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
             call WriteErrMessage(err,from, message)
             return
          endif
+         
+         nbDOF = getMeshNbDOF(MXE%MD,err)
+         t(1)  = -dt
+         do i = 2, MAXNBSOL
+            call DCOPY(nbDOF, SOL(1)%DP, 1, SOL(i)%DP, 1)
+            t(i) = t(i-1) - dt
+         enddo
       endif      
            
       err = OK()
@@ -2344,11 +2190,11 @@ CONTRAITES DE DEBITS
       subroutine MXETimeStepInitialize(MXE, SOL, dSOLdt, SOLdt, err)
       implicit none 
 ! ARGUMENTS
-      type(MXEData) , intent(inout)                :: MXE
-      double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: dSOLdt
-      double precision                             :: SOLdt
-      integer, intent(out)                         :: err
+      type(MXEData) , intent(inout)                   :: MXE
+      type(DoublePointer), dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      double precision                                :: SOLdt
+      integer, intent(out)                            :: err
 
 ! VARIABLES
 
@@ -2370,12 +2216,12 @@ CONTRAITES DE DEBITS
      &   )
       implicit none 
 ! ARGUMENTS
-      type(MXEData) , intent(inout)                :: MXE
-      double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: dSOLdt
-      logical, intent(out)                         :: realloc
-      integer, intent(out)                         :: err
+      type(MXEData) , intent(inout)                   :: MXE
+      double precision, intent(in)                    :: time
+      type(DoublePointer), dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      logical, intent(out)                            :: realloc
+      integer, intent(out)                            :: err
 
 ! VARIABLES
       

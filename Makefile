@@ -6,7 +6,7 @@
 default: deps pstprc daryl
 
 deps: 
-	(cd dep/Sundials; ./configure --prefix=$(shell pwd)/dep/Subdials_lib/; make; make install)
+	(cd dep/Sundials; ./configure CC=gcc F77=gfortran --prefix=$(shell pwd)/dep/Sundials_lib/; make; make install)
 	(cd dep/mpi; make)
 	(cd dep/ANN; make unix-g++)
 	(cd dep/metis; make)

@@ -1698,6 +1698,129 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      double precision function PolyNewton(N,xi,x,DD)
+      implicit none
+! ARGUMENT
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: xi
+      double precision, intent(in)                 :: x
+      double precision, dimension(:), intent(inout):: DD
+      
+! VARIABLE
+      integer                                      :: i 
+      integer                                      :: j 
+      double precision                             :: dx
+      
+! CORPS DE LA FONCTION 
+      PolyNewton = DD(1)
+      dx = 1.0d0
+      
+      do i = 1, N-1       
+         dx         = dx*(x-xi(i))
+         PolyNewton = PolyNewton + DD(i+1)*dx
+      enddo
+
+      return 
+      end function PolyNewton    
+ !======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function DPolyNewton(N,xi,x,DD)
+      implicit none
+! ARGUMENT
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: xi
+      double precision, intent(in)                 :: x
+      double precision, dimension(:), intent(inout):: DD
+      
+! VARIABLE
+      integer                                      :: i 
+      integer                                      :: j 
+      integer                                      :: k 
+      double precision                             :: dx
+      double precision                             :: sdx
+      
+! CORPS DE LA FONCTION 
+      DPolyNewton = 0.0d0
+      
+      do k = 1, N-1
+         sdx = 0.0d0
+         
+         do i = 1, k
+            dx  = 1.0d0
+            do j = 1, k
+               if(j/=i) dx = dx*(x-xi(j))
+            enddo 
+            sdx = sdx + dx
+         enddo
+
+         DPolyNewton = DPolyNewton + DD(k+1)*sdx
+      enddo
+
+      return 
+      end function DPolyNewton      
+!======================================================================!
+!                                                                      !
+!======================================================================!     
+      subroutine DivDiff(N,xi,yi,DD)
+      implicit none
+! ARGUMENT
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: xi
+      double precision, dimension(:), intent(in)   :: yi
+      double precision, dimension(:), intent(inout):: DD
+      
+! VARIABLE
+      integer                                      :: i 
+      integer                                      :: j 
+      
+! CALCUL DE LA TABLE DES DIFFERENCES DIVISEES DD
+      call DCOPY(N, yi, 1, DD, 1)
+      
+      do i = 1, N-1
+         do j = N, i+1, -1
+            DD(j) = (DD(j)-DD(j-1))/(xi(j)-xi(j-i))
+         enddo
+      enddo
+      
+      return 
+      end subroutine DivDiff
+!======================================================================!
+!                                                                      !
+!======================================================================!     
+      subroutine DivDiffAdd(N, xi, yi, DD)
+      implicit none
+! ARGUMENT
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: xi
+      double precision, dimension(:), intent(in)   :: yi    
+      double precision, dimension(:), intent(inout):: DD
+      
+! VARIABLE
+      integer                                      :: i 
+      integer                                      :: j 
+      double precision                             :: ddum
+      double precision                             :: dtmp
+      
+! AJOUT DE NN POINTS A LA TABLE DES DIFFERENCES DIVISEES DD
+! N EST LA LONGUEUR TOTALE DE LA TABLE.
+! ASSERTION : LA TABLE DES DIFFERENCES DIVISEES DD EST BIEN INITIALISEE.
+! ASSERTION : LE NOUVEAU POINT A AJOUTER EST AU DEBUT DES XI ET YI.
+! EN D'AUTRES MOTS VOUS AVEZ APPELE DividedDifference AVANT.   
+      ddum  = DD(1)
+      DD(1) = yi(1)
+      
+      do i = 2, N
+         dtmp  = DD(i)
+         DD(i) = (ddum-DD(i-1))/(xi(i)-xi(1))
+         ddum  = dtmp
+      enddo
+      
+      return 
+      end subroutine DivDiffAdd       
+!======================================================================!
+!                                                                      !
+!======================================================================!
       double precision function WeightAverage(g, nbWeight, Weight)
 ! ARGUMENTS
       double precision, dimension(:), intent(in)   :: g
@@ -1720,6 +1843,43 @@
       
       return 
       end function WeightAverage      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function WeightNorm(N,G,WT)
+      implicit none 
+! ARGUMENTS
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: G
+      double precision, dimension(:), intent(in)   :: WT
+      
+! VARIABLES
+      integer                                   :: i 
+      double precision                          :: DSCALE
+      double precision                          :: DRATIO
+      double precision                          :: DSUM
+      
+      DSUM   = 0.0d0
+      DSCALE = 0.0d0
+ 
+! CETTE VERSION DIFFERE DE CELLE FOURNIE PAR PETZOLD.
+! ICI, J'ADOPTE UNE APPROCHE BLAS DE LA NORME POUR REDUIRE LA COMPLEXITE.
+      do i = 1, N
+         if(G(i) /= 0.0d0)then 
+            DRATIO = ABS(G(i)*WT(i))
+            if(DSCALE < DRATIO)then 
+               DSUM   = 1.0d0 + DSUM*(DSCALE/DRATIO)**2.0d0
+               DSCALE = DRATIO
+            else
+               DSUM   = DSUM + (DRATIO/DSCALE)**2.0d0
+            endif
+         endif
+      enddo         
+         
+      WeightNorm = DSCALE*SQRT(DSUM/N)
+      
+      return
+      end function WeightNorm
 !======================================================================!
 !                                                                      !
 !======================================================================!

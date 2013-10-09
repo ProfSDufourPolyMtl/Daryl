@@ -248,18 +248,25 @@ class DarylDisplay:
 		else:
 			self.unsteady = '.false.'
 		
-	def set_NSTimeScheme_event(self, rb, state):
+	def set_TimeScheme_event(self, rb, state):
 		if state:
-			self.NSTimeScheme = rb.get_label()
+			self.TimeScheme = rb.get_label()
 	
-	def set_TRTimeScheme_event(self, rb, state):
+	def set_order_event(self, rb, state):
 		if state:
-			self.TRTimeScheme = rb.get_label()
+			self.order = rb.get_label()
 
 	def set_deltaType_event(self, rb, state):
 		if state:
 			self.deltaType = rb.get_label()
-                        
+			
+	def set_bdfoption_event(self, rb, state):
+		if state:
+			if rb.get_label().upper() == 'STANDARD':
+				self.adapt   = '.FALSE.'
+			elif rb.get_label().upper() == 'ADAPTATIF':
+				self.adapt   = '.TRUE.'
+				
         def set_LES_event(self, rb, state):
                 if state:
                         self.LES = '.true.'
@@ -358,14 +365,20 @@ class DarylDisplay:
 	def edit_du_event(self, w, text):
 		self.dU = text
 	
-	def edit_dt0_event(self, w, text):
-		self.dt0 = text
+	def edit_order_event(self, w, text):
+		self.order = text
 		
-	def edit_dt1_event(self, w, text):
-		self.dt1 = text
+	def edit_dt_event(self, w, text):
+		self.dt = text
 		
-	def edit_dtTol_event(self, w, text):
-		self.dtTol = text
+	def edit_ratio0_event(self, w, text):
+		self.ratio0 = text
+		
+	def edit_dtRtol_event(self, w, text):
+		self.dtRtol = text
+		
+	def edit_dtAtol_event(self, w, text):
+		self.dtAtol = text
 		
 	def edit_nbTimeStep_event(self, w, text):
 		self.nbTimeStep = text
@@ -598,11 +611,13 @@ class DarylDisplay:
 		self.resTol         = '1.0d-6'
 		self.du             = '1.0d-6'
 		self.precdeg        = '7'
-		self.NSTimeScheme   = 'BDF2'
-		self.TRTimeScheme   = 'BDF2'
-		self.dt0            = '1.0d-1'
-		self.dt1            = '1.0d-1'
-		self.dtTol          = '1.0d-1'
+		self.TimeScheme     = 'BDF'
+		self.order          = '2'
+		self.adapt          = '.false.'
+		self.dt             = '1.0d-1'
+		self.ratio0         = '0.2d0'
+		self.dtRtol         = '0.0d0'
+		self.dtAtol         = '1.0d-3'
 		self.nbTimeStep     = '10'
                 self.PrintViscosity = '.false.'
 		self.PrintDensity   = '.false.'
@@ -616,9 +631,9 @@ class DarylDisplay:
 		self.PrintGammaU    = '.false.'
 		self.PrintDivU      = '.false.'
 		self.PrintCPHull    = '.false.'
-		self.DG 			= '.false.'
+		self.DG             = '.false.'
 		self.ElementType    = 'P1'
-		self.FluxType 		= 'UPWIND'
+		self.FluxType       = 'UPWIND'
 
 		self.elType_buttons       = []
 		self.problem_buttons      = []
@@ -627,8 +642,8 @@ class DarylDisplay:
 		self.unsteady_buttons     = []
 		self.multiphase_buttons   = []
                 self.RecType_buttons      = []
-		self.NSTimeScheme_buttons = []
-		self.TRTimeScheme_buttons = []
+		self.TimeScheme_buttons = []
+		self.order_buttons = []
 		self.viscType0_buttons    = []
 		self.viscType1_buttons    = []
                 self.EddyType_buttons     = []
@@ -736,11 +751,13 @@ class DarylDisplay:
 		self.resTol         = dataFile.readline().replace ( "\n", "" )
 		self.du             = dataFile.readline().replace ( "\n", "" )
 		self.precdeg        = dataFile.readline().replace ( "\n", "" )		
-		self.NSTimeScheme   = dataFile.readline().replace ( "\n", "" )
-		self.TRTimeScheme   = dataFile.readline().replace ( "\n", "" )
-		self.dt0            = dataFile.readline().replace ( "\n", "" )
-		self.dt1            = dataFile.readline().replace ( "\n", "" )
-		self.dtTol          = dataFile.readline().replace ( "\n", "" )
+		self.TimeScheme     = dataFile.readline().replace ( "\n", "" )
+		self.order          = dataFile.readline().replace ( "\n", "" )
+		self.adapt          = dataFile.readline().replace ( "\n", "" )
+		self.dt             = dataFile.readline().replace ( "\n", "" )
+		self.ratio0         = dataFile.readline().replace ( "\n", "" )
+		self.dtRtol         = dataFile.readline().replace ( "\n", "" )
+		self.dtAtol         = dataFile.readline().replace ( "\n", "" )
 		self.nbTimeStep     = dataFile.readline().replace ( "\n", "" )
                 self.PrintViscosity = dataFile.readline().replace ( "\n", "" )
 		self.PrintDensity   = dataFile.readline().replace ( "\n", "" )
@@ -753,10 +770,10 @@ class DarylDisplay:
 		self.PrintVorticity = dataFile.readline().replace ( "\n", "" )
 		self.PrintGammaU    = dataFile.readline().replace ( "\n", "" )
 		self.PrintDivU      = dataFile.readline().replace ( "\n", "" )
-		self.PrintCPHull      = dataFile.readline().replace ( "\n", "" )
-		self.DG 			= dataFile.readline().replace ( "\n", "" )
+		self.PrintCPHull    = dataFile.readline().replace ( "\n", "" )
+		self.DG             = dataFile.readline().replace ( "\n", "" )
 		self.ElementType    = dataFile.readline().replace ( "\n", "" )
-		self.FluxType 		= dataFile.readline().replace ( "\n", "" )		
+		self.FluxType       = dataFile.readline().replace ( "\n", "" )		
 		dataFile.close()
 		
 		self.elType_buttons       = []
@@ -766,8 +783,8 @@ class DarylDisplay:
 		self.unsteady_buttons     = []
 		self.multiphase_buttons   = []
                 self.RecType_buttons      = []
-		self.NSTimeScheme_buttons = []
-		self.TRTimeScheme_buttons = []
+		self.TimeScheme_buttons   = []
+		self.order_buttons        = []
 		self.viscType0_buttons    = []
 		self.viscType1_buttons    = []
 		self.deltaType_buttons    = []
@@ -877,11 +894,13 @@ class DarylDisplay:
 		dataFile.write(self.resTol.strip()+'\n')
 		dataFile.write(self.du.strip()+'\n')
 		dataFile.write(self.precdeg.strip()+'\n')		
-		dataFile.write(self.NSTimeScheme.strip().upper()+'\n')
-		dataFile.write(self.TRTimeScheme.strip().upper()+'\n')
-		dataFile.write(self.dt0.strip()+'\n')
-		dataFile.write(self.dt1.strip()+'\n')
-		dataFile.write(self.dtTol.strip()+'\n')
+		dataFile.write(self.TimeScheme.strip().upper()+'\n')
+		dataFile.write(self.order.strip().upper()+'\n')
+		dataFile.write(self.adapt.strip()+'\n')
+		dataFile.write(self.dt.strip()+'\n')
+		dataFile.write(self.ratio0.strip()+'\n')
+		dataFile.write(self.dtRtol.strip()+'\n')
+		dataFile.write(self.dtAtol.strip()+'\n')
 		dataFile.write(self.nbTimeStep.strip()+'\n')
                 dataFile.write(self.PrintViscosity.strip().upper()+'\n') 
 		dataFile.write(self.PrintDensity.strip().upper()+'\n')  
@@ -1080,70 +1099,40 @@ class DarylDisplay:
 # ACTIVATION DE L'INTEGRATION EN TEMPS ET CHOIS DES SCHEMAS
 	def unsteady_Option(self):
 		UNSTEADY     = []
-		NSTIMESCHEME = []
-		#TRTIMESCHEME = []
+		TIMESCHEME = []
+		BDFOPTION = []
 		
 		unsteady=urwid.CheckBox("ECOULEMENT TRANSITOIRE", self.unsteady.upper()=='.TRUE.', False,
 		on_state_change=self.set_unsteady_event)
 		unsteady=urwid.AttrWrap(unsteady, 'important', 'important')
 		
-		NSTimeSchemeTitle=urwid.Text( [('important',"EQUATIONS DU MOUVEMENT ET D'ENERGIE")])
-		NSTimeScheme1 = self.create_radio_button(NSTIMESCHEME, 'EULER', self.NSTimeScheme.upper()=='EULER',
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme1 )
+		dt         = self.create_edit("dt         : ", self.dt, self.edit_dt_event)
+		ratio0     = self.create_edit("ratio0     : ", self.ratio0, self.edit_ratio0_event)
+		dtRtol     = self.create_edit("dtRtol     : ", self.dtRtol, self.edit_dtRtol_event)
+		dtAtol     = self.create_edit("dtAtol     : ", self.dtAtol, self.edit_dtAtol_event)
+		nbTimeStep = self.create_edit("nbTimeStep : ", self.nbTimeStep, self.edit_nbTimeStep_event)
 		
-		NSTimeScheme2 = self.create_radio_button(NSTIMESCHEME, 'IMR', self.NSTimeScheme.upper()=='IMR',
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme2 )
+		TimeSchemeTitle=urwid.Text( [('important',"SCHEMA")])
 		
-		NSTimeScheme3 = self.create_radio_button(NSTIMESCHEME, 'BDF2', self.NSTimeScheme.upper()=='BDF2', 
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme3 )
+		TimeScheme1 = self.create_radio_button(TIMESCHEME, 'BDF', self.TimeScheme.upper()=='BDF',
+		self.set_TimeScheme_event)
+		self.TimeScheme_buttons.append( TimeScheme1 )
 		
-		NSTimeScheme4 = self.create_radio_button(NSTIMESCHEME, 'ABDF2', self.NSTimeScheme.upper()=='ABDF2', 
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme4 )
+		OptionTitle=urwid.Text( [('important',"OPTIONS DU SCHEMA")])
 		
-		NSTimeScheme5 = self.create_radio_button(NSTIMESCHEME, 'BDF3', self.NSTimeScheme.upper()=='BDF3', 
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme5 )
+		order = self.create_edit("Ordre (1 a 6) : ", self.order, self.edit_order_event)
 		
-		NSTimeScheme6 = self.create_radio_button(NSTIMESCHEME, 'BDF4', self.NSTimeScheme.upper()=='BDF4', 
-		self.set_NSTimeScheme_event)
-		self.NSTimeScheme_buttons.append( NSTimeScheme6 )
+		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.problem_buttons.append( standard )
 		
-		#TRTimeSchemeTitle=urwid.Text( [('important',"EQUATION DE TRANSPORT")])
-		#TRTimeScheme1 = self.create_radio_button(TRTIMESCHEME, 'EULER', self.TRTimeScheme.upper()=='EULER', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme1 )
+		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.', self.set_bdfoption_event)
+		self.problem_buttons.append( adapt )
 		
-		#TRTimeScheme2 = self.create_radio_button(TRTIMESCHEME, 'IMR', self.TRTimeScheme.upper()=='IMR', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme2 )
-		
-		#TRTimeScheme3 = self.create_radio_button(TRTIMESCHEME, 'BDF2', self.TRTimeScheme.upper()=='BDF2', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme3 )
-		
-		#TRTimeScheme4 = self.create_radio_button(TRTIMESCHEME, 'ABDF2', self.TRTimeScheme.upper()=='ABDF2', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme4 )
-		
-		#TRTimeScheme5 = self.create_radio_button(TRTIMESCHEME, 'BDF3', self.TRTimeScheme.upper()=='BDF3', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme5 )
-		
-		#TRTimeScheme6 = self.create_radio_button(TRTIMESCHEME, 'BDF4', self.TRTimeScheme.upper()=='BDF4', 
-		#self.set_TRTimeScheme_event)
-		#self.TRTimeScheme_buttons.append( TRTimeScheme6 )
-		
-		pile1 = urwid.Pile([unsteady], focus_item=0)
-		pile2 = urwid.Pile([BlankTitle, NSTimeScheme1, NSTimeScheme2, NSTimeScheme3, NSTimeScheme5, NSTimeScheme6], 
-		focus_item=1)
-		#pile3 = urwid.Pile([TRTimeSchemeTitle, TRTimeScheme1, TRTimeScheme2, TRTimeScheme3, TRTimeScheme4, TRTimeScheme5, TRTimeScheme6], 
-		#focus_item=1)
+		pile1 = urwid.Pile([unsteady,dt,ratio0,dtRtol,dtAtol,nbTimeStep], focus_item=0)
+		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1], focus_item=1)
+		pile3 = urwid.Pile([OptionTitle, order, standard, adapt], focus_item=1)
 
-		unsteady = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)
+		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
 		
 		return unsteady
 	
@@ -1216,9 +1205,6 @@ class DarylDisplay:
 		epsP = self.create_edit("epsP   : ", self.epsP, self.edit_epsP_event)
 		epsL = self.create_edit("epsL   : ", self.epsL, self.edit_epsL_event)
 		
-		TimeStepTitle = urwid.Text( [('important',"Transitoire")])
-		nbTimeStep = self.create_edit("nbTimeStep : ", self.nbTimeStep, self.edit_nbTimeStep_event)
-		
 		pile1 = urwid.Pile([fluid1Title, parameter, rho0, Cv0, Ck0, nu0, BlankTitle, eta0, CYm0, CYn0, 
 		lambda0, BlankTitle, Viscosity, viscType01, viscType02, viscType03], focus_item=2)
 		 
@@ -1226,7 +1212,7 @@ class DarylDisplay:
 		lambda1, BlankTitle,Viscosity, viscType11, viscType12, viscType13], focus_item=2)
 		
 		pile3 = urwid.Pile([domain, LEStext, Cs, deltaWidth, Prt, BlankTitle, SurfTensTitle, gamma, 
-		BlankTitle, CtrlPtsTitle, epsP, epsL, BlankTitle, TimeStepTitle, nbTimeStep], focus_item=2)
+		BlankTitle, CtrlPtsTitle, epsP, epsL], focus_item=2)
 		
 		problemData = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0) 
 		return problemData
@@ -1283,16 +1269,12 @@ class DarylDisplay:
 	def Diff_Int_Option(self):
 		
 		DiffTitle = urwid.Text( [('important',"DERIVATION")])
-		du        = self.create_edit("du         : ", self.du, self.edit_du_event)
-		dt0       = self.create_edit("dt0        : ", self.dt0, self.edit_dt0_event)
-		dt1       = self.create_edit("dt1        : ", self.dt1, self.edit_dt1_event)
-		dtTol     = self.create_edit("dtTol      : ", self.dtTol, self.edit_dtTol_event)
-		
+		du        = self.create_edit("du         : ", self.du, self.edit_du_event)		
 		
 		IntTitle = urwid.Text( [('important',"INTEGRATION")])
                 PRECDEG  = self.create_edit("Degre de precision : ", self.precdeg, self.edit_precdeg_event)		
 		
-		pile1 = urwid.Pile([DiffTitle, du, dt0, dt1, dtTol], focus_item=1)
+		pile1 = urwid.Pile([DiffTitle, du], focus_item=1)
 		pile2 = urwid.Pile([IntTitle, PRECDEG], focus_item=1)
 		
 		DiffIntData = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0) 

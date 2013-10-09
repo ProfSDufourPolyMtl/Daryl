@@ -61,9 +61,11 @@
       logical                                   :: RESTART      =.false.
 
 ! DONNEES DU PROBLEME
+! DONNEES POUR L'INTEGRATION TEMPORELLE
+      double precision                          :: time         = 0.0d0
+      double precision                          :: EndTime      = 0.0d0
+      double precision                          :: dt           = 0.0d0
       logical                                   :: unsteady     =.false.
-      character(len=8)                          :: TimeScheme   ='EULER'
-      character(len=8)                          :: TimeScheme0  ='EULER'
       integer                                   :: timeStep     = 0
       integer                                   :: maxTimeStep  = 0
       
@@ -100,24 +102,17 @@
       
       integer                                   :: nbDOF       = 0
       double precision                          :: SOLdt       = 1.0d0
-      double precision, dimension(:), pointer   :: SOL         => NULL()
+      integer                                   :: nbSOL       = 8
+      type(DoublePointer),dimension(MAXNBSOL)   :: SOL         
+      double precision, dimension(MAXNBSOL)     :: t           = 0.0d0
       double precision, dimension(:), pointer   :: dSOLdt      => NULL()
-      double precision, dimension(:), pointer   :: SOLi        => NULL()
-      double precision, dimension(:), pointer   :: SOLii       => NULL()
-      double precision, dimension(:), pointer   :: SOLiii      => NULL()
-      double precision, dimension(:), pointer   :: SOLiv       => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
-      double precision, dimension(:), pointer   :: SOLGuess    => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
-      double precision,dimension(:),pointer     :: Dn          => NULL()
 
 ! REORDONNEMENT DES INDICES
       logical                                   :: reordering   =.false. 
       integer, dimension(:), pointer            :: PERM        => NULL()
       character(len=8)                          :: ALGO         = ''
-
-! DONNEES POUR L'INTEGRATION TEMPORELLE
-      double precision                          :: time         = 0.0d0
       
 ! GESTION DE L'INITIALISATION
       logical                                   :: INITIALIZED = .false.
@@ -178,9 +173,12 @@
       double precision                          :: resTol
       double precision                          :: du
       integer                                   :: precdeg
-      double precision                          :: dt0
-      double precision                          :: dt1
-      double precision                          :: dtTol
+      logical                                   :: adapt
+      integer                                   :: order
+      double precision                          :: dt
+      double precision                          :: ratio0
+      double precision                          :: dtRtol
+      double precision                          :: dtAtol
       integer                                   :: maxTimeStep
       character(len=8)                          :: TimeScheme
       integer                                   :: ProjDim
@@ -288,8 +286,8 @@
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
-     &   dt0, dt1, dtTol, maxTimeStep, NSOptVar, NSDG, NSElementType, 
-     &   NSFluxType, err
+     &   order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
+     &   NSOptVar, NSDG, NSElementType, NSFluxType, err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -313,21 +311,6 @@
      &   NSrho, NSCv, NSCk, err
      &   )
          if(err /= 0) stop   
-          
-! MODULE D'INTEGRATION EN TEMPS
-         write(IOS_STDOUT,'(a)') 
-     &   "|    - Integration en temps                                 |"
-     
-         allocate(NLS%TSD, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
-      
-         call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
-         if(err /= 0) stop      
  
 ! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
 ! MODULE DE QUADRATURE
@@ -377,10 +360,10 @@
          endif
 
          call meshInitialize(NLS%MD, NLS%ED, NLS%QD, err)
-         if(err /= 0) stop
+         if(err /= 0) stop      
 
 ! MODULE DE LA DYNAMIQUE DES FLUIDES    
-      write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   "|    - Dynamique des fluides                                |" 
       
          allocate(NLS%NSE, stat=err)
@@ -404,6 +387,30 @@
      &   ProjDim, err
      &   )
          if(err /= 0) stop
+         
+! MODULE D'INTEGRATION EN TEMPS
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Integration en temps                                 |"
+     
+         allocate(NLS%TSD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+      
+          
+!          NLS%nbUnknown = 3*getMeshVarNbUnknown(NLS%MD, 'U1', err)
+         NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)
+
+         call TimeSchemeInitialize
+     &   (
+     &   NLS%TSD, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
+     &   NLS%nbUnknown, err
+     &   )          
+         if(err /= 0) stop  
+         NLS%nbUnknown = getMeshNbDOF(NLS%MD, err) 
      
       case('MXE')    
 
@@ -412,8 +419,9 @@
      &  equation, elType, problem, thermic, unsteady, MXmixed, 
      &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond,  
      &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
-     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
+     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
+     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, MXOptVar, 
+     &  err
      &  )
      
       if(err /= 0)then 
@@ -425,22 +433,7 @@
       
 ! ALLOCATION ET INITIALISATION DES MODULES
       write(IOS_STDOUT,'(a)') 
-     &   "| Initialisation des modules internes                       |"
- 
-! MODULE D'INTEGRATION EN TEMPS
-      write(IOS_STDOUT,'(a)') 
-     &   "|    - Integration en temps                                 |"
-     
-      allocate(NLS%TSD, stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         message = 'memoire insuffisante'
-         call WriteErrMessage(err, from, message)
-         return
-      endif
-     
-      call TimeSchemeInitialize(NLS%TSD, dt0, dt1, dtTol, err)
-      if(err /= 0) stop      
+     &   "| Initialisation des modules internes                       |" 
  
 ! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
 ! MODULE DE QUADRATURE
@@ -505,7 +498,7 @@
      
       i = getMeshNbMaterial(NLS%MD,err)      
       call MXPhysicsInitialize(NLS%MXPD, i, err)
-      if(err /= 0) stop 
+      if(err /= 0) stop          
 
 ! MODULE D'ELECTRO-MAGNETISME 
          write(IOS_STDOUT,'(a)') 
@@ -526,6 +519,27 @@
      &   MXeps, MXOptVar, ProjDim, err
      &   )
          if(err /= 0) stop
+         
+! MODULE D'INTEGRATION EN TEMPS
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Integration en temps                                 |"
+     
+         allocate(NLS%TSD, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+      
+         NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)         
+         call TimeSchemeInitialize
+     &   (
+     &   NLS%TSD, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
+     &   NLS%nbUnknown, err
+     &   )          
+         if(err /= 0) stop             
+         
       end select
      
 ! COPIE DES DONNES 
@@ -546,8 +560,9 @@
       NLS%maxNewton      = maxNewton
       NLS%duTol          = duTol
       NLS%resTol         = resTol
-      NLS%TimeScheme     = trim(TimeScheme)
-      NLS%maxTimeStep    = maxTimeStep
+      NLS%EndTime        = maxTimeStep*dt
+      NLS%maxTimeStep    = maxTimeStep + 1
+      if(adapt) NLS%maxTimeStep = 1000000000
       NLS%ProjDim        = 0
       NLS%time           = 0.0d0
       
@@ -558,16 +573,12 @@
       NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)
       NLS%nbUnknown = getMeshVarNbUnknown(NLS%MD,'', err)
 
-! ON EN ALLOUE UN PEU PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
-      if(err == 0) allocate(NLS%SOL(NLS%nbDOF), stat=err)
+! ON EN ALLOUE PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
+      do i = 1, NLS%nbSOL
+         if(err == 0) allocate(NLS%SOL(i)%DP(NLS%nbDOF), stat=err)
+      enddo 
       if(err == 0) allocate(NLS%dSOLdt(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLi(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLii(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLiii(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLiv(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%SOLGuess(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%Dn(NLS%nbDOF), stat=err)     
+      if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)   
       if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
       if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
       if(err /= 0)then
@@ -613,7 +624,8 @@
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme,
-     &   dt0, dt1, dtTol, maxTimeStep, NSOptVar, err
+     &   order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
+     &   NSOptVar, err
      &   )
       case('MXE')
          call MXWriteDataLog
@@ -622,7 +634,8 @@
      &   MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, 
      &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
      &   maxTol, maxPicard, maxNewton, duTol, resTol, du, precdeg, 
-     &   TimeScheme, dt0, dt1, dtTol, maxTimeStep, MXOptVar, err
+     &   TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
+     &   maxTimeStep, MXOptVar, err
      &   )
 
       end select
@@ -655,6 +668,7 @@
       integer, intent(out)                      :: err 
       
 ! VARIABLES 
+      integer                                   :: i 
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
       
@@ -692,15 +706,8 @@
       if(associated(NLS%NSPD))      deallocate(NLS%NSPD)
       if(associated(NLS%MD))        deallocate(NLS%MD)
       if(associated(NLS%ED))        deallocate(NLS%ED)
-      if(associated(NLS%SOL))       deallocate(NLS%SOL)
       if(associated(NLS%dSOLdt))    deallocate(NLS%dSOLdt)
-      if(associated(NLS%SOLi))      deallocate(NLS%SOLi)
-      if(associated(NLS%SOLii))     deallocate(NLS%SOLii)
-      if(associated(NLS%SOLiii))    deallocate(NLS%SOLiii)
-      if(associated(NLS%SOLiv))     deallocate(NLS%SOLiv)
       if(associated(NLS%dSOL))      deallocate(NLS%dSOL)
-      if(associated(NLS%SOLGuess))  deallocate(NLS%SOLGuess)
-      if(associated(NLS%Dn))        deallocate(NLS%Dn)
       if(associated(NLS%RHS))       deallocate(NLS%RHS)
       if(associated(NLS%PERM))      deallocate(NLS%PERM)
       
@@ -713,17 +720,15 @@
       nullify(NLS%MXPD)
       nullify(NLS%MD)
       nullify(NLS%ED)
-      nullify(NLS%SOL)
       nullify(NLS%dSOLdt)
-      nullify(NLS%SOLi)
-      nullify(NLS%SOLii)
-      nullify(NLS%SOLiii)
-      nullify(NLS%SOLiv)
       nullify(NLS%dSOL)
-      nullify(NLS%SOLGuess)
-      nullify(NLS%Dn)
       nullify(NLS%RHS)
       nullify(NLS%PERM)
+      
+      do i = 1, NLS%nbSOL
+         deallocate(NLS%SOL(i)%DP)
+         nullify(NLS%SOL(i)%DP)
+      enddo
 
       call delMat(NLS%AMat,err)
       call delMat(NLS%PMat,err)
@@ -749,27 +754,33 @@
 ! INITIALISATION
       from = 'NLSAssembly'
       message = ''
+
+! CALCUL DE LA DERIVEE
+      if(NLS%unsteady) call TimeSchemeDiff
+     &   (
+     &   NLS%TSD, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
+     &   )
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
       case('NSE')
          call NSEAssembly
      &   (
-     &   NLS%NSE, NLS%time, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, NLS%pkrylov,
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
-     &   NLS%RHS, err
+     &   NLS%NSE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLdt,
+     &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
+     &   NLS%PMat, NLS%dSOL, NLS%RHS, err
      &   )      
      
       case('MXE')
          call MXEAssembly
      &   (
-     &   NLS%MXE, NLS%time, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, NLS%pkrylov, 
-     &   NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, NLS%PMat,NLS%dSOL, 
-     &   NLS%RHS, err
+     &   NLS%MXE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLdt,
+     &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
+     &   NLS%PMat, NLS%dSOL, NLS%RHS, err
      &   )
       case default
          err = INVALID_ARG_ERR()
-         message = 'Option d''assebblage inexistante'
+         message = 'Option d''assemblage inexistante'
          call WriteErrMessage(err, from, message)
          return
          
@@ -879,7 +890,7 @@
          call NLSWriteSolution(NLS, './sol/iter', err)
 
          NLS%timeStep = 1
-         NLS%time     = 0.0d0
+         NLS%time     = getTime(NLS%TSD,err)
       else
          call NLSWriteSolution(NLS, './sol/iter_rst', err)
       endif
@@ -1042,7 +1053,7 @@
       dUNRMINF = 0.0d0
       ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       Res0NRM2 = ResNRM2
-      SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+      SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
 
       resRel = ResNRM2
       if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
@@ -1122,7 +1133,7 @@
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
             dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
@@ -1206,7 +1217,7 @@
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
             dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
             dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL, 1)
+            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             
             resRel = ResNRM2
@@ -1256,20 +1267,32 @@
 
 ! VARIABLES
       double precision                          :: ti, tf
-      double precision                          :: dt0
-      double precision                          :: dt1      
+      double precision                          :: dt
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
       
+      DOUBLE PRECISION, DIMENSION(6)            :: XI,YI,W
+      INTEGER                                   :: I, J, N
+      double precision                          :: en
+      double precision                          :: yn
+      double precision                          :: time
+      
+ ! FONCTION(S)
+      double precision, external                :: DDOT
+      double precision, external                :: DNRM2     
 
       from = 'NLSNLSSolveUnsteady'
       message = ''
       
 ! INITIALISATION
       if(.not. NLS%RESTART) call NLSTimeStepInitialize(NLS, err)
+      time = getTime(NLS%TSD, err)
+      
 
 ! BOUCLE TRANSITOIRE
-      do while (err == OK() .and. NLS%timeStep <= NLS%maxTimeStep)
+      do while (err == OK() .and. 
+     &          NLS%timeStep <= NLS%maxTimeStep .and. 
+     &          time <=  NLS%EndTime + 1.0d-4*getTimeStep(NLS%TSD, err))
          if(.not. NLS%RESTART)then
 
 
@@ -1278,30 +1301,26 @@
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
             write(IOS_STDOUT,'(a,i0)')
-     &      'PAS DE TEMPS : ', NLS%timeStep
+     &      'PAS DE TEMPS :  ', NLS%timeStep
+            write(IOS_STDOUT,'(a,e11.4)')
+     &      'TEMPS        : ', time
             write(IOS_STDOUT,'(a)') 
      &   '============================================================='
-
 ! RESOLUTION 
             call cpu_time(time=ti)
             call NLSNonLinearSolve(NLS, err)
             call cpu_time(time=tf)
             if(IOS_STATISTICS) 
-     &      call runtime('Resolution  non-lineaire', ti, tf)
+     &      call runtime('Resolution  non-lineaire', ti, tf)      
+     
          else
             err = CONVERGENCE
          endif
-
+         
          if(err == CONVERGENCE) then
 ! TEMPORAIRE 
 ! CALCUL DU DEPLAMXEENT DE F
             if(.not. NLS%RESTART)then
-! RECCUPERATION DU PAS DE TEMPS COURANT
-               call getDT0DT1(NLS%TSD, dt0, dt1, err)
-
-! MISE-A-JOUR DU TEMPS
-               NLS%time   = NLS%time + dt1
-            
 ! ECRITURE DE LA SOLUTION
                call NLSWriteSolution(NLS, './sol/iter', err)
             else
@@ -1313,6 +1332,7 @@
 
 ! INCREMENTATION DU PAS DE TEMPS
             NLS%timeStep = NLS%timeStep + 1
+            time         = getTime(NLS%TSD, err)
 
             err = OK()
 
@@ -1349,8 +1369,8 @@
       integer, intent(out)                      :: err 
 
 ! VARIABLES
-      double precision                          :: dt0
-      double precision                          :: dt1
+      integer                                   :: i
+      double precision                          :: dt
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
       
@@ -1359,30 +1379,29 @@
       message = ''
       
 ! AIGUILLAGE 
+      dt = getTimeStep(NLS%TSD,err)
       select case(trim(NLS%equation))
       case('NSE')
          call NSESolutionInitialize
      &   (
-     &   NLS%NSE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%NSE, NLS%maxTimeStep, NLS%timeStep, NLS%t, dt, NLS%SOL, 
      &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
-            call setDT0DT1(NLS%TSD, dt0, dt1, err)
+            call setTimeStep(NLS%TSD, dt, err)
          endif 
          if(err /= 0) return
          
       case('MXE')
          call MXESolutionInitialize
      &   (
-     &   NLS%MXE, NLS%maxTimeStep, NLS%timeStep, NLS%time, dt0, dt1, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, 
+     &   NLS%MXE, NLS%maxTimeStep, NLS%timeStep, NLS%t, dt, NLS%SOL, 
      &   NLS%RESTART, err
      &   )
      
          if(NLS%RESTART)then 
-            call setDT0DT1(NLS%TSD, dt0, dt1, err)
+            call setTimeStep(NLS%TSD, dt, err)
          endif 
          if(err /= 0) return
          
@@ -1393,7 +1412,10 @@
          return
          
       end select
-         
+      
+      call TimeSchemeSetup(NLS%TSD,NLS%SOL,NLS%t,err)
+      NLS%time = getTime(NLS%TSD,err)
+               
       err = OK()
       return
       end subroutine NLSSolutionInitialize     
@@ -1415,16 +1437,16 @@
       message = ''
       
 ! AJOUT DE LA CORRECTION 
-      call DAPERMXPY(NLS%nbUnknown,1.0d0,NLS%PERM,NLS%dSOL,NLS%SOL)
+      call DAPERMXPY(NLS%nbUnknown,1.d0,NLS%PERM,NLS%dSOL,NLS%SOL(1)%DP)
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
        case('NSE')
-         call NSESolutionUpdate(NLS%NSE, NLS%SOL, err)
+         call NSESolutionUpdate(NLS%NSE, NLS%SOL(1)%DP, err)
          if(err /= 0) return
       
       case('MXE')
-         call MXESolutionUpdate(NLS%MXE, NLS%SOL, err)
+         call MXESolutionUpdate(NLS%MXE, NLS%SOL(1)%DP, err)
          if(err /= 0) return
          
       case default
@@ -1454,28 +1476,7 @@
 ! INITIALISATION
       from = 'NLSTimeStepInitialize'
       message = ''
-      
-      
-! INITIALISATION
-      NLS%TimeScheme0 = trim(NLS%TimeScheme)
-     
-! INITIALISATION DE SOL 
-      call TimeSchemeUpdate
-     &   (
-     &   NLS%TSD, NLS%nbDOF, 0, NLS%TimeScheme, NLS%Dn, NLS%SOLGuess, 
-     &   NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, NLS%SOLiv, err
-     &   )
-        
-! DANS CES CAS, IL FAUT FAIRE UN PAS D'EULER (NE PAS DEPLACER!!!)
-      call SwitchTimeScheme(NLS%TimeScheme0, NLS%TimeScheme, 0)     
-     
-! CALCUL DE L'APPROXIMATION DE DSOLDT
-      call TimeDiff
-     &   (
-     &   NLS%TSD, NLS%nbDOF, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
-     &   NLS%SOLiv, NLS%TIMESCHEME, NLS%dSOLdt, NLS%SOLdt, err
-     &   )
-      
+         
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
       case('NSE')
@@ -1525,15 +1526,9 @@
 
 ! MISES A JOUR DES SOLUTIONS
 ! INITIALISATION DE SOL 
-      call TimeSchemeUpdate
-     &   (
-     &   NLS%TSD, NLS%nbDOF, NLS%timeStep, NLS%TimeScheme, NLS%Dn, 
-     &   NLS%SOLGuess, NLS%SOL, NLS%SOLi, NLS%SOLii, NLS%SOLiii, 
-     &   NLS%SOLiv, err
-     &   )     
-     
-! L'ITERATION D'EULER EST TERMINEE, ON REVIENT AU BON SCHEMA 
-      call SwitchTimeScheme(NLS%TimeScheme0,NLS%TimeScheme,NLS%timeStep)
+      call TimeSchemeUpdate(NLS%TSD, NLS%SOL(1)%DP, NLS%time, err)
+      NLS%time = getTime(NLS%TSD,err)
+!       WRITE(*,'(a,e13.6)') "t        = ", NLS%time
           
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
@@ -1633,7 +1628,7 @@
          call NSEWriteSolution
      &   (
      &   NLS%NSE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
-     &   NLS%timeStep, NLS%time, NLS%SOL, err
+     &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
      &   )
          if(err /= 0) return
          
@@ -1641,7 +1636,7 @@
          call MXEWriteSolution
      &   (
      &   NLS%MXE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
-     &   NLS%timeStep, NLS%time, NLS%SOL, err
+     &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
      &   )
          if(err /= 0) return
          

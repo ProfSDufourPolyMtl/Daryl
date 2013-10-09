@@ -2226,8 +2226,8 @@
          if(elNbIntNode > 0)then
             do j = 1, elNbIntNode
                m          = elIntNodeOffset + j
-               intNodeNum = intNodeNum + 1
-
+!                intNodeNum = intNodeNum + 1
+               intNodeNum = (j-1)*MD%nbElement + i
                MD%connect(m,i) = IntNodeOffset + intNodeNum
             enddo
          endif
@@ -4128,7 +4128,7 @@
             elseif(c < VarNBELDOF) then
                do i = c+1, VarNBELDOF
                   MD%Var(ID)%Offset(i) = MD%Var(ID)%Offset(i) 
-     &                                 - MD%nbIntNode
+     &                                 - idum*MD%nbElement
                enddo
             endif
          endif         
@@ -4453,7 +4453,7 @@
 ! LES VARIABLES OPTIONELLES
       do i = 1, MD%nbOpt
          write(IOS_VAR,'(a)') trim(MD%OptName(i))
-         write(IOS_VAR,'(a)') 'P1DISC'
+         write(IOS_VAR,'(a)') 'P1OPT'
          write(IOS_VAR,'(i0)') 4
          write(IOS_VAR,'(i0,1x,i0,1x,i0,1x,i0)') 1, 2, 3, 4 
          write(IOS_VAR,'(i0)') 4*MD%nbElement

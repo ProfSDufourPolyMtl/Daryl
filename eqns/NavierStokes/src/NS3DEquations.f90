@@ -43,6 +43,9 @@
 
 ! QUADRATURE
       type(QuadratureData), pointer             :: QD          => NULL()
+      
+! RESIDUS
+      type(NS3DResiduWorkspace)                 :: RW
 
 ! POUR LA DERIVATION NUMERIQUE 
       double precision                          :: dU           = 0.0d0
@@ -495,6 +498,9 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Quadrature => NULL()')
       endif
+      
+! LES RESIDUS
+      call NS3DResiduInitialize(NSE%RW,err)
 
 ! RECUPERATION DES INFOS NECESSAIRES
       NSE%nbQuad3D = getQuadNbPoint(NSE%QD, 3, err)
@@ -616,12 +622,12 @@
          allocate(NSE%CD0(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CD1(NSE%CDLENGTH), stat=err)
          if(err==0) allocate(NSE%CDk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%nuTurbk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dnuTurbk(ELDOF,NSE%nbQuad3D),stat=err)
+         if(err==0) allocate(NSE%nuTurbk(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%dnuTurbk(MAXNBELDOF,MAXQUAD),stat=err)
          if(thermic)then
-            if(err==0) allocate(NSE%aTurbk(NSE%nbQuad3D), stat=err)
+            if(err==0) allocate(NSE%aTurbk(MAXQUAD), stat=err)
             if(err==0) 
-     &         allocate(NSE%daTurbk(ELDOF,NSE%nbQuad3D), stat=err)
+     &         allocate(NSE%daTurbk(MAXNBELDOF,MAXQUAD), stat=err)
          endif
          if(err==0) call newNI
      &      (
@@ -684,51 +690,53 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ELDOF    = getVarNBELDOF(NSE%ED,'',err)
       elNbVert = getElNbVert(NSE%ED,err)
-      UNBELDOF   = getVarNBELDOF(NSE%ED,'U1',err)
+      UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
       TELDOF   = getVarNBELDOF(NSE%ED,'T',err)
       FELDOF   = getVarNBELDOF(NSE%ED,'F',err)
       PELDOF   = getVarNBELDOF(NSE%ED,'P',err)
 
 ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
 ! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-      allocate(NSE%elVertInd(elNbVert), stat=err)
-      if(err==0) allocate(NSE%elVert(3,elNbVert), stat=err)
-      if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
+      allocate(NSE%elVertInd(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%elVert(3,MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%elNumbr(MAXNBELDOF), stat=err)
 
 ! POUR LA CONSTRUCTION DES RESIDUS
-      if(err==0) allocate(NSE%Quad3DK(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%Forcek(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DForcek(3,ELDOF,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%Quad3DK(3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%Forcek(3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%DForcek(3,MAXNBELDOF,MAXQUAD), stat=err)
 
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 1
-      if(err==0) allocate(NSE%rhok1(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%muk1(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk1(ELDOF,NSE%nbQuad3D), stat=err)
-
+      if(err==0) allocate(NSE%rhok1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%muk1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%dmuk1(MAXNBELDOF,MAXQUAD), stat=err)
+      NSE%dmuk1 = 0.0d0
+      
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 2
-      if(err==0) allocate(NSE%rhok2(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%muk2(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%dmuk2(ELDOF, NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%rhok2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%muk2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%dmuk2(MAXNBELDOF, MAXQUAD), stat=err)
+      NSE%dmuk2 = 0.0d0
       
 ! LES PROPRIETES PHYSIQUES GLOBALES
-      if(err==0) allocate(NSE%ArhoMassU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ArhoConvU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AmuDiffU(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AGravity(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ACentrifugal(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%ACoriolis(NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%AdmuDiffU(ELDOF, NSE%nbQuad3D), stat=err) 
+      if(err==0) allocate(NSE%ArhoMassU(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%ArhoConvU(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%AmuDiffU(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%AGravity(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%ACentrifugal(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%ACoriolis(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%AdmuDiffU(MAXNBELDOF, MAXQUAD), stat=err) 
 
 ! POUR L'INTERPOLATION DES VARIABLES
 ! LA VITESSE
-      if(err==0) allocate(NSE%DUDT(3*UNBELDOF), stat=err) 
-      if(err==0) allocate(NSE%DUkDT(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%U(3*UNBELDOF), stat=err)
-      if(err==0) allocate(NSE%Uk(3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%GradUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%GammaUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%OmegaUk(3,3,NSE%nbQuad3D), stat=err)
-      if(err==0) allocate(NSE%DivGammaUk(3,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%DUDT(MAXNBELDOF), stat=err) 
+      if(err==0) allocate(NSE%DUkDT(3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%U(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%Uk(3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%GradUk(3,3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%GammaUk(3,3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%OmegaUk(3,3,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%DivGammaUk(3,MAXQUAD), stat=err)
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! LA TEMPERATURE
@@ -736,26 +744,26 @@
       if(thermic)then
         NSE%nbPhiT = getNbNI(NSE%TNI)
         !!!!!!!!!!!!!!!!!!!!
-         if(err==0) allocate(NSE%DTDT(TELDOF), stat=err)
-         if(err==0) allocate(NSE%DTkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%DivGradTk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%T(TELDOF), stat=err)
-         if(err==0) allocate(NSE%Tk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%GradTk(3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk1(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Cvk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%Ckk2(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk1(ELDOF,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%dCkk2(ELDOF,NSE%nbQuad3D), stat=err)                 
-         if(err==0) allocate(NSE%ArhoCvMassT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ArhoCvConvT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%ACkDiffT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%AViscDiss(NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%DTDT(MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%DTkDT(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%DivGradTk(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%T(MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Tk(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%GradTk(3,MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%Cvk1(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%Ckk1(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%Cvk2(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%Ckk2(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%dCkk1(ELDOF,MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%dCkk2(ELDOF,MAXQUAD), stat=err)                 
+         if(err==0) allocate(NSE%ArhoCvMassT(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%ArhoCvConvT(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%ACkDiffT(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%AViscDiss(MAXQUAD), stat=err)
          if(err==0) 
-     &   allocate(NSE%AdCkDiffT(ELDOF,NSE%nbQuad3D), stat=err)
+     &   allocate(NSE%AdCkDiffT(ELDOF,MAXQUAD), stat=err)
          if(err==0) 
-     &   allocate(NSE%AdViscDiss(ELDOF,NSE%nbQuad3D), stat=err)  
+     &   allocate(NSE%AdViscDiss(ELDOF,MAXQUAD), stat=err)  
      !!!!!!!!!!!!!!!!!    
       endif
 
@@ -766,16 +774,16 @@
       if(multiPhase) then 
          NSE%nbPhiF     = getNbNI(NSE%FNI)
          !!!!!!!
-         if(err==0) allocate(NSE%DFDT(FELDOF), stat=err)
-         if(err==0) allocate(NSE%DFkDT(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%F(FELDOF), stat=err)
-         if(err==0) allocate(NSE%FHat(FELDOF), stat=err)
-         if(err==0) allocate(NSE%Fk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%FHatk(NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%GradFk(3,NSE%nbQuad3D), stat=err)
-         if(err==0) allocate(NSE%HesFk(3,3,NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%DFDT(MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%DFkDT(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%F(MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%FHat(MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Fk(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%FHatk(MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%GradFk(3,MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%HesFk(3,3,MAXQUAD), stat=err)
          if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
-         if(err==0) allocate(NSE%ASurfTens(NSE%nbQuad3D), stat=err)
+         if(err==0) allocate(NSE%ASurfTens(MAXQUAD), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
          !!!!!!!
 
@@ -792,7 +800,7 @@
             NSE%nbKappa = nbGeoNode
             if(err==0) allocate(NSE%kappa(nbGeoNode), stat=err)
             if(err==0) allocate(NSE%CapForce(3,nbGeoNode), stat=err)
-            if(err==0) allocate(NSE%CapForcek(3,NSE%nbQuad3D),stat=err)
+            if(err==0) allocate(NSE%CapForcek(3,MAXQUAD),stat=err)
             if(err==0) allocate(NSE%GradFHat(3,nbGeoNode), stat=err)
             if(err==0) allocate(NSE%HesFHat(3,3,nbGeoNode), stat=err)
             if(err==0) allocate(NSE%CapForceCoef(3,MAXNBELDOF),stat=err)
@@ -805,18 +813,18 @@
       endif 
 
 ! LA PRESSION
-      if(err==0) allocate(NSE%P(PELDOF), stat=err)
-      if(err==0) allocate(NSE%GradPk(3,NSE%nbQuad3D), stat=err)
+      if(err==0) allocate(NSE%P(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%GradPk(3,MAXQUAD), stat=err)
 
 ! LE SYSTEME ELEMENTAIRE
 ! LA MATRICE
-      if(err==0) allocate(NSE%elMat(ELDOF,ELDOF), stat=err)
+      if(err==0) allocate(NSE%elMat(MAXNBELDOF,MAXNBELDOF), stat=err)
 
 ! LE MEMBRE DE DROITE
-      if(err==0) allocate(NSE%elRHS(ELDOF), stat=err)
+      if(err==0) allocate(NSE%elRHS(MAXNBELDOF), stat=err)
 
 ! LES VARIABLES
-      if(err==0) allocate(NSE%eldSOL(ELDOF), stat=err)
+      if(err==0) allocate(NSE%eldSOL(MAXNBELDOF), stat=err)
 
 ! DOIT ETRE A LA FIN DES ALLOCATION
       if(err /= 0) then 
@@ -865,6 +873,9 @@
          err = OK()
          return
       endif
+      
+      ! LES RESIDUS
+      call NS3DResiduFinalize(NSE%RW,err)
 
       call delNI(NSE%CDNI,err)
       call delNI(NSE%UNI,err)
@@ -1095,8 +1106,8 @@
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
       call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
       call getMeshCoord(NSE%MD, coord, err)
-      FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
-      nbNode   = getMeshNbNode(NSE%MD, err)
+      FnbDOF = getMeshVarNbDOF(NSE%MD, 'F', err)
+      nbNode = getMeshNbNode(NSE%MD, err)
 
       iso = getNSPseudoConcISO()
 
@@ -1732,11 +1743,15 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine CtrlPtAssembly(NSE, SOL, PERM, AMat, PMat, RHS, err)
+      subroutine CtrlPtAssembly
+     &  (
+     &  NSE, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
       type(Matrix), intent(inout)                  :: PMat      
@@ -1842,11 +1857,12 @@
 
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
-
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
-                  if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
-                  if(err /= OK()) stop
+                  if(buildMat)then
+                     call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                     if(err /= OK()) stop
+                     call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                     if(err /= OK()) stop
+                  endif
 
                   RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
@@ -1859,11 +1875,12 @@
 
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
-
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
-                  if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
-                  if(err /= OK()) stop
+                  if(buildMat)then
+                     call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                     if(err /= OK()) stop
+                     call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                     if(err /= OK()) stop
+                  endif
 
                   RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
@@ -1876,11 +1893,12 @@
 
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
-
-                  call addMat(AMat, pnumi, pnumj, PhiU(n), err)
-                  if(err /= OK()) stop
-                  call addMat(AMat, pnumj, pnumi, PhiU(n), err)
-                  if(err /= OK()) stop
+                  if(buildMat)then
+                     call addMat(AMat, pnumi, pnumj, PhiU(n), err)
+                     if(err /= OK()) stop
+                     call addMat(AMat, pnumj, pnumi, PhiU(n), err)
+                     if(err /= OK()) stop
+                  endif
 
                   RHS(pnumj) = RHS(pnumj)-SOL(numi)*PhiU(n)
                endif
@@ -1891,8 +1909,10 @@
             numj  = C1Numbr(m) 
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
-            if(err /= OK()) stop
+            if(buildMat)then 
+               call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
+               if(err /= OK()) stop
+            endif
 
 !                RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsL
 
@@ -1907,28 +1927,36 @@
             numj  = C3Numbr(m) 
             pnumj = PERM(numj)
 
-            call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumj, pnumj, NSE%epsL, err)
+               if(err /= OK()) stop
+            endif
 
 !                RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsL
          else
 ! POUR LES POINTS DE CONTROLES NON UTILISES
             numj  = C1Numbr(m) 
             pnumj = PERM(numj)
-            call addMat(AMat, pnumj, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumj, pnumj, 1.0d0, err)
+               if(err /= OK()) stop
+            endif
             RHS(pnumj) = 0.0d0
 
             numj  = C2Numbr(m) 
             pnumj = PERM(numj)
-            call addMat(AMat, pnumj, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumj, pnumj, 1.0d0, err)
+               if(err /= OK()) stop
+            endif
             RHS(pnumj) = 0.0d0
 
             numj  = C3Numbr(m) 
             pnumj = PERM(numj)
-            call addMat(AMat, pnumj, pnumj, 1.0d0, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumj, pnumj, 1.0d0, err)
+               if(err /= OK()) stop
+            endif
             RHS(pnumj) = 0.0d0
          endif
       enddo 
@@ -1938,9 +1966,10 @@
          numj = PNumbr(m) 
          if(numj <= AMatDim)then
             pnumj = PERM(numj)
-
-            call addMat(AMat, pnumj, pnumj, NSE%epsP, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumj, pnumj, NSE%epsP, err)
+               if(err /= OK()) stop
+            endif
 
 !              RHS(pnumj) = RHS(pnumj)-SOL(numj)*NSE%epsP
          endif
@@ -1960,16 +1989,20 @@
 
 !======================================================================!
 !                                                                      !
-!======================================================================!      
-      subroutine DirCndAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
+!======================================================================!
+      subroutine DirCndAssembly
+     &  (
+     &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
-      type(Matrix), intent(inout)                  :: PMat
+      type(Matrix), intent(inout)                  :: PMat      
       double precision, dimension(:), intent(inout):: RHS
       integer, intent(out)                         :: err
 
@@ -2058,11 +2091,13 @@
 
             if(nx(1)/=0.0D0) LOZ = .false.
             
-            call addMat(AMat, pnumi, pnumj, nx(1), err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, nx(1), err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(1), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(1), err)
+               if(err /= OK()) stop
+            endif 
 
             RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(1)
          endif
@@ -2076,11 +2111,13 @@
 
             if(nx(2)/=0.0D0) LOZ = .false.
             
-            call addMat(AMat, pnumi, pnumj, nx(2), err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, nx(2), err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(2), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(2), err)
+               if(err /= OK()) stop
+            endif
 
             RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(2)            
          endif
@@ -2093,19 +2130,23 @@
 
             if(nx(3)/=0.0D0) LOZ = .false.
             
-            call addMat(AMat, pnumi, pnumj, nx(3), err)
-            if(err /= OK()) stop
-            
-            call addMat(AMat, pnumj, pnumi, nx(3), err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(3), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(3), err)
+               if(err /= OK()) stop
+            endif
 
             RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(3)            
          endif
          RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(3)         
 
          if(LOZ)then
-            call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-            if(err /= OK()) stop
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+               if(err /= OK()) stop
+            endif
             
             RHS(pnumi) = 0.0d0
          endif
@@ -2117,15 +2158,19 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DebitAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
+      subroutine DebitAssembly
+     &  (
+     &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &  )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
       integer, dimension(:), intent(in)            :: PERM
       type(Matrix), intent(inout)                  :: AMat
-      type(Matrix), intent(inout)                  :: PMat
+      type(Matrix), intent(inout)                  :: PMat      
       double precision, dimension(:), intent(inout):: RHS
       integer, intent(out)                         :: err
 
@@ -2259,11 +2304,13 @@
                if(numj <= AMatDim)then
                   pnumj = PERM(numj)
 
-                  call addMat(AMat, pnumi, pnumj, NxPhiU(n,i), err)
-                  if(err /= OK()) stop
-                  
-                  call addMat(AMat, pnumj, pnumi, NxPhiU(n,i), err)
-                  if(err /= OK()) stop
+                  if(buildMat)then
+                     call addMat(AMat, pnumi, pnumj, NxPhiU(n,i), err)
+                     if(err /= OK()) stop
+                     
+                     call addMat(AMat, pnumj, pnumi, NxPhiU(n,i), err)
+                     if(err /= OK()) stop
+                  endif
 
                   RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxPhiU(n,i)
                endif
@@ -2558,7 +2605,7 @@
       call NSDensity(NSE%PD, NSE%nbQuad3D, 1, NSE%rhok1, err)
       call NSViscosity(NSE%PD,NSE%nbQuad3D,1,NSE%GammaUk,NSE%muk1,err)
 
-      NSE%dmuk1 = 0.0d0
+!       NSE%dmuk1 = 0.0d0
       if(diff)then
          call NSDViscosity
      &   (
@@ -2587,7 +2634,7 @@
          call 
      &   NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%muk1,NSE%muk2)
 
-         NSE%dmuk2 = 0.0d0
+!          NSE%dmuk2 = 0.0d0
          if(diff)then
             call NSDViscosity
      &      (
@@ -2724,8 +2771,8 @@
      &  )
 
 ! ELAVUATION DE LA FORCE EN TOUT POINT DE GAUSS
-      NSE%Forcek  = 0.0d0
-      NSE%DForcek = 0.0d0
+      NSE%Forcek(1:3,1:NSE%nbQuad3D)      = 0.0d0
+      NSE%DForcek(1:3,1:3,1:NSE%nbQuad3D) = 0.0d0
 
       Omega       = AngularVelocity(time)
 
@@ -2837,17 +2884,17 @@
 ! LE TERME DE PRESSION ET DE CONTINUITE
       call PressCont
      &  (
-     &  NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
-     &  NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, NSE%nbQuad3D, 
-     &  NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
-     &  NSE%elRHS, err
+     &  NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, 
+     &  NSE%BkGradPhiU, NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP,  
+     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, diff, 
+     &  NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME VISQUEUX
       call Viscous
      &  (
-     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
-     &  NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,  
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &  NSE%Uk, NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,  
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat,  
      &  diff, NSE%elMat,NSE%elRHS, err
      &  )
@@ -2856,7 +2903,7 @@
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
       call Force
      &  (
-     &  NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &  NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &  diff, NSE%elMat, NSE%elRHS, err
      &  )
@@ -2867,9 +2914,9 @@
          Omega = AngularVelocity(time)
          call Coriolis
      &   (
-     &   NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, NSE%ACoriolis, 
-     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
-     &   diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, 
+     &   NSE%ACoriolis, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,
+     &   buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -2877,9 +2924,9 @@
       if(NSE%unsteady) then
          call MassU
      &   (
-     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, NSE%ArhoMassU, 
-     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
-     &   diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, 
+     &   NSE%ArhoMassU, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
+     &   buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -2889,36 +2936,39 @@
 ! GradDiv
          call GradDivStab
      &   (
-     &   NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, 
+     &   NSE%nbPhiU,  NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 
 ! TERME DE PRESSION
 ! PSPG
          call PSPGPress
      &   (
-     &   NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, 
+     &   NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D,  
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 ! TERME VISQUEUX
 ! PSPG
          call PSPGViscous
      &   (
-     &   NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
-     &   NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab, NSE%nbQuad3D, 
-     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
-     &   NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, 
+     &   NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab,  
+     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME DE FORCE
 ! PSPG
          call PSPGForce
      &   (
-     &   NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, NSE%DForcek, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, 
+     &   NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 
 ! TERME TRANSITOIRE
@@ -2926,10 +2976,10 @@
 ! PSPG      
             call PSPGMassU
      &      (
-     &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
-     &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, dt, NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, 
+     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, dt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -2939,16 +2989,16 @@
 ! GLSDW
             call GLSDWPress
      &      (
-     &      NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, NSE%P, 
-     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
+     &      NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, 
+     &      NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
      &      )
 ! TERME VISQUEUX
 ! GLSDW
             call GLSDWViscous
      &      (
-     &      NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
+     &      NSE%RW, NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
      &      NSE%AmuDiffU, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, 
      &      NSE%UStabType, NSE%elMat, NSE%elRHS, err
@@ -2957,9 +3007,9 @@
 ! GLSDW
             call GLSDWForce
      &      (
-     &      NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
-     &      NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &      NSE%elDim, buildmat, diff, NSE%UStabType, 
+     &      NSE%RW, NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, 
+     &      NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%UStabType, 
      &      NSE% elMat, NSE%elRHS, err
      &      )
 
@@ -2968,8 +3018,8 @@
             if(NSE%unsteady)then
                call GLSDWMassU
      &         (
-     &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
-     &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
+     &         NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, 
+     &         NSE%nbPhiU, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &         diff, dt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
@@ -2983,7 +3033,7 @@
 ! TERME DE CONVECTION
          call ConvectionT
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
+     &   NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
      &   NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, NSE%ArhoCvConvT, 
      &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &   diff, NSE%elMat, NSE%elRHS, err
@@ -2991,7 +3041,7 @@
 ! TERME DE DIFFUSION
          call DiffusionT
      &   (
-     &   NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
+     &   NSE%RW, NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
      &   NSE%GradTk, NSE%ACkDiffT, NSE%AdCkDiffT, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3000,10 +3050,10 @@
          if(NSE%isViscDiss)then
             call ViscousDissipation
      &      (
-     &      NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, NSE%nbPhiT, 
-     &      NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%dU, 
-     &      NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, 
+     &      NSE%nbPhiT, NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, diff, 
+     &      NSE%dU, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -3011,9 +3061,9 @@
 ! TERME DE MASSE
             call MassT
      &      (
-     &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
-     &      dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &      buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, 
+     &      NSE%ArhoCvMassT, dt, NSE%nbQuad3D, NSE%Weight3D, 
+     &      NSE%absJac3D, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
 
@@ -3022,7 +3072,7 @@
 ! STABILISATION DU TERME DE CONVECTION
             call SUPGConvectionT
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
      &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvMassT, 
      &      alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
@@ -3031,7 +3081,7 @@
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
      &      NSE%BkHesPhiT, NSE%nbPhiT, NSE%Uk, NSE%DivGradTk,  
      &      NSE%ACkDiffT, alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
@@ -3042,8 +3092,8 @@
             if(NSE%isViscDiss)then
                call SUPGViscousDissipation
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%T, 
-     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &         NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
      &         NSE%AViscDiss, alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &         NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
      &         NSE%elMat, NSE%elRHS, err
@@ -3054,7 +3104,7 @@
 ! STABILISATION DU TERME DE MASSE
                call SUPGMassT
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
      &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt, 
      &         NSE%ArhoCvMassT, alphaStab, dt, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
@@ -3068,7 +3118,7 @@
       if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
+     &   NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
      &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3077,7 +3127,7 @@
          if(NSE%unsteady) then
             call MassF
      &      (
-     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
+     &      NSE%RW, NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &      diff, NSE%elMat, NSE%elRHS, err
      &      )
@@ -3087,7 +3137,7 @@
          if(NSE%FStabilize)then
             call SUPGTransportF
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
      &      NSE%nbPhiF, NSE%Uk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
@@ -3096,7 +3146,7 @@
             if(NSE%unsteady)then
                call SUPGMassF
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
      &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%Uk, NSE%dFkdt, 
      &         dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
      &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
@@ -3151,25 +3201,25 @@
 ! LE TERME DE PRESSION ET DE CONTINUITE
       call PressCont
      &  (
-     &  NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
-     &  NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, NSE%nbQuad3D, 
-     &  NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
-     &  NSE%elRHS, err
+     &  NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%PhiU,  
+     &  NSE%BkGradPhiU, NSE%nbPhiU, NSE%P, NSE%PhiP, NSE%nbPhiP, 
+     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, diff, 
+     &  NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME DE CONVECTION 
       call ConvectionU
      &  (
-     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
-     &  NSE%GradUk, NSE%ArhoConvU, NSE%nbQuad3D, NSE%Weight3D, 
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &  NSE%Uk, NSE%GradUk, NSE%ArhoConvU, NSE%nbQuad3D, NSE%Weight3D, 
      &  NSE%absJac3D, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME VISQUEUX
       call Viscous
      &  (
-     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
-     &  NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU, 
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &  NSE%Uk, NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU, 
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &  diff, NSE%elMat, NSE%elRHS, err
      &  )
@@ -3178,7 +3228,7 @@
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
       call Force
      &  (
-     &  NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
+     &  NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &  diff, NSE%elMat, NSE%elRHS, err
      &  )
@@ -3188,9 +3238,9 @@
          Omega = AngularVelocity(time)
          call Coriolis
      &   (
-     &   NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, NSE%ACoriolis, 
-     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
-     &   diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%nbPhiU, Omega, 
+     &   NSE%ACoriolis, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
+     &   buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -3198,9 +3248,9 @@
       if(NSE%unsteady) then
          call MassU
      &   (
-     &   NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, NSE%ArhoMassU, 
-     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
-     &   diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, dt, 
+     &   NSE%ArhoMassU, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
+     &   buildmat, diff, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -3211,27 +3261,28 @@
 ! GradDiv
          call GradDivStab
      &   (
-     &   NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, NSE%nbPhiU, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%U, NSE%BkGradPhiU, 
+     &   NSE%nbPhiU, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 
 ! LE TERME DE PRESSION 
 ! SUPG
       call SUPGPress
      &  (
-     &  NSE%ED, NSE%AdimCoeff(5), NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
-     &  NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE% GradPk, nuStab, 
-     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
-     &  buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &  NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%PhiU, NSE%BkGradPhiU, 
+     &  NSE%nbPhiU, NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, 
+     &  NSE% GradPk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
+     &  NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME DE CONVECTION
 ! SUPG
       call SUPGConvectionU
      &  (
-     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, 
-     &  NSE%GradUk, NSE%ArhoConvU, nuStab, NSE%nbQuad3D, 
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &  NSE%Uk, NSE%GradUk, NSE%ArhoConvU, nuStab, NSE%nbQuad3D, 
      &  NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
      &  NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
      &  )
@@ -3240,7 +3291,7 @@
 ! SUPG
       call SUPGViscous
      &  (
-     &  NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%BkHesPhiU, 
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%BkHesPhiU, 
      &  NSE%nbPhiU, NSE%Uk, NSE%DivGammaUk, NSE%AmuDiffU, nuStab, 
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
      &  buildmat, diff, NSE%elMat, NSE%elRHS, err
@@ -3250,10 +3301,10 @@
 ! SUPG
       call SUPGForce
      &  (
-     &  NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Forcek, 
-     &  NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
-     &  NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, 
-     &  NSE%elRHS, err
+     &  NSE%RW, NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &  NSE%Forcek, NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, 
+     &  NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
+     &  NSE%elMat, NSE%elRHS, err
      &  )
 
 ! LE TERME TRANSITOIRE
@@ -3261,10 +3312,10 @@
       if(NSE%unsteady) then
          call SUPGMassU
      &   (
-     &   NSE%ED, NSE%U, NSE%dUdt, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
-     &   NSE%Uk, NSE%dUkdt, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
-     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
-     &   dt, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%U, NSE%dUdt, NSE%PhiU, NSE%BkGradPhiU,  
+     &   NSE%nbPhiU, NSE%Uk, NSE%dUkdt, NSE%ArhoMassU, nuStab, 
+     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &   diff, dt, NSE%elMat, NSE%elRHS, err
      &   )
       endif
 
@@ -3272,15 +3323,16 @@
 ! PSPG
          call PSPGPress
      &   (
-     &   NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%P, NSE%BkGradPhiP, 
+     &   NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 ! TERME DE CONVECTION
 ! PSPG
          call PSPGConvectionU
      &   (
-     &   NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &   NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
      &   NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%GradUk, NSE%ArhoConvU, 
      &   nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
      &   buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
@@ -3290,19 +3342,20 @@
 ! PSPG
          call PSPGViscous
      &   (
-     &   NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
-     &   NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab, NSE%nbQuad3D, 
-     &   NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, diff, 
-     &   NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, 
+     &   NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%AmuDiffU, nuStab, 
+     &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
+     &   diff, NSE%elMat, NSE%elRHS, err
      &   )
 
 ! TERME DE FORCE
 ! PSPG
          call PSPGForce
      &   (
-     &   NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, NSE%DForcek, 
-     &   NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &   NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &   NSE%RW, NSE%ED, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Forcek, 
+     &   NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &   NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%elMat, NSE%elRHS, 
+     &   err
      &   )
 
 ! TERME TRANSITOIRE
@@ -3310,10 +3363,10 @@
 ! PSPG      
             call PSPGMassU
      &      (
-     &      NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, NSE%BkGradPhiP, 
-     &      NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, dt, NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%nbPhiU, 
+     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, NSE%ArhoMassU, nuStab, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, dt, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -3323,26 +3376,26 @@
 ! GLSDW
             call GLSDWPress
      &      (
-     &      NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, NSE%P, 
-     &      NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
-     &      diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
+     &      NSE%RW, NSE%ED, NSE%AdimCoeff(5), NSE%BkHesPhiU, NSE%nbPhiU, 
+     &      NSE%P, NSE%BkGradPhiP, NSE%nbPhiP, NSE%Uk, nuStab, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
+     &      buildmat, diff, NSE%elMat, NSE%elRHS, NSE%UStabType, err
      &      )
 ! TERME CONVECTION
 ! GLSDW
             call GLSDWConvectionU
      &      (
-     &      NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%BkHesPhiU, 
-     &      NSE%nbPhiU, NSE%Uk, NSE%GradUk, NSE%ArhoConvU, nuStab, 
-     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
-     &      buildmat, diff, NSE%UstabType, NSE%elMat, NSE%elRHS, 
-     &      err
+     &      NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, 
+     &      NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, NSE%GradUk, 
+     &      NSE%ArhoConvU, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%UstabType, 
+     &      NSE%elMat, NSE%elRHS, err
      &      )
 ! TERME VISQUEUX
 ! GLSDW
             call GLSDWViscous
      &      (
-     &      NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
+     &      NSE%RW, NSE%ED, NSE%U, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Uk, 
      &      NSE%AmuDiffU, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, 
      &      NSE%UStabType, NSE%elMat, NSE%elRHS, err
@@ -3351,9 +3404,9 @@
 ! GLSDW
             call GLSDWForce
      &      (
-     &      NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, NSE%DForcek, 
-     &      NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &      NSE%elDim, buildmat, diff, NSE%UStabType, 
+     &      NSE%RW, NSE%ED, NSE%BkHesPhiU, NSE%nbPhiU, NSE%Forcek, 
+     &      NSE%DForcek, NSE%Uk, nuStab, NSE%nbQuad3D, NSE%Weight3D, 
+     &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%UStabType, 
      &      NSE%elMat, NSE%elRHS, err
      &      )
 
@@ -3362,8 +3415,8 @@
             if(NSE%unsteady)then
                call GLSDWMassU
      &         (
-     &         NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, NSE%nbPhiU, 
-     &         NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
+     &         NSE%RW, NSE%ED, NSE%dUdt, NSE%PhiU, NSE%BkHesPhiU, 
+     &         NSE%nbPhiU, NSE%Uk, NSE%ArhoMassU, nuStab, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &         diff, dt, NSE%UstabType, NSE%elMat, NSE%elRHS, 
      &         err
@@ -3377,7 +3430,7 @@
 ! TERME DE CONVECTION
          call ConvectionT
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
+     &   NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%T, NSE%PhiT, 
      &   NSE%BkGradPhiT, NSE%nbPhiT, NSE%GradTk, NSE%ArhoCvConvT, 
      &   NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &   diff, NSE%elMat, NSE%elRHS, err
@@ -3385,7 +3438,7 @@
 ! TERME DE DIFFUSION
          call DiffusionT
      &   (
-     &   NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
+     &   NSE%RW, NSE%ED, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, 
      &   NSE%GradTk, NSE%ACkDiffT, NSE%AdCkDiffT, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3394,10 +3447,10 @@
          if(NSE%isViscDiss)then
             call ViscousDissipation
      &      (
-     &      NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, NSE%nbPhiT, 
-     &      NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, NSE%nbQuad3D, 
-     &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%dU, 
-     &      NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%BkGradPhiU, NSE%nbPhiU, NSE%PhiT, 
+     &      NSE%nbPhiT, NSE%GammaUk, NSE%AViscDiss, NSE%AdViscDiss, 
+     &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, diff, 
+     &      NSE%dU, NSE%elMat, NSE%elRHS, err
      &      )
          endif
 
@@ -3405,9 +3458,9 @@
 ! TERME DE MASSE
             call MassT
      &      (
-     &      NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, NSE%ArhoCvMassT, 
-     &      dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, 
-     &      buildmat, diff, NSE%elMat, NSE%elRHS, err
+     &      NSE%RW, NSE%ED, NSE%dTdt, NSE%PhiT, NSE%nbPhiT, 
+     &      NSE%ArhoCvMassT, dt, NSE%nbQuad3D, NSE%Weight3D, 
+     &      NSE%absJac3D, buildmat, diff, NSE%elMat, NSE%elRHS, err
      &      )
          endif 
 
@@ -3416,7 +3469,7 @@
 ! STABILISATION DU TERME DE CONVECTION
             call SUPGConvectionT
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
      &      NSE%nbPhiT, NSE%Uk, NSE%GradTk, NSE%ArhoCvConvT, alphaStab, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%elDim, 
      &      buildmat, diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
@@ -3424,7 +3477,7 @@
 ! STABILISATION DU TERME DE DUFFISION
             call SUPGDiffusionT
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%T, NSE%BkGradPhiT, 
      &      NSE%BkHesPhiT, NSE%nbPhiT, NSE%Uk, NSE%DivGradTk, 
      &      NSE%ACkDiffT, alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &      NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
@@ -3435,8 +3488,8 @@
             if(NSE%isViscDiss)then
                call SUPGViscousDissipation
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%T, 
-     &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, 
+     &         NSE%T, NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%GammaUk, 
      &         NSE%AViscDiss, alphaStab, NSE%nbQuad3D, NSE%Weight3D, 
      &         NSE%absJac3D, NSE%elDim, buildmat, diff, NSE%dU, 
      &         NSE%elMat, NSE%elRHS, err
@@ -3447,7 +3500,7 @@
 ! STABILISATION DU TERME DE MASSE
                call SUPGMassT
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dTdt, NSE%PhiT, 
      &         NSE%BkGradPhiT, NSE%nbPhiT, NSE%Uk, NSE%dTkdt,
      &         NSE%ArhoCvMassT, alphaStab, dt, NSE%nbQuad3D, 
      &         NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
@@ -3462,7 +3515,7 @@
       if(NSE%multiPhase) then
          call TransportF
      &   (
-     &   NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
+     &   NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
      &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbQuad3D, 
      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
      &   NSE%elRHS, err
@@ -3471,7 +3524,7 @@
          if(NSE%unsteady) then
             call MassF
      &      (
-     &      NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
+     &      NSE%RW, NSE%ED, NSE%dFdt, NSE%PhiF, NSE%nbPhiF, dt, 
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, 
      &      diff, NSE%elMat, NSE%elRHS, err
      &      )
@@ -3481,7 +3534,7 @@
          if(NSE%FStabilize)then
             call SUPGTransportF
      &      (
-     &      NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
+     &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%F, NSE%BkGradPhiF, 
      &      NSE%nbPhiF, NSE%Uk, NSE%GradFk, NSE%nbQuad3D, 
      &      NSE%Weight3D, NSE%absJac3D, NSE%elDim, buildmat, 
      &      diff, NSE%dU, NSE%elMat, NSE%elRHS, NSE%UNI, err
@@ -3490,7 +3543,7 @@
             if(NSE%unsteady)then
                call SUPGMassF
      &         (
-     &         NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
+     &         NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%dFdt, NSE%PhiF, 
      &         NSE%BkGradPhiF, NSE%nbPhiF, NSE%Uk, NSE%dFkdt, 
      &         dt, NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D,  
      &         NSE%elDim,buildmat, diff, NSE%dU, NSE%elMat, 
@@ -3508,8 +3561,8 @@
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, 
-     &  buildMat, PERM, AMat, PMat, dSOL, RHS, err
+     &  NSE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, buildMat, PERM, 
+     &  AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -3586,15 +3639,6 @@
       AELDOF = ELDOF - BELDOF
 
       degP = getNIDeg(NSE%PNI)
-
-! VERIFICATION    
-      IF(ELDOF > 128) THEN
-         WRITE(IOS_STDOUT,'(A)') 
-     & "LA MATRICE UZWMAT DE LA FONCTION NSEASSEMBLY EST"
-         WRITE(IOS_STDOUT,'(A)') 
-     & "DE DIMENSION INSUFFISANTE. VEILLEZ A L'AUGMENTER."
-         STOP
-      ENDIF
 
 ! INITIALISATION
       RHS   = 0.0d0
@@ -3748,51 +3792,59 @@
       enddo
 
 ! PROJECTION POUR LES METHODES PROJETEES
-      if(pkrylov) then
-         do i = 1, AMatDim
-            call addMat(PMat, i, i, 1.0d0, err)
-            if(err/=OK()) STOP
-         enddo
+      if(buildMat)then
+         if(pkrylov) then
+            do i = 1, AMatDim
+               call addMat(PMat, i, i, 1.0d0, err)
+               if(err/=OK()) STOP
+            enddo
 
-         if(isMatStorage(AMat,'DCRS')  .or. 
-     &      isMatStorage(AMat,'DCCS')) then
+            if(isMatStorage(AMat,'DCRS')  .or. 
+     &         isMatStorage(AMat,'DCCS')) then
+               do i = 1, AMatDim
+                  call addMat(AMat, i, i, 0.0d0, err)
+                  if(err/=OK()) STOP
+               enddo
+            endif
+
+            if(isMatStorage(PMat,'DCRS')  .or. 
+     &         isMatStorage(PMat,'DCCS')) then
+               do i = AMatDim+1, PMatDim
+                  call addMat(PMat, i, i, 0.0d0, err)
+                  if(err/=OK()) STOP
+               enddo
+            endif
+! POUR L'UTILISATION DE PRECONDITIONNEURS POUR LES METHODES ITERATIVES
+         elseif(isMatStorage(AMat,'DCRS')   .or.
+     &         isMatStorage(AMat,'DCCS')) then
+
             do i = 1, AMatDim
                call addMat(AMat, i, i, 0.0d0, err)
                if(err/=OK()) STOP
             enddo
          endif
-
-         if(isMatStorage(PMat,'DCRS')  .or. 
-     &      isMatStorage(PMat,'DCCS')) then
-            do i = AMatDim+1, PMatDim
-               call addMat(PMat, i, i, 0.0d0, err)
-               if(err/=OK()) STOP
-            enddo
-         endif
-! POUR L'UTILISATION DE PRECONDITIONNEURS POUR LES METHODES ITERATIVES
-      elseif(isMatStorage(AMat,'DCRS')   .or.
-     &       isMatStorage(AMat,'DCCS')) then
-
-         do i = 1, AMatDim
-            call addMat(AMat, i, i, 0.0d0, err)
-            if(err/=OK()) STOP
-         enddo
       endif
 
 ! ASSEMBLAGE DES CONTRAINTES 
 ! CAS DES POINTS DE CONTROLES
       if(isCtrlPt(NSE%MD))then
-         call CtrlPtAssembly(NSE,SOL,PERM,AMat,PMat,RHS,err)
+         call CtrlPtAssembly(NSE,SOL,buildMat,PERM,AMat,PMat,RHS,err)
       endif
 
 ! CONTRAITES DE DIRICHET DIRECTIONELLES
       if(isDirCnd(NSE%MD))then
-         call DirCndAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
+         call DirCndAssembly
+     &   (
+     &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &   )
       endif
 
 ! CONTRAITES DE DEBITS
       if(isDebit(NSE%MD))then
-         call DebitAssembly(NSE,time,SOL,PERM,AMat,PMat,RHS,err)
+         call DebitAssembly
+     &   (
+     &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &   )
       endif
 
 ! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
@@ -3801,10 +3853,10 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-!       call WriteElMat(NSE%elMat,size(NSE%elMat,1), 'nouveau')
+
       err = OK()
       return
-      end subroutine NSEAssembly
+      end subroutine NSEAssembly 
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3840,8 +3892,7 @@
       integer                                   :: nbDOF
       integer                                   :: nbOpt
       integer                                   :: nbOptDOF
-      double precision                          :: dt0
-      double precision                          :: dt1
+      double precision                          :: dt
       double precision, dimension(:,:), pointer :: Psi          =>NULL()
       integer                                   :: nbPsi
       double precision                          :: jac
@@ -4521,11 +4572,10 @@
 
 ! AUTRES DONNEES NECESSAIRES AU REDEMARRAGE (NON LUES PAR LE POSTPROC)  
 ! RECUPERATION DES PAS DE TEMPS COURANTS   
-      call getDT0DT1(TSD, dt0, dt1, err)
+      dt = getTimeStep(TSD, err)
 
       write(IOS_SOL, '(E23.16)')  time
-      write(IOS_SOL, '(E23.16)')  dt0
-      write(IOS_SOL, '(E23.16)')  dt1
+      write(IOS_SOL, '(E23.16)')  dt
       write(IOS_SOL, '(E23.16)')  NSE%mass
       write(IOS_SOL, '(3E23.16)') NSE%vols
       write(IOS_SOL, '(E23.16)')  NSE%FDISP 
@@ -4549,22 +4599,17 @@
 !======================================================================!
       subroutine NSEReadSolution
      &  (
-     &  NSE, filename, maxTimeStep, timeStep, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
+     &  NSE, filename, maxTimeStep, timeStep, t, dt, SOL, RESTART, 
+     &  err
      &  )
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
       character(len=*), intent(in)                    :: filename
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: timeStep
-      double precision, intent(inout)                 :: time
-      double precision, intent(inout)                 :: dt0
-      double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: SOL
-      double precision, dimension(:), intent(inout)   :: SOLi
-      double precision, dimension(:), intent(inout)   :: SOLii
-      double precision, dimension(:), intent(inout)   :: SOLiii
-      double precision, dimension(:), intent(inout)   :: SOLiv
+      double precision, dimension(:), intent(inout)   :: t
+      double precision, intent(inout)                 :: dt
+      type(DoublePointer), dimension(:), intent(inout):: SOL
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
 
@@ -4617,7 +4662,7 @@
       
 ! LECTURE DES DONNEES     
       do i = 1, nbDOF
-         read(IOS_SOL,*) SOL(i)
+         read(IOS_SOL,*) SOL(1)%DP(i)
       enddo  
       
  ! FICHIER DE SOLUTION ITINIAL (ON PEUT ARRETER ICI)
@@ -4634,9 +4679,8 @@
       enddo
       
 ! LECTURE DES AUTRES DONNEES NECESSAIRES AU REDEMARRAGE
-      read(IOS_SOL,*) time
-      read(IOS_SOL,*) dt0
-      read(IOS_SOL,*) dt1
+      read(IOS_SOL,*) t(1)
+      read(IOS_SOL,*) dt
       read(IOS_SOL,*) mass
       read(IOS_SOL,*) vols
       read(IOS_SOL,*) FDISP
@@ -4665,157 +4709,14 @@
 ! C'EST UN FICHIER DE REDEMARRAGE
          restart = .true.
          
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb 
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
-            err = FAILURE()
+         do i = 1, MAXNBSOL
             call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLi(i)
-         enddo      
-         close(IOS_SOL)          
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLii(i)
-         enddo      
-         close(IOS_SOL) 
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLiii(i)
-         enddo      
-         close(IOS_SOL)          
-         
-         
-! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
-         nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
-         filename_ext = 'iter_'
-         nbz = 0
-         if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
-
-         if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
-            do i = 1, nbOfZero - nbz
-               filename_ext = trim(filename_ext)//'0'
-            enddo
-         endif
-         
-         idum = iterNb - 1
-         if(idum < 0) idum = 0 
-         filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
-         filename_ext = trim(filename_ext)//'.sol'
-         
-! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
-         open(unit=IOS_SOL, file=trim(filename_ext), action='read')
-         read(IOS_SOL,*) iterNb
-         read(IOS_SOL,*) nbDOF
-         read(IOS_SOL,*) nbOptDOF
-      
-! VERIFICATION 
-         if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
-            err = FAILURE()
-            call 
-     &      WriteErrMessage(err,from,'file nbDOF /= nbDOF')
-            return
-         endif  
-         
-! LECTURE DES DONNEES     
-         do i = 1, nbDOF
-            read(IOS_SOL,*) SOLiv(i)
-         enddo      
-         close(IOS_SOL)          
+     &      NSEReadRestartSOL(NSE,iterNb,maxTimeStep,t(i),SOL(i)%DP,err) 
+         enddo
+    
       else
          err = FAILURE()
-         message = 'Un redemarrage necessite au moins 3 fichiers *.sol.'
+         message = 'Un redemarrage necessite au moins 2 fichiers *.sol.'
          call WriteErrMessage(err, from, message)
       endif        
       
@@ -4824,29 +4725,100 @@
       end subroutine NSEReadSolution
 !======================================================================!
 !                                                                      !
+!======================================================================! 
+      subroutine NSEReadRestartSOL(NSE, iterNb, maxTimeStep, t,SOL, err)
+      implicit none
+! ARGUMENTS
+      type(NSEData), intent(inout)                    :: NSE
+      integer, intent(inout)                          :: iterNb
+      integer, intent(in)                             :: maxTimeStep
+      double precision, intent(inout)                 :: t
+      double precision, dimension(:), intent(inout)   :: SOL
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: i  
+      integer                                   :: idum
+      double precision                          :: ddum
+      integer                                   :: nbDOF
+      integer                                   :: nbOptDOF
+      integer                                   :: nbz
+      integer                                   :: nbOfZero
+      character(len=CST_BUFFLEN)                :: filename_ext = ''
+      
+      character(len=CST_BUFFLEN)                :: from
+      character(len=CST_BUFFLEN)                :: message
+
+! INITIALISATION
+      from     = 'NSEReadSolution'
+      message  = ''      
+      
+! IDENTIFICATION DU PROCHAIN FICHIER A CONSULTER
+      nbOfZero = FLOOR(LOG10(1.0d0*maxTimeStep))
+      filename_ext = 'iter_'
+      nbz = 0
+      if(iterNb/=0) nbz = FLOOR(LOG10(1.0d0*abs(iterNb)))
+
+      if(nbOfZero /= 0 .and.  nbz < nbOfZero)then
+         do i = 1, nbOfZero - nbz
+            filename_ext = trim(filename_ext)//'0'
+         enddo
+      endif
+      
+      idum = iterNb - 1
+      if(idum < 0) idum = 0 
+      filename_ext = trim(filename_ext)//trim(itoaF95(abs(idum))) 
+      filename_ext = trim(filename_ext)//'.sol'
+         
+! CHARGEMENT DE LA SOLUTION INITIALE OU DE REDEMARRAGE
+      open(unit=IOS_SOL, file=trim(filename_ext), action='read')
+      read(IOS_SOL,*) iterNb
+      read(IOS_SOL,*) nbDOF
+      read(IOS_SOL,*) nbOptDOF
+      
+! VERIFICATION 
+      if(nbDOF /= getMeshNbDOF(NSE%MD,err))then 
+         err = FAILURE()
+         call WriteErrMessage(err,from,'file nbDOF /= nbDOF')
+         return
+      endif  
+         
+! LECTURE DES DONNEES     
+      do i = 1, nbDOF
+         read(IOS_SOL,*) SOL(i)
+      enddo      
+         
+! LECTURE DE DONNEES OPTIONNELLES
+      do i = 1,nbOptDOF
+         read(IOS_SOL,*) ddum
+      enddo
+      
+! LECTURE DES AUTRES DONNEES NECESSAIRES AU REDEMARRAGE
+      read(IOS_SOL,*) t
+      
+      close(IOS_SOL) 
+      end subroutine NSEReadRestartSOL
+!======================================================================!
+!                                                                      !
 !======================================================================!
       subroutine NSESolutionInitialize
      &  (
-     &  NSE, maxTimeStep, iterNb, time, dt0, dt1, SOL, SOLi, SOLii, 
-     &  SOLiii, SOLiv, RESTART, err
+     &  NSE, maxTimeStep, iterNb, t, dt, SOL, RESTART, err
      &  )
       implicit none     
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                    :: NSE
       integer, intent(in)                             :: maxTimeStep
       integer, intent(inout)                          :: iterNb
-      double precision, intent(inout)                 :: time
-      double precision, intent(inout)                 :: dt0
-      double precision, intent(inout)                 :: dt1
-      double precision, dimension(:), intent(inout)   :: SOL
-      double precision, dimension(:), intent(inout)   :: SOLi
-      double precision, dimension(:), intent(inout)   :: SOLii
-      double precision, dimension(:), intent(inout)   :: SOLiii
-      double precision, dimension(:), intent(inout)   :: SOLiv
+      double precision, dimension(:), intent(inout)   :: t
+      double precision, intent(inout)                 :: dt
+      type(DoublePointer), dimension(:), intent(inout):: SOL
       logical, intent(inout)                          :: RESTART
       integer, intent(out)                            :: err
       
 ! VARIABLES
+      integer                                         :: i
+      integer                                         :: nbDOF
       double precision                                :: ti, tf
       character(len=CST_BUFFLEN)                      :: from
       character(len=CST_BUFFLEN)                      :: message = ''
@@ -4855,27 +4827,19 @@
       from = 'NSESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
-      call SetInitialSolution(NSE%MD, SOL, err)
+      call SetInitialSolution(NSE%MD, SOL(1)%DP, err)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
          call WriteErrMessage(err,from, message)
          return
       endif  
-      SOLi   = SOL
-      SOLii  = SOL
-      SOLiii = SOL
-      SOLiv  = SOL
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLi, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLii, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiii, 1)
-!       call DCOPY(NLS%nbDOF ,NLS%SOL, 1, NLS%SOLiv, 1)
  
 ! ON VERIFIE S'IL Y EN A UNE FOURINE DAN UN FICHIER ET ON ECRASE 
       call NSEReadSolution
      &  (
-     &  NSE, 'Daryl.sol', maxTimeStep, iterNb, time, dt0, dt1, 
-     &  SOL, SOLi, SOLii, SOLiii, SOLiv, RESTART, err
+     &  NSE, 'Daryl.sol', maxTimeStep, iterNb, t, dt, SOL, RESTART, 
+     &  err
      &  )     
       if(err /= 0) then
          err = FAILURE()
@@ -4886,25 +4850,32 @@
       
       if(.not. RESTART)then      
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call NSEBoundaryCondition(NSE, time, SOL, err)
+         call NSEBoundaryCondition(NSE, 0.0d0, SOL(1)%DP, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
             call WriteErrMessage(err,from, message)
             return
          endif
+         
+         nbDOF = getMeshNbDOF(NSE%MD,err)
+         t     = -dt
+         do i = 2, MAXNBSOL
+            call DCOPY(nbDOF, SOL(1)%DP, 1, SOL(i)%DP, 1)
+            t(i) = t(i-1) - dt
+         enddo
       endif
    
 ! INITIALISATION DE LA PSEUDO-CONCENTRATION
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-         call FreeSurfLocalize(NSE, SOL, err)
+         call FreeSurfLocalize(NSE, SOL(1)%DP, err)
          
          if(.not. RESTART) then 
-            call FreeSurfUpdate(NSE, SOL, 0, err,.true.)
+            call FreeSurfUpdate(NSE, SOL(1)%DP, 0, err,.true.)
          else
-            call FreeSurfUpdate(NSE, SOL, 1, err,.true.)
+            call FreeSurfUpdate(NSE, SOL(1)%DP, 1, err,.true.)
          endif
       
 
@@ -4914,7 +4885,7 @@
    
    
          call cpu_time(time=ti)
-         call CapForceLinFitting(NSE, SOL, err)
+         call CapForceLinFitting(NSE, SOL(1)%DP, err)
          if(err /= OK()) then 
             err = FAILURE()
             call WriteErrMessage(err, from, 'Force capillaire')
@@ -5029,11 +5000,11 @@
       subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLdt, err)
       implicit none 
 ! ARGUMENTS
-      type(NSEData) , intent(inout)                :: NSE
-      double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: dSOLdt
-      double precision                             :: SOLdt
-      integer, intent(out)                         :: err
+      type(NSEData) , intent(inout)                   :: NSE
+      type(DoublePointer), dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      double precision                                :: SOLdt
+      integer, intent(out)                            :: err
 
 ! VARIABLES
       character(len=CST_BUFFLEN)                :: from
@@ -5055,12 +5026,12 @@
      &   )
       implicit none 
 ! ARGUMENTS
-      type(NSEData) , intent(inout)                :: NSE
-      double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(inout):: dSOLdt
-      logical, intent(out)                         :: realloc
-      integer, intent(out)                         :: err
+      type(NSEData) , intent(inout)                   :: NSE
+      double precision, intent(in)                    :: time
+      type(DoublePointer), dimension(:), intent(inout):: SOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      logical, intent(out)                            :: realloc
+      integer, intent(out)                            :: err
 
 ! VARIABLES
       double precision                          :: ti, tf
@@ -5075,8 +5046,8 @@
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
-         call FreeSurfLocalize(NSE, SOL, err)
-         call FreeSurfUpdate(NSE, SOL, 1, err)
+         call FreeSurfLocalize(NSE, SOL(1)%DP, err)
+         call FreeSurfUpdate(NSE, SOL(1)%DP, 1, err)
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
      &   call runtime('Initialisation de F', ti, tf)

@@ -17,15 +17,17 @@
 !======================================================================!
 ! TABLEAUX DE L'ESPACE DE TRAVAIL I.E. LE "WORKSPACE"                  !
 !======================================================================!
-! ATTENTION : LA TAILLE DE CES VARIABLES NE DOIT PAS DEPASSER 2GO SINON SIGSEGV.
-      double precision,dimension(MAXNBELDOF),private         :: RESIDU
-      double precision,dimension(MAXNBELDOF,3),private       :: VRESIDU
-      double precision,dimension(MAXNBELDOF,MAXQUAD),private :: DVRESIDU
-      double precision,dimension(MAXVARDOF,MAXQUAD),private  :: ETA
-      double precision,dimension(MAXVARDOF,3,MAXQUAD),private::GRADETA
-      double precision,dimension(MAXVARDOF,3,3,MAXQUAD),private::HESETA
-      double precision, dimension(MAXQUAD), private          :: TAU
-
+      type :: NS3DResiduWorkspace
+      private
+         double precision,dimension(:),pointer       :: RESIDU  =>NULL()
+         double precision,dimension(:,:),pointer     :: VRESIDU =>NULL()
+         double precision,dimension(:,:),pointer     :: DVRESIDU=>NULL()
+         double precision,dimension(:,:),pointer     :: ETA     =>NULL()
+         double precision,dimension(:,:,:),pointer   :: GRADETA =>NULL()
+         double precision,dimension(:,:,:,:),pointer :: HESETA  =>NULL()
+         double precision,dimension(:), pointer      :: TAU     =>NULL()
+         logical  :: INITIALIZED = .false.
+      end type NS3DResiduWorkspace
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
@@ -36,17 +38,87 @@
 !----------------------------------------------------------------------!
 !                          IMPLEMENTATION                              !
 !----------------------------------------------------------------------!
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NS3DResiduInitialize(RW,err)
+      implicit none 
+! ARGUMENT
+      type(NS3DResiduWorkspace), intent(inout)  :: RW
+      integer, intent(out)                      :: err
+      
+! VERIFICATION 
+      if(RW%INITIALIZED)then 
+         err = FAILURE()
+         call WriteErrMessage(err,'NS3DResiduInitialize')
+         return
+      endif
+      
+! CORPS DE LA FONCTION 
+      allocate(RW%RESIDU(MAXNBELDOF),stat=err)
+      if(err==0) allocate(RW%VRESIDU(MAXNBELDOF,3),stat=err)
+      if(err==0) allocate(RW%DVRESIDU(MAXNBELDOF,MAXQUAD),stat=err)
+      if(err==0) allocate(RW%ETA(MAXVARDOF,MAXQUAD),stat=err)
+      if(err==0) allocate(RW%GRADETA(MAXVARDOF,3,MAXQUAD),stat=err)
+      if(err==0) allocate(RW%HESETA(MAXVARDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(RW%TAU(MAXQUAD),stat=err)
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'NS3DResiduInitialize')
+         return
+      endif
 
+      RW%INITIALIZED = .true.
+      err = OK()
+      return 
+      end subroutine NS3DResiduInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NS3DResiduFinalize(RW,err)
+      implicit none 
+! ARGUMENT
+      type(NS3DResiduWorkspace), intent(inout)  :: RW
+      integer, intent(out)                      :: err
+      
+! VERIFICATION 
+      if(.not. RW%INITIALIZED)then 
+         err = OK()
+         return
+      endif
+      
+! CORPS DE LA FONCTION 
+      deallocate(RW%RESIDU)
+      deallocate(RW%VRESIDU)
+      deallocate(RW%DVRESIDU)
+      deallocate(RW%ETA)
+      deallocate(RW%GRADETA)
+      deallocate(RW%HESETA)
+      deallocate(RW%TAU)
+      
+      nullify(RW%RESIDU)
+      nullify(RW%VRESIDU)
+      nullify(RW%DVRESIDU)
+      nullify(RW%ETA)
+      nullify(RW%GRADETA)
+      nullify(RW%HESETA)
+      nullify(RW%TAU)
+
+      RW%INITIALIZED = .false.
+      err = OK()
+      return 
+      end subroutine NS3DResiduFinalize
 !======================================================================!
 !                                                                      !
 !======================================================================!
       subroutine PressCont
      &  (
-     &  ED, A, U, PhiU, GradPhiU, nbPhiU, P, PhiP, nbPhiP, nbGauss, 
+     &  RW, ED, A, U, PhiU, GradPhiU, nbPhiU, P, PhiP, nbPhiP, nbGauss, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: U
@@ -79,23 +151,23 @@
 ! INITIALISATION
       POffset = getElVarOffset(ED,'P',err)
 
-! CALCUL DU RESIDU DE PRESSION ET DE CONTINUITE
+! CALCUL DU RW%RESIDU DE PRESSION ET DE CONTINUITE
       do l = 1, nbPhiP
-         call DZEROS(3*nbPhiU, RESIDU(1:3*nbPhiU))
+         call DZEROS(3*nbPhiU, RW%RESIDU(1:3*nbPhiU))
 ! INTEGRATION
          do i = 1, 3
             FINDEX = (i-1)*nbPhiU + 1
             LINDEX = (i-1)*nbPhiU + nbPhiU
 
             do k = 1, nbGauss
-! RESIDU i
-               RESIDU(FINDEX:LINDEX) =
-     &         RESIDU(FINDEX:LINDEX) +
+! RW%RESIDU i
+               RW%RESIDU(FINDEX:LINDEX) =
+     &         RW%RESIDU(FINDEX:LINDEX) +
      &         PhiP(l,k)*GradPhiU(:,i,k)*weight(k)
             enddo
          enddo
-         RESIDU(1:3*nbPhiU) = 
-     &   RESIDU(1:3*nbPhiU)*ABS(jac)*A
+         RW%RESIDU(1:3*nbPhiU) = 
+     &   RW%RESIDU(1:3*nbPhiU)*ABS(jac)*A
 
          CINDEX = POffset + l
          FINDEX = 1
@@ -103,17 +175,17 @@
 
          if(buildMat) then
             elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
-     &                                  - RESIDU(1:3*nbPhiU)
+     &                                  - RW%RESIDU(1:3*nbPhiU)
 ! SYMETRIE
             elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
-     &                                  - RESIDU(1:3*nbPhiU)
+     &                                  - RW%RESIDU(1:3*nbPhiU)
          endif 
 
          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
-     &                        + RESIDU(1:3*nbPhiU)*P(l)
+     &                        + RW%RESIDU(1:3*nbPhiU)*P(l)
 ! SYMETRIE
          do n = 1, 3*nbPhiU
-            elRHS(CINDEX) = elRHS(CINDEX) + RESIDU(n)*U(n)
+            elRHS(CINDEX) = elRHS(CINDEX) + RW%RESIDU(n)*U(n)
          enddo
       enddo
 
@@ -125,11 +197,12 @@
 !======================================================================!
       subroutine ConvectionU
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, rhok, nbGauss,  
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, rhok, nbGauss,  
      &  weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -155,21 +228,21 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
 
-! CALCUL dU RESIDU DE CONVECTION EN U
-! RESIDU  (U.grad)PhiUn*PhiUm
+! CALCUL dU RW%RESIDU DE CONVECTION EN U
+! RW%RESIDU  (U.grad)PhiUn*PhiUm
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU,RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU,RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-! RESIDU
-            RESIDU(1:nbPhiU) = 
-     &      RESIDU(1:nbPhiU) + 
+! RW%RESIDU
+            RW%RESIDU(1:nbPhiU) = 
+     &      RW%RESIDU(1:nbPhiU) + 
      &      ( Uk(1,k)*GradPhiU(n,1,k) +
      &        Uk(2,k)*GradPhiU(n,2,k) +
      &        Uk(3,k)*GradPhiU(n,3,k)
      &      )*weight(k)*rhok(k)*PhiU(:,k)
          enddo
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
          do i = 1, 3
@@ -180,12 +253,12 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiU)
+     &         RW%RESIDU(1:nbPhiU)
             endif
 
             elRHS(FINDEX:LINDEX) =
      &      elRHS(FINDEX:LINDEX) -
-     &      RESIDU(1:nbPhiU)*U(CINDEX)
+     &      RW%RESIDU(1:nbPhiU)*U(CINDEX)
          enddo
       enddo
 
@@ -193,8 +266,8 @@
 ! TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
       call DConvectionU
      &  (
-     &  ED, PhiU, nbPhiU, GradUk, rhok, nbGauss, weight, jac, buildMat, 
-     &  diff, elMat, err
+     &  RW, ED, PhiU, nbPhiU, GradUk, rhok, nbGauss, weight, jac,  
+     &  buildMat, diff, elMat, err
      &  ) 
 
       err = OK()
@@ -205,11 +278,12 @@
 !======================================================================!
       subroutine DConvectionU
      &  (
-     &  ED, PhiU, nbPhiU, GradUk, rhok, nbGauss, weight, jac, buildMat, 
-     &  diff, elMat, err
+     &  RW, ED, PhiU, nbPhiU, GradUk, rhok, nbGauss, weight, jac, 
+     &  buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -240,35 +314,35 @@
 
 ! TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
 
-! RESIDU (gradj(Ui))PhiUn*PhiUm
+! RW%RESIDU (gradj(Ui))PhiUn*PhiUm
       do n = 1, nbPhiU
          do i = 1, 3
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU, i))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU, i))
          enddo 
 
 ! INTEGRATION
          do k = 1, nbGauss
-! RESIDU i 
+! RW%RESIDU i 
             do j = 1, 3
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX = (i-1)*nbPhiU + nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX, j) =
-     &            VRESIDU(FINDEX:LINDEX, j) +
+                  RW%VRESIDU(FINDEX:LINDEX, j) =
+     &            RW%VRESIDU(FINDEX:LINDEX, j) +
      &            rhok(k)*GradUk(i,j,k)*weight(k)*PhiU(n,k)*PhiU(:,k)
                enddo
             enddo 
          enddo
-         VRESIDU(1:3*nbPhiU,1:3) =
-     &   VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,1:3) =
+     &   RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
          do j = 1, 3
             CINDEX = (j-1)*nbPhiU + n
 
             elMat(1:3*nbPhiU, CINDEX) =
      &      elMat(1:3*nbPhiU, CINDEX) +
-     &      VRESIDU(1:3*nbPhiU, j)
+     &      RW%VRESIDU(1:3*nbPhiU, j)
          enddo
       enddo
 
@@ -280,11 +354,12 @@
 !======================================================================!
       subroutine Viscous
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, GammaUk, muk, dmuk, 
-     &  nbGauss, weight, jac, buildMat, diff, elMat, elRHS, err
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, GammaUk, muk, 
+     &  dmuk, nbGauss, weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -315,13 +390,13 @@
 ! CONSTRUCTION dU TERME VISQUEUX
       do n = 1, nbPhiU
          do i=1, 3
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,i))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,i))
          enddo
 
          do k= 1, nbGauss
 ! A11
-            VRESIDU(1:nbPhiU,1) =
-     &      VRESIDU(1:nbPhiU,1) +
+            RW%VRESIDU(1:nbPhiU,1) =
+     &      RW%VRESIDU(1:nbPhiU,1) +
      &      (2.0d0*GradPhiU(n,1,k)*GradPhiU(1:nbPhiU,1,k)+
      &             GradPhiU(n,2,k)*GradPhiU(1:nbPhiU,2,k)+
      &             GradPhiU(n,3,k)*GradPhiU(1:nbPhiU,3,k)
@@ -331,8 +406,8 @@
             FINDEX = nbPhiU + 1
             LINDEX = nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,1) =
-     &      VRESIDU(FINDEX:LINDEX,1) +
+            RW%VRESIDU(FINDEX:LINDEX,1) =
+     &      RW%VRESIDU(FINDEX:LINDEX,1) +
      &      GradPhiU(n,2,k)*GradPhiU(1:nbPhiU,1,k)*
      &      weight(k)*muk(k)
 
@@ -340,14 +415,14 @@
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,1) =
-     &      VRESIDU(FINDEX:LINDEX,1) +
+            RW%VRESIDU(FINDEX:LINDEX,1) =
+     &      RW%VRESIDU(FINDEX:LINDEX,1) +
      &      GradPhiU(n,3,k)*GradPhiU(1:nbPhiU,1,k)*
      &      weight(k)*muk(k)
 
 ! A12
-            VRESIDU(1:nbPhiU,2) =
-     &      VRESIDU(1:nbPhiU,2) +
+            RW%VRESIDU(1:nbPhiU,2) =
+     &      RW%VRESIDU(1:nbPhiU,2) +
      &      GradPhiU(n,1,k)*GradPhiU(1:nbPhiU,2,k)*
      &      weight(k)*muk(k)
 
@@ -355,8 +430,8 @@
             FINDEX = nbPhiU + 1
             LINDEX = nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,2) =
-     &      VRESIDU(FINDEX:LINDEX,2) +
+            RW%VRESIDU(FINDEX:LINDEX,2) =
+     &      RW%VRESIDU(FINDEX:LINDEX,2) +
      &      (      GradPhiU(n,1,k)*GradPhiU(1:nbPhiU,1,k)+
      &       2.0d0*GradPhiU(n,2,k)*GradPhiU(1:nbPhiU,2,k)+
      &             GradPhiU(n,3,k)*GradPhiU(1:nbPhiU,3,k)
@@ -366,14 +441,14 @@
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,2) =
-     &      VRESIDU(FINDEX:LINDEX,2) +
+            RW%VRESIDU(FINDEX:LINDEX,2) =
+     &      RW%VRESIDU(FINDEX:LINDEX,2) +
      &      GradPhiU(n,3,k)*GradPhiU(1:nbPhiU,2,k)*
      &      weight(k)*muk(k)
 
 ! A13
-            VRESIDU(1:nbPhiU,3) =
-     &      VRESIDU(1:nbPhiU,3) +
+            RW%VRESIDU(1:nbPhiU,3) =
+     &      RW%VRESIDU(1:nbPhiU,3) +
      &      GradPhiU(n,1,k)*GradPhiU(1:nbPhiU,3,k)*
      &      weight(k)*muk(k)
 
@@ -381,8 +456,8 @@
             FINDEX = nbPhiU + 1
             LINDEX = nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,3) =
-     &      VRESIDU(FINDEX:LINDEX,3) +
+            RW%VRESIDU(FINDEX:LINDEX,3) =
+     &      RW%VRESIDU(FINDEX:LINDEX,3) +
      &      GradPhiU(n,2,k)*GradPhiU(1:nbPhiU,3,k)*
      &      weight(k)*muk(k)
 
@@ -390,22 +465,22 @@
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
 
-            VRESIDU(FINDEX:LINDEX,3) =
-     &      VRESIDU(FINDEX:LINDEX,3) +
+            RW%VRESIDU(FINDEX:LINDEX,3) =
+     &      RW%VRESIDU(FINDEX:LINDEX,3) +
      &      (      GradPhiU(n,1,k)*GradPhiU(1:nbPhiU,1,k)+
      &             GradPhiU(n,2,k)*GradPhiU(1:nbPhiU,2,k)+
      &       2.0d0*GradPhiU(n,3,k)*GradPhiU(1:nbPhiU,3,k)
      &      )*weight(k)*muk(k)
          enddo
-         VRESIDU(1:3*nbPhiU,1:3) =
-     &   VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,1:3) =
+     &   RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
          if(buildMat) then
             do i =1, 3
                CINDEX = (i-1)*nbPhiU + n
                elMat(1:3*nbPhiU,CINDEX) = 
      &         elMat(1:3*nbPhiU,CINDEX) + 
-     &         VRESIDU(1:3*nbPhiU,i)
+     &         RW%VRESIDU(1:3*nbPhiU,i)
             enddo
          endif 
 
@@ -413,14 +488,14 @@
             CINDEX = (i-1)*nbPhiU + n
             elRHS(1:3*nbPhiU) = 
      &      elRHS(1:3*nbPhiU) - 
-     &      VRESIDU(1:3*nbPhiU,i)*U(CINDEX)
+     &      RW%VRESIDU(1:3*nbPhiU,i)*U(CINDEX)
         enddo
       enddo
 
 ! TERME A AJOUTER POUR LA DERIVEE NUMERIQUE
       call DViscous
      &  (
-     &  ED, GradPhiU, nbPhiU, GammaUk, dmuk, nbGauss, weight, jac,  
+     &  RW, ED, GradPhiU, nbPhiU, GammaUk, dmuk, nbGauss, weight, jac,  
      &  buildMat, diff, elMat, err
      &  )
 
@@ -432,11 +507,12 @@
 !======================================================================!
       subroutine DViscous
      &  (
-     &  ED, GradPhiU, nbPhiU, GammaUk, dmuk, nbGauss, weight, jac, 
+     &  RW, ED, GradPhiU, nbPhiU, GammaUk, dmuk, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
       integer, intent(in)                             :: nbPhiU
@@ -485,12 +561,12 @@
 ! INITIALISATION DE gammaUij*GradPhiU POUR TOUT LES 
 ! POINTS DE Gauss3D. NOTE: gammaUij(k) = gammaUji(k)
       do k = 1, nbGauss
-         call DZEROS(3*nbPhiU, DVRESIDU(1:3*nbPhiU,k))
+         call DZEROS(3*nbPhiU, RW%DVRESIDU(1:3*nbPhiU,k))
          do i =1, 3
             FINDEX = (i-1)*nbPhiU + 1
             LINDEX = (i-1)*nbPhiU + nbPhiU
 
-            DVRESIDU(FINDEX:LINDEX,k) = 
+            RW%DVRESIDU(FINDEX:LINDEX,k) = 
      &      GammaUk(1,i,k)*GradPhiU(1:nbPhiU,1,k) +
      &      GammaUk(2,i,k)*GradPhiU(1:nbPhiU,2,k) +
      &      GammaUk(3,i,k)*GradPhiU(1:nbPhiU,3,k)
@@ -499,22 +575,22 @@
 
 ! CONSTRUCTION DU TERME ADDITIONNEL POUR LA DERIVEE DU TERME VISQUEUX
       do n = 1, 3*nbPhiU
-         call DZEROS(3*nbPhiU, RESIDU(1:3*nbPhiU))
+         call DZEROS(3*nbPhiU, RW%RESIDU(1:3*nbPhiU))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:3*nbPhiU) = 
-     &      RESIDU(1:3*nbPhiU) +
+            RW%RESIDU(1:3*nbPhiU) = 
+     &      RW%RESIDU(1:3*nbPhiU) +
      &      2.0d0*dmuk(n,k)*weight(k)*
-     &      DVRESIDU(1:3*nbPhiU,k)
+     &      RW%DVRESIDU(1:3*nbPhiU,k)
          enddo
-         RESIDU(1:3*nbPhiU) = 
-     &   RESIDU(1:3*nbPhiU)*ABS(jac)
+         RW%RESIDU(1:3*nbPhiU) = 
+     &   RW%RESIDU(1:3*nbPhiU)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          elMat(1:3*nbPhiU,n) = 
      &   elMat(1:3*nbPhiU,n) + 
-     &   RESIDU(1:3*nbPhiU)
+     &   RW%RESIDU(1:3*nbPhiU)
       enddo
 
       err = OK()
@@ -525,16 +601,17 @@
 !======================================================================!
       subroutine MassU
      &  (
-     &  ED, dUdt, PhiU, nbPhiU, dt, rhok, nbGauss, weight, jac, 
+     &  RW, ED, dUdt, PhiU, nbPhiU, invdt, rhok, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: dUdt
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       double precision, dimension(:), intent(in)      :: rhok
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
@@ -552,22 +629,17 @@
       integer                                   :: FINDEX       = 0
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
-      double precision                          :: invdt
-
-
-! INITIALISATION
-      invdt = 1.0d0/dt
 
 ! CONSTRUCTION DU TERME DE MASSE
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU, RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU, RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiU) =
-     &      RESIDU(1:nbPhiU) +
+            RW%RESIDU(1:nbPhiU) =
+     &      RW%RESIDU(1:nbPhiU) +
      &      rhok(k)*PhiU(n,k)*weight(k)*PhiU(1:nbPhiU,k) 
          enddo 
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
          do i = 1, 3
             CINDEX = (i-1)*nbPhiU + n
@@ -578,13 +650,13 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiU)*invdt
+     &         RW%RESIDU(1:nbPhiU)*invdt
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) - 
-     &      RESIDU(1:nbPhiU)*dUdt(CINDEX)
+     &      RW%RESIDU(1:nbPhiU)*dUdt(CINDEX)
          enddo
       enddo 
 
@@ -596,11 +668,12 @@
 !======================================================================!
       subroutine Coriolis
      &  (
-     &  ED, U, PhiU, nbPhiU, Omega, rhok, nbGauss, weight, jac, 
+     &  RW, ED, U, PhiU, nbPhiU, Omega, rhok, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -631,14 +704,14 @@
 
 ! CONSTRUCTION DU TERME DE MASSE
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU, RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU, RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiU) =
-     &      RESIDU(1:nbPhiU) +
+            RW%RESIDU(1:nbPhiU) =
+     &      RW%RESIDU(1:nbPhiU) +
      &      rhok(k)*PhiU(n,k)*PhiU(1:nbPhiU,k)*weight(k)
          enddo 
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -647,39 +720,39 @@
             LINDEX = nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(3)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)
 
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(2)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)
 
 				CINDEX = nbPhiU + n
 				FINDEX = 1
 				LINDEX = nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(3)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)
 
 				FINDEX = 2*nbPhiU + 1
 				LINDEX = 2*nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(1)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)
 
 				CINDEX = 2*nbPhiU + n
 				FINDEX = 1
 				LINDEX = nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(2)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)
 
 				FINDEX = nbPhiU + 1
 				LINDEX = nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(1)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -688,39 +761,39 @@
 			LINDEX = nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(3)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
 			FINDEX = 2*nbPhiU + 1
 			LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(2)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
 			CINDEX = nbPhiU + n
 			FINDEX = 1
 			LINDEX = nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(3)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
 			FINDEX = 2*nbPhiU + 1
 			LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(1)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
 			CINDEX = 2*nbPhiU + n
 			FINDEX = 1
 			LINDEX = nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(2)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
 			FINDEX = 2*nbPhiU + 1
 			LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(1)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
       enddo 
 
       err = OK()
@@ -731,11 +804,12 @@
 !======================================================================!
       subroutine TransportF
      &  (
-     &  ED, PhiU, nbPhiU, Uk, F, PhiF, GradPhiF, nbPhiF, GradFk, 
+     &  RW, ED, PhiU, nbPhiU, Uk, F, PhiF, GradPhiF, nbPhiF, GradFk, 
      &  nbGauss, weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -766,20 +840,20 @@
 ! INITIALISATION
       FOffset = getElVarOffset(ED,'F',err)
 
-! CALCUL dU RESIDU DE L'EQUATION DE TRANSPORT U*Gard(F)*PhiF
+! CALCUL dU RW%RESIDU DE L'EQUATION DE TRANSPORT U*Gard(F)*PhiF
       do n = 1, nbPhiF
-         call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+         call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiF) = 
-     &      RESIDU(1:nbPhiF) +
+            RW%RESIDU(1:nbPhiF) = 
+     &      RW%RESIDU(1:nbPhiF) +
      &      (Uk(1,k)*GradPhiF(n,1,k) + 
      &       Uk(2,k)*GradPhiF(n,2,k) +
      &       Uk(3,k)*GradPhiF(n,3,k) 
      &      )*weight(k)*PhiF(1:nbPhiF,k)
          enddo
-         RESIDU(1:nbPhiF)=RESIDU(1:nbPhiF)*ABS(jac)
+         RW%RESIDU(1:nbPhiF)=RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = FOffset + 1
@@ -789,19 +863,19 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiF)
+     &      RW%RESIDU(1:nbPhiF)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:nbPhiF)*F(n)
+     &   RW%RESIDU(1:nbPhiF)*F(n)
       enddo
 
 ! TERME ADDITIONNE POUR LA DERIVEE DE GATEAUX
       call DTransportF
      &  (
-     &  ED, PhiU, nbPhiU, PhiF, nbPhiF, GradFk, nbGauss, weight, jac, 
-     &  buildMat, diff, elMat, err
+     &  RW, ED, PhiU, nbPhiU, PhiF, nbPhiF, GradFk, nbGauss, weight,  
+     &  jac, buildMat, diff, elMat, err
      &  )
 
       err = OK()
@@ -812,11 +886,12 @@
 !======================================================================!
       subroutine DTransportF
      &  (
-     &  ED, PhiU, nbPhiU, PhiF, nbPhiF, GradFk, nbGauss, weight, jac, 
-     &  buildMat, diff, elMat, err
+     &  RW, ED, PhiU, nbPhiU, PhiF, nbPhiF, GradFk, nbGauss, weight,  
+     &  jac, buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -849,34 +924,34 @@
 ! INITIALISATION
       FOffset = getElVarOffset(ED,'F',err)
 
-! CALCUL dU RESIDU DE LA DERIVEE DE L'EQUATION DE TRANSPORT
+! CALCUL dU RW%RESIDU DE LA DERIVEE DE L'EQUATION DE TRANSPORT
 ! D(U*Gard(F)*PhiF)/dU
       FINDEX = FOffset + 1
       LINDEX = FOffset + nbPhiF
 
       do n = 1, nbPhiU
-         call DZEROS(nbPhiF, VRESIDU(1:nbPhiF,1))
-         call DZEROS(nbPhiF, VRESIDU(1:nbPhiF,2))
-         call DZEROS(nbPhiF, VRESIDU(1:nbPhiF,3))
+         call DZEROS(nbPhiF, RW%VRESIDU(1:nbPhiF,1))
+         call DZEROS(nbPhiF, RW%VRESIDU(1:nbPhiF,2))
+         call DZEROS(nbPhiF, RW%VRESIDU(1:nbPhiF,3))
 ! INTEGRATION
          do k = 1, nbGauss
-!RESIDU i
+!RW%RESIDU i
             do i =1, 3
-               VRESIDU(1:nbPhiF,i) = 
-     &         VRESIDU(1:nbPhiF,i) +
+               RW%VRESIDU(1:nbPhiF,i) = 
+     &         RW%VRESIDU(1:nbPhiF,i) +
      &         GradFk(i,k)*PhiU(n,k)*weight(k)*
      &         PhiF(1:nbPhiF,k)
             enddo
          enddo
-         VRESIDU(1:nbPhiF,1:3) = 
-     &   VRESIDU(1:nbPhiF,1:3)*ABS(jac)
+         RW%VRESIDU(1:nbPhiF,1:3) = 
+     &   RW%VRESIDU(1:nbPhiF,1:3)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          do i = 1, 3
             CINDEX = (i-1)*nbPhiU + n
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      VRESIDU(1:nbPhiF,i)
+     &      RW%VRESIDU(1:nbPhiF,i)
          enddo
       enddo
 
@@ -888,16 +963,17 @@
 !======================================================================!
       subroutine MassF
      &  (
-     &  ED, dFdt, PhiF, nbPhiF, dt, nbGauss, weight, jac, buildMat, 
-     &  diff, elMat, elRHS, err
+     &  RW, ED, dFdt, PhiF, nbPhiF, invdt, nbGauss, weight, jac,
+     &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: dFdt
       double precision, dimension(:,:), intent(in)    :: PhiF
       integer, intent(in)                             :: nbPhiF
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -914,23 +990,21 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
       integer                                   :: FOffset      = 0
-      double precision                          :: invdt
 
 ! INITIALISATION
       FOffset = getElVarOffset(ED,'F',err)
-      invdt   = 1.0d0/dt
 
 ! CONSTRUCTION dU TERME DE MASSE
       do n = 1, nbPhiF
-         call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+         call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiF) =
-     &      RESIDU(1:nbPhiF) +
+            RW%RESIDU(1:nbPhiF) =
+     &      RW%RESIDU(1:nbPhiF) +
      &      PhiF(n,k)*weight(k)*
      &      PhiF(1:nbPhiF,k)
          enddo 
-         RESIDU(1:nbPhiF)=RESIDU(1:nbPhiF)*ABS(jac)
+         RW%RESIDU(1:nbPhiF)=RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
          FINDEX = FOffset + 1
@@ -941,13 +1015,13 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RESIDU(1:nbPhiF)*invdt
+     &      RW%RESIDU(1:nbPhiF)*invdt
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   RESIDU(1:nbPhiF)*dFdt(n)
+     &   RW%RESIDU(1:nbPhiF)*dFdt(n)
       enddo
 
       err = OK()
@@ -958,11 +1032,12 @@
 !======================================================================!
       subroutine ConvectionT
      &  (
-     &  ED, PhiU, nbPhiU, Uk, T, PhiT, GradPhiT, nbPhiT, GradTk, rhoCvk, 
-     &  nbGauss, weight, jac, buildMat, diff, elMat, elRHS, err
+     &  RW, ED, PhiU, nbPhiU, Uk, T, PhiT, GradPhiT, nbPhiT, GradTk, 
+     &  rhoCvk, nbGauss, weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -993,20 +1068,20 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL dU RESIDU DE L'EQUATION DE TRANSPORT U*Gard(T)*PhiT
+! CALCUL dU RW%RESIDU DE L'EQUATION DE TRANSPORT U*Gard(T)*PhiT
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) = 
-     &      RESIDU(1:nbPhiT) +
+            RW%RESIDU(1:nbPhiT) = 
+     &      RW%RESIDU(1:nbPhiT) +
      &      (Uk(1,k)*GradPhiT(n,1,k) + 
      &       Uk(2,k)*GradPhiT(n,2,k) +
      &       Uk(3,k)*GradPhiT(n,3,k)
      &      )*weight(k)*rhoCvk(k)*PhiT(1:nbPhiT,k)
          enddo
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -1016,18 +1091,18 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:nbPhiT)*T(n)
+     &   RW%RESIDU(1:nbPhiT)*T(n)
       enddo
 
 ! TERME ADDITIONNE POUR LA DERIVEE DE GATEAUX
       call DConvectionT
      &  (
-     &  ED, PhiU, nbPhiU, PhiT, nbPhiT, GradTk, rhoCvk, nbGauss, 
+     &  RW, ED, PhiU, nbPhiU, PhiT, nbPhiT, GradTk, rhoCvk, nbGauss, 
      &  weight, jac, buildMat, diff, elMat, err
      &  )
 
@@ -1039,11 +1114,12 @@
 !======================================================================!
       subroutine DiffusionT
      &  (
-     &  ED, nbPhiU, T, GradPhiT, nbPhiT, GradTk, Ckk, dCkk, nbGauss, 
+     &  RW, ED, nbPhiU, T, GradPhiT, nbPhiT, GradTk, Ckk, dCkk, nbGauss, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:), intent(in)      :: T
@@ -1072,20 +1148,20 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL DU RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
+! CALCUL DU RW%RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) = 
-     &      RESIDU(1:nbPhiT) +
+            RW%RESIDU(1:nbPhiT) = 
+     &      RW%RESIDU(1:nbPhiT) +
      &      (GradPhiT(n,1,k)*GradPhiT(1:nbPhiT,1,k) + 
      &       GradPhiT(n,2,k)*GradPhiT(1:nbPhiT,2,k) +
      &       GradPhiT(n,3,k)*GradPhiT(1:nbPhiT,3,k)
      &      )*weight(k)*Ckk(k)
          enddo
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -1095,18 +1171,18 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:nbPhiT)*T(n)
+     &   RW%RESIDU(1:nbPhiT)*T(n)
       enddo
 
 ! TERME LINEAIRE, PAS DE TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAUX
       call DDiffusionT
      &  (
-     &  ED, nbPhiU, GradPhiT, nbPhiT, GradTk, dCkk, nbGauss, weight,  
+     &  RW, ED, nbPhiU, GradPhiT, nbPhiT, GradTk, dCkk, nbGauss, weight,  
      &  jac, buildMat, diff, elMat, err
      &  )
       err = OK()
@@ -1117,11 +1193,12 @@
 !======================================================================!
       subroutine DDiffusionT
      &  (
-     &  ED, nbPhiU, GradPhiT, nbPhiT, GradTk, dCkk, nbGauss, weight,  
+     &  RW, ED, nbPhiU, GradPhiT, nbPhiT, GradTk, dCkk, nbGauss, weight,  
      &  jac, buildMat, diff, elMat,err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiT
@@ -1167,20 +1244,20 @@
          return
       endif 
 
-! CALCUL DU RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
+! CALCUL DU RW%RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
       do n = 1, 3*nbPhiU
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) = 
-     &      RESIDU(1:nbPhiT) +
+            RW%RESIDU(1:nbPhiT) = 
+     &      RW%RESIDU(1:nbPhiT) +
      &      (GradTk(1,k)*GradPhiT(1:nbPhiT,1,k) + 
      &       GradTk(2,k)*GradPhiT(1:nbPhiT,2,k) +
      &       GradTk(3,k)*GradPhiT(1:nbPhiT,3,k)
      &      )*weight(k)*dCkk(n,k)
          enddo
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -1190,7 +1267,7 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          endif
       enddo
 
@@ -1202,11 +1279,12 @@
 !======================================================================!
       subroutine DConvectionT
      &  (
-     &  ED, PhiU, nbPhiU, PhiT, nbPhiT, GradTk, rhoCvk, nbGauss, 
+     &  RW, ED, PhiU, nbPhiU, PhiT, nbPhiT, GradTk, rhoCvk, nbGauss, 
      &  weight, jac, buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -1240,33 +1318,33 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL DU RESIDU DE LA DERIVEE DU TERME DE CONVECTION
+! CALCUL DU RW%RESIDU DE LA DERIVEE DU TERME DE CONVECTION
       FINDEX = TOffset + 1
       LINDEX = TOffset + nbPhiT
 
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,1))
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,2))
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,3))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,1))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,2))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,3))
 ! INTEGRATION
          do k = 1, nbGauss
-!RESIDU i
+!RW%RESIDU i
             do i =1, 3
-               VRESIDU(1:nbPhiT,i) = 
-     &         VRESIDU(1:nbPhiT,i) +
+               RW%VRESIDU(1:nbPhiT,i) = 
+     &         RW%VRESIDU(1:nbPhiT,i) +
      &         GradTk(i,k)*PhiU(n,k)*
      &         weight(k)*PhiT(1:nbPhiT,k)*rhoCvk(k)
             enddo
          enddo
-         VRESIDU(1:nbPhiT,1:3) = 
-     &   VRESIDU(1:nbPhiT,1:3)*ABS(jac)
+         RW%VRESIDU(1:nbPhiT,1:3) = 
+     &   RW%VRESIDU(1:nbPhiT,1:3)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          do i = 1, 3
             CINDEX = (i-1)*nbPhiU + n
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      VRESIDU(1:nbPhiT,i)
+     &      RW%VRESIDU(1:nbPhiT,i)
          enddo
       enddo
 
@@ -1278,11 +1356,12 @@
 !======================================================================!
       subroutine ViscousDissipation
      &  (
-     &  ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk, nbGauss, 
-     &  weight, jac, buildMat, diff, dU, elMat, elRHS, err
+     &  RW, ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk, 
+     &  nbGauss, weight, jac, buildMat, diff, dU, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
       integer, intent(in)                             :: nbPhiU
@@ -1312,11 +1391,11 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL DU RESIDU DE LA DISSIPATION VISQUEUSE
+! CALCUL DU RW%RESIDU DE LA DISSIPATION VISQUEUSE
       FINDEX = TOffset + 1
       LINDEX = TOffset + nbPhiT
 
-      call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+      call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
       do k = 1, nbGauss
          GammaUijGammaUij = 0.0d0
 
@@ -1327,19 +1406,19 @@
      &                       + GammaUk(3,i,k)*GammaUk(3,i,k)
          enddo 
          
-         RESIDU(1:nbPhiT) = RESIDU(1:nbPhiT) 
+         RW%RESIDU(1:nbPhiT) = RW%RESIDU(1:nbPhiT) 
      &                    + 2.0d0*muk(k)*GammaUijGammaUij
      &                    * PhiT(1:nbPhiT,k)*weight(k)
       enddo 
-      RESIDU(1:nbPhiT) = RESIDU(1:nbPhiT)*ABS(jac)
+      RW%RESIDU(1:nbPhiT) = RW%RESIDU(1:nbPhiT)*ABS(jac)
 
-      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) + RESIDU(1:nbPhiT)
+      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) + RW%RESIDU(1:nbPhiT)
 
 ! DERIVEE DE GATEAUX
       call DViscousDissipation
      &  (
-     &  ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk, nbGauss, 
-     &  weight, jac, buildMat, diff, dU, elMat, elRHS, err
+     &  RW, ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk,  
+     &  nbGauss, weight, jac, buildMat, diff, dU, elMat, elRHS, err
      &  )
 
       err = OK()
@@ -1350,11 +1429,12 @@
 !======================================================================!
       subroutine DViscousDissipation
      &  (
-     &  ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk, nbGauss, 
-     &  weight, jac, buildMat, diff, dU, elMat, elRHS, err
+     &  RW, ED, GradPhiU, nbPhiU, PhiT, nbPhiT, GammaUk, muk, dmuk, 
+     &  nbGauss, weight, jac, buildMat, diff, dU, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
       integer, intent(in)                             :: nbPhiU
@@ -1391,54 +1471,54 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL DU RESIDU DE LA DERIVEE DU TERME DE CONVECTION
+! CALCUL DU RW%RESIDU DE LA DERIVEE DU TERME DE CONVECTION
       FINDEX = TOffset + 1
       LINDEX = TOffset + nbPhiT
 
 ! EVALUATION
-      ETA(1,1:nbGauss)                  = 0.0d0
-      GRADETA(1:3*nbPhiU,1:3,1:nbGauss) = 0.0d0
+      RW%ETA(1,1:nbGauss)                  = 0.0d0
+      RW%GRADETA(1:3*nbPhiU,1:3,1:nbGauss) = 0.0d0
 
 ! CONSTRUCTION DE GAMMAUIJ:GAMMAPHIUIJ ET DE GAMMAUIJ:GAMMAUIJ.
       do i = 1, 3
-         ETA(1,1:nbGauss)= ETA(1,1:nbGauss)
+         RW%ETA(1,1:nbGauss)= RW%ETA(1,1:nbGauss)
      &                   + GammaUk(1,i,1:nbGauss)*GammaUk(1,i,1:nbGauss)
      &                   + GammaUk(2,i,1:nbGauss)*GammaUk(2,i,1:nbGauss)
      &                   + GammaUk(3,i,1:nbGauss)*GammaUk(3,i,1:nbGauss)
 
          do k = 1, nbGauss
-            GRADETA(1:nbPhiU,i,k) = 
-     &      GRADETA(1:nbPhiU,i,k) +
+            RW%GRADETA(1:nbPhiU,i,k) = 
+     &      RW%GRADETA(1:nbPhiU,i,k) +
      &      GammaUk(i,1,k)*GradPhiU(1:nbPhiU,1,k) +
      &      GammaUk(i,2,k)*GradPhiU(1:nbPhiU,2,k) + 
      &      GammaUk(i,3,k)*GradPhiU(1:nbPhiU,3,k)
          enddo
       enddo
 
-! CALCUL DU RESIDU DE LA DERIVEE DE GATEAU DE LA DISSIPATION VISQUEUSE
+! CALCUL DU RW%RESIDU DE LA DERIVEE DE GATEAU DE LA DISSIPATION VISQUEUSE
       do n = 1,nbPhiU
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,1))
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,2))
-         call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,3))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,1))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,2))
+         call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,3))
 
          do k = 1, nbGauss
             do i = 1, 3
                CINDEX = (i-1)*nbPhiU + n 
-               VRESIDU(1:nbPhiT,i) = 
-     &         VRESIDU(1:nbPhiT,i) +
-     &         (2.0d0*dmuk(CINDEX,k)*ETA(1,k) +
-     &          4.0d0*muk(k)*GRADETA(n,i,k))  *
+               RW%VRESIDU(1:nbPhiT,i) = 
+     &         RW%VRESIDU(1:nbPhiT,i) +
+     &         (2.0d0*dmuk(CINDEX,k)*RW%ETA(1,k) +
+     &          4.0d0*muk(k)*RW%GRADETA(n,i,k))  *
      &          PhiT(1:nbPhiT,k)*weight(k)
             enddo
          enddo 
-         VRESIDU(1:nbPhiT,1:3) = VRESIDU(1:nbPhiT,1:3)*ABS(jac)
+         RW%VRESIDU(1:nbPhiT,1:3) = RW%VRESIDU(1:nbPhiT,1:3)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
          do i = 1, 3
             CINDEX = (i-1)*nbPhiU + n
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) - 
-     &      VRESIDU(1:nbPhiT,i)
+     &      RW%VRESIDU(1:nbPhiT,i)
          enddo
       enddo 
 
@@ -1450,17 +1530,18 @@
 !======================================================================!
       subroutine MassT
      &  (
-     &  ED, dTdt, PhiT, nbPhiT, rhoCvk, dt, nbGauss, weight, jac, 
+     &  RW, ED, dTdt, PhiT, nbPhiT, rhoCvk, invdt, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: dTdt
       double precision, dimension(:,:), intent(in)    :: PhiT
       integer, intent(in)                             :: nbPhiT
       double precision, dimension(:), intent(in)      :: rhoCvk
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -1477,22 +1558,20 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
       integer                                   :: TOffset      = 0
-      double precision                          :: invdt
 
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
-      invdt = 1.0d0/dt
 
 ! CONSTRUCTION dU TERME DE MASSE
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) =
-     &      RESIDU(1:nbPhiT) +
+            RW%RESIDU(1:nbPhiT) =
+     &      RW%RESIDU(1:nbPhiT) +
      &      rhoCvk(k)*PhiT(n,k)*weight(k)*PhiT(1:nbPhiT,k)
          enddo 
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
          CINDEX = TOffset + n
@@ -1503,13 +1582,13 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RESIDU(1:nbPhiT)*invdt
+     &      RW%RESIDU(1:nbPhiT)*invdt
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   RESIDU(1:nbPhiT)*dTdt(n)
+     &   RW%RESIDU(1:nbPhiT)*dTdt(n)
       enddo
 
       err = OK()
@@ -1520,11 +1599,12 @@
 !======================================================================!
       subroutine Force
      &  (
-     &  ED, PhiU, nbPhiU, Forcek, DForcek, nbGauss, weight, jac, 
+     &  RW, ED, PhiU, nbPhiU, Forcek, DForcek, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -1566,21 +1646,21 @@
       endif
 
 ! CONSTRUCTION dU TERME DE FORCE EXTERNE
-      RESIDU(1:3*nbPhiU) = 0.0d0
+      RW%RESIDU(1:3*nbPhiU) = 0.0d0
 
       do k = 1, nbGauss
          do i =1, 3
             FINDEX = (i-1)*nbPhiU + 1
             LINDEX = (i-1)*nbPhiU + nbPhiU
 
-            RESIDU(FINDEX:LINDEX) = 
-     &      RESIDU(FINDEX:LINDEX) +
+            RW%RESIDU(FINDEX:LINDEX) = 
+     &      RW%RESIDU(FINDEX:LINDEX) +
      &      Forcek(i,k)*weight(k)*PhiU(1:nbPhiU,k)
          enddo
       enddo
-      RESIDU(1:3*nbPhiU) = RESIDU(1:3*nbPhiU)*ABS(jac)
+      RW%RESIDU(1:3*nbPhiU) = RW%RESIDU(1:3*nbPhiU)*ABS(jac)
       elRHS(1:3*nbPhiU)  = elRHS(1:3*nbPhiU) 
-     &                   + RESIDU(1:3*nbPhiU)
+     &                   + RW%RESIDU(1:3*nbPhiU)
 
 !TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff)then 
@@ -1593,19 +1673,19 @@
             normInf = normInf + DNRMINF(nbGauss,DForcek(3,n,1:nbGauss))
 
             if(normInf > 0.0d0)then
-               RESIDU(1:3*nbPhiU) = 0.0d0
+               RW%RESIDU(1:3*nbPhiU) = 0.0d0
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX = i*nbPhiU
                   do k = 1, nbGauss
-                     RESIDU(FINDEX:LINDEX) = 
-     &               RESIDU(FINDEX:LINDEX) +
+                     RW%RESIDU(FINDEX:LINDEX) = 
+     &               RW%RESIDU(FINDEX:LINDEX) +
      &               DForcek(i,n,k)*PhiU(1:nbPhiU,k)*weight(k)
                   enddo 
                enddo 
-               RESIDU(1:3*nbPhiU)  = RESIDU(1:3*nbPhiU)*ABS(jac)
+               RW%RESIDU(1:3*nbPhiU)  = RW%RESIDU(1:3*nbPhiU)*ABS(jac)
                elMat(1:3*nbPhiU,n) = elMat(1:3*nbPhiU,n) 
-     &                             - RESIDU(1:3*nbPhiU)
+     &                             - RW%RESIDU(1:3*nbPhiU)
             endif
          enddo 
       endif 
@@ -1618,7 +1698,7 @@
 
 
 !----------------------------------------------------------------------!
-!                     RESIDUS DE STABILISATION                         !
+!                     RW%RESIDUS DE STABILISATION                         !
 !----------------------------------------------------------------------!
 
 
@@ -1627,12 +1707,13 @@
 !======================================================================!
       subroutine SUPGPress
      &  (
-     &  ED, A, PhiU, GradPhiU, nbPhiU, P, GradPhiP, nbPhiP, Uk,  GradPk, 
-     &  nu, nbGauss, weight, jac, elDim, buildMat, diff, elMat, 
+     &  RW, ED, A, PhiU, GradPhiU, nbPhiU, P, GradPhiP, nbPhiP, Uk,  
+     &  GradPk, nu, nbGauss, weight, jac, elDim, buildMat, diff, elMat, 
      &  elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: A
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -1670,30 +1751,30 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! CONSTRUCTION DU BLOC DE STABILISATION POUR TAU(U*GRAD)PHIU
+! CONSTRUCTION DU BLOC DE STABILISATION POUR RW%TAU(U*GRAD)PHIU
       do l = 1, nbPhiP
-         call DZEROS(3*nbPhiU, RESIDU(1:3*nbPhiU))
+         call DZEROS(3*nbPhiU, RW%RESIDU(1:3*nbPhiU))
 
          do k = 1, nbGauss
             do i = 1, 3
                FINDEX = (i-1)*nbPhiU + 1
                LINDEX = i*nbPhiU
-! RESIDU i
-               RESIDU(FINDEX:LINDEX) =
-     &         RESIDU(FINDEX:LINDEX) +
-     &         GradPhiP(l,i,k)*TAU(k)*ETA(1:nbPhiU,k)*weight(k)
+! RW%RESIDU i
+               RW%RESIDU(FINDEX:LINDEX) =
+     &         RW%RESIDU(FINDEX:LINDEX) +
+     &         GradPhiP(l,i,k)*RW%TAU(k)*RW%ETA(1:nbPhiU,k)*weight(k)
             enddo 
          enddo
-         RESIDU(1:3*nbPhiU) = 
-     &   RESIDU(1:3*nbPhiU)*ABS(jac)*A
+         RW%RESIDU(1:3*nbPhiU) = 
+     &   RW%RESIDU(1:3*nbPhiU)*ABS(jac)*A
 
          CINDEX = POffset + l
          FINDEX = 1
@@ -1702,45 +1783,45 @@
          if(buildMat) then
             elMat(FINDEX:LINDEX,CINDEX) =
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RESIDU(1:3*nbPhiU)
+     &      RW%RESIDU(1:3*nbPhiU)
          endif 
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:3*nbPhiU) * P(l)
+     &   RW%RESIDU(1:3*nbPhiU) * P(l)
       enddo 
 
 ! TERMES SUPPLEMENTAIRES POUR LA DERIVEE DE GATEAUX
       if(diff .and. buildMat)then
          do n = 1, nbPhiU
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 ! INTEGRATION
             do k = 1, nbGauss
-               tau = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
+               RW%TAU = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
 
                do i = 1, 3
                   do j = 1 ,3 
                      FINDEX = (j-1)*nbPhiU + 1
                      LINDEX = j*nbPhiU
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) +
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) +
      &               GradPk(j,k)*PhiU(n,k)*
      &               GradPhiU(1:nbPhiU,i,k)*
-     &               TAU(k)*weight(k)
+     &               RW%TAU(k)*weight(k)
                   enddo
                enddo 
             enddo
-            VRESIDU(1:3*nbPhiU,:) = 
-     &      VRESIDU(1:3*nbPhiU,:)*ABS(jac)*A
+            RW%VRESIDU(1:3*nbPhiU,:) = 
+     &      RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)*A
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
             do i = 1, 3
                CINDEX = (i-1)*nbPhiU + n
                elMat(1:3*nbPhiU, CINDEX) = 
      &         elMat(1:3*nbPhiU, CINDEX) +
-     &         VRESIDU(1:3*nbPhiU,i)
+     &         RW%VRESIDU(1:3*nbPhiU,i)
             enddo
          enddo
       endif
@@ -1753,15 +1834,16 @@
 !======================================================================!
       subroutine GLSDWPress
      &  (
-     &  ED, A, HesPhiU, nbPhiU, P, GradPhiP, nbPhiP, Uk, nu,  
+     &  RW, ED, A, HESETAU, nbPhiU, P, GradPhiP, nbPhiP, Uk, nu,  
      &  nbGauss, weight, jac, elDim, buildMat, diff, elMat, elRHS, 
      &  DWGLS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: A
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:), intent(in)      :: P
       double precision, dimension(:,:,:), intent(in)  :: GradPhiP
@@ -1792,46 +1874,46 @@
       POffset = getElVarOffset(ED,'P',err)
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss)=
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss)=
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
 ! LE TERME DE STABILISATION 
       do l = 1, nbPhiP 
-         call DZEROS(3*nbPhiU, RESIDU(1:3*nbPhiU))
+         call DZEROS(3*nbPhiU, RW%RESIDU(1:3*nbPhiU))
 
           do k = 1, nbGauss
             do i = 1, 3
                FINDEX = (i-1)*nbPhiU + 1
                LINDEX =     i*nbPhiU
 
-               RESIDU(FINDEX:LINDEX) = 
-     &         RESIDU(FINDEX:LINDEX) +
-     &         TAU(k)*nu*weight(k)*
+               RW%RESIDU(FINDEX:LINDEX) = 
+     &         RW%RESIDU(FINDEX:LINDEX) +
+     &         RW%TAU(k)*nu*weight(k)*
      &         (GradPhiP(l,1,k)*
-     &          HESETA(1:nbPhiU,1,i,k)+
+     &          RW%HESETA(1:nbPhiU,1,i,k)+
      &          GradPhiP(l,2,k)*
-     &          HESETA(1:nbPhiU,2,i,k)+
+     &          RW%HESETA(1:nbPhiU,2,i,k)+
      &          GradPhiP(l,3,k)*
-     &          HESETA(1:nbPhiU,3,i,k))
+     &          RW%HESETA(1:nbPhiU,3,i,k))
             enddo
          enddo 
-         RESIDU(1:3*nbPhiU) = 
-     &   RESIDU(1:3*nbPhiU)*ABS(jac)*A
+         RW%RESIDU(1:3*nbPhiU) = 
+     &   RW%RESIDU(1:3*nbPhiU)*ABS(jac)*A
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
          FINDEX = 1
@@ -1842,22 +1924,22 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) -
-     &         RESIDU(FINDEX:LINDEX)
+     &         RW%RESIDU(FINDEX:LINDEX)
             endif
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) +
-     &      RESIDU(FINDEX:LINDEX)*P(l)
+     &      RW%RESIDU(FINDEX:LINDEX)*P(l)
          else
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(FINDEX:LINDEX)
+     &         RW%RESIDU(FINDEX:LINDEX)
             endif
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) -
-     &      RESIDU(FINDEX:LINDEX)*P(l)
+     &      RW%RESIDU(FINDEX:LINDEX)*P(l)
          endif
       enddo
 
@@ -1869,11 +1951,12 @@
 !======================================================================!
       subroutine PSPGPress
      &  (
-     &  ED, A, P, GradPhiP, nbPhiP, Uk, nu, nbGauss, weight, jac, 
+     &  RW, ED, A, P, GradPhiP, nbPhiP, Uk, nu, nbGauss, weight, jac, 
      &  elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: P
@@ -1902,39 +1985,39 @@
 ! INITIALISATION
       POffset = getElVarOffset(ED,'P',err)
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! CONSTRUCTION DU BLOC DE STABILISATION POUR -TAU*GRAD(PHIP)
+! CONSTRUCTION DU BLOC DE STABILISATION POUR -RW%TAU*GRAD(PHIP)
       FINDEX = POffset + 1
       LINDEX = POffset + nbPhiP
       do l = 1, nbPhiP
-         call DZEROS(nbPhiP, RESIDU(1:nbPhiP))
+         call DZEROS(nbPhiP, RW%RESIDU(1:nbPhiP))
 
          do k = 1, nbGauss
-! RESIDU i
-            RESIDU(1:nbPhiP) =
-     &      RESIDU(1:nbPhiP) +
+! RW%RESIDU i
+            RW%RESIDU(1:nbPhiP) =
+     &      RW%RESIDU(1:nbPhiP) +
      &      (GradPhiP(l,1,k)*GradPhiP(1:nbPhiP,1,k) + 
      &       GradPhiP(l,2,k)*GradPhiP(1:nbPhiP,2,k) + 
      &       GradPhiP(l,3,k)*GradPhiP(1:nbPhiP,3,k))*
-     &       TAU(k)*weight(k) 
+     &       RW%TAU(k)*weight(k) 
          enddo
-         RESIDU(1:nbPhiP)=RESIDU(1:nbPhiP)*ABS(jac)*A
+         RW%RESIDU(1:nbPhiP)=RW%RESIDU(1:nbPhiP)*ABS(jac)*A
 
          CINDEX = POffset + l
 
          if(buildMat) then
             elMat(FINDEX:LINDEX,CINDEX) =
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      RESIDU(1:nbPhiP)
+     &      RW%RESIDU(1:nbPhiP)
          endif 
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) +
-     &   RESIDU(1:nbPhiP) * P(l)
+     &   RW%RESIDU(1:nbPhiP) * P(l)
       enddo 
 
       err = OK()
@@ -1945,11 +2028,12 @@
 !======================================================================!
       subroutine GradDivStab
      &  (
-     &  ED, A, U, GradPhiU, nbPhiU, Uk, nu, nbGauss, weight, jac,  
+     &  RW, ED, A, U, GradPhiU, nbPhiU, Uk, nu, nbGauss, weight, jac,  
      &  elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: U
@@ -1980,14 +2064,14 @@
 
 ! EVALUATION DE DELTA
       do k = 1, nbGauss
-         TAU(k) = evalDelta(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalDelta(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 ! CONSTRUCTION DU BLOC DE STABILISATION GRAD-DIV
       do n = 1, nbPhiU
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 ! INTEGRATION
          do k = 1, nbGauss
             do i = 1, 3
@@ -1995,15 +2079,15 @@
                   FINDEX = (j-1)*nbPhiU + 1
                   LINDEX = j*nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX,i) = 
-     &            VRESIDU(FINDEX:LINDEX,i) +
-     &            TAU(k)*GradPhiU(n,i,k)*
+                  RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &            RW%VRESIDU(FINDEX:LINDEX,i) +
+     &            RW%TAU(k)*GradPhiU(n,i,k)*
      &            GradPhiU(1:nbPhiU,j,k)*weight(k)
                enddo
             enddo 
          enddo 
-         VRESIDU(1:3*nbPhiU,:) = 
-     &   VRESIDU(1:3*nbPhiU,:)*ABS(jac)*A
+         RW%VRESIDU(1:3*nbPhiU,:) = 
+     &   RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)*A
 
          FINDEX = 1
          LINDEX = 3*nbPhiU
@@ -2013,12 +2097,12 @@
             if(buildMat)then
                elmat(FINDEX:LINDEX,CINDEX) = 
      &         elmat(FINDEX:LINDEX,CINDEX) +
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             endif 
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) -
-     &      VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &      RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
          enddo
       enddo 
 
@@ -2030,11 +2114,13 @@
 !======================================================================!
       subroutine SUPGConvectionU
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, rhok, nu, nbGauss,  
-     &  weight,jac, elDim, buildMat, diff, dU, elMat, elRHS, UNI, err
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, Uk, GradUk, rhok, nu,  
+     &  nbGauss, weight,jac, elDim, buildMat, diff, dU, elMat, elRHS, 
+     &  UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -2076,25 +2162,25 @@
 ! INITIALISATION
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! TERME DE STABILISATION AVEC TAU*(U.GRAD)PHIU
+! TERME DE STABILISATION AVEC RW%TAU*(U.GRAD)PHIU
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU,RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU,RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-! RESIDU
-            RESIDU(1:nbPhiU) = 
-     &      RESIDU(1:nbPhiU) +
-     &      ETA(n,k)*ETA(1:nbPhiU,k)*TAU(k)*weight(k)*rhok(k)
+! RW%RESIDU
+            RW%RESIDU(1:nbPhiU) = 
+     &      RW%RESIDU(1:nbPhiU) +
+     &      RW%ETA(n,k)*RW%ETA(1:nbPhiU,k)*RW%TAU(k)*weight(k)*rhok(k)
          enddo
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
          do i = 1, 3
@@ -2105,12 +2191,12 @@
             if(buildMat .and. .not. diff)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiU)
+     &         RW%RESIDU(1:nbPhiU)
             endif
 
             elRHS(FINDEX:LINDEX) =
      &      elRHS(FINDEX:LINDEX) -
-     &      RESIDU(1:nbPhiU)*U(CINDEX)
+     &      RW%RESIDU(1:nbPhiU)*U(CINDEX)
          enddo
       enddo
 
@@ -2118,9 +2204,9 @@
       if(buildMat .and. diff) then
          invdU = 1.0d0/dU
 
-! DERIVEE NUMERIQUE DU TERME AVEC TAU(U.GRAD)U
+! DERIVEE NUMERIQUE DU TERME AVEC RW%TAU(U.GRAD)U
          do n = 1, 3*nbPhiU
-            call DZEROS(3*nbPhiU,RESIDU(1:3*nbPhiU))
+            call DZEROS(3*nbPhiU,RW%RESIDU(1:3*nbPhiU))
             do k = 1, nbGauss
 ! VARIATION A DROITE DU GRADIENT
                call VectShiftNIGrad
@@ -2146,13 +2232,13 @@
      &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
-! RESIDU
+! RW%RESIDU
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX = i*nbPhiU
 
-                  RESIDU(FINDEX:LINDEX) = 
-     &            RESIDU(FINDEX:LINDEX) + 
+                  RW%RESIDU(FINDEX:LINDEX) = 
+     &            RW%RESIDU(FINDEX:LINDEX) + 
      &            ((UkpdUn(1)*GradUkpdUn(i,1) +
      &              UkpdUn(2)*GradUkpdUn(i,2) +
      &              UkpdUn(3)*GradUkpdUn(i,3)
@@ -2169,16 +2255,16 @@
      &              UkmdUn(2)*GradPhiU(1:nbPhiU,2,k) +
      &              UkmdUn(3)*GradPhiU(1:nbPhiU,3,k)
      &             ))*
-     &            TAU(k)*weight(k)*rhok(k)*0.5d0*invdU
+     &            RW%TAU(k)*weight(k)*rhok(k)*0.5d0*invdU
                enddo 
             enddo
-            RESIDU(1:3*nbPhiU) = 
-     &      RESIDU(1:3*nbPhiU)*ABS(jac)
+            RW%RESIDU(1:3*nbPhiU) = 
+     &      RW%RESIDU(1:3*nbPhiU)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
             elMat(1:3*nbPhiU,n) = 
      &      elMat(1:3*nbPhiU,n) +
-     &      RESIDU(1:3*nbPhiU)
+     &      RW%RESIDU(1:3*nbPhiU)
          enddo
       endif
 
@@ -2190,17 +2276,18 @@
 !======================================================================!
       subroutine GLSDWConvectionU
      &  (
-     &  ED, U, PhiU, GradPhiU, HesPhiU, nbPhiU, Uk, GradUk, rhok, nu,  
-     &  nbGauss, weight,jac, elDim, buildMat, diff, DWGLS, elMat, elRHS, 
-     &  err
+     &  RW, ED, U, PhiU, GradPhiU, HESETAU, nbPhiU, Uk, GradUk, rhok,   
+     &  nu, nbGauss, weight,jac, elDim, buildMat, diff, DWGLS, elMat,  
+     &  elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:,:,:), intent(in)  :: GradUk
@@ -2229,33 +2316,33 @@
 ! INITIALISATION
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 ! TERME DE STABILISATION
       do n = 1, nbPhiU 
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 
          do k = 1, nbGauss
 ! Aji
@@ -2264,15 +2351,15 @@
                   FINDEX = (j-1)*nbPhiU + 1
                   LINDEX =     j*nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX,i) = 
-     &            VRESIDU(FINDEX:LINDEX,i) +
-     &            TAU(k)*rhok(k)*nu*weight(k)*ETA(n,k)*
-     &            HESETA(1:nbPhiU,j,i,k)
+                  RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &            RW%VRESIDU(FINDEX:LINDEX,i) +
+     &            RW%TAU(k)*rhok(k)*nu*weight(k)*RW%ETA(n,k)*
+     &            RW%HESETA(1:nbPhiU,j,i,k)
                enddo
             enddo
          enddo 
-         VRESIDU(1:3*nbPhiU,1:3) = 
-     &   VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,1:3) = 
+     &   RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
          FINDEX = 1
@@ -2283,22 +2370,22 @@
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) -
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) +
-     &         VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
             else
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) +
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) -
-     &         VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
             endif
          enddo
       enddo
@@ -2306,9 +2393,9 @@
 ! TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff)then
          do n = 1, nbPhiU 
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 
             do k = 1, nbGauss
 ! Aji
@@ -2317,21 +2404,21 @@
                      FINDEX = (j-1)*nbPhiU + 1
                      LINDEX =     j*nbPhiU
 
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) +
-     &               TAU(k)*nu*rhok(k)*
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) +
+     &               RW%TAU(k)*nu*rhok(k)*
      &               weight(k)*PhiU(n,k)*
      &               (GradUk(1,i,k)*
-     &                HESETA(1:nbPhiU,j,1,k) +
+     &                RW%HESETA(1:nbPhiU,j,1,k) +
      &                GradUk(2,i,k)*
-     &                HESETA(1:nbPhiU,j,2,k) +
+     &                RW%HESETA(1:nbPhiU,j,2,k) +
      &                GradUk(3,i,k)*
-     &                HESETA(1:nbPhiU,j,3,k))
+     &                RW%HESETA(1:nbPhiU,j,3,k))
                   enddo
                enddo
             enddo 
-            VRESIDU(1:3*nbPhiU,1:3) = 
-     &      VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+            RW%VRESIDU(1:3*nbPhiU,1:3) = 
+     &      RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
             FINDEX = 1
@@ -2341,11 +2428,11 @@
                if(trim(DWGLS) == 'DW')then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) -
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                else
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) +
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                endif
             enddo
          enddo
@@ -2359,12 +2446,13 @@
 !======================================================================!
       subroutine PSPGConvectionU
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, GradUk, 
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, GradUk, 
      &  rhok, nu, nbGauss, weight,jac, elDim, buildMat, diff, dU, 
      &  elMat, elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -2410,27 +2498,28 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! TERME DE STABILISATION AVEC -TAU*(GRAD(PHIP))
+! TERME DE STABILISATION AVEC -RW%TAU*(GRAD(PHIP))
       do n = 1, nbPhiU
          do i = 1, 3
-            call DZEROS(nbPhiP,RESIDU(1:nbPhiP))
+            call DZEROS(nbPhiP,RW%RESIDU(1:nbPhiP))
 
             do k = 1, nbGauss
-! RESIDU
-               RESIDU(1:nbPhiP) = 
-     &         RESIDU(1:nbPhiP) + 
-     &         ETA(n,k)*GradPhiP(1:nbPhiU,i,k)*TAU(k)*weight(k)*rhok(k)
+! RW%RESIDU
+               RW%RESIDU(1:nbPhiP) = 
+     &         RW%RESIDU(1:nbPhiP) + 
+     &         RW%ETA(n,k)*GradPhiP(1:nbPhiU,i,k)*
+     &         RW%TAU(k)*weight(k)*rhok(k)
             enddo
-            RESIDU(1:nbPhiP) = 
-     &      RESIDU(1:nbPhiP)*ABS(jac)
+            RW%RESIDU(1:nbPhiP) = 
+     &      RW%RESIDU(1:nbPhiP)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
             CINDEX = (i-1)*nbPhiU + n
@@ -2440,12 +2529,12 @@
             if(buildMat .and. .not. diff)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) -
-     &         RESIDU(1:nbPhiP)
+     &         RW%RESIDU(1:nbPhiP)
             endif
 
             elRHS(FINDEX:LINDEX) =
      &      elRHS(FINDEX:LINDEX) +
-     &      RESIDU(1:nbPhiP)*U(CINDEX)
+     &      RW%RESIDU(1:nbPhiP)*U(CINDEX)
          enddo
       enddo
 
@@ -2454,9 +2543,9 @@
       if(buildMat .and. diff) then
          invdU = 1.0d0/dU
 
-! DERIVEE NUMERIQUE DU TERME AVEC -TAU(GRAD(P))
+! DERIVEE NUMERIQUE DU TERME AVEC -RW%TAU(GRAD(P))
          do n = 1, 3*nbPhiU
-            call DZEROS(nbPhiP,RESIDU(1:nbPhiP))
+            call DZEROS(nbPhiP,RW%RESIDU(1:nbPhiP))
 
             do k = 1, nbGauss
 ! VARIATION A DROITE DU GRADIENT
@@ -2483,10 +2572,10 @@
      &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
-! RESIDU
+! RW%RESIDU
                do i = 1, 3
-                  RESIDU(1:nbPhiP) = 
-     &            RESIDU(1:nbPhiP) + 
+                  RW%RESIDU(1:nbPhiP) = 
+     &            RW%RESIDU(1:nbPhiP) + 
      &            ((UkpdUn(1)*GradUkpdUn(i,1) +
      &              UkpdUn(2)*GradUkpdUn(i,2) +
      &              UkpdUn(3)*GradUkpdUn(i,3)
@@ -2495,11 +2584,11 @@
      &              UkmdUn(2)*GradUkmdUn(i,2) +
      &              UkmdUn(3)*GradUkmdUn(i,3)
      &             ))*GradPhiP(1:nbPhiP,i,k)*
-     &            TAU(k)*weight(k)*rhok(k)*0.5d0*invdU
+     &            RW%TAU(k)*weight(k)*rhok(k)*0.5d0*invdU
                enddo
             enddo
-            RESIDU(1:nbPhiP) = 
-     &      RESIDU(1:nbPhiP)*ABS(jac)
+            RW%RESIDU(1:nbPhiP) = 
+     &      RW%RESIDU(1:nbPhiP)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
             FINDEX = POffset + 1
@@ -2507,7 +2596,7 @@
 
             elMat(FINDEX:LINDEX,n) = 
      &      elMat(FINDEX:LINDEX,n) -
-     &      RESIDU(1:nbPhiP)
+     &      RW%RESIDU(1:nbPhiP)
          enddo
       endif
 
@@ -2519,17 +2608,18 @@
 !======================================================================!
       subroutine SUPGViscous
      &  (
-     &  ED, U, PhiU, GradPhiU, HesPhiU, nbPhiU, Uk, DivGammaUk, muk, 
+     &  RW, ED, U, PhiU, GradPhiU, HESETAU, nbPhiU, Uk, DivGammaUk, muk, 
      &  nu, nbGauss, weight,jac, elDim, buildMat, diff, elMat, elRHS, 
      &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:,:), intent(in)    :: DivGammaUk
@@ -2558,33 +2648,33 @@
 
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! TERME DE STABILISATION AVEC TAU*(U.GRAD)PHIU
+! TERME DE STABILISATION AVEC RW%TAU*(U.GRAD)PHIU
       do n = 1, nbPhiU
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 
          do k = 1, nbGauss
 ! Aji
@@ -2593,15 +2683,15 @@
                   FINDEX = (j-1)*nbPhiU + 1
                   LINDEX =     j*nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX,i) = 
-     &            VRESIDU(FINDEX:LINDEX,i) +
-     &            TAU(k)*muk(k)*weight(k)*
-     &            HESETA(n,j,i,k)*ETA(1:nbPhiU,k)
+                  RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &            RW%VRESIDU(FINDEX:LINDEX,i) +
+     &            RW%TAU(k)*muk(k)*weight(k)*
+     &            RW%HESETA(n,j,i,k)*RW%ETA(1:nbPhiU,k)
                enddo
             enddo
          enddo
-         VRESIDU(1:3*nbPhiU,1:3) = 
-     &   VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,1:3) = 
+     &   RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
          FINDEX = 1
          LINDEX = 3*nbPhiU
@@ -2611,21 +2701,21 @@
             if(buildMat) then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) - 
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             endif 
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) + 
-     &      VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &      RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
         enddo
       enddo
 
 ! TERME A AJOUTER POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff) then
          do n = 1, nbPhiU
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 ! Aji
             do k = 1, nbGauss
                do i = 1, 3
@@ -2633,16 +2723,16 @@
                      FINDEX = (j-1)*nbPhiU + 1
                      LINDEX = j*nbPhiU
 
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) +
-     &               2.0d0*TAU(k)*weight(k)*
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) +
+     &               2.0d0*RW%TAU(k)*weight(k)*
      &               muk(k)*DivGammaUk(j,k)*
      &               PhiU(n,k)*GradPhiU(1:nbPhiU,i,k)
                   enddo
                enddo
             enddo 
-            VRESIDU(1:3*nbPhiU,:) = 
-     &      VRESIDU(1:3*nbPhiU,:)*ABS(jac)
+            RW%VRESIDU(1:3*nbPhiU,:) = 
+     &      RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)
 
             FINDEX = 1
             LINDEX = 3*nbPhiU
@@ -2651,7 +2741,7 @@
                CINDEX = (i-1)*nbPhiU + n
                elmat(FINDEX:LINDEX,CINDEX) = 
      &         elmat(FINDEX:LINDEX,CINDEX) -
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             enddo 
          enddo 
       endif
@@ -2664,11 +2754,12 @@
 !======================================================================!
       subroutine SUPGCoriolis
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, Uk, Omega, rhok, nu, nbGauss, 
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, Uk, Omega, rhok, nu, nbGauss, 
      &  weight, jac, elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -2705,25 +2796,25 @@
       
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
       
 
 ! CONSTRUCTION DU TERME DE CORIOLIS
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU, RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU, RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiU) =
-     &      RESIDU(1:nbPhiU) +
-     &      rhok(k)*PhiU(n,k)*ETA(1:nbPhiU,k)*weight(k)
+            RW%RESIDU(1:nbPhiU) =
+     &      RW%RESIDU(1:nbPhiU) +
+     &      rhok(k)*PhiU(n,k)*RW%ETA(1:nbPhiU,k)*weight(k)
          enddo 
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -2732,39 +2823,39 @@
             LINDEX = nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(3)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)
 
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(2)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)
 
             CINDEX = nbPhiU + n
             FINDEX = 1
             LINDEX = nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(3)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)
 
             FINDEX = 2*nbPhiU + 1
             LINDEX = 2*nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(1)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)
 
             CINDEX = 2*nbPhiU + n
             FINDEX = 1
             LINDEX = nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      2.0d0*Omega(2)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)
 
             FINDEX = nbPhiU + 1
             LINDEX = nbPhiU + nbPhiU
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) -
-     &      2.0d0*Omega(1)*RESIDU(1:nbPhiU)
+     &      2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -2773,82 +2864,82 @@
          LINDEX = nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(3)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
          FINDEX = 2*nbPhiU + 1
          LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(2)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
          CINDEX = nbPhiU + n
          FINDEX = 1
          LINDEX = nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(3)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(3)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
          FINDEX = 2*nbPhiU + 1
          LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(1)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
          CINDEX = 2*nbPhiU + n
          FINDEX = 1
          LINDEX = nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   2.0d0*Omega(2)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(2)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
 
          FINDEX = 2*nbPhiU + 1
          LINDEX = 2*nbPhiU + nbPhiU
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) + 
-     &   2.0d0*Omega(1)*RESIDU(1:nbPhiU)*U(CINDEX)
+     &   2.0d0*Omega(1)*RW%RESIDU(1:nbPhiU)*U(CINDEX)
       enddo 
       
 ! TERMES SUPPLEMENTAIRES POUR LA DERIVEE DE GATEAUX
       if(diff .and. buildMat)then
-         ETA(1,1:nbGAuss) = 
+         RW%ETA(1,1:nbGAuss) = 
      &   -2.0d0*(omega(2)*Uk(3,1:nbGauss) - omega(3)*Uk(2,1:nbGauss))
      
-         ETA(1,1:nbGAuss) = 
+         RW%ETA(1,1:nbGAuss) = 
      &   -2.0d0*(-omega(1)*Uk(3,1:nbGauss) + omega(3)*Uk(1,1:nbGauss))
      
-         ETA(1,1:nbGAuss) = 
+         RW%ETA(1,1:nbGAuss) = 
      &   -2.0d0*(omega(1)*Uk(2,1:nbGauss) - omega(2)*Uk(1,1:nbGauss))
          
          
          do n = 1, nbPhiU
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 ! INTEGRATION
             do k = 1, nbGauss
-               tau = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
+               RW%TAU = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
 
                do i = 1, 3
                   do j = 1 ,3 
                      FINDEX = (j-1)*nbPhiU + 1
                      LINDEX = j*nbPhiU
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) +
-     &               ETA(j,k)*PhiU(n,k)*
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) +
+     &               RW%ETA(j,k)*PhiU(n,k)*
      &               GradPhiU(1:nbPhiU,i,k)*
-     &               TAU(k)*weight(k)
+     &               RW%TAU(k)*weight(k)
                   enddo
                enddo 
             enddo
-            VRESIDU(1:3*nbPhiU,:) = 
-     &      VRESIDU(1:3*nbPhiU,:)*ABS(jac)
+            RW%VRESIDU(1:3*nbPhiU,:) = 
+     &      RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
             do i = 1, 3
                CINDEX = (i-1)*nbPhiU + n
                elMat(1:3*nbPhiU, CINDEX) = 
      &         elMat(1:3*nbPhiU, CINDEX) +
-     &         VRESIDU(1:3*nbPhiU,i)
+     &         RW%VRESIDU(1:3*nbPhiU,i)
             enddo
          enddo
       endif      
@@ -2861,12 +2952,13 @@
 !======================================================================!
       subroutine PSPGCoriolis
      &  (
-     &  ED, U, PhiU, GradPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, Omega, 
+     &  RW, ED, U, PhiU, GradPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, Omega, 
      &  rhok, nu, nbGauss, weight, jac, elDim, buildMat, diff, elMat, 
      &  elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -2908,33 +3000,33 @@
 ! INITIALISATION
       POffset = getElVarOffset(ED,'P',err)
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! CONSTRUCTION DU TERME AVEC -TAU*GRAP(PHIP)
+! CONSTRUCTION DU TERME AVEC -RW%TAU*GRAP(PHIP)
 ! TERME DE STABILISATION
       do n = 1, nbPhiU 
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,1))
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,2))
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,3))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,1))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,2))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,3))
 
          do k = 1, nbGauss
-            VRESIDU(1:nbPhiP,1) = 
+            RW%VRESIDU(1:nbPhiP,1) = 
      &      -2.0d0*(omega(3)*GradPhiP(2,1:nbPhiP) - 
      &              omega(2)*GradPhiP(3,1:nbPhiP))*rhok(k)*PhiU(n,k)
      
-            VRESIDU(1:nbPhiP,2) = 
+            RW%VRESIDU(1:nbPhiP,2) = 
      &      -2.0d0*(omega(3)*GradPhiP(1,1:nbPhiP) - 
      &              omega(1)*GradPhiP(3,1:nbPhiP))*rhok(k)*PhiU(n,k)
      
-            VRESIDU(1:nbPhiP,3) = 
+            RW%VRESIDU(1:nbPhiP,3) = 
      &      -2.0d0*(omega(2)*GradPhiP(3,1:nbPhiP) - 
      &              omega(3)*GradPhiP(2,1:nbPhiP))*rhok(k)*PhiU(n,k)
          enddo       
-         VRESIDU(1:nbPhiP,1:3) = 
-     &   VRESIDU(1:nbPhiP,1:3)*ABS(jac)
+         RW%VRESIDU(1:nbPhiP,1:3) = 
+     &   RW%VRESIDU(1:nbPhiP,1:3)*ABS(jac)
 
          FINDEX = POffset + 1
          LINDEX = POffset + nbPhiP
@@ -2944,12 +3036,12 @@
             if(buildMat) then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) + 
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             endif 
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) - 
-     &      VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &      RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
          enddo                 
       enddo
       err = OK()
@@ -2960,14 +3052,15 @@
 !======================================================================!
       subroutine GLSDWViscous
      &  (
-     &  ED, U, HesPhiU, nbPhiU, Uk, muk, nu, nbGauss, weight,jac, 
+     &  RW, ED, U, HESETAU, nbPhiU, Uk, muk, nu, nbGauss, weight, jac, 
      &  elDim, buildMat, diff, DWGLS, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:), intent(in)      :: muk
@@ -2996,55 +3089,55 @@
 
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
 ! TERME DE STABILISATION
       do n = 1, nbPhiU 
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 
          do k = 1, nbGauss
-            tau = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+            RW%TAU = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
 ! Aji
             do i = 1, 3
                do j = 1, 3
                   FINDEX = (j-1)*nbPhiU + 1
                   LINDEX =     j*nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX,i) = 
-     &            VRESIDU(FINDEX:LINDEX,i) +
-     &            TAU(k)*muk(k)*nu*weight(k)*
-     &            (HESETA(n,1,i,k)*
-     &             HESETA(1:nbPhiU,1,j,k)+
-     &             HESETA(n,2,i,k)*
-     &             HESETA(1:nbPhiU,2,j,k)+
-     &             HESETA(n,3,i,k)*
-     &             HESETA(1:nbPhiU,3,j,k))
+                  RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &            RW%VRESIDU(FINDEX:LINDEX,i) +
+     &            RW%TAU(k)*muk(k)*nu*weight(k)*
+     &            (RW%HESETA(n,1,i,k)*
+     &             RW%HESETA(1:nbPhiU,1,j,k)+
+     &             RW%HESETA(n,2,i,k)*
+     &             RW%HESETA(1:nbPhiU,2,j,k)+
+     &             RW%HESETA(n,3,i,k)*
+     &             RW%HESETA(1:nbPhiU,3,j,k))
                enddo
             enddo
          enddo 
-         VRESIDU(1:3*nbPhiU,:) = 
-     &   VRESIDU(1:3*nbPhiU,:)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,:) = 
+     &   RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
-! ATTENTION : IL N'Y A PAS D'ERREUR DE SIGNES. CE TERME ETANT NEGATIF,
+! ATTENTION : IL N'Y A PAS D'ERREUR DE SIGNES. CE TERME RW%ETANT NEGATIF,
 !             IL FAUT DONC INVERSE LE SIGNE. 
 !             I.E. GLS DEVIENT + ET DW DEVIENT -
          FINDEX = 1
@@ -3055,22 +3148,22 @@
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) +
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) -
-     &         VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
             else
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) -
-     &            VRESIDU(FINDEX:LINDEX,i)
+     &            RW%VRESIDU(FINDEX:LINDEX,i)
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) +
-     &         VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
             endif
          enddo
       enddo
@@ -3083,14 +3176,15 @@
 !======================================================================!
       subroutine PSPGViscous
      &  (
-     &  ED, U, HesPhiU, nbPhiU, GradPhiP, nbPhiP, Uk, muk, nu,  
+     &  RW, ED, U, HESETAU, nbPhiU, GradPhiP, nbPhiP, Uk, muk, nu,  
      &  nbGauss, weight,jac, elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiP
       integer, intent(in)                             :: nbPhiP
@@ -3120,47 +3214,47 @@
       POffset = getElVarOffset(ED,'P',err)
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
-! TERME DE STABILISATION AVEC -TAU*GRAD(PHIP)
+! TERME DE STABILISATION AVEC -RW%TAU*GRAD(PHIP)
       do n = 1, nbPhiU
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,1))
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,2))
-         call DZEROS(nbPhiP, VRESIDU(1:nbPhiP,3))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,1))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,2))
+         call DZEROS(nbPhiP, RW%VRESIDU(1:nbPhiP,3))
 
          do k = 1, nbGauss
-            tau = evalTau(Uk(1:3,k), elDim, 2.0d0*nu, err)
+            RW%TAU = evalTau(Uk(1:3,k), elDim, 2.0d0*nu, err)
 ! Bi
             do i = 1, 3
-               VRESIDU(1:nbPhiP,i) = 
-     &         VRESIDU(1:nbPhiP,i) +
-     &         (HESETA(n,i,1,k)*
+               RW%VRESIDU(1:nbPhiP,i) = 
+     &         RW%VRESIDU(1:nbPhiP,i) +
+     &         (RW%HESETA(n,i,1,k)*
      &          GradPhiP(1:nbPhiP,1,k) +
-     &          HESETA(n,i,2,k)*
+     &          RW%HESETA(n,i,2,k)*
      &          GradPhiP(1:nbPhiP,2,k) +
-     &          HESETA(n,i,3,k)*
+     &          RW%HESETA(n,i,3,k)*
      &          GradPhiP(1:nbPhiP,3,k))*
-     &          TAU(k)*muk(k)*weight(k)
+     &          RW%TAU(k)*muk(k)*weight(k)
             enddo
          enddo
-         VRESIDU(1:nbPhiP,1:3) = 
-     &   VRESIDU(1:nbPhiP,1:3)*ABS(jac)
+         RW%VRESIDU(1:nbPhiP,1:3) = 
+     &   RW%VRESIDU(1:nbPhiP,1:3)*ABS(jac)
 
          FINDEX = POffset + 1
          LINDEX = POffset + nbPhiP
@@ -3170,12 +3264,12 @@
             if(buildMat) then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) + 
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             endif 
 
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) - 
-     &      VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
+     &      RW%VRESIDU(FINDEX:LINDEX,i)*U(CINDEX)
          enddo
       enddo
 
@@ -3187,12 +3281,13 @@
 !======================================================================!
       subroutine SUPGMassU
      &  (
-     &  ED, U, dUdt, PhiU, GradPhiU, nbPhiU, Uk, dUkdt, rhok, nu,   
-     &  nbGauss,weight, jac, elDim, buildMat, diff, dt, elMat, elRHS, 
+     &  RW, ED, U, dUdt, PhiU, GradPhiU, nbPhiU, Uk, dUkdt, rhok, nu,   
+     &  nbGauss,weight, jac, elDim, buildMat, diff, invdt, elMat, elRHS, 
      &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: U
       double precision, dimension(:), intent(in)      :: dUdt
@@ -3209,7 +3304,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
       integer, intent(out)                            :: err
@@ -3223,31 +3318,26 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
 
-      double precision                          :: invdt        = 0.0d0
-
-! INITIALISATION
-      invdt = 1.0d0/dt
-
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
 
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
       enddo 
 
-! TERME STABILISATION AVEC TAU(U.GRAD)U
+! TERME STABILISATION AVEC RW%TAU(U.GRAD)U
       do n = 1, nbPhiU
-         call DZEROS(nbPhiU, RESIDU(1:nbPhiU))
+         call DZEROS(nbPhiU, RW%RESIDU(1:nbPhiU))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiU) =
-     &      RESIDU(1:nbPhiU) +
-     &      PhiU(n,k)*TAU(k)*rhok(k)*weight(k)*ETA(1:nbPhiU,k)
+            RW%RESIDU(1:nbPhiU) =
+     &      RW%RESIDU(1:nbPhiU) +
+     &      PhiU(n,k)*RW%TAU(k)*rhok(k)*weight(k)*RW%ETA(1:nbPhiU,k)
          enddo 
-         RESIDU(1:nbPhiU)=RESIDU(1:nbPhiU)*ABS(jac)
+         RW%RESIDU(1:nbPhiU)=RW%RESIDU(1:nbPhiU)*ABS(jac)
 
          do i = 1, 3
             CINDEX = (i-1)*nbPhiU + n
@@ -3258,39 +3348,39 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiU)*invdt
+     &         RW%RESIDU(1:nbPhiU)*invdt
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) - 
-     &      RESIDU(1:nbPhiU)*dUdt(CINDEX)
+     &      RW%RESIDU(1:nbPhiU)*dUdt(CINDEX)
          enddo
       enddo 
 
 ! TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff) then
-! DERIVEE NUMERIQUE DU TERME AVEC TAU(U.GRAD)U
+! DERIVEE NUMERIQUE DU TERME AVEC RW%TAU(U.GRAD)U
          do n = 1, nbPhiU
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,3))
 
             do k = 1, nbGauss
-! RESIDU
+! RW%RESIDU
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX = i*nbPhiU
                   do j =1, 3
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) + 
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) + 
      &               DUkDt(i,k)*PhiU(n,k)*
-     &               GradPhiU(1:nbPhiU,j,k)*TAU(k)*weight(k)*rhok(k)
+     &               GradPhiU(1:nbPhiU,j,k)*RW%TAU(k)*weight(k)*rhok(k)
                   enddo 
                enddo 
             enddo
-            VRESIDU(1:3*nbPhiU,1:3) = 
-     &      VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+            RW%VRESIDU(1:3*nbPhiU,1:3) = 
+     &      RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
 ! AJOUT DANS LE SYSTEME ELEMENTAIRE
             FINDEX = 1
@@ -3299,7 +3389,7 @@
                CINDEX = (i-1)*nbPhiU + n
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         VRESIDU(FINDEX:LINDEX,i)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)
             enddo
          enddo
       endif
@@ -3312,15 +3402,17 @@
 !======================================================================!
       subroutine GLSDWMassU
      &  (
-     &  ED, dUdt, PhiU, HesPhiU, nbPhiU, Uk, rhok, nu, nbGauss, weight, 
-     &  jac, elDim, buildMat, diff, dt, DWGLS, elMat, elRHS, err
+     &  RW, ED, dUdt, PhiU, HESETAU, nbPhiU, Uk, rhok, nu, nbGauss, 
+     &  weight, jac, elDim, buildMat, diff, invdt, DWGLS, elMat, elRHS, 
+     &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: dUdt
       double precision, dimension(:,:), intent(in)    :: PhiU
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:), intent(in)      :: rhok
@@ -3331,7 +3423,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       character(len=*), intent(in)                    :: DWGLS
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
@@ -3346,35 +3438,30 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
 
-      double precision                          :: invdt        = 0.0d0
-
-! INITIALISATION
-      invdt = 1.0d0/dt
-
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
 ! TERME DE STABILISATION
       do n = 1, nbPhiU 
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,1))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,2))
-         call DZEROS(3*nbPhiU, VRESIDU(1:3*nbPhiU,3))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,1))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,2))
+         call DZEROS(3*nbPhiU, RW%VRESIDU(1:3*nbPhiU,3))
 
          do k = 1, nbGauss
 ! Aji
@@ -3383,18 +3470,18 @@
                   FINDEX = (j-1)*nbPhiU + 1
                   LINDEX =     j*nbPhiU
 
-                  VRESIDU(FINDEX:LINDEX,i) = 
-     &            VRESIDU(FINDEX:LINDEX,i) +
-     &            TAU(k)*rhok(k)*nu*weight(k)*
-     &            PhiU(n,k)*HESETA(1:nbPhiU,i,j,k)
+                  RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &            RW%VRESIDU(FINDEX:LINDEX,i) +
+     &            RW%TAU(k)*rhok(k)*nu*weight(k)*
+     &            PhiU(n,k)*RW%HESETA(1:nbPhiU,i,j,k)
                enddo
             enddo
          enddo 
-         VRESIDU(1:3*nbPhiU,1:3) = 
-     &   VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
+         RW%VRESIDU(1:3*nbPhiU,1:3) = 
+     &   RW%VRESIDU(1:3*nbPhiU,1:3)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
-! ATTENTION : IL N'Y A PAS D'ERREUR DE SIGNES. CE TERME ETANT NEGATIF,
+! ATTENTION : IL N'Y A PAS D'ERREUR DE SIGNES. CE TERME RW%ETANT NEGATIF,
 !             IL FAUT DONC INVERSE LE SIGNE. 
 !             I.E. GLS DEVIENT + ET DW DEVIENT -
          FINDEX = 1
@@ -3405,22 +3492,22 @@
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) -
-     &            VRESIDU(FINDEX:LINDEX,i)*invdt
+     &            RW%VRESIDU(FINDEX:LINDEX,i)*invdt
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) +
-     &         VRESIDU(FINDEX:LINDEX,i)*DUDT(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*DUDT(CINDEX)
             else
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) +
-     &            VRESIDU(FINDEX:LINDEX,i)*invdt
+     &            RW%VRESIDU(FINDEX:LINDEX,i)*invdt
                endif
 
                elRHS(FINDEX:LINDEX) = 
      &         elRHS(FINDEX:LINDEX) -
-     &         VRESIDU(FINDEX:LINDEX,i)*DUDT(CINDEX)
+     &         RW%VRESIDU(FINDEX:LINDEX,i)*DUDT(CINDEX)
             endif
          enddo
       enddo
@@ -3433,12 +3520,13 @@
 !======================================================================!
       subroutine PSPGMassU
      &  (
-     &  ED, dUdt, PhiU, nbPhiU, GradPhiP, nbPhiP, Uk, rhok, nu,  
-     &  nbGauss, weight, jac, elDim, buildMat, diff, dt, elMat, elRHS, 
-     &  err
+     &  RW, ED, dUdt, PhiU, nbPhiU, GradPhiP, nbPhiP, Uk, rhok, nu,  
+     &  nbGauss, weight, jac, elDim, buildMat, diff, invdt, elMat,  
+     &  elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:), intent(in)      :: dUdt
       double precision, dimension(:,:), intent(in)    :: PhiU
@@ -3454,7 +3542,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
       integer, intent(out)                            :: err
@@ -3468,31 +3556,28 @@
       integer                                   :: CINDEX       = 0
       integer                                   :: POffset      = 0
 
-      double precision                          :: invdt        = 0.0d0
-
 ! INITIALISATION
       POffset = getElVarOffset(ED,'P',err)
-      invdt = 1.0d0/dt
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
-! TERME STABILISATION AVEC -TAU*GRAD(P)
+! TERME STABILISATION AVEC -RW%TAU*GRAD(P)
       do n = 1, nbPhiU
          do i = 1, 3
-            call DZEROS(nbPhiP, RESIDU(1:nbPhiP))
+            call DZEROS(nbPhiP, RW%RESIDU(1:nbPhiP))
 
             do k = 1, nbGauss
-               tau = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+               RW%TAU = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
 
-               RESIDU(1:nbPhiP) =
-     &         RESIDU(1:nbPhiP) +
-     &         PhiU(n,k)*TAU(k)*rhok(k)*weight(k)*GradPhiP(:,i,k)
+               RW%RESIDU(1:nbPhiP) =
+     &         RW%RESIDU(1:nbPhiP) +
+     &         PhiU(n,k)*RW%TAU(k)*rhok(k)*weight(k)*GradPhiP(:,i,k)
             enddo 
-            RESIDU(1:nbPhiP) = 
-     &      RESIDU(1:nbPhiP)*ABS(jac)
+            RW%RESIDU(1:nbPhiP) = 
+     &      RW%RESIDU(1:nbPhiP)*ABS(jac)
 
             CINDEX = (i-1)*nbPhiU + n
             FINDEX = POffset + 1
@@ -3502,13 +3587,13 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) -
-     &         RESIDU(1:nbPhiP)*invdt
+     &         RW%RESIDU(1:nbPhiP)*invdt
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
             elRHS(FINDEX:LINDEX) = 
      &      elRHS(FINDEX:LINDEX) + 
-     &      RESIDU(1:nbPhiP)*dUdt(CINDEX)
+     &      RW%RESIDU(1:nbPhiP)*dUdt(CINDEX)
          enddo
       enddo 
 
@@ -3520,11 +3605,12 @@
 !======================================================================!
       subroutine SUPGForce
      &  (
-     &  ED, PhiU, GradPhiU, nbPhiU, Forcek, DForcek, Uk, nu,  
+     &  RW, ED, PhiU, GradPhiU, nbPhiU, Forcek, DForcek, Uk, nu,  
      &  nbGauss, weight, jac, elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
@@ -3574,54 +3660,54 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
+         RW%ETA(1:nbPhiU,k) = Uk(1,k)*GradPhiU(1:nbPhiU,1,k) 
      &                   + Uk(2,k)*GradPhiU(1:nbPhiU,2,k)
      &                   + Uk(3,k)*GradPhiU(1:nbPhiU,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
-! CONSTRUCTION DU TERME AVEC TAU*(U.GRAD)PHIU
-      RESIDU(1:3*nbPhiU) = 0.0d0
+! CONSTRUCTION DU TERME AVEC RW%TAU*(U.GRAD)PHIU
+      RW%RESIDU(1:3*nbPhiU) = 0.0d0
       do k = 1, nbGauss
-         tau = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
          do i =1, 3
             FINDEX = (i-1)*nbPhiU + 1
             LINDEX = i*nbPhiU
 
-            RESIDU(FINDEX:LINDEX) = 
-     &      RESIDU(FINDEX:LINDEX) +
-     &      TAU(k)*Forcek(i,k)*ETA(1:nbPhiU,k)*weight(k)
+            RW%RESIDU(FINDEX:LINDEX) = 
+     &      RW%RESIDU(FINDEX:LINDEX) +
+     &      RW%TAU(k)*Forcek(i,k)*RW%ETA(1:nbPhiU,k)*weight(k)
          enddo
       enddo
-      RESIDU(1:3*nbPhiU) = RESIDU(1:3*nbPhiU)*ABS(jac)
-      elRHS(1:3*nbPhiU)  = elRHS(1:3*nbPhiU) + RESIDU(1:3*nbPhiU)
+      RW%RESIDU(1:3*nbPhiU) = RW%RESIDU(1:3*nbPhiU)*ABS(jac)
+      elRHS(1:3*nbPhiU)  = elRHS(1:3*nbPhiU) + RW%RESIDU(1:3*nbPhiU)
 
 
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff)then
 ! PREMIERE PARTIE
           do n = 1, nbPhiU
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,1))
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,2))
-            call DZEROS(3*nbPhiU,VRESIDU(1:3*nbPhiU,3))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,1))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,2))
+            call DZEROS(3*nbPhiU,RW%VRESIDU(1:3*nbPhiU,3))
             do k = 1, nbGauss
-               tau = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
+               RW%TAU = evalTau(Uk(:,k), elDim, 2.0d0*nu,err)
                do i = 1, 3
                   do j = 1, 3
                      FINDEX = (j-1)*nbPhiU + 1
                      LINDEX = j*nbPhiU
-                     VRESIDU(FINDEX:LINDEX,i) = 
-     &               VRESIDU(FINDEX:LINDEX,i) +
-     &               TAU(k)*weight(k)*Forcek(j,k)*
+                     RW%VRESIDU(FINDEX:LINDEX,i) = 
+     &               RW%VRESIDU(FINDEX:LINDEX,i) +
+     &               RW%TAU(k)*weight(k)*Forcek(j,k)*
      &               PhiU(n,k)*GradPhiU(1:nbPhiU,i,k)
                   enddo
                enddo
             enddo
-            VRESIDU(1:3*nbPhiU,:) = 
-     &      VRESIDU(1:3*nbPhiU,:)*ABS(jac)
+            RW%VRESIDU(1:3*nbPhiU,:) = 
+     &      RW%VRESIDU(1:3*nbPhiU,:)*ABS(jac)
 
             FINDEX = 1
             LINDEX = 3*nbPhiU
@@ -3629,7 +3715,7 @@
                CINDEX = (i-1)*nbPhiU + n
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) -
-     &         VRESIDU(1:3*nbPhiU,i)
+     &         RW%VRESIDU(1:3*nbPhiU,i)
             enddo
          enddo
 
@@ -3643,19 +3729,20 @@
             normInf = normInf + DNRMINF(nbGauss,DForcek(3,n,1:nbGauss))
 
             if(normInf > 0.0d0)then
-               RESIDU(1:3*nbPhiU) = 0.0d0
+               RW%RESIDU(1:3*nbPhiU) = 0.0d0
                do i = 1,3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX = i*nbPhiU
                   do k = 1, nbGauss
-                     RESIDU(FINDEX:LINDEX) = 
-     &               RESIDU(FINDEX:LINDEX) +
-     &               TAU(k)*DForcek(i,n,k)*ETA(1:nbPhiU,k)*weight(k)
+                     RW%RESIDU(FINDEX:LINDEX) = 
+     &               RW%RESIDU(FINDEX:LINDEX) +
+     &               RW%TAU(k)*DForcek(i,n,k)*
+     &               RW%ETA(1:nbPhiU,k)*weight(k)
                   enddo 
                enddo 
-               RESIDU(1:3*nbPhiU)  = RESIDU(1:3*nbPhiU)*ABS(jac)
+               RW%RESIDU(1:3*nbPhiU)  = RW%RESIDU(1:3*nbPhiU)*ABS(jac)
                elMat(1:3*nbPhiU,n) = elMat(1:3*nbPhiU,n) 
-     &                             - RESIDU(1:3*nbPhiU)
+     &                             - RW%RESIDU(1:3*nbPhiU)
             endif
          enddo 
       endif
@@ -3668,13 +3755,14 @@
 !======================================================================!
       subroutine GLSDWForce
      &  (
-     &  ED, HesPhiU, nbPhiU, Forcek, DForcek, Uk, nu, nbGauss, 
+     &  RW, ED, HESETAU, nbPhiU, Forcek, DForcek, Uk, nu, nbGauss, 
      &  weight, jac, elDim, buildMat, diff, GLSDW,  elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiU
+      double precision, dimension(:,:,:,:), intent(in):: HESETAU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:,:), intent(in)    :: Forcek
       double precision, dimension(:,:,:), intent(in)  :: DForcek
@@ -3719,40 +3807,40 @@
       endif
 
 ! PREPARATION DE DivGradPhiU
-      HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
-     & HesPhiU(1:nbPhiU,1:3,1:3,1:nbGauss)
+      RW%HESETA(1:nbPhiU,1:3,1:3,1:nbGauss) = 
+     & HESETAU(1:nbPhiU,1:3,1:3,1:nbGauss)
 
-      ETA(1:nbPhiU,1:nbGauss) = HESETA(1:nbPhiU,1,1,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,2,2,1:nbGauss)
-     &                        + HESETA(1:nbPhiU,3,3,1:nbGauss)
+      RW%ETA(1:nbPhiU,1:nbGauss) = RW%HESETA(1:nbPhiU,1,1,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,2,2,1:nbGauss)
+     &                        + RW%HESETA(1:nbPhiU,3,3,1:nbGauss)
 
       do i = 1, 3
-         HESETA(1:nbPhiU,i,i,1:nbGauss) = HESETA(1:nbPhiU,i,i,1:nbGauss) 
-     &                                  + ETA(1:nbPhiU,1:nbGauss)
+         RW%HESETA(1:nbPhiU,i,i,1:nbGauss) = 
+     &   RW%HESETA(1:nbPhiU,i,i,1:nbGauss) + RW%ETA(1:nbPhiU,1:nbGauss)
       enddo
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 ! TERME DE STABILISATION
-      call DZEROS(3*nbPhiU, RESIDU(1:3*nbPhiU))
+      call DZEROS(3*nbPhiU, RW%RESIDU(1:3*nbPhiU))
       do k = 1, nbGauss
 ! RHSi
          do i = 1, 3
             FINDEX = (i-1)*nbPhiU + 1
             LINDEX =     i*nbPhiU
 
-            RESIDU(FINDEX:LINDEX) = 
-     &      RESIDU(FINDEX:LINDEX) +
-     &      TAU(k)*nu*weight(k)*
-     &      (Forcek(1,k)*HESETA(1:nbPhiU,1,i,k) +
-     &       Forcek(2,k)*HESETA(1:nbPhiU,2,i,k) +
-     &       Forcek(3,k)*HESETA(1:nbPhiU,3,i,k))
+            RW%RESIDU(FINDEX:LINDEX) = 
+     &      RW%RESIDU(FINDEX:LINDEX) +
+     &      RW%TAU(k)*nu*weight(k)*
+     &      (Forcek(1,k)*RW%HESETA(1:nbPhiU,1,i,k) +
+     &       Forcek(2,k)*RW%HESETA(1:nbPhiU,2,i,k) +
+     &       Forcek(3,k)*RW%HESETA(1:nbPhiU,3,i,k))
          enddo
       enddo 
-      RESIDU(1:3*nbPhiU)=RESIDU(1:3*nbPhiU)*ABS(jac)
+      RW%RESIDU(1:3*nbPhiU)=RW%RESIDU(1:3*nbPhiU)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
       FINDEX = 1
@@ -3761,11 +3849,11 @@
       if(trim(GLSDW) == 'DW')then 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(FINDEX:LINDEX)
+     &   RW%RESIDU(FINDEX:LINDEX)
       else
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) +
-     &   RESIDU(FINDEX:LINDEX)
+     &   RW%RESIDU(FINDEX:LINDEX)
       endif
 
 !TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
@@ -3779,28 +3867,28 @@
             normInf = normInf + DNRMINF(N,DForcek(3,n,1:nbGauss))
 
             if(normInf > 0.0d0)then
-               RESIDU(1:3*nbPhiU) = 0.0d0
+               RW%RESIDU(1:3*nbPhiU) = 0.0d0
                do i = 1, 3
                   FINDEX = (i-1)*nbPhiU + 1
                   LINDEX =     i*nbPhiU
                   do k = 1, nbGauss
-                     RESIDU(FINDEX:LINDEX) = 
-     &               RESIDU(FINDEX:LINDEX) +
-     &               TAU(k)*nu*weight(k)*
-     &               (DForcek(1,n,k)*HESETA(1:nbPhiU,1,i,k) +
-     &                DForcek(2,n,k)*HESETA(1:nbPhiU,2,i,k) +
-     &                DForcek(3,n,k)*HESETA(1:nbPhiU,3,i,k))
+                     RW%RESIDU(FINDEX:LINDEX) = 
+     &               RW%RESIDU(FINDEX:LINDEX) +
+     &               RW%TAU(k)*nu*weight(k)*
+     &               (DForcek(1,n,k)*RW%HESETA(1:nbPhiU,1,i,k) +
+     &                DForcek(2,n,k)*RW%HESETA(1:nbPhiU,2,i,k) +
+     &                DForcek(3,n,k)*RW%HESETA(1:nbPhiU,3,i,k))
                   enddo 
                enddo 
-               RESIDU(1:3*nbPhiU)  = RESIDU(1:3*nbPhiU)*ABS(jac)
+               RW%RESIDU(1:3*nbPhiU)  = RW%RESIDU(1:3*nbPhiU)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
                if(trim(GLSDW) == 'DW')then 
                   elMat(1:3*nbPhiU,n) = elMat(1:3*nbPhiU,n)
-     &                                + RESIDU(1:3*nbPhiU)
+     &                                + RW%RESIDU(1:3*nbPhiU)
                else
                   elMat(1:3*nbPhiU,n) = elMat(1:3*nbPhiU,n)
-     &                                - RESIDU(1:3*nbPhiU)
+     &                                - RW%RESIDU(1:3*nbPhiU)
                endif
             endif
          enddo 
@@ -3814,11 +3902,12 @@
 !======================================================================!
       subroutine PSPGForce
      &  (
-     &  ED, GradPhiP, nbPhiP, Forcek, DForcek, Uk, nu, nbGauss, 
+     &  RW, ED, GradPhiP, nbPhiP, Forcek, DForcek, Uk, nu, nbGauss, 
      &  weight, jac, elDim, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:,:), intent(in)  :: GradPhiP
       integer, intent(in)                             :: nbPhiP
@@ -3865,27 +3954,27 @@
          return
       endif
 
-! EVALUATION DE TAU
+! EVALUATION DE RW%TAU
       do k = 1, nbGauss
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 2.0d0*nu,err)
       enddo 
 
 
-! CONSTRUCTION DU TERME AVEC -TAU*GRAP(PHIP)
+! CONSTRUCTION DU TERME AVEC -RW%TAU*GRAP(PHIP)
       FINDEX = POffset + 1
       LINDEX = POffset + nbPhiP
-      call DZEROS(nbPhiP, RESIDU(1:nbPhiP))
+      call DZEROS(nbPhiP, RW%RESIDU(1:nbPhiP))
 
       do k = 1, nbGauss
-         RESIDU(1:nbPhiP) = 
-     &   RESIDU(1:nbPhiP) +
-     &   TAU(k)*weight(k)*
+         RW%RESIDU(1:nbPhiP) = 
+     &   RW%RESIDU(1:nbPhiP) +
+     &   RW%TAU(k)*weight(k)*
      &   (Forcek(1,k)*GradPhiP(1:nbPhiP,1,k) +
      &    Forcek(2,k)*GradPhiP(1:nbPhiP,2,k) +
      &    Forcek(3,k)*GradPhiP(1:nbPhiP,3,k))
       enddo
-      RESIDU(1:nbPhiP)     = RESIDU(1:nbPhiP)*ABS(jac)
-      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) - RESIDU(1:nbPhiP)
+      RW%RESIDU(1:nbPhiP)     = RW%RESIDU(1:nbPhiP)*ABS(jac)
+      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) - RW%RESIDU(1:nbPhiP)
 
 
 !TERME ADDITIONNEL POUR LA DERIVEE DE GATEAUX
@@ -3899,19 +3988,19 @@
             normInf = normInf + DNRMINF(nbGauss,DForcek(3,n,1:nbGauss))
 
             if(normInf > 0.0d0)then
-               call DZEROS(nbPhiP, RESIDU(1:nbPhiP))
+               call DZEROS(nbPhiP, RW%RESIDU(1:nbPhiP))
                
                do k = 1, nbGauss
-                  RESIDU(1:nbPhiP) = 
-     &            RESIDU(1:nbPhiP) +
-     &            TAU(k)*weight(k)*
+                  RW%RESIDU(1:nbPhiP) = 
+     &            RW%RESIDU(1:nbPhiP) +
+     &            RW%TAU(k)*weight(k)*
      &            (DForcek(1,n,k)*GradPhiP(1:nbPhiP,1,k) +
      &             DForcek(2,n,k)*GradPhiP(1:nbPhiP,2,k) +
      &             DForcek(3,n,k)*GradPhiP(1:nbPhiP,3,k))
                enddo 
-               RESIDU(1:nbPhiP)  = RESIDU(1:nbPhiP)*ABS(jac)
+               RW%RESIDU(1:nbPhiP)  = RW%RESIDU(1:nbPhiP)*ABS(jac)
                elMat(FINDEX:LINDEX,n) = elMat(FINDEX:LINDEX,n) 
-     &                                + RESIDU(1:nbPhiP)
+     &                                + RW%RESIDU(1:nbPhiP)
             endif
          enddo 
       endif 
@@ -3924,12 +4013,13 @@
 !======================================================================!
       subroutine SUPGConvectionT
      &  (
-     &  ED, PhiU, nbPhiU, T, GradPhiT, nbPhiT, Uk, GradTk, rhoCvk,
+     &  RW, ED, PhiU, nbPhiU, T, GradPhiT, nbPhiT, Uk, GradTk, rhoCvk,
      &  alpha, nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, 
      &  elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -3971,26 +4061,26 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
+         RW%ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
      &                   + Uk(2,k)*GradPhiT(1:nbPhiT,2,k)
      &                   + Uk(3,k)*GradPhiT(1:nbPhiT,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, alpha,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, alpha,err)
       enddo 
 
 
 ! STABILISATION DU TERME DE CONVECTION EN T
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) =  RESIDU(1:nbPhiT)
-     &                       + ETA(n,k)*ETA(1:nbPhiT,k)
-     &                       * TAU(k)*rhoCvk(k)*weight(k)
+            RW%RESIDU(1:nbPhiT) =  RW%RESIDU(1:nbPhiT)
+     &                       + RW%ETA(n,k)*RW%ETA(1:nbPhiT,k)
+     &                       * RW%TAU(k)*rhoCvk(k)*weight(k)
          enddo
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -4000,12 +4090,12 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:nbPhiT)*T(n)
+     &   RW%RESIDU(1:nbPhiT)*T(n)
       enddo
 
 ! TERME ADDITIONNE POUR LA DERIVEE DE GATEAUX
@@ -4013,7 +4103,7 @@
          invdU = 1.0d0/dU
 
          do n = 1, 3*nbPhiU
-            call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+            call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 ! INTEGRATION
             do k = 1, nbGauss
 
@@ -4027,8 +4117,8 @@
      &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
-               RESIDU(1:nbPhiT) = 
-     &         RESIDU(1:nbPhiT) +
+               RW%RESIDU(1:nbPhiT) = 
+     &         RW%RESIDU(1:nbPhiT) +
      &         ((UkpdUn(1)*GradTk(1,k) +
      &           UkpdUn(2)*GradTk(2,k) +
      &           UkpdUn(3)*GradTk(2,k)
@@ -4044,11 +4134,11 @@
      &          (UkmdUn(1)*GradPhiT(1:nbPhiT,1,k) + 
      &           UkmdUn(2)*GradPhiT(1:nbPhiT,2,k) +
      &           UkmdUn(3)*GradPhiT(1:nbPhiT,3,k)
-     &          ))*TAU(k)*rhoCvk(k)*weight(k)*
+     &          ))*RW%TAU(k)*rhoCvk(k)*weight(k)*
      &          0.5d0*invdU
             enddo
-            RESIDU(1:nbPhiT) = 
-     &      RESIDU(1:nbPhiT)*ABS(jac)
+            RW%RESIDU(1:nbPhiT) = 
+     &      RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
             FINDEX = TOffset + 1
@@ -4057,7 +4147,7 @@
 
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          enddo 
       endif 
 
@@ -4069,18 +4159,19 @@
 !======================================================================!
       subroutine SUPGDiffusionT
      &  (
-     &  ED, PhiU, nbPhiU, T, GradPhiT, HesPhiT, nbPhiT, Uk, DivGradTk, 
-     &  Ckk, alpha, nbGauss, weight, jac, elDim, buildMat, diff, dU, 
-     &  elMat, elRHS, err
+     &  RW, ED, PhiU, nbPhiU, T, GradPhiT, HESETAT, nbPhiT, Uk,  
+     &  DivGradTk, Ckk, alpha, nbGauss, weight, jac, elDim, buildMat, 
+     &  diff, dU, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
       double precision, dimension(:), intent(in)      :: T
       double precision, dimension(:,:,:), intent(in)  :: GradPhiT
-      double precision, dimension(:,:,:,:), intent(in):: HesPhiT
+      double precision, dimension(:,:,:,:), intent(in):: HESETAT
       integer, intent(in)                             :: nbPhiT
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:), intent(in)      :: DivGradTk
@@ -4111,30 +4202,31 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
+         RW%ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
      &                   + Uk(2,k)*GradPhiT(1:nbPhiT,2,k)
      &                   + Uk(3,k)*GradPhiT(1:nbPhiT,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, alpha,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, alpha,err)
       enddo 
 
 
-! CALCUL DU RESIDU DU TERME DE DIFFUSION Gard(T)*GRAD(PhiT)
+! CALCUL DU RW%RESIDU DU TERME DE DIFFUSION Gard(T)*GRAD(PhiT)
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            tau = evalTau(Uk(1:3,k), elDim, alpha,err)
+            RW%TAU = evalTau(Uk(1:3,k), elDim, alpha,err)
 
-            RESIDU(1:nbPhiT) = RESIDU(1:nbPhiT)
-     &                       + (HesPhiT(n,1,1,k)
-     &                       +  HesPhiT(n,2,2,k)
-     &                       +  HesPhiT(n,3,3,k)) 
-     &                       *  ETA(1:nbPhiT,k)*TAU(k)*weight(k)*Ckk(k)
+            RW%RESIDU(1:nbPhiT) = RW%RESIDU(1:nbPhiT)
+     &                       + (HESETAT(n,1,1,k)
+     &                       +  HESETAT(n,2,2,k)
+     &                       +  HESETAT(n,3,3,k)) 
+     &                       *  RW%ETA(1:nbPhiT,k)*RW%TAU(k)
+     &                       *  weight(k)*Ckk(k)
          enddo
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -4144,34 +4236,34 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) -
-     &      RESIDU(1:nbPhiT)
+     &      RW%RESIDU(1:nbPhiT)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) +
-     &   RESIDU(1:nbPhiT)*T(n)
+     &   RW%RESIDU(1:nbPhiT)*T(n)
       enddo
 
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff)then
 
-! CALCUL DU RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
+! CALCUL DU RW%RESIDU DU TERME DE DISSIPATION Gard(T)*GRAD(PhiT)
          do n = 1, nbPhiU
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,1))
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,2))
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,3))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,1))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,2))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,3))
 
 ! INTEGRATION
             do k = 1, nbGauss
                do i = 1, 3
-                  VRESIDU(1:nbPhiT,i) = 
-     &            VRESIDU(1:nbPhiT,i) +
+                  RW%VRESIDU(1:nbPhiT,i) = 
+     &            RW%VRESIDU(1:nbPhiT,i) +
      &            DivGradTk(k)*PhiU(n,k)*
-     &            GradPhiT(1:nbPhiT,i,k)*TAU(k)*weight(k)*Ckk(k)
+     &            GradPhiT(1:nbPhiT,i,k)*RW%TAU(k)*weight(k)*Ckk(k)
                enddo 
             enddo
-            VRESIDU(1:nbPhiT,1:3) = 
-     &      VRESIDU(1:nbPhiT,1:3)*ABS(jac)
+            RW%VRESIDU(1:nbPhiT,1:3) = 
+     &      RW%VRESIDU(1:nbPhiT,1:3)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
             FINDEX = TOffset + 1
@@ -4182,7 +4274,7 @@
 
                elMat(FINDEX:LINDEX, CINDEX) = 
      &         elMat(FINDEX:LINDEX, CINDEX) -
-     &         VRESIDU(1:nbPhiT,i)
+     &         RW%VRESIDU(1:nbPhiT,i)
             enddo 
          enddo
       endif
@@ -4195,12 +4287,13 @@
 !======================================================================!
       subroutine SUPGMassT
      &  (
-     &  ED, PhiU, nbPhiU, dTdt, PhiT, GradPhiT, nbPhiT, Uk, dTkdt, 
-     &  rhoCvk, alpha, dt, nbGauss, weight, jac, elDim, buildMat, diff, 
-     &  dU, elMat, elRHS, err
+     &  RW, ED, PhiU, nbPhiU, dTdt, PhiT, GradPhiT, nbPhiT, Uk, dTkdt, 
+     &  rhoCvk, alpha, invdt, nbGauss, weight, jac, elDim, buildMat,  
+     &  diff, dU, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -4212,7 +4305,7 @@
       double precision, dimension(:), intent(in)      :: dTkdt
       double precision, dimension(:), intent(in)      :: rhoCvk
       double precision, intent(in)                    :: alpha
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -4233,33 +4326,29 @@
       integer                                   :: CINDEX       = 0
       integer                                   :: TOffset      = 0
 
-      double precision                          :: invdt
-
-
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
-      invdt   = 1.0d0/dt
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
+         RW%ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
      &                   + Uk(2,k)*GradPhiT(1:nbPhiT,2,k)
      &                   + Uk(3,k)*GradPhiT(1:nbPhiT,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(:,k), elDim, alpha,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(:,k), elDim, alpha,err)
       enddo 
 
 ! CONSTRUCTION dU TERME DE SUPGMassT
       do n = 1, nbPhiT
-         call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+         call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiT) =
-     &      RESIDU(1:nbPhiT) +
-     &      PhiT(n,k)*ETA(1:nbPhiT,k)*TAU(k)*rhoCvk(k)*weight(k)
+            RW%RESIDU(1:nbPhiT) =
+     &      RW%RESIDU(1:nbPhiT) +
+     &      PhiT(n,k)*RW%ETA(1:nbPhiT,k)*RW%TAU(k)*rhoCvk(k)*weight(k)
          enddo 
-         RESIDU(1:nbPhiT)=RESIDU(1:nbPhiT)*ABS(jac)
+         RW%RESIDU(1:nbPhiT)=RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
          FINDEX = TOffset + 1
@@ -4270,13 +4359,13 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RESIDU(1:nbPhiT)*invdt
+     &      RW%RESIDU(1:nbPhiT)*invdt
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   RESIDU(1:nbPhiT)*DTDT(n)
+     &   RW%RESIDU(1:nbPhiT)*DTDT(n)
       enddo
 
 ! TERMES SUPPLEMENTAIRES POUR LA DERIVEE DE GATEAUX
@@ -4284,16 +4373,16 @@
 ! CONSTRUCTION DU TERME DE SUPGMassT
          do n = 1, nbPhiU
             do i = 1, 3
-               call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+               call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
                do k = 1, nbGauss
-                  RESIDU(1:nbPhiT) =
-     &            RESIDU(1:nbPhiT) +
+                  RW%RESIDU(1:nbPhiT) =
+     &            RW%RESIDU(1:nbPhiT) +
      &            DTkDt(k)*PhiU(n,k)*GradPhiT(1:nbPhiT,i,k)*
-     &            TAU(k)*rhoCvk(k)*weight(k)
+     &            RW%TAU(k)*rhoCvk(k)*weight(k)
                enddo 
-               RESIDU(1:nbPhiT) = 
-     &         RESIDU(1:nbPhiT)*ABS(jac)
+               RW%RESIDU(1:nbPhiT) = 
+     &         RW%RESIDU(1:nbPhiT)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
                FINDEX = TOffset + 1
@@ -4303,7 +4392,7 @@
 ! AJOUT A LA MATRICE ELEMENTAIRE
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiT)
+     &         RW%RESIDU(1:nbPhiT)
             enddo 
          enddo
       endif
@@ -4316,12 +4405,13 @@
 !======================================================================!
       subroutine SUPGViscousDissipation
      &  (
-     &  ED, PhiU, GradPhiU, nbPhiU, T, GradPhiT, nbPhiT, Uk, GammaUk, 
-     &  muk, alpha, nbGauss, weight, jac, elDim, buildMat, 
+     &  RW, ED, PhiU, GradPhiU, nbPhiU, T, GradPhiT, nbPhiT, Uk,  
+     &  GammaUk, muk, alpha, nbGauss, weight, jac, elDim, buildMat, 
      &  diff, dU, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       double precision, dimension(:,:,:), intent(in)  :: GradPhiU
@@ -4364,21 +4454,21 @@
 ! INITIALISATION
       TOffset = getElVarOffset(ED,'T',err)
 
-! CALCUL DU RESIDU DE LA DERIVEE DU TERME DE CONVECTION
+! CALCUL DU RW%RESIDU DE LA DERIVEE DU TERME DE CONVECTION
       FINDEX = TOffset + 1
       LINDEX = TOffset + nbPhiT
 
 ! EVALUATION
-      call DZEROS(nbPhiT, RESIDU(1:nbPhiT))
+      call DZEROS(nbPhiT, RW%RESIDU(1:nbPhiT))
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
+         RW%ETA(1:nbPhiT,k) = Uk(1,k)*GradPhiT(1:nbPhiT,1,k) 
      &                   + Uk(2,k)*GradPhiT(1:nbPhiT,2,k)
      &                   + Uk(3,k)*GradPhiT(1:nbPhiT,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(:,k), elDim, alpha,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(:,k), elDim, alpha,err)
 
 ! EVALUATION DE GAMMAUIJ:GAMMAUIJ.
          GammaUijGammaUij(k) = 0.0d0
@@ -4392,54 +4482,54 @@
 
 ! CALCUL DU TERME DE STABILISATION 
       do k = 1, nbGauss
-         RESIDU(1:nbPhiT) = RESIDU(1:nbPhiT)
+         RW%RESIDU(1:nbPhiT) = RW%RESIDU(1:nbPhiT)
      &                      + 2.0d0*muk(k)*GammaUijGammaUij(k)
-     &                      * ETA(1:nbPhiT,k)*TAU(k)*weight(k)
+     &                      * RW%ETA(1:nbPhiT,k)*RW%TAU(k)*weight(k)
       enddo 
-      RESIDU(1:nbPhiT)     = RESIDU(1:nbPhiT)*ABS(jac)
-      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) + RESIDU(1:nbPhiT)
+      RW%RESIDU(1:nbPhiT)     = RW%RESIDU(1:nbPhiT)*ABS(jac)
+      elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) + RW%RESIDU(1:nbPhiT)
 
 
 ! TERME ADDITIONNE POUR LA DERIVEE DE GATEAUX
       if(buildMat .and. diff)then
 
 ! EVALUATION
-         GRADETA(1:3*nbPhiU,1:3,1:nbGauss) = 0.0d0
+         RW%GRADETA(1:3*nbPhiU,1:3,1:nbGauss) = 0.0d0
 
 ! CONSTRUCTION DE GAMMAUIJ:GAMMAPHIUIJ ET DE GAMMAUIJ:GAMMAUIJ.
          do i = 1, 3
             do k = 1, nbGauss
-               GRADETA(1:nbPhiU,i,k) = 
-     &         GRADETA(1:nbPhiU,i,k) +
+               RW%GRADETA(1:nbPhiU,i,k) = 
+     &         RW%GRADETA(1:nbPhiU,i,k) +
      &         GammaUk(i,1,k)*GradPhiU(1:nbPhiU,1,k) +
      &         GammaUk(i,2,k)*GradPhiU(1:nbPhiU,2,k) + 
      &         GammaUk(i,3,k)*GradPhiU(1:nbPhiU,3,k)
             enddo
          enddo
 
-! CALCUL DU RESIDU DE LA DERIVEE DE GATEAU DE LA DISSIPATION VISQUEUSE
+! CALCUL DU RW%RESIDU DE LA DERIVEE DE GATEAU DE LA DISSIPATION VISQUEUSE
          do n = 1,nbPhiU
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,1))
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,2))
-            call DZEROS(nbPhiT, VRESIDU(1:nbPhiT,3))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,1))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,2))
+            call DZEROS(nbPhiT, RW%VRESIDU(1:nbPhiT,3))
 
             do k = 1, nbGauss
                do i = 1, 3 
-                  VRESIDU(1:nbPhiT,i) = 
-     &            VRESIDU(1:nbPhiT,i) +
-     &            (GRADETA(n,i,k)*ETA(1:nbPhiT,k) + 
+                  RW%VRESIDU(1:nbPhiT,i) = 
+     &            RW%VRESIDU(1:nbPhiT,i) +
+     &            (RW%GRADETA(n,i,k)*RW%ETA(1:nbPhiT,k) + 
      &             GammaUijGammaUij(k)*PhiU(n,k)*GradPhiT(:,i,k))*
-     &             4.0d0*muk(k)*TAU(k)*weight(k)
+     &             4.0d0*muk(k)*RW%TAU(k)*weight(k)
                enddo
             enddo 
-            VRESIDU(1:nbPhiT,1:3) = VRESIDU(1:nbPhiT,1:3)*ABS(jac)
+            RW%VRESIDU(1:nbPhiT,1:3) = RW%VRESIDU(1:nbPhiT,1:3)*ABS(jac)
 
 ! AJOUT AU SYSTEME ELEMENTAIRE
             do i = 1, 3
                CINDEX = (i-1)*nbPhiU + n
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) - 
-     &         VRESIDU(1:nbPhiT,i)
+     &         RW%VRESIDU(1:nbPhiT,i)
             enddo
          enddo 
       endif 
@@ -4452,11 +4542,12 @@
 !======================================================================!
       subroutine SUPGTransportF
      &  (
-     &  ED, PhiU, nbPhiU, F, GradPhiF, nbPhiF, Uk, GradFk, nbGauss, 
+     &  RW, ED, PhiU, nbPhiU, F, GradPhiF, nbPhiF, Uk, GradFk, nbGauss, 
      &  weight, jac, elDim, buildMat, diff, dU, elMat, elRHS, UNI, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -4495,24 +4586,25 @@
 
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiF,k) = Uk(1,k)*GradPhiF(1:nbPhiF,1,k) 
+         RW%ETA(1:nbPhiF,k) = Uk(1,k)*GradPhiF(1:nbPhiF,1,k) 
      &                   + Uk(2,k)*GradPhiF(1:nbPhiF,2,k)
      &                   + Uk(3,k)*GradPhiF(1:nbPhiF,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 0.0d0,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 0.0d0,err)
       enddo 
 
-! CALCUL dU RESIDU DE L'EQUATION DE TRANSPORT U*Gard(F)*PhiF
+! CALCUL dU RW%RESIDU DE L'EQUATION DE TRANSPORT U*Gard(F)*PhiF
       do n = 1, nbPhiF
-         call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+         call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 
 ! INTEGRATION
          do k = 1, nbGauss
-            RESIDU(1:nbPhiF) = 
-     &      RESIDU(1:nbPhiF) + ETA(n,k)*ETA(1:nbPhiF,k)*TAU(k)*weight(k)
+            RW%RESIDU(1:nbPhiF) = 
+     &      RW%RESIDU(1:nbPhiF) + 
+     &      RW%ETA(n,k)*RW%ETA(1:nbPhiF,k)*RW%TAU(k)*weight(k)
          enddo
-         RESIDU(1:nbPhiF)=RESIDU(1:nbPhiF)*ABS(jac)
+         RW%RESIDU(1:nbPhiF)=RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          FINDEX = FOffset + 1
@@ -4522,12 +4614,12 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiF)
+     &      RW%RESIDU(1:nbPhiF)
          endif
 
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) -
-     &   RESIDU(1:nbPhiF)*F(n)
+     &   RW%RESIDU(1:nbPhiF)*F(n)
       enddo
 
 ! TERME ADDITIONNE POUR LA DERIVEE DE GATEAUX
@@ -4535,7 +4627,7 @@
          invdU = 1.0d0/dU
 
          do n = 1, 3*nbPhiU
-            call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+            call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 ! INTEGRATION
             do k = 1, nbGauss
 
@@ -4549,8 +4641,8 @@
      &         UNI, -dU, Uk(1:3,k), n, k, UkmdUn, err
      &         )
 
-               RESIDU(1:nbPhiF) = 
-     &         RESIDU(1:nbPhiF) +
+               RW%RESIDU(1:nbPhiF) = 
+     &         RW%RESIDU(1:nbPhiF) +
      &         ((UkpdUn(1)*GradFk(1,k) +
      &           UkpdUn(2)*GradFk(2,k) +
      &           UkpdUn(3)*GradFk(2,k)
@@ -4566,10 +4658,10 @@
      &          (UkmdUn(1)*GradPhiF(1:nbPhiF,1,k) + 
      &           UkmdUn(2)*GradPhiF(1:nbPhiF,2,k) +
      &           UkmdUn(3)*GradPhiF(1:nbPhiF,3,k)
-     &          ))*TAU(k)*weight(k)*0.5d0*invdU
+     &          ))*RW%TAU(k)*weight(k)*0.5d0*invdU
             enddo
-            RESIDU(1:nbPhiF) = 
-     &      RESIDU(1:nbPhiF)*ABS(jac)
+            RW%RESIDU(1:nbPhiF) = 
+     &      RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
             FINDEX = FOffset + 1
@@ -4578,7 +4670,7 @@
 
             elMat(FINDEX:LINDEX, CINDEX) = 
      &      elMat(FINDEX:LINDEX, CINDEX) +
-     &      RESIDU(1:nbPhiF)
+     &      RW%RESIDU(1:nbPhiF)
          enddo 
       endif 
 
@@ -4590,12 +4682,13 @@
 !======================================================================!
       subroutine SUPGMassF
      &  (
-     &  ED, PhiU, nbPhiU, dFdt, PhiF, GradPhiF, nbPhiF, Uk, dFkdt, dt, 
-     &  nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, elRHS, 
-     &  err
+     &  RW, ED, PhiU, nbPhiU, dFdt, PhiF, GradPhiF, nbPhiF, Uk, dFkdt, 
+     &  invdt, nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, 
+     &  elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
+      type(NS3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
@@ -4605,7 +4698,7 @@
       integer, intent(in)                             :: nbPhiF
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:), intent(in)      :: dFkdt
-      double precision, intent(in)                    :: dt
+      double precision, intent(in)                    :: invdt
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -4626,34 +4719,29 @@
       integer                                   :: CINDEX       = 0
       integer                                   :: FOffset      = 0
 
-
-      double precision                          :: invdt
-
 ! INITIALISATION
       FOffset = getElVarOffset(ED,'F',err)
 
-      invdt = 1.0d0/dt
-
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
-         ETA(1:nbPhiF,k) = Uk(1,k)*GradPhiF(1:nbPhiF,1,k) 
+         RW%ETA(1:nbPhiF,k) = Uk(1,k)*GradPhiF(1:nbPhiF,1,k) 
      &                   + Uk(2,k)*GradPhiF(1:nbPhiF,2,k)
      &                   + Uk(3,k)*GradPhiF(1:nbPhiF,3,k) 
 
-! EVALUATION DE TAU
-         TAU(k) = evalTau(Uk(1:3,k), elDim, 0.0d0,err)
+! EVALUATION DE RW%TAU
+         RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 0.0d0,err)
       enddo 
 
 ! CONSTRUCTION dU TERME DE SUPGMassF
       do n = 1, nbPhiF
-         call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+         call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 
          do k = 1, nbGauss
-            RESIDU(1:nbPhiF) =
-     &      RESIDU(1:nbPhiF) +
-     &      PhiF(n,k)*ETA(1:nbPhiF,k)*TAU(k)*weight(k)
+            RW%RESIDU(1:nbPhiF) =
+     &      RW%RESIDU(1:nbPhiF) +
+     &      PhiF(n,k)*RW%ETA(1:nbPhiF,k)*RW%TAU(k)*weight(k)
          enddo 
-         RESIDU(1:nbPhiF)=RESIDU(1:nbPhiF)*ABS(jac)
+         RW%RESIDU(1:nbPhiF)=RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
          FINDEX = FOffset + 1
@@ -4664,13 +4752,13 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RESIDU(1:nbPhiF)*invdt
+     &      RW%RESIDU(1:nbPhiF)*invdt
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
          elRHS(FINDEX:LINDEX) = 
      &   elRHS(FINDEX:LINDEX) - 
-     &   RESIDU(1:nbPhiF)*DFDT(n)
+     &   RW%RESIDU(1:nbPhiF)*DFDT(n)
       enddo
 
 ! TERMES SUPPLEMENTAIRES POUR LA DERIVEE DE GATEAUX
@@ -4678,16 +4766,16 @@
 ! CONSTRUCTION DU TERME DE SUPGMassF
          do n = 1, nbPhiU
             do i = 1, 3
-               call DZEROS(nbPhiF, RESIDU(1:nbPhiF))
+               call DZEROS(nbPhiF, RW%RESIDU(1:nbPhiF))
 
                do k = 1, nbGauss
-                  RESIDU(1:nbPhiF) =
-     &            RESIDU(1:nbPhiF) +
+                  RW%RESIDU(1:nbPhiF) =
+     &            RW%RESIDU(1:nbPhiF) +
      &            DFkDt(k)*(PhiU(n,k)*GradPhiF(1:nbPhiF,i,k))*
-     &            TAU(k)*weight(k)
+     &            RW%TAU(k)*weight(k)
                enddo 
-               RESIDU(1:nbPhiF) = 
-     &         RESIDU(1:nbPhiF)*ABS(jac)
+               RW%RESIDU(1:nbPhiF) = 
+     &         RW%RESIDU(1:nbPhiF)*ABS(jac)
 
 ! POSITIONNEMENT DANS LA MATRICE ELEMENTAIRE
                FINDEX = FOffset + 1
@@ -4698,7 +4786,7 @@
 
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RESIDU(1:nbPhiF)
+     &         RW%RESIDU(1:nbPhiF)
             enddo 
          enddo
       endif
@@ -4723,7 +4811,7 @@
       double precision                          :: NRMU
       double precision                          :: omega
 
-! CALCUL DE TAU
+! CALCUL DE RW%TAU
       NRMU = U(1)*U(1) + U(2)*U(2) + U(3)*U(3)
       NRMU = DSQRT(NRMU)
 

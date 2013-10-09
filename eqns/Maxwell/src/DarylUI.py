@@ -106,6 +106,13 @@ class DarylDisplay:
 		if state:
 			self.TimeScheme = rb.get_label()
 			
+	def set_bdfoption_event(self, rb, state):
+		if state:
+			if rb.get_label().upper() == 'STANDARD':
+				self.adapt   = '.FALSE.'
+			elif rb.get_label().upper() == 'ADAPTATIF':
+				self.adapt   = '.TRUE.'
+			
 	def set_LPrecond_event(self, rb, state):
 		if state:
 			self.LPrecond = '.true.'
@@ -187,14 +194,20 @@ class DarylDisplay:
 	def edit_du_event(self, w, text):
 		self.dU = text
 	
-	def edit_dt0_event(self, w, text):
-		self.dt0 = text
+	def edit_order_event(self, w, text):
+		self.order = text
 		
-	def edit_dt1_event(self, w, text):
-		self.dt1 = text
+	def edit_dt_event(self, w, text):
+		self.dt = text
 		
-	def edit_dtTol_event(self, w, text):
-		self.dtTol = text
+	def edit_ratio0_event(self, w, text):
+		self.ratio0 = text
+		
+	def edit_dtRtol_event(self, w, text):
+		self.dtRtol = text
+		
+	def edit_dtAtol_event(self, w, text):
+		self.dtAtol = text
 		
 	def edit_nbTimeStep_event(self, w, text):
 		self.nbTimeStep = text
@@ -257,9 +270,12 @@ class DarylDisplay:
 		self.du             = '1.0d-6'
 		self.precdeg        = '7'
 		self.TimeScheme     = 'BDF2'
-		self.dt0            = '1.0d-1'
-		self.dt1            = '1.0d-1'
-		self.dtTol          = '1.0d-1'
+		self.order          = '2'
+		self.adapt          = '.false.'
+		self.dt             = '1.0d-1'
+		self.ratio0         = '0.2d0'
+		self.dtRtol         = '0.0d0'
+		self.dtAtol         = '1.0d-3'
 		self.nbTimeStep     = '10'
 		self.PrintCurlH     = '.false.'
 		self.Print2         = '.false.'
@@ -318,9 +334,12 @@ class DarylDisplay:
 		self.du             = dataFile.readline().replace ( "\n", "" )
 		self.precdeg        = dataFile.readline().replace ( "\n", "" )		
 		self.TimeScheme     = dataFile.readline().replace ( "\n", "" )
-		self.dt0            = dataFile.readline().replace ( "\n", "" )
-		self.dt1            = dataFile.readline().replace ( "\n", "" )
-		self.dtTol          = dataFile.readline().replace ( "\n", "" )
+		self.order          = dataFile.readline().replace ( "\n", "" )
+		self.adapt          = dataFile.readline().replace ( "\n", "" )
+		self.dt             = dataFile.readline().replace ( "\n", "" )
+		self.ratio0         = dataFile.readline().replace ( "\n", "" )
+		self.dtRtol         = dataFile.readline().replace ( "\n", "" )
+		self.dtAtol         = dataFile.readline().replace ( "\n", "" )
 		self.nbTimeStep     = dataFile.readline().replace ( "\n", "" )
 		self.PrintCurlH     = dataFile.readline().replace ( "\n", "" )
 		self.Print2         = dataFile.readline().replace ( "\n", "" )
@@ -383,9 +402,10 @@ class DarylDisplay:
 		dataFile.write(self.du.strip()+'\n')
 		dataFile.write(self.precdeg.strip()+'\n')		
 		dataFile.write(self.TimeScheme.strip().upper()+'\n')
-		dataFile.write(self.dt0.strip()+'\n')
-		dataFile.write(self.dt1.strip()+'\n')
-		dataFile.write(self.dtTol.strip()+'\n')
+		dataFile.write(self.dt.strip()+'\n')
+		dataFile.write(self.ratio0.strip()+'\n')
+		dataFile.write(self.dtRtol.strip()+'\n')
+		dataFile.write(self.dtAtol.strip()+'\n')
 		dataFile.write(self.nbTimeStep.strip()+'\n')
 		dataFile.write(self.PrintCurlH.strip().upper()+'\n') 
 		dataFile.write(self.Print2.strip().upper()+'\n')     
@@ -487,40 +507,40 @@ class DarylDisplay:
 	
 # ACTIVATION DE L'INTEGRATION EN TEMPS ET CHOIS DES SCHEMAS
 	def unsteady_Option(self):
+		UNSTEADY     = []
 		TIMESCHEME = []
+		BDFOPTION = []
 		unsteady=urwid.CheckBox("REGIME TRANSITOIRE", self.unsteady.upper()=='.TRUE.', False,
 		on_state_change=self.set_unsteady_event)
 		unsteady=urwid.AttrWrap(unsteady, 'important', 'important')
 		
-		TimeSchemeTitle=urwid.Text( [('important',"INTEGRATION TEMPORELLE")])
-		TimeScheme1 = self.create_radio_button(TIMESCHEME, 'EULER', self.TimeScheme.upper()=='EULER', self.set_TimeScheme_event)
+		dt         = self.create_edit("dt         : ", self.dt, self.edit_dt_event)
+		ratio0     = self.create_edit("ratio0     : ", self.ratio0, self.edit_ratio0_event)
+		dtRtol     = self.create_edit("dtRtol     : ", self.dtRtol, self.edit_dtRtol_event)
+		dtAtol     = self.create_edit("dtAtol     : ", self.dtAtol, self.edit_dtAtol_event)
+		nbTimeStep = self.create_edit("nbTimeStep : ", self.nbTimeStep, self.edit_nbTimeStep_event)
+		
+		TimeSchemeTitle=urwid.Text( [('important',"SCHEMA")])
+		
+		TimeScheme1 = self.create_radio_button(TIMESCHEME, 'BDF', self.TimeScheme.upper()=='BDF',
+		self.set_TimeScheme_event)
 		self.TimeScheme_buttons.append( TimeScheme1 )
 		
-		TimeScheme2 = self.create_radio_button(TIMESCHEME, 'IMR', self.TimeScheme.upper()=='IMR', self.set_TimeScheme_event)
-		self.TimeScheme_buttons.append( TimeScheme2 )
+		OptionTitle=urwid.Text( [('important',"OPTIONS DU SCHEMA")])
 		
-		TimeScheme3 = self.create_radio_button(TIMESCHEME, 'BDF2', self.TimeScheme.upper()=='BDF2', self.set_TimeScheme_event)
-		self.TimeScheme_buttons.append( TimeScheme3 )
+		order = self.create_edit("Ordre (1 a 6) : ", self.order, self.edit_order_event)
 		
-		#TimeScheme4 = self.create_radio_button(TIMESCHEME, 'ABDF2', self.TimeScheme.upper()=='ABDF2', self.set_TimeScheme_event)
-		#self.TimeScheme_buttons.append( TimeScheme4 )
+		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.problem_buttons.append( standard )
 		
-		TimeScheme5 = self.create_radio_button(TIMESCHEME, 'BDF3', self.TimeScheme.upper()=='BDF3', self.set_TimeScheme_event)
-		self.TimeScheme_buttons.append( TimeScheme5 )
+		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.', self.set_bdfoption_event)
+		self.problem_buttons.append( adapt )
 		
-		TimeScheme6 = self.create_radio_button(TIMESCHEME, 'BDF4', self.TimeScheme.upper()=='BDF4', self.set_TimeScheme_event)
-		self.TimeScheme_buttons.append( TimeScheme6 )
-		
-		nbTimeStep = self.create_edit("MaxTimeStep: ", self.nbTimeStep, self.edit_nbTimeStep_event)
-		dt0        = self.create_edit("dt0        : ", self.dt0, self.edit_dt0_event)
-		dt1        = self.create_edit("dt1        : ", self.dt1, self.edit_dt1_event)
-		dtTol      = self.create_edit("dtTol      : ", self.dtTol, self.edit_dtTol_event)
-		
-		pile1 = urwid.Pile([unsteady, dt0, dt1, dtTol, nbTimeStep], focus_item=0)
-		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1, TimeScheme2, TimeScheme3, TimeScheme5, TimeScheme6], focus_item=1)
-		#pile3 = urwid.Pile([BlankTitle, nbTimeStep], focus_item=1)
+		pile1 = urwid.Pile([unsteady,dt,ratio0,dtRtol,dtAtol,nbTimeStep], focus_item=0)
+		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1], focus_item=1)
+		pile3 = urwid.Pile([OptionTitle, order, standard, adapt], focus_item=1)
 
-		unsteady = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)
+		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
 		
 		return unsteady
 	
