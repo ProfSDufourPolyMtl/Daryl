@@ -652,18 +652,12 @@ class DarylDisplay:
 		self.PrintGammaU    = '.false.'
 		self.PrintDivU      = '.false.'
 		self.PrintCPHull    = '.false.'
-<<<<<<< HEAD
 		self.DG             = '.false.'
-		self.ElementType    = 'P1'
-		self.FluxType       = 'UPWIND'
-=======
-		self.DG 			= '.false.'
-		self.SlopeLimiter 		= '.false.'
-		self.SLType    = 'SL1'
-		self.loicomportement     = '.false.'
-		self.LCSlopeLimiter 		= '.false.'
-		self.LCSLType    = 'SL1'
->>>>>>> 40a1479c57cfe3854c8dac383f612fb2288b9bc4
+		self.SlopeLimiter   = '.false.'
+		self.SLType         = 'SL1'
+		self.loicomportement= '.false.'
+		self.LCSlopeLimiter = '.false.'
+		self.LCSLType       = 'SL1'
 
 		self.elType_buttons       = []
 		self.problem_buttons      = []
@@ -803,20 +797,13 @@ class DarylDisplay:
 		self.PrintVorticity = dataFile.readline().replace ( "\n", "" )
 		self.PrintGammaU    = dataFile.readline().replace ( "\n", "" )
 		self.PrintDivU      = dataFile.readline().replace ( "\n", "" )
-<<<<<<< HEAD
 		self.PrintCPHull    = dataFile.readline().replace ( "\n", "" )
 		self.DG             = dataFile.readline().replace ( "\n", "" )
-		self.ElementType    = dataFile.readline().replace ( "\n", "" )
-		self.FluxType       = dataFile.readline().replace ( "\n", "" )		
-=======
-		self.PrintCPHull      = dataFile.readline().replace ( "\n", "" )
-		self.DG 			= dataFile.readline().replace ( "\n", "" )
-		self.SlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
-		self.SLType    = dataFile.readline().replace ( "\n", "" )
-		self.loicomportement     = dataFile.readline().replace ( "\n", "" )
-		self.LCSlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
-		self.LCSLType    = dataFile.readline().replace ( "\n", "" )	
->>>>>>> 40a1479c57cfe3854c8dac383f612fb2288b9bc4
+		self.SlopeLimiter   = dataFile.readline().replace ( "\n", "" )		
+		self.SLType         = dataFile.readline().replace ( "\n", "" )
+		self.loicomportement= dataFile.readline().replace ( "\n", "" )
+		self.LCSlopeLimiter = dataFile.readline().replace ( "\n", "" )		
+		self.LCSLType       = dataFile.readline().replace ( "\n", "" )	
 		dataFile.close()
 		
 		self.elType_buttons       = []

@@ -2,7 +2,7 @@
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod 
       use NonLinSolverMod
-      use BLASAddonsMod
+!       use BLASAddonsMod
       
       implicit none 
 
