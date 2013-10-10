@@ -24,10 +24,13 @@ ILUO
 1.0d-6
 1.0d-6
 7
-BDF2
+BDF
+2
+.false.
 1.0d-1
 1.0d-1
-1.0d-1
+0.0d0
+0.2d0
 10
 .TRUE.
 .FALSE.

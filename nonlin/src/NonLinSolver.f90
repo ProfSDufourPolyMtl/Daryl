@@ -91,7 +91,6 @@
       logical                                   :: isDG      = .false.
       logical                                   :: isSL      = .false.
       double precision                          :: DGResNRM2   = 0.0d0
-!       double precision                          :: DGResNRMINF = 0.0d0
       double precision                          :: DGdSNRM2    = 0.0d0
       double precision                          :: DGdUNRMINF  = 0.0d0
 
@@ -106,13 +105,11 @@
       integer                                   :: nbDGUnknown = 0
       type(Matrix)                              :: AMat
       type(Matrix)                              :: PMat
-!       type(Matrix)                              :: DGMat   ! DG 
       
       integer                                   :: nbDOF       = 0
       double precision                          :: SOLdt       = 1.0d0
-      integer                                   :: nbSOL       = 8
-      type(DoublePointer),dimension(MAXNBSOL)   :: SOL         
-      double precision, dimension(MAXNBSOL)     :: t           = 0.0d0
+      type(DoublePointer),dimension(:),pointer  :: SOL         => NULL()
+      double precision, dimension(:),pointer    :: t           => NULL()
       double precision, dimension(:), pointer   :: dSOLdt      => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
@@ -240,7 +237,6 @@
       character(len=8)                          :: NSVisSLType 
       integer                                   :: nbUnknowni  
       integer                                   :: nbDOFi
-!       logical                                   :: isDG = .false.
       
 ! VARIABLES MAXWELL  
       logical                                   :: MXmixed
@@ -581,22 +577,23 @@
       NLS%time           = 0.0d0   
       
 ! CORRECTIONS
-      if(adapt)       NLS%maxTimeStep = 1000000000
-      if(NLS%pkrylov) NLS%ProjDim     = ProjDim
+      if(adapt .and. unsteady) NLS%maxTimeStep = 1000000000
+      if(NLS%pkrylov)          NLS%ProjDim     = ProjDim
 
 ! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL    
       NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)
       NLS%nbUnknown = getMeshVarNbUnknown(NLS%MD,'', err)
 
 ! ON EN ALLOUE PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
-      do i = 1, NLS%nbSOL
+      if(err==0) allocate(NLS%t(MAXNBSOL), stat=err)
+      if(err==0) allocate(NLS%SOL(MAXNBSOL),stat=err)
+      do i = 1, MAXNBSOL
          if(err == 0) allocate(NLS%SOL(i)%DP(NLS%nbDOF), stat=err)
       enddo 
       if(err == 0) allocate(NLS%dSOLdt(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)   
       if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
       if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
-!       endif
       
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -606,16 +603,9 @@
       endif
       
 ! REDUCTION DE LA LARGEUR DE BANDE 
-!       if(NLS%isDG)then
-!         do i = 1, nbUnknowni
-!            NLS%PERM(i)  = i
-!         enddo  
-!       else
-         do i = 1, NLS%nbUnknown 
-            NLS%PERM(i)  = i
-         enddo  
-!       endif
-
+      do i = 1, NLS%nbUnknown 
+         NLS%PERM(i)  = i
+      enddo  
       NLS%INITIALIZED  =.true.  
       
 ! ECRITUDE DE LA PARTIE STATIQUE DE LA SORTIE GENERIQUE DE DARYL   
@@ -749,10 +739,14 @@
       nullify(NLS%RHS)
       nullify(NLS%PERM)
       
-      do i = 1, NLS%nbSOL
+      do i = 1, MAXNBSOL
          deallocate(NLS%SOL(i)%DP)
          nullify(NLS%SOL(i)%DP)
       enddo
+      deallocate(NLS%SOL)
+      deallocate(NLS%t)
+      nullify(NLS%SOL)
+      nullify(NLS%t)
 
       call delMat(NLS%AMat,err)
       call delMat(NLS%PMat,err)
@@ -865,25 +859,11 @@
          
 ! ALLOCATION DES MATRICES TEMPORAIRES
          if(NLS%pkrylov) then
-!             if(NLS%isDG)then
-!               MatDim = NLS%nbUnknown - NLS%nbDGUnknown - NLS%ProjDim
-!               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-!               MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!               if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)              
-!             else
             MatDim = NLS%nbUnknown - NLS%ProjDim
             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
             MatDim = NLS%nbUnknown
             if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
-!             endif
-
-!          elseif(NLS%isDG)then
-! !             DGnbUnknown = getMeshVarNbDOF(NLS%MD, 'F', err)
-!             MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
          else
             MatDim = NLS%nbUnknown
             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
@@ -912,37 +892,12 @@
 
       cdum = 'DCRS'
       if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
-!       if(NLS%pkrylov) then
-!          MatDim = NLS%nbUnknown - NLS%ProjDim
-!          if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-!          MatDim = NLS%nbUnknown        
-!          if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
-
-!       else
-!          MatDim = NLS%nbUnknown        
-!          if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-!       endif
       if(NLS%pkrylov) then
-!         if(NLS%isDG)then
-!           MatDim = NLS%nbUnknown - NLS%nbDGUnknown - NLS%ProjDim
-!           if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-!           MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!           if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)              
-!         else
         MatDim = NLS%nbUnknown - NLS%ProjDim
         if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
         MatDim = NLS%nbUnknown
         if(err==0) call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
-!         endif
-
-!       elseif(NLS%isDG)then
-! !             DGnbUnknown = getMeshVarNbDOF(NLS%MD, 'F', err)
-!         MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!         if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
       else
         MatDim = NLS%nbUnknown
         if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
@@ -1007,24 +962,8 @@
       logical                                   :: ISNAN
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-!       if(NLS%isSL)then
-!         if (errReldU <= NLS%duTol .and. iterNb <= maxIter)then
-! !dUNRMINF <= 10.0d0*duTol .and. 
-!           write(IOS_STDOUT,'(a)')
-!      &   '============================================================='
-!           write(IOS_STDOUT,'(a)') 
-!      &   '               CONVERGENCE DES ITERATIONS :-)                '
-!           write(IOS_STDOUT,'(a)')
-!      &   '============================================================='
-
-!          StatusOfConvergence = CONVERGENCE
-!          return
-!         endif 
-
-!       else
         if (errReldU <= NLS%duTol .and. ResNRM2 <= NLS%resTol .and. 
      &      iterNb <= maxIter)then
-!dUNRMINF <= 10.0d0*duTol .and. 
           write(IOS_STDOUT,'(a)')
      &   '============================================================='
           write(IOS_STDOUT,'(a)') 
@@ -1035,7 +974,6 @@
           StatusOfConvergence = CONVERGENCE
           return
         endif 
-!       endif
 
       if( errReldU >= DIVTOL .or. ResNRM2 >= DIVTOL .or.
      &    ISNAN(errReldU) .or. ISNAN(ResNRM2)) then
@@ -1122,8 +1060,6 @@
          call WriteErrMessage(err, from, 'Assemblage')
          return
       endif
-
-!       call WriteMat(NLS%AMat,'AMAT')
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
@@ -1132,15 +1068,10 @@
       dUNRMINF = 0.0d0
       ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       if(NLS%isDG)then
-!         ResNRM2 = DNRM2
-!      &           ((NLS%nbUnknown-NLS%nbDGUnknown), NLS%RHS, 1)
-        ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-!               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
-        NLS%DGResNRM2   = 0.0d0
-        dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
+        ResNRM2       = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
+        NLS%DGResNRM2 = 0.0d0        
+        dSNRM2        = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
         if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
-!       else
-!         ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
       endif
 
       Res0NRM2 = ResNRM2
@@ -1170,8 +1101,6 @@
          err = DIVERGENCE
          return
       endif
-!       stop ! debug
-!       NLS%maxPicard = 0 ! debug
 !======================================================================!
 !                          BOUCLE DE PICARD                            !
 !======================================================================!
@@ -1193,40 +1122,6 @@
      &      NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
      &      NLS%krylov, err
      &      )
-!             filename = 'RHS'
-!             open(unit=IOS_VAR, file=trim(filename), action='write')
-!             do a = 1, size(NLS%RHS) ! Debug
-!               write(IOS_VAR,'(E23.16)') NLS%RHS(a)
-!             end do 
-
-!             close(IOS_VAR) ! debug
-
-!             NLS%RHS = 0.0d0!debug
-!             call WriteMat(NLS%Amat,'A1') !debug
-!             call WriteVect(NLS%RHS,'b1')
-!             call WriteMat(NLS%PMat,'P1')
-!             stop ! debug
-!             if(NLS%isDG)then
-!               NLS%dSOLUTP = 0.0d0
-!               call LinSolve
-!      &        (
-!      &        NLS%AMat, NLS%PMat, NLS%dSOLUTP, NLS%RHS, NLS%aTol,
-!      &        NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
-!      &        NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
-!      &        NLS%krylov, err
-!      &        )
-! !           CONCATENATION
-!               call NSEdSOLUpdate(NLS%NSE,NLS%dSOL,NLS%dSOLUTP,err) 
-!             else
-!               NLS%dSOL = 0.0d0
-!               call LinSolve
-!      &        (
-!      &        NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
-!      &        NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
-!      &        NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
-!      &        NLS%krylov, err
-!      &        )
-!             endif
 
             if(err /= OK())then
                err = FAILURE()
@@ -1263,21 +1158,14 @@
             SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             if(NLS%isDG)then
-!               ResNRM2 = DNRM2
-!      &                 ((NLS%nbUnknown-NLS%nbDGUnknown), NLS%RHS, 1)
               ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
+              dSNRM2  = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
+              
               if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
-!               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
               NLS%DGResNRM2   = 0.0d0
-!               NLS%DGResNRMINF = 0.0d0
               NLS%DGdSNRM2    = 0.0d0
               NLS%DGdUNRMINF  = 0.0d0
-
-            else
-              ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             endif
-!             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
 
             resRel = ResNRM2
             if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
@@ -1306,8 +1194,6 @@
             return
          endif
       endif
-
-!       NLS%maxNewton = 0 ! debug
 !======================================================================!
 !                          BOUCLE DE NEWTON                            !
 !======================================================================!
@@ -1323,29 +1209,15 @@
 
          do while(SOC == GOON .and. iterNb < NLS%maxNewton)
 ! RESOLUTION DU SYSTEME GLOBAL
-            call cpu_time(time=ti)
-            
-!             if(NLS%isDG)then
-!               NLS%dSOLUTP = 0.0d0
-!               call LinSolve
-!      &        (
-!      &        NLS%AMat, NLS%PMat, NLS%dSOLUTP, NLS%RHS, NLS%aTol,
-!      &        NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
-!      &        NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
-!      &        NLS%krylov, err
-!      &        )
-! !           CONCATENATION
-!               call NSEdSOLUpdate(NLS%NSE,NLS%dSOL,NLS%dSOLUTP,err) 
-!             else
-              NLS%dSOL = 0.0d0
-              call LinSolve
+            call cpu_time(time=ti)         
+            NLS%dSOL = 0.0d0
+            call LinSolve
      &        (
      &        NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
      &        NLS%maxTol, NLS%LPrecond, NLS%LPType, NLS%RPrecond, 
      &        NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
      &        NLS%krylov, err
      &        )
-!             endif
             if(err /= OK())then
                err = FAILURE()
                call WriteErrMessage(err, from, 'linsolve')
@@ -1376,18 +1248,13 @@
             SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
             ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             if(NLS%isDG)then
-!               ResNRM2 = DNRM2
-!      &                 ((NLS%nbUnknown-NLS%nbDGUnknown), NLS%RHS, 1)
               ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dSNRM2   = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
+              dSNRM2  = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
+              
               if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
-!               if(ResNRMINF<NLS%DGResNRMINF) ResNRMINF = NLS%DGResNRMINF
               NLS%DGResNRM2   = 0.0d0
-!               NLS%DGResNRMINF = 0.0d0
               NLS%DGdSNRM2    = 0.0d0
               NLS%DGdUNRMINF  = 0.0d0
-!             else
-!               ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
             endif
 
             resRel = ResNRM2
@@ -1712,56 +1579,24 @@
          if(reallocMat)then 
             cdum = 'DCRS'
             if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
-!             if(NLS%pkrylov) then
-!                call delMat(NLS%AMat,err)
+            if(NLS%pkrylov) then
+               call delMat(NLS%AMat,err)
             
-!                MatDim = NLS%nbUnknown - NLS%ProjDim
-!                if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
+               MatDim = NLS%nbUnknown - NLS%ProjDim
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
-!                MatDim = NLS%nbUnknown
-!                if(NLS%pkrylov)then
-!                   call delMat(NLS%PMat,err)
-!                   if(err==0) 
-!      &            call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
-!                endif
+               MatDim = NLS%nbUnknown
+               if(NLS%pkrylov)then
+                  call delMat(NLS%PMat,err)
+                  if(err==0) 
+     &            call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
+               endif
 
-!             else
-!                MatDim = NLS%nbUnknown
-!                call delMat(NLS%AMat,err)
-!                if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-!             endif  
-              call delMat(NLS%AMat,err)
-              if(NLS%pkrylov) then
-                call delMat(NLS%PMat,err)
-!                 if(NLS%isDG)then
-!                   MatDim = NLS%nbUnknown - NLS%nbDGUnknown - NLS%ProjDim
-!                   if(err==0) call 
-!      &                         newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-!                   MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!                   if(err==0) call 
-!      &                         newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)              
-!                 else
-                  MatDim = NLS%nbUnknown - NLS%ProjDim
-                  if(err==0) call 
-     &                         newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-                  MatDim = NLS%nbUnknown
-                  if(err==0) call 
-     &                         newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
-!                 endif
-
-!               elseif(NLS%isDG)then
-!     !             DGnbUnknown = getMeshVarNbDOF(NLS%MD, 'F', err)
-!                 MatDim = NLS%nbUnknown - NLS%nbDGUnknown
-!                 if(err==0) call 
-!      &                         newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-
-              else
-                MatDim = NLS%nbUnknown
-                if(err==0) call 
-     &                         newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-              endif      
+            else
+               MatDim = NLS%nbUnknown
+               call delMat(NLS%AMat,err)
+               if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
+            endif        
          endif 
          if(err /= 0) return
          

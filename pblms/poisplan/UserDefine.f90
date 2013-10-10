@@ -48,17 +48,17 @@
 ! CORPS DE LA FONCTION
 
 ! ENTREE
-      if(tag == 3 ) then !6
+      if(tag == 6 ) then !6
          select case(var)
          case('U1')
-!             ND = 64.0d0*x(3)*(2.0d0-x(3))!x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx)) 
-!             flag = 1
-            if(x(3)<1.0d0)then
-              ND = 64.0d0*x(3)*(1.0d0-x(3))
-            else
-              ND = 64.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
-            endif
+            ND = x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx)) 
             flag = 1
+!            if(x(3)<1.0d0)then
+!              ND = 64.0d0*x(3)*(1.0d0-x(3))
+!            else
+!              ND = 64.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
+!            endif
+!            flag = 1
 
          case('U2')
             ND = 0.0d0
@@ -75,10 +75,10 @@
       endif 
 
 ! SORTIE
-      if(tag == 2)then !28
+      if(tag == 28)then !28
           select case(var)
           case('U1')
-             ND = 0.0d0
+             ND   = 0.0d0 
              flag = 0
  
           case('U2')
@@ -96,11 +96,11 @@
        endif 
 
 ! DESSUS/DESSOUS
-      if(tag == 1)then !15
+      if(tag == 15)then !15
          select case(var)
          case('U1')
-            ND = vTop
-            flag = 0
+            ND   = 0.0d0
+            flag = 1
 
            case('U2')
             ND = 0.0d0 
@@ -108,7 +108,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('T')
             ND = 1.0d0
@@ -116,11 +116,11 @@
          end select
       endif 
 
-      if(tag == 4)then !23
+      if(tag == 23)then !23
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('U2')
             ND = 0.0d0 
@@ -128,7 +128,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('T')
             ND = 0.0d0
@@ -137,11 +137,11 @@
       endif 
 
 ! COTES
-      if(tag == 5 .or. tag == 6) then ! 19 27
+      if(tag == 19 .or. tag == 27) then ! 19 27
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U2')
             ND = 0.0d0 
@@ -149,7 +149,7 @@
 
          case('U3')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('T')
             ND = 0.0d0

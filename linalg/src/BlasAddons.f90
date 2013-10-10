@@ -1368,7 +1368,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine RESCALINGELMAT(D, M, L, R, err)
+      subroutine RESCALEMAT(D, M, L, R, err)
 !     RESCALING DE LA MATRICE 
 !     ARGUMENTS : 
 !                 D EST LA DIMENSION DE LA MATRICE
@@ -1376,7 +1376,7 @@
 !                 L EST LE VECTEUR REPRESENTANT D_1
 !                 R EST LE VECTEUR REPRESENTANT D_2
 !     ATTENTION :   
-!                 SEULEMENT LA MATRICE EST QUI EST MISE A L ECHELLE. IL
+!                 SEULEMENT LA MATRICE EST MISE A L ECHELLE. IL
 !                 FAUT FAIRE LES OPERATIONS SUR x et b PAR APRES. 
       implicit none 
 
@@ -1389,14 +1389,30 @@
 
 ! VARIABLE
       integer                                   :: i
+      integer                                   :: j 
+      double precision                          :: DDUM
+      
+! INITIALISATION
+      call DZEROS(D,L)
+      call DZEROS(D,R)
 
 ! 1) TROUVE LES MAX SUR LES LIGNES ET COLONNES DE M EN VALEUR ABSOLUE
-!     LIGNES
-      L = maxval(abs(M),2)
-      L = sqrt(L)
-!     COLONNES  
-      R = maxval(abs(M),1)
-      R = sqrt(R)
+       do j = 1, D
+         do i = 1, D
+            DDUM = SQRT(ABS(M(i,j)))
+! LIGNES            
+            if(DDUM > L(i)) L(i) = DDUM
+! COLONNES            
+            if(DDUM > R(j)) R(j) = DDUM
+         enddo
+      enddo
+      
+! !     LIGNES            
+!       L = maxval(abs(M),2)
+!       L = sqrt(L)
+! !     COLONNES  
+!       R = maxval(abs(M),1)
+!       R = sqrt(R)
 
 ! 2) Application sur M => inv(D1_hat)*M*inv(D2_hat) 
       do i = 1, D
@@ -1405,7 +1421,7 @@
 
       err =0 
 
-      end subroutine RESCALINGELMAT
+      end subroutine RESCALEMAT
 !======================================================================!
 !                                                                      !
 !======================================================================!

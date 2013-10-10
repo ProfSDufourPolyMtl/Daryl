@@ -2,12 +2,11 @@
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod 
       use NonLinSolverMod
-!       use BLASAddonsMod
-      
+
       implicit none 
 
 ! VARIABLE(S)
-      type(NLSData), pointer                             :: NLS=>NULL()
+      type(NLSData)                                      :: NLS
       integer                                            :: err 
       double precision                                   :: ti, tf
 
@@ -16,7 +15,7 @@
       write(IOS_STDOUT,*)
 
       call SplashScreen()
-      ALLOCATE(NLS)
+      
 ! INITIALISATION     
       call NLSInitialize(NLS, err)
 
@@ -33,8 +32,7 @@
 
       write(IOS_STDOUT,'(a)') 'DESTRUCTION DU SOLVEUR'
       call NLSFinalize(NLS, err)
-      DEALLOCATE(NLS)
-      NULLIFY(NLS)
+ 
       if(err /= 0) stop
 
       write(IOS_STDOUT,*)

@@ -243,12 +243,8 @@
          call WriteErrMessage(err, from, 'Maillage => NULL()')
       endif
       
-! LES RESIDUS
-      call MX3DResiduInitialize(MXE%RW,err)
-      
 ! TAILLE DE LA PROJECTION 
       ProjDim     = getMeshVarNbUnknown(MXE%MD,'L',err)
- 
       
 ! CONNECTION A L'ELEMENT DE REFERENCE
       if(associated(ED))then 
@@ -263,43 +259,6 @@
          call WriteErrMessage(err, from, 'Element => NULL()')
       endif
       
-! ALLOCATION 
-      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%dmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%drhok(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%depsk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      
-      if(err==0) allocate(MXE%H(MAXNBELDOF),stat=err)
-      if(err==0) allocate(MXE%Hk(3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%GradHk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%CurlHk(3,MAXQUAD),stat=err)
-      
-      if(err==0) allocate(MXE%dHdT(MAXNBELDOF),stat=err)
-      if(err==0) allocate(MXE%dHkdt(3,MAXQUAD),stat=err)
-
-      if(err==0) allocate(MXE%L(MAXNBELDOF),stat=err)
-      
-      if(err==0) allocate(MXE%elVertInd(MAXNBELDOF), stat=err)
-      if(err==0) allocate(MXE%elVert(3,MAXNBELDOF), stat=err)
-      if(err==0) allocate(MXE%elNumbr(MAXNBELDOF), stat=err)
-
-! LE SYSTEME ELEMENTAIRE
-! LA MATRICE
-      if(err==0) allocate(MXE%elMat(MAXNBELDOF,MAXNBELDOF), stat=err)
-
-! LE MEMBRE DE DROITE
-      if(err==0) allocate(MXE%elRHS(MAXNBELDOF), stat=err)
-      
-      if(err /= 0) then 
-         err = MEMORY_ERR()
-         call WriteErrMessage(err,'MXEInitialize')
-         return
-      endif
-
-
 ! CONNECTION A LA STRUCTURE DES DONNEES PHYSIQUES
       if(associated(PD))then 
          if(isMXPhysicsInitialized(PD))then 
@@ -308,7 +267,7 @@
             err     = FAILURE()
             message = 'Donnees physiques non initialisees'
             call WriteErrMessage(err, from, message)
-         endif
+         endif  
 
 ! INITIALISATION DES MATERIAUX
          nbElement = getMeshNbElement(MD,err)
@@ -360,6 +319,46 @@
          call WriteErrMessage(err, from, 'Quadrature => NULL()')
       endif
       
+! LES RESIDUS
+      call MX3DResiduInitialize(MXE%RW,err)
+      
+! ALLOCATION 
+      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%dmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%drhok(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%depsk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      
+      if(err==0) allocate(MXE%H(MAXNBELDOF),stat=err)
+      if(err==0) allocate(MXE%Hk(3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%GradHk(3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%CurlHk(3,MAXQUAD),stat=err)
+      
+      if(err==0) allocate(MXE%dHdT(MAXNBELDOF),stat=err)
+      if(err==0) allocate(MXE%dHkdt(3,MAXQUAD),stat=err)
+
+      if(err==0) allocate(MXE%L(MAXNBELDOF),stat=err)
+      
+      if(err==0) allocate(MXE%elVertInd(MAXNBELDOF), stat=err)
+      if(err==0) allocate(MXE%elVert(3,MAXNBELDOF), stat=err)
+      if(err==0) allocate(MXE%elNumbr(MAXNBELDOF), stat=err)
+      if(err==0) allocate(MXE%elEdgeSign(MAXNBELDOF),stat=err)
+
+! LE SYSTEME ELEMENTAIRE
+! LA MATRICE
+      if(err==0) allocate(MXE%elMat(MAXNBELDOF,MAXNBELDOF), stat=err)
+
+! LE MEMBRE DE DROITE
+      if(err==0) allocate(MXE%elRHS(MAXNBELDOF), stat=err)
+      
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'MXEInitialize')
+         return
+      endif     
+           
 ! RECUPERATION DES INFOS NECESSAIRES
       MXE%nbQuad3D = getQuadNbPoint(MXE%QD, 3, err)
       call getQuadPoint(MXE%QD, 3, MXE%Quad3D,err)
@@ -496,7 +495,6 @@
             
 ! DESALLOCATION 
       deallocate(MXE%muk)
-      deallocate(MXE%muk)
       deallocate(MXE%rhok)
       deallocate(MXE%epsk)
       deallocate(MXE%dmuk)
@@ -512,6 +510,7 @@
       deallocate(MXE%elVertInd)
       deallocate(MXE%elVert)
       deallocate(MXE%elNumbr)
+      deallocate(MXE%elEdgeSign)
       deallocate(MXE%elMat)
       deallocate(MXE%elRHS)
       
@@ -532,6 +531,7 @@
       nullify(MXE%elVertInd)
       nullify(MXE%elVert)
       nullify(MXE%elNumbr)
+      nullify(MXE%elEdgeSign)
       nullify(MXE%elMat)
       nullify(MXE%elRHS)
       
@@ -967,7 +967,6 @@
 
 ! LBND = LOWER BOUND (LBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
 ! UBND = UPPER BOUND (UBOUND EST UN MOT RESERVE PAR LE LANGAGE)
-
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
       call getMeshElNumbr(MXE%MD,e,MXE%elNumbr, err)
       call getMeshElVertex(MXE%MD,e,MXE%elVert,err)
@@ -985,19 +984,19 @@
       call elDimension(MXE%ED, MXE%elVert, MXE%elDim, err)
 
 !                     PREPARATION DES VARIABLES
-
+      
 !----------------------------------------------------------------------!
 !                       LE CHAMP MAGNETIQUE (VECTORIEL)
       if(getVarDOF(MXE%ED, 'H', err) > 0)then      
 ! L'ORIENTATION DES ARRETES
          MXE%elEdgeSign(1:MXE%elNbEdge) = 
      &   EdgeVectSign(MXE%ED,MXE%elVertInd)
-
+         
 ! NOMBRE DE DDL
          HNBELDOF = getVarNBELDOF(MXE%ED,'H',err)
 ! LES COEFFICIENTS 
          call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOL,MXE%H,err)
-
+         
 ! TRANSFORMATION DES INTERPOLANTS
          call evalBkVI(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
 !       call evalBkVIGrad(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
@@ -1099,7 +1098,7 @@
          call getBkNIGrad(MXE%LNI, MXE%BkGradPhiL, err)
          MXE%nbPhiL = getNbNI(MXE%LNI)
       endif      
-
+      
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 
@@ -1123,7 +1122,7 @@
      &   MXE%drhok, MXE%dU, err
      &   )
       endif
-
+      
 ! !----------------------------------------------------------------------!
 ! ! LE TERME DE FORCE 
 ! 
@@ -1312,7 +1311,7 @@
       ANBELDOF = NBELDOF - LNBELDOF 
 
 ! INITIALISATION
-      RHS   = 0.0d0
+      call DZEROS(nbUnknown,RHS)
 
       if(buildMat) then
          call zerosMat(AMat)
@@ -1325,7 +1324,6 @@
      &   (
      &   MXE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )  
-
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
          select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
