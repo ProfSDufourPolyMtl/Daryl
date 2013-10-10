@@ -5355,7 +5355,7 @@
 !           call WriteElMat(elMat, nbPhiF, 'testmat')
         RHSTEMP = RW%DGRHS(1:nbPhiF)
 ! 1) RESCALING DE LA MATRICE
-      call RESCALINGELMAT(nbPhiF, RW%DGMat, RW%L, RW%R, err)
+      call RESCALEMAT(nbPhiF, RW%DGMat, RW%L, RW%R, err)
 
 ! 2) Application sur elRHS => inv(D1_hat)*elRHS
       RW%DGRHS(1:nbPhiF) = RW%DGRHS(1:nbPhiF)/RW%L(1:nbPhiF)

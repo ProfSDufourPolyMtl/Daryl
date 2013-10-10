@@ -3,7 +3,7 @@ P1BP1
 STOKES
 .false.
 .false.
-.true.
+.false.
 2
 0.1d0
 1.0d6
@@ -73,8 +73,13 @@ ILUO
 1.0d-7
 1.0d-6
 1.0d-1
+<<<<<<< HEAD
 5
 0
+=======
+15
+10
+>>>>>>> 093f69df05a83be6fdafeb97bb4ca0ee6edec261
 1.0d-5
 1.0d-6
 1.0d-6
@@ -99,7 +104,11 @@ BDF
 .FALSE.
 .FALSE.
 .FALSE.
+<<<<<<< HEAD
 .true.
+=======
+.false.
+>>>>>>> 093f69df05a83be6fdafeb97bb4ca0ee6edec261
 .false.
 SL1
 .false.

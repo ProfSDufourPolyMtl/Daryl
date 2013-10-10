@@ -652,12 +652,12 @@ class DarylDisplay:
 		self.PrintGammaU    = '.false.'
 		self.PrintDivU      = '.false.'
 		self.PrintCPHull    = '.false.'
-		self.DG 			= '.false.'
-		self.SlopeLimiter 		= '.false.'
-		self.SLType    = 'SL1'
-		self.loicomportement     = '.false.'
-		self.LCSlopeLimiter 		= '.false.'
-		self.LCSLType    = 'SL1'
+		self.DG             = '.false.'
+		self.SlopeLimiter   = '.false.'
+		self.SLType         = 'SL1'
+		self.loicomportement= '.false.'
+		self.LCSlopeLimiter = '.false.'
+		self.LCSLType       = 'SL1'
 		self.elType_buttons       = []
 		self.problem_buttons      = []
                 self.pression_buttons     = []
@@ -796,13 +796,13 @@ class DarylDisplay:
 		self.PrintVorticity = dataFile.readline().replace ( "\n", "" )
 		self.PrintGammaU    = dataFile.readline().replace ( "\n", "" )
 		self.PrintDivU      = dataFile.readline().replace ( "\n", "" )
-		self.PrintCPHull      = dataFile.readline().replace ( "\n", "" )
-		self.DG 			= dataFile.readline().replace ( "\n", "" )
-		self.SlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
-		self.SLType    = dataFile.readline().replace ( "\n", "" )
-		self.loicomportement     = dataFile.readline().replace ( "\n", "" )
-		self.LCSlopeLimiter 		= dataFile.readline().replace ( "\n", "" )		
-		self.LCSLType    = dataFile.readline().replace ( "\n", "" )	
+		self.PrintCPHull    = dataFile.readline().replace ( "\n", "" )
+		self.DG             = dataFile.readline().replace ( "\n", "" )
+		self.SlopeLimiter   = dataFile.readline().replace ( "\n", "" )		
+		self.SLType         = dataFile.readline().replace ( "\n", "" )
+		self.loicomportement= dataFile.readline().replace ( "\n", "" )
+		self.LCSlopeLimiter = dataFile.readline().replace ( "\n", "" )		
+		self.LCSLType       = dataFile.readline().replace ( "\n", "" )	
 		dataFile.close()
 		
 		self.elType_buttons       = []

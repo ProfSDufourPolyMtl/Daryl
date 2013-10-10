@@ -402,6 +402,8 @@ class DarylDisplay:
 		dataFile.write(self.du.strip()+'\n')
 		dataFile.write(self.precdeg.strip()+'\n')		
 		dataFile.write(self.TimeScheme.strip().upper()+'\n')
+		dataFile.write(self.order.strip()+'\n')
+		dataFile.write(self.adapt.strip()+'\n')
 		dataFile.write(self.dt.strip()+'\n')
 		dataFile.write(self.ratio0.strip()+'\n')
 		dataFile.write(self.dtRtol.strip()+'\n')
