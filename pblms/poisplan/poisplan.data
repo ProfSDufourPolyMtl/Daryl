@@ -61,8 +61,8 @@ SUPG
 SUPG
 .false.
 PSPG
-PDS
-.false.
+MINRES
+.true.
 .false.
 .false.
 ILUO

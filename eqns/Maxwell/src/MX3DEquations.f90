@@ -898,7 +898,7 @@
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
-         WRITE(*,*) 'Debit = ', Q(m)
+!          WRITE(*,*) 'Courant = ', Q(m)
       enddo
 
       deallocate(Quad2D3D)

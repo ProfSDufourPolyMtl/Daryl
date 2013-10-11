@@ -54,7 +54,7 @@
       character(len=16)                         :: elType       = ''
 
 ! LES VARIABLES
-      type(ElVar), dimension(MAXELVAR)          :: Var        
+      type(ElVar), dimension(:), pointer        :: Var          =>NULL()
 
 ! ORDRE : (NOEUDS GEOMETRIQUES, NOEUDS SUR LES ARRETES,
 !          NOEUDS SUR LES FACES, NOEUDS INTERIEURS)
@@ -196,12 +196,21 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!  
-      subroutine InitVar(ED)
+      subroutine NewVar(ED,err)
       implicit none 
       type(ElementData)                         :: ED
+      integer, intent(out)                      :: err
       
 ! VARIABLE
       integer                                   :: i
+      
+! ALLOCATION 
+      allocate(ED%Var(MAXELVAR), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'NewVar')
+         return
+      endif 
       
 ! INITIALISATION
       do i = 1, MAXELVAR
@@ -230,7 +239,7 @@
       enddo 
                  
       return
-      end subroutine InitVar
+      end subroutine NewVar
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -266,24 +275,29 @@
       
 ! VARIABLE
       integer                                   :: i
+      integer                                   :: N
       
 ! ALLOCATION ET INITIALISATION
       i = getVarID(name,err)
-      nullify(ED%Var(i)%ELDOFIND)
-      if(ElNbNode + ElNbVect + ElNbDNode > 0)then 
-         allocate(ED%Var(i)%ELDOFIND(ElNbNode + elNbVect + elNbDNode),
+      N = ElNbNode + ElNbVect + ElNbDNode
+      if(N > 0)then 
+         allocate(ED%Var(i)%ELDOFIND(N),
      &            stat=err)
          if(err /= 0)then 
             err = MEMORY_ERR()
             call WriteErrMessage(err,'SetVar')
             return
          endif 
+      else
+         err = FAILURE()
+         call WriteErrMessage(err,'SetVar')
+         return
       endif 
-      ED%Var(i)%ELDOFIND = ELDOFIND
+      ED%Var(i)%ELDOFIND(1:N) = ELDOFIND(1:N)
    
       ED%Var(i)%name       = trim(name)
       ED%Var(i)%DOF        = DOF
-      ED%Var(i)%NBELDOF      = NBELDOF
+      ED%Var(i)%NBELDOF    = NBELDOF
       ED%Var(i)%InterpType = trim(InterpType)
       ED%Var(i)%ElNbNode   = ElNbNode
       ED%Var(i)%nbVertNode = nbVertNode
@@ -311,7 +325,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine ResetVar(ED, err)
+      subroutine DeleteVar(ED, err)
       implicit none 
 !  ARGUMENTS
       type(ElementData), intent(inout)          :: ED
@@ -325,32 +339,34 @@
          if(associated(ED%Var(i)%ELDOFIND))
      &   deallocate(ED%Var(i)%ELDOFIND)
          nullify(ED%Var(i)%ELDOFIND)
-                  
-         ED%Var(i)%name       = 'DUMMY'
-         ED%Var(i)%DOF        = 0
-         ED%Var(i)%NBELDOF    = 0
-         ED%Var(i)%InterpType = 'P1LAGR'
-         ED%Var(i)%ElNbNode   = 0
-         ED%Var(i)%nbVertNode = 0
-         ED%Var(i)%nbEdgeNode = 0
-         ED%Var(i)%nbFaceNode = 0
-         ED%Var(i)%nbIntNode  = 0
-         ED%Var(i)%elNbVect   = 0
-         ED%Var(i)%nbEdgeVect = 0
-         ED%Var(i)%nbFaceVect = 0
-         ED%Var(i)%ElNbDNode  = 0
-         ED%Var(i)%nbVertDNode= 0
-         ED%Var(i)%nbEdgeDNode= 0
-         ED%Var(i)%nbFaceDNode= 0
-         ED%Var(i)%nbIntDNode = 0
-         ED%Var(i)%discPress  = .false.
-         ED%Var(i)%vect       = .false.
-         ED%Var(i)%disc       = .false.
+!                   
+!          ED%Var(i)%name       = 'DUMMY'
+!          ED%Var(i)%DOF        = 0
+!          ED%Var(i)%NBELDOF    = 0
+!          ED%Var(i)%InterpType = 'P1LAGR'
+!          ED%Var(i)%ElNbNode   = 0
+!          ED%Var(i)%nbVertNode = 0
+!          ED%Var(i)%nbEdgeNode = 0
+!          ED%Var(i)%nbFaceNode = 0
+!          ED%Var(i)%nbIntNode  = 0
+!          ED%Var(i)%elNbVect   = 0
+!          ED%Var(i)%nbEdgeVect = 0
+!          ED%Var(i)%nbFaceVect = 0
+!          ED%Var(i)%ElNbDNode  = 0
+!          ED%Var(i)%nbVertDNode= 0
+!          ED%Var(i)%nbEdgeDNode= 0
+!          ED%Var(i)%nbFaceDNode= 0
+!          ED%Var(i)%nbIntDNode = 0
+!          ED%Var(i)%discPress  = .false.
+!          ED%Var(i)%vect       = .false.
+!          ED%Var(i)%disc       = .false.
       enddo 
+      deallocate(ED%Var)
+      nullify(ED%Var)
             
       err = OK()
       return
-      end subroutine ResetVar   
+      end subroutine DeleteVar   
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -411,7 +427,7 @@
       endif
       
 ! MISE A ZEROS DES VARIAVLES
-      call InitVar(ED)
+      call NewVar(ED,err)
 
 ! COPIE DES ENTREES
       ED%elType   = trim(elType)
@@ -497,7 +513,7 @@
          nullify(ED%elFaceNornal)
       endif 
       
-      call ResetVar(ED,err)
+      call DeleteVar(ED,err)
 
       ED%INITIALIZED = .false.
 
