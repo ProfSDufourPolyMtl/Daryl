@@ -2,7 +2,12 @@
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use IOStreamMod 
       use NonLinSolverMod
+<<<<<<< HEAD
+!       use BLASAddonsMod
+      
+=======
 
+>>>>>>> 093f69df05a83be6fdafeb97bb4ca0ee6edec261
       implicit none 
 
 ! VARIABLE(S)

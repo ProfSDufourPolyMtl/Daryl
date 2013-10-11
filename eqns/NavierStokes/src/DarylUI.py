@@ -658,7 +658,6 @@ class DarylDisplay:
 		self.loicomportement= '.false.'
 		self.LCSlopeLimiter = '.false.'
 		self.LCSLType       = 'SL1'
-
 		self.elType_buttons       = []
 		self.problem_buttons      = []
                 self.pression_buttons     = []
