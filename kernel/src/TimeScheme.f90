@@ -77,7 +77,7 @@
       double precision                          :: dtMax       = 0.0d0
       double precision                          :: dtRatio     = 0.0d0
       
-      double precision,dimension(MAXNBSOL)      :: t           = 0.0d0
+      double precision,dimension(:),pointer     :: t           => NULL()
       double precision                          :: tdt0        = 0.0d0
       
       double precision                          :: ck          = 0.0d0
@@ -98,8 +98,8 @@
       type(DoublePointer), dimension(:), pointer:: phi         => NULL()
       integer                                   :: nbPhi
       
-      double precision, dimension(MAXNBSOL)     :: error       = 0.0d0
-      double precision, dimension(MAXNBSOL)     :: terror      = 0.0d0
+      double precision, dimension(:), pointer   :: error       => NULL()
+      double precision, dimension(:), pointer   :: terror      => NULL()
       double precision                          :: errNrm      = 0.0d0
 
       integer                                   :: OrderOld    = 0 
@@ -178,7 +178,10 @@
       endif
 
 ! ALLOCATIONS 
-      allocate(TSD%weight(N), stat=err)
+      allocate(TSD%t(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%error(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%terror(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%weight(N), stat=err)
       if(err==0) allocate(TSD%userWeight(N),stat=err)
       if(err==0) allocate(TSD%y0(N),stat=err)
       if(err==0) allocate(TSD%yp0(N),stat=err)
@@ -304,7 +307,16 @@
          err = OK()
          return
       endif 
-
+      
+      deallocate(TSD%t)
+      nullify(TSD%t)
+      
+      deallocate(TSD%error)
+      nullify(TSD%error)
+      
+      deallocate(TSD%terror)
+      nullify(TSD%terror)
+      
       deallocate(TSD%weight)
       nullify(TSD%weight)
       
