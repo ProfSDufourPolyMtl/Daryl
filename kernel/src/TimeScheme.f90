@@ -223,7 +223,7 @@
       TSD%dtRatio    = ratio0
       TSD%RTol       = dtRtol
       TSD%Atol       = dtAtol
-      TSD%WithRestart= .true.
+      TSD%WithRestart= .false.
 ! SAUVEGARDE
       TSD%OrderBackup  = Order
 
