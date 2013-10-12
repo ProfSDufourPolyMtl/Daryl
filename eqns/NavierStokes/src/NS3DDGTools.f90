@@ -1,0 +1,674 @@
+      module NS3DDGToolsMod
+      use ErrorMod
+      use ElementMod
+      use MeshMod
+      use QuadratureMod
+      use NodalInterpolationMod
+      use BlasAddonsMod
+      implicit none 
+!----------------------------------------------------------------------!
+!                 VARIABLES, CONSTANTES ET STRUCTURES                  !
+!----------------------------------------------------------------------!
+!======================================================================!
+! TABLEAUX DE L'ESPACE DE TRAVAIL I.E. LE "WORKSPACE"                  !
+!======================================================================!
+      type :: NS3DDGWorkspace
+      private
+      double precision, dimension(:,:),pointer        :: Mat    =>NULL()
+      double precision, dimension(:),pointer          :: RHS    =>NULL()
+      double precision, dimension(:),pointer          :: dSOL   =>NULL()
+      double precision, dimension(:),pointer          :: W1     =>NULL()
+      double precision, dimension(:),pointer          :: W2     =>NULL()
+      double precision, dimension(:),pointer          :: W3     =>NULL() 
+      double precision, dimension(:),pointer          :: W4     =>NULL()
+      double precision, dimension(:,:),pointer        :: M      =>NULL()
+      double precision, dimension(:,:),pointer        :: M1     =>NULL()
+      integer, dimension(:,:),pointer                 :: MI     =>NULL()
+      double precision, dimension(:,:,:),pointer      :: T      =>NULL()
+      integer, dimension(:),pointer                   :: W5     =>NULL()
+      logical, dimension(:),pointer		      :: Lo     =>NULL()
+      double precision, dimension(:),pointer          :: L      =>NULL()
+      double precision, dimension(:),pointer          :: R      =>NULL()
+      
+      logical  :: INITIALIZED = .false.
+      end type NS3DDGWorkspace
+!======================================================================!
+! FONCTIONS PRIVEES                                                    !
+!======================================================================!
+      private                                :: DGAssemblySetUp
+      private                                :: DGAssembly
+      private                                :: DGSolveMat
+      private				     :: parameterSL
+      private				     :: minmod
+      private				     :: slopeLimiter
+      contains
+!----------------------------------------------------------------------!
+!                          IMPLEMENTATION                              !
+!----------------------------------------------------------------------!
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NS3DDGInitialize(DGW, err)
+      implicit none 
+! ARGUMENT
+      type(NS3DDGWorkspace), intent(inout)      :: DGW
+      integer, intent(out)                      :: err
+      
+! VERIFICATION 
+      if(DGW%INITIALIZED)then 
+         err = FAILURE()
+         call WriteErrMessage(err,'NS3DDGInitialize')
+         return
+      endif
+      
+! CORPS DE LA FONCTION 
+      allocate(DGW%Mat(MAXELVAR,MAXELVAR), stat = err)
+      if(err==0) allocate(DGW%RHS(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%dSOL(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%W1(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%W2(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%W3(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%W4(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%W5(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%M(MAXNBELDOF,MAXNBELDOF), stat=err)
+      if(err==0) allocate(DGW%M1(MAXELVAR,MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%MI(MAXELVAR,MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%T(3,MAXELVAR,MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%Lo(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%L(MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%R(MAXELVAR), stat=err)
+
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'NS3DDGInitialize')
+         return
+      endif
+
+      DGW%INITIALIZED = .true.
+      err = OK()
+      return 
+      end subroutine NS3DDGInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NS3DDGFinalize(DGW, err)
+      implicit none 
+! ARGUMENT
+      type(NS3DDGWorkspace), intent(inout)      :: DGW
+      integer, intent(out)                      :: err
+      
+! VERIFICATION 
+      if(.not. DGW%INITIALIZED)then 
+         err = OK()
+         return
+      endif
+      
+! CORPS DE LA FONCTION 
+      deallocate(DGW%Mat)
+      deallocate(DGW%RHS)
+      deallocate(DGW%dSOL)
+      deallocate(DGW%W1)
+      deallocate(DGW%W2)
+      deallocate(DGW%W3)
+      deallocate(DGW%W4)
+      deallocate(DGW%W5)
+      deallocate(DGW%M)
+      deallocate(DGW%M1)
+      deallocate(DGW%MI)
+      deallocate(DGW%T)
+      deallocate(DGW%Lo)
+      deallocate(DGW%L)
+      deallocate(DGW%R)
+
+      DGW%INITIALIZED = .false.
+      err = OK()
+      return 
+      end subroutine NS3DDGFinalize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGSolver
+     &           (
+     &           DGW, ED, MD, e, elNumbr, elNbEdge, elEdgeGraph,     
+     &           elNbFace, elNbFaceVert, elNbVert, elFaceGraph, TagFace,        
+     &           elVert, elVertInd, Neighbor, DW, DV, nbQuad3D,     
+     &           weight3D, Jac3D, nbQuad2D, weight2D, Quad2D, W, PhiW3D,      
+     &           GradPhiW, V, Vk3D, WNI2D, VNI2D, SOLTemp, SOL,  
+     &           unsteady, time, dt, dWdt, isTrSL, ResNRM2, dSOLNRM2, 
+     &           dSOLNRMINF, err
+     &           )
+! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
+!  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
+!            V = U ET W = F.
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)            :: DGW
+      type(ElementData), intent(in)		      :: ED 
+      type(MeshData), intent(in)		      :: MD
+      integer, intent(in)			      :: e
+      integer, dimension(:), intent(in)               :: elNumbr 
+      integer, intent(in)			      :: elNbEdge
+      integer, dimension(:,:), intent(in)	      :: elEdgeGraph
+      integer, intent(in)			      :: elNbFace
+      integer, intent(in)                             :: elNbFaceVert
+      integer, intent(in)			      :: elNbVert
+      integer, dimension(:,:), intent(in)             :: elFaceGraph
+      integer, dimension(:,:), intent(in)	      :: TagFace
+      double precision, dimension(:,:), intent(in)    :: elVert
+      integer, dimension(:), intent(in)		      :: elVertInd
+      integer, dimension(:,:,:), intent(in)	      :: Neighbor
+      integer, intent(in)			      :: DW
+      integer, intent(in)			      :: DV
+      integer, intent(in)			      :: nbQuad3D
+      double precision, dimension(:), intent(in)      :: weight3D
+      double precision, intent(in)		      :: Jac3D
+      integer, intent(in)			      :: nbQuad2D
+      double precision, dimension(:), intent(in)      :: weight2D
+      double precision, dimension(:,:), intent(in)    :: Quad2D
+      double precision, dimension(:), intent(inout)   :: W
+      double precision, dimension(:,:), intent(in)    :: PhiW3D
+      double precision, dimension(:,:,:), intent(in)  :: GradPhiW
+      double precision, dimension(:), intent(in)      :: V
+      double precision, dimension(:,:), intent(in)    :: Vk3D
+      type(NodalInterp), intent(inout)		      :: WNI2D
+      type(NodalInterp), intent(inout)		      :: VNI2D
+      double precision, dimension(:), intent(in)      :: SOLTemp
+      double precision, dimension(:), intent(inout)   :: SOL
+      logical, intent(in)			      :: unsteady
+      double precision, intent(in)		      :: time
+      double precision, intent(in)		      :: dt
+      double precision, dimension(:), intent(in)      :: dWdt
+      logical, intent(in)			      :: isTrSL
+      double precision, intent(inout)                 :: ResNRM2
+      double precision, intent(inout) 		      :: dSOLNRM2
+      double precision, intent(inout)		      :: dSOLNRMINF
+      integer, intent(inout)			      :: err
+      
+!     VARIABLE(S)
+      integer				  	:: i 
+      double precision, parameter		:: tol = 1.0d-8
+
+!     FONCTION
+      double precision				:: DNRM2
+      external 					:: DNRM2
+  
+      DGW%W1(1) = 0.0d0
+      do i = 1, DV
+	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
+	if(abs(V(i+DV))>DGW%W1(1))   DGW%W1(1) = abs(V(i+DV))
+	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(v(i+2*DV))
+      enddo
+      
+!     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRADE QUE
+!     LA TOLERANCE, ON RESOUS DG
+      if(DGW%W1(1) > tol)then
+	call DGAssemblySetUp
+     &           (
+     &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert,  
+     &           elFaceGraph, TagFace, elVert, Neighbor, DW, W, V, 
+     &           WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, SOLTemp, 
+     &           time, err
+     &           )
+	call DGAssembly
+     &           (
+     &           DGW, DW, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
+     &           weight2D, Vk3D, GradPhiW, PhiW3D, W, unsteady, dt, 
+     &           dWdt, err
+     &           )
+	call DGSolveMat(DGW, DW, DW, tol,err)
+	
+	DGW%W1(1:DW) = W + DGW%dSOL(1:DW)
+
+! 	APPLICATION DU SLOPE LIMITER
+	if(isTrSL)then
+	  call slopeLimiter(DGW, DW, elEdgeGraph, ElnbEdge, err)
+	  DGW%dSOL(1:DW) = W - DGW%W1(1:DW)
+	else
+	  W = DGW%W1(1:DW)
+! 	  CALCUL DE LA NORME DU RESIDU
+	  ResNRM2 = 
+     &            sqrt(ResNRM2**2.0d0+DNRM2(DW,DGW%RHS(1:DW),1)**2.0d0)  
+	endif
+
+!     	CALCUL DES NORMES
+	dSOLNRM2 = 
+     &           sqrt(dSOLNRM2**2.0d0+DNRM2(DW,DGW%dSOL(1:DW),1)**2.0d0)
+	DGW%W2(1)    = DNRMINF(DW, DGW%dSOL(1:DW))
+	if(DGW%W2(1)>dSOLNRMINF) dSOLNRMINF = DGW%W2(1)
+
+!       ON L'INSERE DANS SOL
+	call putElVarCoef(ED,'F', elNumbr, SOL, W, err)
+
+	
+      endif
+      
+      return
+      end subroutine DGSolver
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGAssemblySetUp
+     &           (
+     &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert,  
+     &           elFaceGraph, TagFace, elVert, Neighbor, D, W, V, WNI2D, 
+     &           VNI2D, nbQuad2D, weight2D, Quad2D, SolTemp, time, err
+     &           )
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)            :: DGW
+      type(MeshData), intent(in)		      :: MD
+      integer, intent(in)			      :: e
+      integer, intent(in)			      :: elNbFace
+      integer, intent(in)                             :: elNbFaceVert
+      integer, intent(in)			      :: elNbVert
+      integer, dimension(:,:), intent(in)             :: elFaceGraph
+      integer, dimension(:,:), intent(in)	      :: TagFace
+      double precision, dimension(:,:), intent(in)    :: elVert
+      integer, dimension(:,:,:), intent(in)	      :: Neighbor
+      integer, intent(in)			      :: D
+      double precision, dimension(:), intent(in)      :: W
+      double precision, dimension(:), intent(in)      :: V
+      type(NodalInterp), intent(inout)		      :: WNI2D
+      type(NodalInterp), intent(inout)		      :: VNI2D
+      integer, intent(in)			      :: nbQuad2D
+      double precision, dimension(:), intent(in)      :: weight2D
+      double precision, dimension(:,:), intent(in)    :: Quad2D
+      double precision, dimension(:), intent(in)      :: SOLTemp
+      double precision, intent(in)		      :: time
+      integer, intent(inout)			      :: err
+      
+!     VARIABLE(S)
+      integer, dimension(4), parameter	       :: NodExclu = (/4,3,1,2/)
+      integer				       :: i
+      integer				       :: j
+      integer			               :: k
+      integer				       :: p
+      integer				       :: eA
+      integer				       :: ind
+      double precision, dimension(:,:),pointer :: PhiW2Di
+      
+!     ON CHERCHE LES VALEURS DE W DES ELEMENTS PARTAGEANT UNE FACE 
+!     CORRESPONDANTES AU NOEUD DE L'ELEMENT COURANT
+!     indWCorrespondant => M(7:7+D,1:elNbFace)
+      call getMeshFluxTable
+     &           (
+     &           DGW%W5, MD, e, elNbFace, elNbVert,  
+     &           DGW%MI(1:D,1:elNbFace), err
+     &           )
+	  
+      do i = 1, elNbFace
+!     INITIALISATION
+	DGW%W5(1:elNbFaceVert) = elFaceGraph(:,i)
+	call DZEROS(D, DGW%M1(1:D,i))
+	do j = 1, elNbFaceVert
+	  p = DGW%W5(j)
+! 	ON ATTRIBUE LES VALEURS DE F INITIALEMENT SUR LA FACE
+!       ( Wmoins => M1(1:D,elNbFaceVert) )
+	  DGW%M1(p,i) = W(p)
+! 	ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
+	  DGW%M(1:3,j) = elVert(:,DGW%W5(j)) ! A VOIR
+	enddo
+! 	TRANSFERT DES POINS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
+! 	TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,10) ) 
+	call coord2DCoord3D
+     &	     (
+     &       Quad2D, nbQuad2D, DGW%M(1:3,1:elNbFaceVert), elVert, 
+     &       DGW%T(1:3,1:nbQuad2D,16), err
+     &       )
+! 	COORDONNEES DU BARYCENTRE
+	DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
+	DGW%W2(1:3) = DGW%W2(1:3)/3.0d0
+	
+! 	EVALUATION DU CHAMP SUR LES POINTS DE GAUSS DE LA FACE
+! 	ATTENTION: ON CONSIDERE LE CHAMP CONTINU
+	call evalNI(VNI2D, DGW%T(1:3,1:nbQuad2D,16), nbQuad2D, err)
+	call VectInterpNI(VNI2D, V, DGW%T(1:3,1:nbQuad2D,i), err)
+	
+!	MOYENNE INTEGRALE DE U 
+	call DZEROS(4, DGW%W3(1:4))
+	do k = 1, nbQuad2D
+	  DGW%W3(1) = DGW%W3(1) + DGW%T(1,k,i)*weight2D(k)
+	  DGW%W3(2) = DGW%W3(2) + DGW%T(2,k,i)*weight2D(k)
+	  DGW%W3(3) = DGW%W3(3) + DGW%T(3,k,i)*weight2D(k)
+	  DGW%W3(4) = DGW%W3(4) + weight2D(k)
+	enddo
+	DGW%W3(1:3) = DGW%W3(1:3)/DGW%W3(4)
+!       CALCUL DU JACOBIEN ET DE LA NORMALE DE LA FACE
+!       JACOBIEN => W4     ET   NORMALE => M(4:6,i)
+	DGW%W4(i)   = AreaJacobian
+     &                (
+     &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
+     &                )
+	call DirectionNormal
+     &       (
+     &       DGW%M(4:6,j),DGW%W2(1:3),DGW%M(1:3,NodExclu(i))
+     &       )
+!       VERIFICATION DU INFLOW
+!	(PRODUIT SCALAIRE DU CHAMP ET DE LA NORMALE
+	DGW%Lo(i) = .false.
+	if(
+     &    DGW%W3(1)*DGW%M(4,i)+
+     &    DGW%W3(2)*DGW%M(5,i)+
+     &    DGW%W3(3)*DGW%M(6,i) < 0.0d0
+     &    )then
+     
+	  DGW%Lo(i) = .true.
+! 	EVALUATION DE W SUR LES POINTS DE GAUSS DE LA FACE
+!       ATTENTION: W EST DISCONTINU
+	  call evalNI(WNI2D, DGW%T(1:3,1:nbQuad2D,10), nbQuad2D, err)
+	  call getNI(WNI2D, PhiW2Di, err)
+! 	PhiW2D => T(4:4+D,1:nbQuad2D,i)
+	  DGW%T(4:4+D,1:nbQuad2D,i) = PhiW2Di
+! 	CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
+	  eA = Neighbor(e,i,1)
+	  if(eA == 0)then 
+! 	ON IMPOSE LE FLUX. SI CE N'EST PAS UN INFLOW, IL NE SERA PAS 
+!       CONSIDERE A L'ASSEMBLAGE
+	    do j = 1, elNbFaceVert
+	      p = DGW%W5(j)
+	      call DGBoundaryCdn
+     &             (
+     &             DGW%M1(1:D,i), TagFace(e,i), DGW%M(1:3,p), p, time
+     &             )
+	    enddo
+	  else
+! 	CHERCHE LES NOEUDS CORRESPONDANTS SUR L'ELEMENT ANALOGUE
+	    do j = 1, elNbFaceVert
+	      p = DGW%W5(j)
+	      ind = DGW%MI(j,i)
+	      DGW%M1(p,i) = SOLTemp(ind)
+! 	      DGW%M1(p,i) = SOL(ind)
+	    enddo
+	  endif
+	endif
+      enddo
+
+      return
+      end subroutine DGAssemblySetUp
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGAssembly
+     &           (
+     &           DGW, D, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
+     &           weight2D, Vk3D, GradPhiW, PhiW3D, W, unsteady, dt,
+     &            dWdt, err
+     &           )
+! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
+!  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
+!            V = U ET W = F.
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)              :: DGW
+      integer, intent(in)			        :: D
+      integer, intent(in)				:: elNbFace
+      integer, intent(in)				:: nbQuad3D
+      double precision, dimension(:), intent(in)	:: weight3D
+      double precision, intent(in)			:: Jac3D
+      integer, intent(in)				:: nbQuad2D
+      double precision, dimension(:), intent(in)	:: weight2D
+      double precision, dimension(:,:), intent(in)	:: Vk3D
+      double precision, dimension(:,:,:), intent(in)	:: GradPhiW
+      double precision, dimension(:,:), intent(in)	:: PhiW3D
+      double precision, dimension(:), intent(in)	:: W
+      logical, intent(in)				:: unsteady
+      double precision, intent(in)			:: dt
+      double precision, dimension(:), intent(in)	:: dWdt
+      integer, intent(inout)				:: err
+!     VARIABLE(S)
+      integer					        :: n
+      integer						:: k
+      integer						:: i
+      double precision					:: invdt
+      
+!     MISE A ZERO DU RHS ET DE LA MATRICE 
+      call DZEROS(D, DGW%RHS(1:D))
+      do n = 1, D
+	call DZEROS(D, DGW%Mat(1:D,n))
+      enddo
+      
+      if(unsteady) invdt = 1.0d0/dt
+      do n = 1, D
+      
+	call DZEROS(D, DGW%W1(1:D))
+	call DZEROS(D, DGW%W2(1:D))
+	
+	do k = 1, nbQuad3D
+	
+! 	INTEGRATION DE (U*GRAD)Phi_i*Phi_j
+	  DGW%W1(1:D) = 
+     &    DGW%W1(1:D) +
+     &    (
+     &     Vk3D(1,k)*GradPhiW(n,1,k) +
+     &     Vk3D(2,k)*GradPhiW(n,2,k) +
+     &     Vk3D(3,k)*GradPhiW(n,3,k)
+     &    )*weight3D(k)*PhiW3D(1:D,k)
+     
+!       INTEGRATION DE (GRAD*U)Phi_i*Phi_j
+! 	  W1(1:D) = 
+!      &    DGW%W1(1:D) +
+!      &    (
+!      &    GradVk3D(1,1,k) +
+!      &    GradVk3D(2,2,k) +
+!      &    GradVk3D(3,3,k) 
+!      &    )*weight3D(k)*PhiW3D(n,k)*PhiW3D(1:D,k)
+
+	  if(unsteady)then
+	    DGW%W2(1:D) =
+     &      DGW%W2(1:D) +
+     &      PhiW3D(n,k)*weight3D(k)*PhiW3D(1:D,k)
+	  endif
+	 
+	 enddo
+     	 
+     	 DGW%W1(1:D)         = DGW%W1(1:D)*abs(Jac3D)
+     	 
+     	 DGW%Mat(1:D, n)   = DGW%Mat(1:D,n) + DGW%W1(1:D)
+     	 DGW%RHS(1:D)      = DGW%RHS(1:D) - DGW%W1(1:D)*W(n)
+     	 
+     	 if(unsteady)then
+	   DGW%W2(1:D) 	 = DGW%W2(1:D)*abs(Jac3D)*invdt
+	   DGW%Mat(1:D, n)   = DGW%Mat(1:D, n) + DGW%W2(1:D)
+	   DGW%RHS(1:D) 	 = DGW%RHS(1:D) - DGW%W2(1:D)*dWdt(n)
+	 endif
+	 
+	 
+	 do i = 1, elNbFace
+	 
+	   call DZEROS(D, DGW%W1(1:D))
+	   
+	   if(DGW%Lo(i))then
+	     do k = 1, nbQuad2D
+! 	INTEGRATION DE -(U*n)Phi_i*Phi_j
+!Vk2D(1,k,i)*M(4,i)
+	       DGW%W1(1:D) = 
+     &         DGW%W1(1:D) -
+     & 	       (
+     &         DGW%T(1,k,i)*DGW%M(4,i) +
+     &         DGW%T(2,k,i)*DGW%M(5,i) +
+     &         DGW%T(3,k,i)*DGW%M(6,i)
+     &         )*weight2D(k)*DGW%T(4+n,k,i)*DGW%T(4:4+D,k,i)!PhiW2D(n,k,i)*PhiW2D(1:D,k,i)
+     
+	     enddo
+	     
+	     DGW%W1(1:D)       = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
+	     
+	     DGW%Mat(1:D, n) = DGW%Mat(1:D, n) + DGW%W1(1:D)
+	   
+	     DGW%RHS(1:D)    = 
+     &       DGW%RHS(1:D) 
+     &       - DGW%W1(1:D)*W(n) 
+     &       + DGW%W1(1:D)*DGW%M1(n,i)
+	     
+	   endif
+	  
+	 enddo
+	 
+      enddo
+      
+      err = OK()
+      return
+      end subroutine DGAssembly
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGSolveMat(DGW, D,n,tol,err)
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)              :: DGW
+      integer, intent(in)                               :: D
+      integer,intent(in)                                :: n
+      double precision,intent(in)                       :: tol
+      integer,intent(inout)                             :: err
+
+!     VARIABLE(S) 
+      integer                                           :: i 
+! 1) RESCALING DE LA MATRICE
+      call RESCALEMAT(D, DGW%Mat(1:D,1:D), DGW%L(1:D), DGW%R(1:D), err)
+
+! 2) Application sur elRHS => inv(D1_hat)*elRHS
+      do i = 1, D
+        DGW%RHS(i) = DGW%RHS(i)/DGW%L(i)
+      enddo
+
+! 3) Resolution locale
+      call DLUFACTORIZE(D, DGW%Mat(1:D,1:D), err)
+      call DLUITERREF
+     &     (
+     &     D,DGW%W1(1:D),DGW%W2(1:D),DGW%Mat(1:D,1:D),DGW%dSOL(1:D),
+     &     DGW%RHS(1:D), n, tol, err
+     &     )
+
+! 4) Recuperation de la solution
+      do i = 1, D
+        DGW%dSOL(i) = DGW%dSOL(i)/DGW%R(i)
+      enddo
+      
+      err = OK()
+      return
+      end subroutine DGSolveMat
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine parameterSL(maxW,minW,alpha)
+      implicit none 
+!     ARGUMENT(S)
+      double precision, intent(inout)                   :: maxW
+      double precision, intent(inout)                   :: minW
+      double precision, intent(inout)                   :: alpha
+
+      maxW = 1.0d0
+      minW = 0.0d0
+      alpha = 2.0d0
+
+      return
+      end subroutine parameterSL
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function minmod(x)
+      implicit none 
+!     ARGUMENT(S)
+      double precision,dimension(:),intent(in)              :: x
+!     VARIABLE(S)
+      double precision,dimension(3)                         :: y
+      integer                                               :: i
+      
+      do i = 1 ,3
+        if(x(i)<0.0d0)    y(i) = -1.0d0
+        if(x(i)==0.0d0)   y(i) = 0.0d0
+        if(x(i)>0.0d0)    y(i) = 1.0d0 
+      enddo
+
+      if(y(1)==y(2) .and. y(1)==y(3))then
+        minmod = minval(abs(x))
+      else
+        minmod = 0.0d0
+      endif
+      return
+      end function minmod
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine slopeLimiter(DGW, D, elEdgeGraph, elnbEdge, err)
+! ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)            :: DGW
+      integer, intent(in)			      :: D
+      integer,dimension(:,:),intent(in)               :: elEdgeGraph
+      integer,intent(in)                              :: elnbEdge
+      integer,intent(inout)                           :: err
+
+! VARIABLES
+      integer                                         :: j
+      double precision                                :: upperBound
+      double precision                                :: lowerBound
+      double precision                                :: um1
+      double precision                                :: um2
+      double precision                                :: umoy
+      double precision                                :: sm
+      double precision                                :: alpha
+      double precision,dimension(3)                   :: x
+      double precision, parameter                     :: tol = 1.0e-12
+      double precision, parameter                     :: tol1 = 1.0e-14
+      integer, parameter                              :: iterMax = 10
+      integer                                         :: iter = 0
+
+
+! INITIALISATION
+        call DZEROS(D, DGW%W2(1:D))
+        call parameterSL(upperBound,lowerBound,alpha)
+        iter = 0
+!                   if(maxval(T%F)>upperBound .or. minval(T%F)<lowerBound)
+!                   do while(maxval(T%F-upperBound)<tol .or. 
+!       BIEN REFLECHIR AU IF : c' est adapter pour min = 0 et max = 1
+        if((maxval(DGW%W1)-upperBound)>tol .or. 
+     &                  (lowerBound - minval(DGW%W1(1:D)))>tol)then
+          do while(iter<itermax)
+            DGW%W2(1:D) = DGW%W1(1:D)
+            do j = 1, elNbEdge
+              um1 = DGW%W1(elEdgeGraph(1,j))
+              um2 = DGW%W1(elEdgeGraph(2,j))
+              if((um1-upperBound)>tol .or. (lowerBound-um1)>tol .or.
+     &           (um2-upperBound)>tol .or. (lowerBound-um2)>tol)then
+                  
+                umoy = (um1+um2)/2.0d0
+                                          
+                if(um1>um2)then !
+!               CAS 1 : 1 umoy 0
+                  x(1) = um2-um1
+                  x(2) = alpha*(umoy-upperBound)
+                  x(3) = alpha*(lowerBound-umoy)
+                  sm = minmod(x)
+      !                                     um1 = umoy - sm/2.0d0
+      !                                     um2 = umoy + sm/2.0d0
+                elseif(um1<um2)then !
+!               CAS 2 : 0 umoy 1
+            !                             if(max(um1,um2)>upperbound .or. min...)
+                  x(1) = um2-um1
+                  x(2) = alpha*(umoy-lowerBound)
+                  x(3) = alpha*(upperBound-umoy)
+                  sm = minmod(x)
+                else
+                  sm = 0.0d0
+                endif 
+                um1 = umoy - sm/2.0d0
+                um2 = umoy + sm/2.0d0
+                DGW%W1(elEdgeGraph(1,j)) = um1
+                DGW%W1(elEdgeGraph(2,j)) = um2
+              endif
+            enddo
+            iter = iter + 1
+            if(maxval(abs(DGW%W1(1:D)-DGW%W2(1:D)))<tol1)then
+              iter = iterMax
+            endif
+          enddo
+        endif
+      
+      err = OK()
+      return
+      
+      end subroutine slopeLimiter
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      end module NS3DDGToolsMod
