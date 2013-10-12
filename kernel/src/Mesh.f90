@@ -6053,13 +6053,13 @@
 !      &               indLocal, err) 
       subroutine getMeshFluxTable
      &           (
-     &           W, MD, ED, e, nbElFace, ElnbVert, indNodFace, err
+     &           W, MD, e, nbElFace, ElnbVert, indNodFace, err
      &           ) 
       implicit none 
 ! ARGUMENT(S)
       integer, dimension(:), intent(inout)          :: W
       type(MeshData), intent(in)                    :: MD
-      type(ElementData), intent(in)                 :: ED
+!       type(ElementData), intent(in)                 :: ED
 !       integer, dimension(:), intent(in)             :: indNodEl
       integer, intent(in)                           :: e
       integer, intent(in)                           :: nbElFace
@@ -6212,29 +6212,29 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      integer function getMeshFaceAssociatedElement(MD, e, k, err)
-      implicit none 
-! ARGUMENTS
-      type(MeshData), intent(in)                      :: MD
-      integer, intent(in)                             :: e
-      integer, intent(in)                             :: k
-      integer, intent(out)                            :: err 
-
-!VERIFICATION
-      if(.not. MD%INITIALIZED)then
-         getMeshFaceAssociatedElement = 0
-         err = FAILURE()
-         call WriteErrMessage(err, 'getMeshCtrlPtEl')
-         return 
-      endif
-
-! DONNER L'ELEMENT ASSOCIE A LA FACE
-      getMeshFaceAssociatedElement = MD%neighbor(e,k,1)
-      if(getMeshFaceAssociatedElement==0) getMeshFaceAssociatedElement=e  
-
-      err = OK()
-      return
-      end function getMeshFaceAssociatedElement
+!       integer function getMeshFaceAssociatedElement(MD, e, k, err)
+!       implicit none 
+! ! ARGUMENTS
+!       type(MeshData), intent(in)                      :: MD
+!       integer, intent(in)                             :: e
+!       integer, intent(in)                             :: k
+!       integer, intent(out)                            :: err 
+! 
+! !VERIFICATION
+!       if(.not. MD%INITIALIZED)then
+!          getMeshFaceAssociatedElement = 0
+!          err = FAILURE()
+!          call WriteErrMessage(err, 'getMeshCtrlPtEl')
+!          return 
+!       endif
+! 
+! ! DONNER L'ELEMENT ASSOCIE A LA FACE
+!       getMeshFaceAssociatedElement = MD%neighbor(e,k,1)
+!       if(getMeshFaceAssociatedElement==0) getMeshFaceAssociatedElement=e  
+! 
+!       err = OK()
+!       return
+!       end function getMeshFaceAssociatedElement
 !======================================================================!
 !                                                                      !
 !======================================================================!                                                                    !

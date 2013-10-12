@@ -20,6 +20,7 @@
       use NS3DMultiphaseMod
       use NS3DTurbulenceMod
       use NS3DResiduMod
+      use NS3DDGToolsMod
 
       implicit none 
 !----------------------------------------------------------------------!
@@ -72,7 +73,7 @@
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
 
-! VISCOTITE TURBULENTE 
+! VISCOSITE TURBULENTE 
 ! DONNEES POUR LA SIMULATION DES GRANDES ECHELLES (L.E.S.)
 ! ACTIVATION
       logical                                   :: LES          =.false.
@@ -98,8 +99,6 @@
       integer                                   :: nbPhiCD      = 0
       integer                                   :: degCD        = 0
       character(len=16)                         :: CDPhiType    = ''
-
-      integer, dimension(:), pointer            :: elVertInd    =>NULL()
 
 
 ! DONNEES DES RESIDUS
@@ -238,9 +237,20 @@
       integer, dimension(:), pointer            :: elNumbr   => NULL()
       integer                                   :: elNb      = 0
       double precision,dimension(:,:),pointer   :: elVert    => NULL()
-
+      integer, dimension(:), pointer            :: elVertInd => NULL()
       double precision, dimension(3)            :: elDim     = 0.0d0
       double precision, dimension(3,3)          :: Bk        = 0.0d0
+      
+! DG
+      integer					:: elNbEdge
+      integer 					:: elNbFace
+      integer					:: elNbFaceVert
+      integer					:: elNbVert
+      integer, dimension(:,:), pointer		:: elFaceGraph => NULL()
+      integer, dimension(:,:), pointer		:: TagFace     => NULL()
+      integer, dimension(:,:,:), pointer	:: Neighbor    => NULL()
+      integer, dimension(:,:), pointer          :: elEdgeGraph => NULL()
+      type(NS3DDGWorkspace)                     :: DGW
       
 ! INFORMATIONS
       double precision                          :: mass
@@ -721,33 +731,24 @@
       NSE%viscoelastic = viscoelastic
       NSE%isVisSL      = isVisSL
       NSE%VisSLType    = VisSLType
+      
+      NSE%elNbEdge     = getElNbEdge(NSE%ED, err)
+      NSE%elNbFace     = getElNbFace(NSE%ED, err)
+      NSE%elNbFaceVert = getElNbFaceVert(NSE%ED, err)
+      NSE%elNbVert     = getElNbVert(NSE%ED,err)
+      call getElFaceGraph(NSE%ED, NSE%elFaceGraph, err)
+      call getMeshTagFace(NSE%MD, NSE%TagFace, err)
+      call getMeshNeighbor(NSE%MD, NSE%Neighbor, err)
+      call getEledgeGraph(NSE%ED, NSE%elEdgeGraph, err)
+      call NS3DDGInitialize(NSE%DGW, err)
 
 ! DERIVATION DE GATEAUX
-      NSE%dU = dU
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-      elNbVert = getElNbVert(NSE%ED,err)
-      UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
-      TELDOF   = getVarNBELDOF(NSE%ED,'T',err)
-      FELDOF   = getVarNBELDOF(NSE%ED,'F',err)
-      PELDOF   = getVarNBELDOF(NSE%ED,'P',err)
-!       if(NSE%TrDG .or. NSE%viscoelastic)then    ! ON RESOUS A L ASSEMBLAGE POUR DG
-!             ELDOF    = getVarNBELDOF(NSE%ED,'',err)
-!             ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
-! ! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-!             if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
-
-!             ELDOF    = ELDOF - FELDOF 
-!             if(err==0) allocate(NSE%DGelMat(FELDOF,FELDOF), stat=err)
-!             if(err==0) allocate(NSE%DGelRHS(FELDOF), stat=err)
-!       else
-            ELDOF    = getVarNBELDOF(NSE%ED,'',err)
-            ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
-! CORRESPONANCE SYSTEME GLOBAL-LOCAL
-!             if(err==0) allocate(NSE%elNumbr(ELDOF), stat=err)
- 
-!       endif
-!       ELDOF    = getVarNBELDOF(NSE%ED,'',err)
+      NSE%dU       = dU
+      UNBELDOF     = getVarNBELDOF(NSE%ED,'U1',err)
+      TELDOF       = getVarNBELDOF(NSE%ED,'T',err)
+      FELDOF       = getVarNBELDOF(NSE%ED,'F',err)
+      PELDOF       = getVarNBELDOF(NSE%ED,'P',err)
+      ELDOF        = getVarNBELDOF(NSE%ED,'',err)
       
 
 ! ALLOCATION DES TABLES NECESSAIRE POUR LA CONSTRUCTION DES RESIDUS
@@ -755,7 +756,7 @@
       allocate(NSE%elVertInd(MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%elVert(3,MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%elNumbr(MAXNBELDOF), stat=err)
-
+  
 ! POUR LA CONSTRUCTION DES RESIDUS
       if(err==0) allocate(NSE%Quad3DK(3,MAXQUAD), stat=err)
       if(err==0) allocate(NSE%Forcek(3,MAXQUAD), stat=err)
@@ -793,12 +794,11 @@
       if(err==0) allocate(NSE%OmegaUk(3,3,MAXQUAD), stat=err)
       if(err==0) allocate(NSE%DivGammaUk(3,MAXQUAD), stat=err)
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! LA TEMPERATURE
       NSE%nbPhiT = 0
       if(thermic)then
-        NSE%nbPhiT = getNbNI(NSE%TNI)
-        !!!!!!!!!!!!!!!!!!!!
+	 NSE%nbPhiT = getNbNI(NSE%TNI)
+
          if(err==0) allocate(NSE%DTDT(MAXNBELDOF), stat=err)
          if(err==0) allocate(NSE%DTkDT(MAXQUAD), stat=err)
          if(err==0) allocate(NSE%DivGradTk(MAXQUAD), stat=err)
@@ -819,7 +819,6 @@
      &   allocate(NSE%AdCkDiffT(ELDOF,MAXQUAD), stat=err)
          if(err==0) 
      &   allocate(NSE%AdViscDiss(ELDOF,MAXQUAD), stat=err)  
-     !!!!!!!!!!!!!!!!!    
       endif
 
 ! LA PSEUDO-CONCENTRATION
@@ -840,7 +839,6 @@
          if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%ASurfTens(MAXQUAD), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
-         !!!!!!!
 
          NSE%NBSOLSTAR = nbDOF
          if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
@@ -928,6 +926,9 @@
       
       ! LES RESIDUS
       call NS3DResiduFinalize(NSE%RW,err)
+      
+      ! DG
+      call NS3DDGFinalize(NSE%DGW, err)
 
       call delNI(NSE%CDNI,err)
       call delNI(NSE%UNI,err)
@@ -1037,6 +1038,10 @@
       nullify(NSE%ED)
       nullify(NSE%PD)
       nullify(NSE%QD)
+      nullify(NSE%elFaceGraph)
+      nullify(NSE%TagFace)
+      nullify(NSE%Neighbor)
+      nullify(NSE%elEdgeGraph)
 
       nullify(NSE%OmegaUk)
       nullify(NSE%GammaUk)
@@ -2965,23 +2970,16 @@
 !======================================================================!
       subroutine  Stokes
      &   (
-     &   NSE, e, time, dt, SOL, SOLTemp, buildmat, diff, DGResNRM2, 
-     &   DGdUNRM2, DGdUNRMINF, err
+     &   NSE, time, dt, SOL, buildmat, diff, err
      &   )
       implicit none 
 ! ARGUMENT(S)
       type(NSEData), intent(inout)                :: NSE
-      integer, intent(in)                         :: e
       double precision, intent(in)                :: time  
       double precision, intent(in)                :: dt
       double precision,dimension(:),intent(inout) :: SOL
-      double precision,dimension(:),intent(in)    :: SOLTemp
       logical, intent(in)                         :: buildMat
       logical, intent(in)                         :: diff
-      double precision, intent(inout)             :: DGResNRM2
-!       double precision, intent(inout)             :: DGResNRMINF
-      double precision, intent(inout)             :: DGdUNRM2
-      double precision, intent(inout)             :: DGdUNRMINF
       integer, intent(out)                        :: err
 
 ! VARIABLES
@@ -3008,23 +3006,6 @@
       endif 
 ! EQUATION DE TRANSPORT
       betaStab  = 0.0d0
-
-! MISE-A-JOUR DE F DANS LE CAS DE DG
-      if(NSE%multiPhase) then
-
-         if(NSE%TrDG)then
-            call DGTransportF
-     &      (
-     &      NSE%RW,NSE%ED,NSE%MD,e,SOL,SOLTemp, NSE%nbPhiU, NSE%U,     
-     &      NSE%Uk, NSE%GradUk, NSE%F, NSE%nbPhiF, NSE%PhiF,
-     &      NSE%BkGradPhiF,time, NSE%nbQuad2D, NSE%Quad2D, NSE%weight2D,   
-     &      NSE%nbQuad3D,NSE%Quad3D, NSE%Quad3DK, NSE%Weight3D,  
-     &      NSE%absJac3D, NSE%FNI2D, NSE%UNI2D, buildmat, diff,    
-     &      NSE%elNumbr,DGResNRM2, DGdUNRM2, DGdUNRMINF, NSE%unsteady,   
-     &      NSE%dFdt,dt, NSE%isTrSL, NSE%TrSLType, err
-     &      )
-         endif
-      endif
 
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE DU PROBLEME DE Stokes 
 ! LE TERME DE PRESSION ET DE CONTINUITE
@@ -3262,56 +3243,7 @@
 
 ! L'EQUATION DE TRANSPORT 
       if(NSE%multiPhase) then
-!          call TransportF
-!      &   (
-!      &   NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F, NSE%PhiF, 
-!      &   NSE%BkGradPhiF, NSE%nbPhiF, NSE%GradFk, NSE%nbQuad3D, 
-!      &   NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat, 
-!      &   NSE%elRHS, err
-!      &   )
-
-         if(.not. NSE%TrDG)then
-!             write(IOS_STDOUT,'(a)') 'avant'
-!             call DGTransportF
-!      &      (
-!      &      NSE%ED,NSE%MD,e,SOL, NSE%nbPhiU,NSE%U, NSE%F, NSE%nbPhiF,  
-!      &      NSE%PhiF, NSE%BkGradPhiF,time, NSE%nbQuad2D,NSE%Quad2D,
-!      &      NSE%weight2D, NSE%nbQuad3D, NSE%Quad3D, NSE%Quad3DK,
-!      &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat,
-!      &      NSE%elRHS, err
-!      &      )
-!                   write(IOS_STDOUT,'(i0)') e
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!               call DGTransportF
-!      &      (
-!      &      NSE%ED,NSE%MD,e,SOL, NSE%nbPhiU, NSE%U, NSE%Uk, NSE%F,   
-!      &      NSE%nbPhiF, NSE%PhiF, NSE%BkGradPhiF,time, NSE%nbQuad2D,
-!      &      NSE%Quad2D, NSE%weight2D, NSE%nbQuad3D, NSE%Quad3D, 
-!      &      NSE%Quad3DK, NSE%Weight3D, NSE%absJac3D, buildmat, diff,  
-!      &      NSE%elNumbr, DGResNRM2, DGdUNRM2, DGdUNRMINF, NSE%unsteady, 
-!      &      NSE%dFdt, NSE%Fdt, NSE%isTrSL, NSE%TrSLType, err
-!      &      )
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!             if(e==159) stop
-!             call DGTransportF
-!      &      (
-!      &      NSE%ED,NSE%MD,e,SOL, NSE%nbPhiU,NSE%U, NSE%F, NSE%nbPhiF,  
-!      &      NSE%PhiF, NSE%BkGradPhiF,time, NSE%nbQuad2D,NSE%Quad2D,
-!      &      NSE%weight2D, NSE%nbQuad3D, NSE%Quad3D, NSE%Quad3DK,
-!      &      NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%DGelMat,
-!      &      NSE%DGelRHS, NSE%elNumbr, DGResNRM2, DGdUNRM2, DGdUNRMINF,
-!      &      err
-!      &      )
-!             write(IOS_STDOUT,'(a)') 'apres'
-!             call DGTransportF
-!      &      (
-!      &      NSE%ED, U, NSE%F, FlNum, NSE%PhiF, 
-!      &      NSE%BkGradPhiF, PhiF2D, NSE%nbPhiF, NSE%GradFk,  
-!      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%nbQuad2D,   
-!      &      NSE%weight2D, AreaJac, normal, UCenterFace, buildmat, diff,
-!      &       NSE%elMat, NSE%elRHS, NSE%Quad3D, T%Quad3DK, time, e, err
-!      &      )
-!          else
+         if(.not. NSE%TrDG)then 
             call TransportF
      &      (
      &      NSE%RW, NSE%ED, NSE%PhiU, NSE%nbPhiU, NSE%Uk, NSE%F,  
@@ -3319,7 +3251,6 @@
      &      NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat, diff, 
      &      NSE%elMat, NSE%elRHS, err
      &      )
-!          endif
 
             if(NSE%unsteady) then
                   call MassF
@@ -3329,18 +3260,8 @@
      &            diff, NSE%elMat, NSE%elRHS, err
      &            )
             endif
-!          else
-!             call DGTransportF
-!      &      (
-!      &      NSE%ED,NSE%MD,e,SOL,SOLTemp, NSE%nbPhiU, NSE%U, NSE%Uk,     
-!      &      NSE%GradUk, NSE%F, NSE%nbPhiF, NSE%PhiF,NSE%BkGradPhiF,time, 
-!      &      NSE%nbQuad2D, NSE%Quad2D, NSE%weight2D, NSE%nbQuad3D,  
-!      &      NSE%Quad3D, NSE%Quad3DK, NSE%Weight3D, NSE%absJac3D,   
-!      &      buildmat, diff, NSE%elNumbr, DGResNRM2, DGdUNRM2,  
-!      &      DGdUNRMINF, NSE%unsteady, NSE%dFdt, NSE%Fdt, NSE%isTrSL, 
-!      &      NSE%TrSLType, err
-!      &      )
          endif
+         
 ! STABILISATION DE L'EQUATION DE TRANSPORT
          if(NSE%FStabilize)then
             call SUPGTransportF
@@ -3851,12 +3772,7 @@
       nbUnknown = MAX(AMatDim, PMatDim)
 
 ! MODULE ELEMENT
-!       if(NSE%TrDG)then
-!             ELDOF  = getVarNBELDOF(NSE%ED,'',err)
-!             ELDOF  = ELDOF - getVarNBELDOF(NSE%ED,'F',err)
-!       else
       ELDOF  = getVarNBELDOF(NSE%ED,'',err)
-!       endif      
       BELDOF = getVarNBELDOF(NSE%ED,'P',err)
       AELDOF = ELDOF - BELDOF
 
@@ -3882,10 +3798,8 @@
       ISO = getNSPseudoConcISO()
 
 ! ALLOCATION POUR DG
-!       if(NSE%TrDG)then
       allocate(SOLTemp(size(SOL)), stat=err)
       call dcopy(size(SOL), SOL, 1, SOLTemp, 1)
-!       endif
 
 ! ASSEMBLAGE
       do e = 1, nbElement
@@ -3894,6 +3808,22 @@
      &   (
      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )
+     
+! RESOLUTION DES EQUATIONS PAR DG
+	if(NSE%TrDG)then
+	  call DGSolver
+     &         (
+     &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
+     &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
+     &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, NSE%elVert,
+     &         NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU, 
+     &         NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, NSE%nbQuad2D,
+     &         NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
+     &         NSE%GradPhiF, NSE%U, NSE%Uk, NSE%FNI2D, NSE%UNI2D,
+     &         SOLTemp, SOL, NSE%unsteady, time, SOLdt, NSE%dFdt, 
+     &         NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, err
+     &         )
+	endif
 
 ! CALCUL DE LA MASSE
          do i = 1, NSE%nbQuad3D
@@ -3941,8 +3871,7 @@
 
             call Stokes
      &      (
-     &      NSE, e, time, SOLdt, SOL, SOLTemp, buildmat, diff, 
-     &      DGResNRM2, DGdUNRM2, DGdUNRMINF, err
+     &      NSE, time, SOLdt, SOL, buildmat, diff, err
      &      )
 
          case ('NAVIER-STOKES')
@@ -3953,20 +3882,7 @@
             call WriteErrMessage(err,'NSEAssembly','Probleme inconnu')
             return
          end select
-!             call WriteElMat(NSE%elMat, size(NSE%elMat,1), 'elmat')
-!             stop ! debug
-!             filename = 'elmat.test' ! DG
-!             open(unit=IOS_VAR, file=filename, action='write')
-!             write(IOS_VAR,'(i0)') size(NSE%elMat,1)
-!             write(IOS_VAR,'(i0)') size(NSE%elMat,2)
-
-!             do i=1, size(NSE%elMat,1)
-!                   write(IOS_VAR,'(i0)') i
-!                   do m=1, size(NSE%elMat,2)
-!                   write(IOS_VAR,'(E23.16)') NSE%elMat(i,m) ! Debug
-!                   enddo
-!             enddo
-!             close(IOS_VAR)        
+     
 ! ON ASSEMBLE LE TOUT
 
 ! ASSEMBLAGE POUR LES METHODES PROJETEES
@@ -4005,24 +3921,16 @@
 ! ON ASSEMBLE QUE LES TERMES QUI NE SONT PAS DES ZEROS LOGIQUES
             do m = 1, ELDOF
                numi = NSE%elNumbr(m)
-!                   write(IOS_STDOUT,'(a)') 'numi'
-!                   write(IOS_STDOUT,'(i0)') numi !debug
 
                if(numi <= nbUnknown) then 
                   numi = PERM(numi)
-!                                  write(IOS_STDOUT,'(i0)') numi
 
                   RHS(numi) = RHS(numi) + NSE%elRHS(m)
                   do n = 1, ELDOF
                      numj = NSE%elNumbr(n)
-!                                        write(IOS_STDOUT,'(a)') 'numj'
-
-!                                     write(IOS_STDOUT,'(i0)') numj
 
                      if(numj <= nbUnknown) then
                         numj = PERM(numj)
-!                                        write(IOS_STDOUT,'(i0)') numj
-
                         if(isElMatNonZero(NSE%ED,m,n,err)) then
                            call addMat
      &                     (
@@ -5086,17 +4994,12 @@
 
       character(len=16)                               :: filename
       integer                                         :: c
-      filename = 'ini.test' ! DG
-      open(unit=IOS_VAR, file=filename, action='write')
+   
 ! INITIALISATION
       from = 'NSESolutionInitialize'
        
 ! CHARGEMENT DE LA SOLUITON INITIALE  
       call SetInitialSolution(NSE%MD, SOL(1)%DP, err)
-!       do c =1, size(SOL)
-!             write(IOS_VAR,'(E23.16)') SOL(c) ! Debug
-!             enddo
-!             close(IOS_VAR)
       if(err /= 0) then
          err = FAILURE()
          message = 'SetInitialSolution'
@@ -5164,32 +5067,6 @@
          if(IOS_STATISTICS) 
      &      call runtime('Reconstruction des derivees', ti, tf)     
       endif
-!       else
-! ! INITIALISATION DE LA PSEUDO-CONCENTRATION
-!          if(NSE%multiPhase)then
-!             call cpu_time(time=ti)
-!             
-!             call FreeSurfLocalize(NSE, SOL, err)            
-!             call FreeSurfUpdate(NSE, SOL, 1, err)
-! 
-!             call cpu_time(time=tf)
-!             if(IOS_STATISTICS) 
-!      &      call runtime('Initialisation de F', ti, tf)
-!      
-!      
-!             call cpu_time(time=ti)
-!             call CapForceLinFitting(NSE, SOL, err)
-!             if(err /= OK()) then 
-!                err = FAILURE()
-!                call WriteErrMessage(err, from, 'Force capillaire')
-!                return
-!             endif
-! 
-!             call cpu_time(time=tf)
-!             if(IOS_STATISTICS) 
-!      &      call runtime('Reconstruction des derivees', ti, tf)     
-!          endif
-!       endif      
            
       err = OK()
       return
