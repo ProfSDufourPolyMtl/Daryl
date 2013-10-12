@@ -77,7 +77,7 @@
       double precision                          :: dtMax       = 0.0d0
       double precision                          :: dtRatio     = 0.0d0
       
-      double precision,dimension(MAXNBSOL)      :: t           = 0.0d0
+      double precision,dimension(:),pointer     :: t           => NULL()
       double precision                          :: tdt0        = 0.0d0
       
       double precision                          :: ck          = 0.0d0
@@ -98,8 +98,8 @@
       type(DoublePointer), dimension(:), pointer:: phi         => NULL()
       integer                                   :: nbPhi
       
-      double precision, dimension(MAXNBSOL)     :: error       = 0.0d0
-      double precision, dimension(MAXNBSOL)     :: terror      = 0.0d0
+      double precision, dimension(:), pointer   :: error       => NULL()
+      double precision, dimension(:), pointer   :: terror      => NULL()
       double precision                          :: errNrm      = 0.0d0
 
       integer                                   :: OrderOld    = 0 
@@ -110,6 +110,8 @@
       integer                                   :: nbIntStep   = 0 
       integer                                   :: nbError     = 0 
       integer                                   :: MaxNbError  = 10
+      
+      logical                                   :: WithRestart = .false.
            
 
 ! GESTION D'INITIALISATION
@@ -141,7 +143,8 @@
 !======================================================================!
       subroutine TimeSchemeInitialize
      &  (
-     &  TSD, scheme, order, adapt, dt, ratio0, dtRtol, dtAtol, N, err
+     &  TSD, scheme, order, adapt, dt, ratio0, dtRtol, 
+     &  dtAtol, N, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -149,6 +152,7 @@
       character(len=*), intent(in)                       :: scheme
       integer, intent(in)                                :: order
       logical, intent(in)                                :: adapt
+!       logical, intent(in)                                :: WithRestart
       double precision, intent(in)                       :: dt
       double precision, intent(in)                       :: ratio0
       double precision, intent(in)                       :: dtRtol
@@ -174,7 +178,10 @@
       endif
 
 ! ALLOCATIONS 
-      allocate(TSD%weight(N), stat=err)
+      allocate(TSD%t(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%error(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%terror(MAXNBSOL),stat=err) 
+      if(err==0) allocate(TSD%weight(N), stat=err)
       if(err==0) allocate(TSD%userWeight(N),stat=err)
       if(err==0) allocate(TSD%y0(N),stat=err)
       if(err==0) allocate(TSD%yp0(N),stat=err)
@@ -219,7 +226,7 @@
       TSD%dtRatio    = ratio0
       TSD%RTol       = dtRtol
       TSD%Atol       = dtAtol
-      
+      TSD%WithRestart= .false.
 ! SAUVEGARDE
       TSD%OrderBackup  = Order
 
@@ -300,7 +307,16 @@
          err = OK()
          return
       endif 
-
+      
+      deallocate(TSD%t)
+      nullify(TSD%t)
+      
+      deallocate(TSD%error)
+      nullify(TSD%error)
+      
+      deallocate(TSD%terror)
+      nullify(TSD%terror)
+      
       deallocate(TSD%weight)
       nullify(TSD%weight)
       
@@ -334,18 +350,18 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TimeSchemeUpdate(TSD, G, t, err)
+      subroutine TimeSchemeUpdate(TSD, G, t, restart, err)
       implicit none 
 ! ARGUMENT(S)
       type(TimeSchemeData), intent(inout)                :: TSD
       double precision, dimension(:), intent(in)         :: G
       double precision, intent(in)                       :: t
+      logical, intent(out)                               :: restart
       integer, intent(out)                               :: err
       
 ! VARIABLES
       integer                                   :: i
       double precision, dimension(:), pointer   :: ptr => NULL()
-      LOGICAL :: RESTART
 
 ! VERIFICATION
       if(.not. TSD%INITIALIZED)then
@@ -626,12 +642,6 @@
          TSD%terror(i+1) = factorial(i)*TSD%dt**(1.0d0*i)*TSD%error(i+1)
          TSD%error(i+1)  = TSD%terror(i+1)/(i+1)
       enddo
-      
-!       WRITE(*,*) 
-!       WRITE(*,'(a)') "Adaptation du pas de temps et de l'ordre"
-!       WRITE(*,'(a,e13.6)') "||Y-Y0|| = ", TSD%errNrm 
-
-
 
       return
       end subroutine TSDErrorEstimate     
@@ -691,7 +701,9 @@
          endif
       endif    
       
-      if(TSD%Order == 1 .and. TSD%nbIntStep < MAXORDER)then 
+      
+      if(TSD%Order == 1 .and. TSD%nbIntStep < MAXORDER .and. 
+     &  (.not. TSD%WithRestart))then 
          TSD%nbIntStep = TSD%nbIntStep + 1
          
          TSD%dtNew     = TSD%dt         
@@ -701,8 +713,11 @@
             TSD%dt = TSD%dtNew
          endif
          
-!          WRITE(*,'(a,e13.6)') "dt       = ", TSD%dt
-!          WRITE(*,'(a,i0)')    "ordre    =  ", TSD%order
+         WRITE(*,*) 
+         WRITE(*,'(a)') "Adaptation du pas de temps et de l'ordre"
+         WRITE(*,'(a,e13.6)') "ck||Y-Y0|| = ", TSD%ck*TSD%errNrm 
+         WRITE(*,'(a,e13.6)') "dt         = ", TSD%dt
+         WRITE(*,'(a,i0)')    "ordre      =  ", TSD%order
          err = OK()
          return
       endif
@@ -711,7 +726,8 @@
       if(TSD%ck*TSD%errNrm > 1.0d0)then 
          TSD%phase   = 1
          TSD%nbError = TSD%nbError + 1
-!          restart     = .true.
+         restart     = .true.
+         restart     = restart .and. TSD%WithRestart
          
          if(TSD%nbError == 1)then 
             errNew = TSD%error(k+1)
@@ -755,18 +771,15 @@
          
          if(TSD%Order == k-1 .or. k == MAXORDER) TSD%Phase = 1
          
-         if(TSD%Phase == 0)then 
-            if(TSD%nbIntStep > 1)then 
-               TSD%Order = MIN(TSD%Order + 1, MAXORDER)
-               TSD%dtNew = 2.0d0*TSD%dt
-               TSD%dtNew = MIN(TSD%dtNew, TSD%dtMax)
+         if(TSD%Phase == 0 .and. TSD%nbIntStep > 1)then 
+            TSD%Order = MIN(TSD%Order + 1, MAXORDER)
+            TSD%dtNew = 2.0d0*TSD%dt
+            TSD%dtNew = MIN(TSD%dtNew, TSD%dtMax)
 
-               if(delta <= TSD%dtNew)then 
-                  TSD%dt = delta            
-               else
-                  TSD%dt = TSD%dtNew
-               endif
-
+            if(delta <= TSD%dtNew)then 
+               TSD%dt = delta            
+            else
+               TSD%dt = TSD%dtNew
             endif
          else
             action = UNSET
@@ -835,8 +848,11 @@
          endif
       endif
       
-!       WRITE(*,'(a,e13.6)') "dt       = ", TSD%dt
-!       WRITE(*,'(a,i0)')    "ordre    =  ", TSD%order
+      WRITE(*,*) 
+      WRITE(*,'(a)') "Adaptation du pas de temps et de l'ordre"
+      WRITE(*,'(a,e13.6)') "ck||Y-Y0|| = ", TSD%ck*TSD%errNrm 
+      WRITE(*,'(a,e13.6)') "dt         = ", TSD%dt
+      WRITE(*,'(a,i0)')    "ordre      =  ", TSD%order
                   
       err = OK()
       end subroutine TSDAdapt

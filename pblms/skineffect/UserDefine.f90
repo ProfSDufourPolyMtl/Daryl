@@ -681,10 +681,10 @@
             PQParam(1) = 1.0d0
             
          case(2)
-!             PQType     = 'CONSTANT'
-!             PQParam(1) = 1.7d-8
-            PQType     = 'POWERLAW'
-            PQParam(1:3) = (/1.0d-4,1.0d0/(CST_PI*1.0d-4),10.0d0/)
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.7d-8
+!            PQType     = 'POWERLAW'
+!            PQParam(1:3) = (/1.0d-4,1.0d0/(CST_PI*1.0d-4),10.0d0/)
          end select
       
       case('EPS')
