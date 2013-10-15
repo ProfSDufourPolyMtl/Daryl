@@ -73,7 +73,7 @@
       if(err==0) allocate(DGW%M(MAXNBELDOF,MAXNBELDOF), stat=err)
       if(err==0) allocate(DGW%M1(MAXELVAR,MAXELVAR), stat=err)
       if(err==0) allocate(DGW%MI(MAXELVAR,MAXELVAR), stat=err)
-      if(err==0) allocate(DGW%T(3,MAXELVAR,MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%T(MAXELVAR,MAXQUAD,MAXELVAR), stat=err)
       if(err==0) allocate(DGW%Lo(MAXELVAR), stat=err)
       if(err==0) allocate(DGW%L(MAXELVAR), stat=err)
       if(err==0) allocate(DGW%R(MAXELVAR), stat=err)
@@ -200,12 +200,9 @@
 	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(v(i+2*DV))
       enddo
        
-      write(IOS_STDOUT, '(a)') 'Element'
-      write(IOS_STDOUT, '(i0)') e
-      write(IOS_STDOUT,'(a)') 'champ'
-	do i=1,DV
-	  write(IOS_STDOUT,'(E23.16)') V(i)
-	enddo
+!       write(IOS_STDOUT, '(a)') 'Element'
+!       write(IOS_STDOUT, '(i0)') e
+
 !     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRADE QUE
 !     LA TOLERANCE, ON RESOUS DG
       if(DGW%W1(1) > tol)then
@@ -217,7 +214,7 @@
      &           time, err
      &           )
       
-      write(IOS_STDOUT, '(a)') 'Assembly set up done'
+!       write(IOS_STDOUT, '(a)') 'Assembly set up done'
 
 	call DGAssembly
      &           (
@@ -226,12 +223,12 @@
      &           dWdt, err
      &           )
         
-        write(IOS_STDOUT, '(a)') 'Assembly done'
-        call WriteElMat(DGW%Mat, DW,'el') 
-        write(IOS_STDOUT,'(a)') 'RHS'
-	do i=1,DW
-	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
-	enddo
+!         write(IOS_STDOUT, '(a)') 'Assembly done'
+!         call WriteElMat(DGW%Mat, DW,'el') 
+!         write(IOS_STDOUT,'(a)') 'RHS'
+! 	do i=1,DW
+! 	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
+! 	enddo
 	call DGSolveMat(DGW, DW, DW, tol,err)
 	
 	if(ISNAN(DGW%dSOL(1)) .or. ISNAN(DGW%dSOL(2)) .or. 
@@ -242,8 +239,8 @@
 	  enddo
 	  stop 
 	endif
-	
-	write(IOS_STDOUT, '(a)') 'Solving done '
+
+! 	write(IOS_STDOUT, '(a)') 'Solving done '
 	
 	DGW%W1(1:DW) = W(1:DW) + DGW%dSOL(1:DW)
 
@@ -266,12 +263,12 @@
 	DGW%W2(1)    = DNRMINF(DW, DGW%dSOL(1:DW))
 	if(DGW%W2(1)>dSOLNRMINF) dSOLNRMINF = DGW%W2(1)
 	
-	write(IOS_STDOUT, '(a)') 'Compute norms done '
+! 	write(IOS_STDOUT, '(a)') 'Compute norms done '
 
 	
 !       ON L'INSERE DANS SOL
 	call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
-           write(IOS_STDOUT, '(a)') 'DG done'
+!            write(IOS_STDOUT, '(a)') 'DG done'
 
       endif
       
@@ -323,7 +320,7 @@
       
 !     ON CHERCHE LES VALEURS DE W DES ELEMENTS PARTAGEANT UNE FACE 
 !     CORRESPONDANTES AU NOEUD DE L'ELEMENT COURANT
-!     indWCorrespondant => M(7:7+D,1:elNbFace)
+!     indWCorrespondant => MI(1:D,1:elNbFace)
       call getMeshFluxTable
      &           (
      &           DGW%W5, MD, e, elNbFace, elNbVert,  
@@ -334,18 +331,17 @@
 !     INITIALISATION
 	DGW%W5(1:elNbFaceVert) = elFaceGraph(:,i)
 	call DZEROS(D, DGW%M1(1:D,i))
+	call DZEROS(D, DGW%W3(1:3)) ! debug
 	do j = 1, elNbFaceVert
 	  p = DGW%W5(j)
 ! 	ON ATTRIBUE LES VALEURS DE F INITIALEMENT SUR LA FACE
 !       ( Wmoins => M1(1:D,elNbFaceVert) )
 	  DGW%M1(p,i) = W(p)
 ! 	ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
-	  DGW%M(1:3,j) = elVert(:,DGW%W5(j)) ! A VOIR
-! 	VITESSE SUR LES NOEUDS
-	  write(IOS_STDOUT,'(a)') 'Vitesse'
-	  write(IOS_STDOUT,'(E23.16)') V(p)
+	  DGW%M(1:3,j) = elVert(1:3,p)!DGW%W5(j)) ! A VOIR
 	enddo
-! 	TRANSFERT DES POINS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
+	
+! 	TRANSFERT DES POINTS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
 ! 	TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,MAXELVAR) ) 
 	call coord2DCoord3D
      &	     (
@@ -370,38 +366,21 @@
 	  DGW%W3(4) = DGW%W3(4) + weight2D(k)
 	enddo
 	DGW%W3(1:3) = DGW%W3(1:3)/DGW%W3(4)
-	write(IOS_STDOUT,'(a)') 'Moyenne integrale'
-	do a = 1, 3
-	  write(IOS_STDOUT,'(E23.16)') DGW%W3(a)
-	enddo
+	
 !       CALCUL DU JACOBIEN ET DE LA NORMALE DE LA FACE
 !       JACOBIEN => W4     ET   NORMALE => M(4:6,i)
 	DGW%W4(i)   = AreaJacobian
      &                (
      &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
      &                )
-	write(IOS_STDOUT,'(a)') 'normal'
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(4,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(5,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(6,i)
+
 	call DirectionNormal
      &       (
      &       DGW%M(4:6,i),DGW%W2(1:3),elVert(1:3,NodExclu(i))
      &       )
-! 	call DirectionNormal
-!      &       (
-!      &       DGW%M(4:6,i),DGW%W2(1:3),DGW%M(1:3,NodExclu(i))
-!      &       )
+
 !       VERIFICATION DU INFLOW
 !	(PRODUIT SCALAIRE DU CHAMP ET DE LA NORMALE
-	  write(IOS_STDOUT,'(a)') 'normal'
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(4,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(5,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%M(6,i)
-          write(IOS_STDOUT,'(a)') 'n*u'
-	  write(IOS_STDOUT,'(E23.16)') DGW%W3(1)*DGW%M(4,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%W3(2)*DGW%M(5,i)
-	  write(IOS_STDOUT,'(E23.16)') DGW%W3(3)*DGW%M(6,i)
 	DGW%Lo(i) = .false.
 	if(
      &    DGW%W3(1)*DGW%M(4,i)+
@@ -413,11 +392,13 @@
 !       ATTENTION: W EST DISCONTINU
 	  call evalNI(WNI2D,DGW%T(1:3,1:nbQuad2D,MAXELVAR),nbQuad2D,err)
 	  call getNI(WNI2D, PhiW2Di, err)
-	  write(IOS_STDOUT,'(a)') 'size phiw2di'
-	  write(IOS_STDOUT,'(i0)') size(PhiW2Di,1)
-	  write(IOS_STDOUT,'(i0)') size(PhiW2Di,2)
 ! 	PhiW2D => T(4:4+D,1:nbQuad2D,i)
-	  DGW%T(4:4+D-1,1:nbQuad2D,i) = PhiW2Di
+	  do j = 1, nbQuad2D
+	    do a = 1, D
+	      DGW%T(4+a-1,j,i) = PhiW2Di(a,j)
+	    enddo
+	  enddo 
+	 
 ! 	CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
 	  eA = Neighbor(e,i,1)
 	  if(eA == 0)then 
@@ -439,10 +420,6 @@
 ! 	      DGW%M1(p,i) = SOL(ind)
 	    enddo
 	  endif
-	  write(IOS_STDOUT,'(a)') 'Wmoins'
-	  do j = 1, elNbFaceVert
-	    write(IOS_STDOUT,'(E23.16)') DGW%M1(j,i)
-	  enddo
 	endif
       enddo
 
@@ -483,18 +460,13 @@
       integer						:: k
       integer						:: i
       double precision					:: invdt
-      
-      integer						:: a
-      double precision, dimension(4,4)			:: testmat
-      double precision, dimension(4,4)			:: testmass
+     
       
 !     MISE A ZERO DU RHS ET DE LA MATRICE 
       call DZEROS(D, DGW%RHS(1:D))
 	
       do n = 1, D
 	call DZEROS(D, DGW%Mat(1:D,n))
-	call DZEROS(D, testmat(1:D,n)) ! test
-	call DZEROS(D, testmass(1:D,n))
       enddo
       
       if(unsteady) invdt = 1.0d0/dt
@@ -534,7 +506,6 @@
 	 DGW%W1(1:D)         = DGW%W1(1:D)*abs(Jac3D)
      	 
      	 DGW%Mat(1:D, n)   = DGW%Mat(1:D,n) + DGW%W1(1:D)
-     	 testmass(1:D,n)   = testmass(1:D,n) + DGW%W1(1:D)
      	 DGW%RHS(1:D)      = DGW%RHS(1:D) - DGW%W1(1:D)*W(n)
      	 
      	 if(unsteady)then
@@ -548,12 +519,6 @@
 	   call DZEROS(D, DGW%W1(1:D))
 	   
 	   if(DGW%Lo(i))then
-	     write(IOS_STDOUT,'(a)') 'Face'
-	     write(IOS_STDOUT,'(i0)') i
-	     write(IOS_STDOUT,'(i0)') D
-	     write(IOS_STDOUT,'(a)') 'normal'
-	       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)')
-     &          DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
 	     do k = 1, nbQuad2D
 ! 	INTEGRATION DE -(U*n)Phi_i*Phi_j
 	       DGW%W1(1:D) = 
@@ -562,29 +527,13 @@
      &         DGW%T(1,k,i)*DGW%M(4,i) +
      &         DGW%T(2,k,i)*DGW%M(5,i) +
      &         DGW%T(3,k,i)*DGW%M(6,i)
-     &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)
-     	       write(IOS_STDOUT,'(a)') 'vitesse'
-	       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)')
-     &          DGW%T(1,k,i), DGW%T(2,k,i), DGW%T(3,k,i)
-               write(IOS_STDOUT,'(a)') 'phiW'
-	       write(IOS_STDOUT,
-     &         '(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)')
-     &          DGW%T(4,k,i), DGW%T(5,k,i), DGW%T(6,k,i),DGW%T(7,k,i)
-   
-	       
+     &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)      
 	     enddo
-	       write(IOS_STDOUT,'(a)') 'jacobien'
-	       write(IOS_STDOUT,'(E23.16)') DGW%W4(i)
-	     DGW%W1(1:D)       = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
-              write(IOS_STDOUT,'(a)') 'W1'
-	       write(IOS_STDOUT,
-     &         '(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)')
-     &          DGW%W1(1), DGW%W1(2), DGW%W1(3),DGW%W1(4)	
-     
+	       
+	     DGW%W1(1:D)     = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
+              
 	     DGW%Mat(1:D, n) = DGW%Mat(1:D, n) + DGW%W1(1:D)
-	     
-	     testmat(1:D, n) = testmat(1:D, n) + DGW%W1(1:D)
-	     
+	     	     
 	     DGW%RHS(1:D)    = 
      &       DGW%RHS(1:D) 
      &       - DGW%W1(1:D)*W(n) 
@@ -595,9 +544,6 @@
 	 
       enddo
       
-      call WriteElMat(testmass, D,'mass') 
-      call WriteElMat(testmat, D,'face') 
-
       err = OK()
       return
       end subroutine DGAssembly
@@ -615,6 +561,14 @@
 
 !     VARIABLE(S) 
       integer                                           :: i 
+      
+! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
+! EN D'AUTRES TERMES, SI LA COMPOSANTE I DU MEMBRE DE DROITE EST PLUS 
+! PETITE QUE LE EPSILON MACHINE, C'EST 0.0D0.
+      do i = 1, D
+	if(abs(DGW%RHS(i)) < epsilon(1.0d0)) DGW%RHS(i) = 0.0d0
+      enddo
+      
 ! 1) RESCALING DE LA MATRICE
       call RESCALEMAT(D, DGW%Mat(1:D,1:D), DGW%L(1:D), DGW%R(1:D), err)
 
