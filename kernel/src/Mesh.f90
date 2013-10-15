@@ -107,9 +107,9 @@
       integer, dimension(:,:), pointer          :: SurfElTag    =>NULL()
 
 ! LES DEGRES DE LIBERTE
-      type(MeshVar), dimension(:), pointer      :: Var          =>NULL()
+      type(MeshVar), dimension(MAXELVAR)        :: Var     
       integer                                   :: nbVar
-      character(len=4), dimension(:), pointer   :: VarName      =>NULL()
+      character(len=4), dimension(MAXELVAR)     :: VarName
       
 ! POUR LES ELEMENTS D'ARRETE (NEDELEC)
       integer                                   :: nbEdge
@@ -207,10 +207,8 @@
       private                             :: getNbGeoNodeFromFile
       
       private                             :: getVectFlag
-      private                             :: getVectSOL   
-      
-      private                             :: NewMeshVar
-      private                             :: DeleteMeshVar
+      private                             :: getVectSOL      
+
 
       private                             :: BuildSurfaceElement
 
@@ -234,7 +232,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NewMeshVar(MD, err)
+      subroutine MeshVarInitialize(MD, err)
       implicit none 
 ! ARGUMENTS
       type(MeshData), intent(inout)                :: MD
@@ -243,15 +241,6 @@
 ! VARIABLES
       integer                                      :: i 
       integer                                      :: ID
-      
-! ALLOCATION 
-      allocate(MD%Var(MAXELVAR),stat=err)
-      if(err==0) allocate(MD%VarName(MAXELVAR),stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         call WriteErrMessage(err,'NewMeshVar')
-         return
-      endif
 
 ! MISE A ZERO DE TOUTES LES VARIABLES
       do i = 1, MAXELVAR
@@ -280,11 +269,11 @@
       
       err = OK()
       return 
-      end subroutine NewMeshVar
+      end subroutine MeshVarInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine DeleteMeshVar(MD, err)
+      subroutine MeshVarFinalize(MD, err)
       implicit none 
 ! ARGUMENTS
       type(MeshData), intent(inout)                :: MD
@@ -298,25 +287,21 @@
       do i = 1, MD%nbVar
          ID = getVarID(trim(MD%VarName(i)),err)
          
-!          MD%Var(ID)%name       = ''
-!          MD%Var(ID)%nbDOF      = 0
+         MD%Var(ID)%name       = ''
+         MD%Var(ID)%nbDOF      = 0
          deallocate(MD%Var(ID)%numbr)
          deallocate(MD%Var(ID)%Offset)
          nullify(MD%Var(ID)%numbr)
          nullify(MD%Var(ID)%Offset)        
-!          MD%Var(ID)%nbUnknown  = 0
-!          MD%Var(ID)%nbKnown    = 0
-!          MD%Var(ID)%disc = .false.         
-!          MD%Var(ID)%vect = .false.
+         MD%Var(ID)%nbUnknown  = 0
+         MD%Var(ID)%nbKnown    = 0
+         MD%Var(ID)%disc = .false.         
+         MD%Var(ID)%vect = .false.
       enddo
-      deallocate(MD%VarName)
-      deallocate(MD%Var)
-      nullify(MD%VarName)
-      nullify(MD%Var)
       
       err = OK()
       return 
-      end subroutine DeleteMeshVar    
+      end subroutine MeshVarFinalize    
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -371,7 +356,7 @@
       endif  
       
 ! INITIALISATION DES VARIABLES
-      call NewMeshVar(MD, err)
+      call MeshVarInitialize(MD, err)
             
 ! CONNECTION A LA QUADRATURE
       if(associated(QD))then 
@@ -688,7 +673,7 @@
          nullify(MD%renum)
       endif 
 
-      call DeleteMeshVar(MD,err)
+      call MeshVarFinalize(MD,err)
 
       if(associated(MD%neighbor)) then 
          deallocate(MD%neighbor)

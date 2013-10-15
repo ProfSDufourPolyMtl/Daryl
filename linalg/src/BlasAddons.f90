@@ -1406,6 +1406,13 @@
             if(DDUM > R(j)) R(j) = DDUM
          enddo
       enddo
+      
+! !     LIGNES            
+!       L = maxval(abs(M),2)
+!       L = sqrt(L)
+! !     COLONNES  
+!       R = maxval(abs(M),1)
+!       R = sqrt(R)
 
 ! 2) Application sur M => inv(D1_hat)*M*inv(D2_hat) 
       do i = 1, D

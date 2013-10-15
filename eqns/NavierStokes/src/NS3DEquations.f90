@@ -200,7 +200,7 @@
       double precision,dimension(:,:,:,:),pointer ::BkHesPhiT  => NULL()
       
 ! LA CONCENTRATION
-      double precision,dimension(:),pointer     :: F        => NULL()     
+      double precision,dimension(:),pointer     :: F           => NULL()     
       logical                                   :: TrDG
       logical                                   :: isTrSL
       character(len=8)                          :: TrSLType
@@ -217,7 +217,7 @@
       double precision,dimension(:,:,:,:),pointer ::BkHesPhiF  => NULL()
 
 ! LA PRESSION
-      double precision,dimension(:),pointer     :: P        => NULL()
+      double precision,dimension(:),pointer       :: P         => NULL()
 
 ! INTERPOLANT NODAL
       type(NodalInterp)                           :: PNI 
@@ -827,7 +827,6 @@
       NSE%nbPhiF     = 0
       if(multiPhase) then 
          NSE%nbPhiF     = getNbNI(NSE%FNI)
-         !!!!!!!
          if(err==0) allocate(NSE%DFDT(MAXNBELDOF), stat=err)
          if(err==0) allocate(NSE%DFkDT(MAXQUAD), stat=err)
          if(err==0) allocate(NSE%F(MAXNBELDOF), stat=err)
@@ -3757,6 +3756,7 @@
       double precision                          :: P1
 
       character(len=16)                         :: filename
+
       filename = 'ele.test' ! DG
       open(unit=IOS_VAR, file=filename, action='write')
 
@@ -3819,7 +3819,7 @@
      &         NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU, 
      &         NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, NSE%nbQuad2D,
      &         NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-     &         NSE%GradPhiF, NSE%U, NSE%Uk, NSE%FNI2D, NSE%UNI2D,
+     &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%FNI2D, NSE%UNI2D,
      &         SOLTemp, SOL, NSE%unsteady, time, SOLdt, NSE%dFdt, 
      &         NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, err
      &         )
@@ -3867,8 +3867,6 @@
 ! CONSTRUCTION DU SYSTEME ELEMENTAIRE
          select case(trim(NSE%problem))
          case ('STOKES')
-!                   write(IOS_STDOUT,'(a)') 'avant'
-
             call Stokes
      &      (
      &      NSE, time, SOLdt, SOL, buildmat, diff, err

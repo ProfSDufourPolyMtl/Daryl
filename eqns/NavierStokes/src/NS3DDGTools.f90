@@ -188,9 +188,10 @@
       integer				  	:: i 
       double precision, parameter		:: tol = 1.0d-8
 
-!     FONCTION
+!     FONCTIONS
       double precision				:: DNRM2
       external 					:: DNRM2
+      logical                                   :: ISNAN
   
       DGW%W1(1) = 0.0d0
       do i = 1, DV
@@ -198,7 +199,13 @@
 	if(abs(V(i+DV))>DGW%W1(1))   DGW%W1(1) = abs(V(i+DV))
 	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(v(i+2*DV))
       enddo
-      
+       
+      write(IOS_STDOUT, '(a)') 'Element'
+      write(IOS_STDOUT, '(i0)') e
+      write(IOS_STDOUT,'(a)') 'champ'
+	do i=1,DV
+	  write(IOS_STDOUT,'(E23.16)') V(i)
+	enddo
 !     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRADE QUE
 !     LA TOLERANCE, ON RESOUS DG
       if(DGW%W1(1) > tol)then
@@ -209,22 +216,45 @@
      &           WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, SOLTemp, 
      &           time, err
      &           )
+      
+      write(IOS_STDOUT, '(a)') 'Assembly set up done'
+
 	call DGAssembly
      &           (
      &           DGW, DW, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
      &           weight2D, Vk3D, GradPhiW, PhiW3D, W, unsteady, dt, 
      &           dWdt, err
      &           )
+        
+        write(IOS_STDOUT, '(a)') 'Assembly done'
+        call WriteElMat(DGW%Mat, DW,'el') 
+        write(IOS_STDOUT,'(a)') 'RHS'
+	do i=1,DW
+	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
+	enddo
 	call DGSolveMat(DGW, DW, DW, tol,err)
 	
-	DGW%W1(1:DW) = W + DGW%dSOL(1:DW)
+	if(ISNAN(DGW%dSOL(1)) .or. ISNAN(DGW%dSOL(2)) .or. 
+     &     ISNAN(DGW%dSOL(3)) .or. ISNAN(DGW%dSOL(4)) )then
+	  write(IOS_STDOUT,'(a)') 'dSOL'
+	  do i=1,DW
+	    write(IOS_STDOUT,'(E23.16)') DGW%dSOL(i)
+	  enddo
+	  stop 
+	endif
+	
+	write(IOS_STDOUT, '(a)') 'Solving done '
+	
+	DGW%W1(1:DW) = W(1:DW) + DGW%dSOL(1:DW)
 
 ! 	APPLICATION DU SLOPE LIMITER
 	if(isTrSL)then
 	  call slopeLimiter(DGW, DW, elEdgeGraph, ElnbEdge, err)
-	  DGW%dSOL(1:DW) = W - DGW%W1(1:DW)
+	  DGW%dSOL(1:DW) = W(1:DW) - DGW%W1(1:DW)
 	else
-	  W = DGW%W1(1:DW)
+
+	  W(1:DW) = DGW%W1(1:DW)
+	  
 ! 	  CALCUL DE LA NORME DU RESIDU
 	  ResNRM2 = 
      &            sqrt(ResNRM2**2.0d0+DNRM2(DW,DGW%RHS(1:DW),1)**2.0d0)  
@@ -235,11 +265,14 @@
      &           sqrt(dSOLNRM2**2.0d0+DNRM2(DW,DGW%dSOL(1:DW),1)**2.0d0)
 	DGW%W2(1)    = DNRMINF(DW, DGW%dSOL(1:DW))
 	if(DGW%W2(1)>dSOLNRMINF) dSOLNRMINF = DGW%W2(1)
-
-!       ON L'INSERE DANS SOL
-	call putElVarCoef(ED,'F', elNumbr, SOL, W, err)
+	
+	write(IOS_STDOUT, '(a)') 'Compute norms done '
 
 	
+!       ON L'INSERE DANS SOL
+	call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
+           write(IOS_STDOUT, '(a)') 'DG done'
+
       endif
       
       return
@@ -286,6 +319,7 @@
       integer				       :: eA
       integer				       :: ind
       double precision, dimension(:,:),pointer :: PhiW2Di
+      integer				       :: a
       
 !     ON CHERCHE LES VALEURS DE W DES ELEMENTS PARTAGEANT UNE FACE 
 !     CORRESPONDANTES AU NOEUD DE L'ELEMENT COURANT
@@ -307,13 +341,16 @@
 	  DGW%M1(p,i) = W(p)
 ! 	ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
 	  DGW%M(1:3,j) = elVert(:,DGW%W5(j)) ! A VOIR
+! 	VITESSE SUR LES NOEUDS
+	  write(IOS_STDOUT,'(a)') 'Vitesse'
+	  write(IOS_STDOUT,'(E23.16)') V(p)
 	enddo
 ! 	TRANSFERT DES POINS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
-! 	TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,10) ) 
+! 	TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,MAXELVAR) ) 
 	call coord2DCoord3D
      &	     (
      &       Quad2D, nbQuad2D, DGW%M(1:3,1:elNbFaceVert), elVert, 
-     &       DGW%T(1:3,1:nbQuad2D,16), err
+     &       DGW%T(1:3,1:nbQuad2D,MAXELVAR), err
      &       )
 ! 	COORDONNEES DU BARYCENTRE
 	DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
@@ -321,7 +358,7 @@
 	
 ! 	EVALUATION DU CHAMP SUR LES POINTS DE GAUSS DE LA FACE
 ! 	ATTENTION: ON CONSIDERE LE CHAMP CONTINU
-	call evalNI(VNI2D, DGW%T(1:3,1:nbQuad2D,16), nbQuad2D, err)
+	call evalNI(VNI2D, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D,err)
 	call VectInterpNI(VNI2D, V, DGW%T(1:3,1:nbQuad2D,i), err)
 	
 !	MOYENNE INTEGRALE DE U 
@@ -333,32 +370,54 @@
 	  DGW%W3(4) = DGW%W3(4) + weight2D(k)
 	enddo
 	DGW%W3(1:3) = DGW%W3(1:3)/DGW%W3(4)
+	write(IOS_STDOUT,'(a)') 'Moyenne integrale'
+	do a = 1, 3
+	  write(IOS_STDOUT,'(E23.16)') DGW%W3(a)
+	enddo
 !       CALCUL DU JACOBIEN ET DE LA NORMALE DE LA FACE
 !       JACOBIEN => W4     ET   NORMALE => M(4:6,i)
 	DGW%W4(i)   = AreaJacobian
      &                (
      &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
      &                )
+	write(IOS_STDOUT,'(a)') 'normal'
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(4,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(5,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(6,i)
 	call DirectionNormal
      &       (
-     &       DGW%M(4:6,j),DGW%W2(1:3),DGW%M(1:3,NodExclu(i))
+     &       DGW%M(4:6,i),DGW%W2(1:3),elVert(1:3,NodExclu(i))
      &       )
+! 	call DirectionNormal
+!      &       (
+!      &       DGW%M(4:6,i),DGW%W2(1:3),DGW%M(1:3,NodExclu(i))
+!      &       )
 !       VERIFICATION DU INFLOW
 !	(PRODUIT SCALAIRE DU CHAMP ET DE LA NORMALE
+	  write(IOS_STDOUT,'(a)') 'normal'
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(4,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(5,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%M(6,i)
+          write(IOS_STDOUT,'(a)') 'n*u'
+	  write(IOS_STDOUT,'(E23.16)') DGW%W3(1)*DGW%M(4,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%W3(2)*DGW%M(5,i)
+	  write(IOS_STDOUT,'(E23.16)') DGW%W3(3)*DGW%M(6,i)
 	DGW%Lo(i) = .false.
 	if(
      &    DGW%W3(1)*DGW%M(4,i)+
      &    DGW%W3(2)*DGW%M(5,i)+
      &    DGW%W3(3)*DGW%M(6,i) < 0.0d0
-     &    )then
-     
+     &    )then	  
 	  DGW%Lo(i) = .true.
 ! 	EVALUATION DE W SUR LES POINTS DE GAUSS DE LA FACE
 !       ATTENTION: W EST DISCONTINU
-	  call evalNI(WNI2D, DGW%T(1:3,1:nbQuad2D,10), nbQuad2D, err)
+	  call evalNI(WNI2D,DGW%T(1:3,1:nbQuad2D,MAXELVAR),nbQuad2D,err)
 	  call getNI(WNI2D, PhiW2Di, err)
+	  write(IOS_STDOUT,'(a)') 'size phiw2di'
+	  write(IOS_STDOUT,'(i0)') size(PhiW2Di,1)
+	  write(IOS_STDOUT,'(i0)') size(PhiW2Di,2)
 ! 	PhiW2D => T(4:4+D,1:nbQuad2D,i)
-	  DGW%T(4:4+D,1:nbQuad2D,i) = PhiW2Di
+	  DGW%T(4:4+D-1,1:nbQuad2D,i) = PhiW2Di
 ! 	CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
 	  eA = Neighbor(e,i,1)
 	  if(eA == 0)then 
@@ -380,6 +439,10 @@
 ! 	      DGW%M1(p,i) = SOL(ind)
 	    enddo
 	  endif
+	  write(IOS_STDOUT,'(a)') 'Wmoins'
+	  do j = 1, elNbFaceVert
+	    write(IOS_STDOUT,'(E23.16)') DGW%M1(j,i)
+	  enddo
 	endif
       enddo
 
@@ -421,10 +484,17 @@
       integer						:: i
       double precision					:: invdt
       
+      integer						:: a
+      double precision, dimension(4,4)			:: testmat
+      double precision, dimension(4,4)			:: testmass
+      
 !     MISE A ZERO DU RHS ET DE LA MATRICE 
       call DZEROS(D, DGW%RHS(1:D))
+	
       do n = 1, D
 	call DZEROS(D, DGW%Mat(1:D,n))
+	call DZEROS(D, testmat(1:D,n)) ! test
+	call DZEROS(D, testmass(1:D,n))
       enddo
       
       if(unsteady) invdt = 1.0d0/dt
@@ -432,9 +502,8 @@
       
 	call DZEROS(D, DGW%W1(1:D))
 	call DZEROS(D, DGW%W2(1:D))
-	
+
 	do k = 1, nbQuad3D
-	
 ! 	INTEGRATION DE (U*GRAD)Phi_i*Phi_j
 	  DGW%W1(1:D) = 
      &    DGW%W1(1:D) +
@@ -443,6 +512,7 @@
      &     Vk3D(2,k)*GradPhiW(n,2,k) +
      &     Vk3D(3,k)*GradPhiW(n,3,k)
      &    )*weight3D(k)*PhiW3D(1:D,k)
+     
      
 !       INTEGRATION DE (GRAD*U)Phi_i*Phi_j
 ! 	  W1(1:D) = 
@@ -460,52 +530,74 @@
 	  endif
 	 
 	 enddo
-     	 
-     	 DGW%W1(1:D)         = DGW%W1(1:D)*abs(Jac3D)
+
+	 DGW%W1(1:D)         = DGW%W1(1:D)*abs(Jac3D)
      	 
      	 DGW%Mat(1:D, n)   = DGW%Mat(1:D,n) + DGW%W1(1:D)
+     	 testmass(1:D,n)   = testmass(1:D,n) + DGW%W1(1:D)
      	 DGW%RHS(1:D)      = DGW%RHS(1:D) - DGW%W1(1:D)*W(n)
      	 
      	 if(unsteady)then
-	   DGW%W2(1:D) 	 = DGW%W2(1:D)*abs(Jac3D)*invdt
+	   DGW%W2(1:D) 	     = DGW%W2(1:D)*abs(Jac3D)*invdt
 	   DGW%Mat(1:D, n)   = DGW%Mat(1:D, n) + DGW%W2(1:D)
-	   DGW%RHS(1:D) 	 = DGW%RHS(1:D) - DGW%W2(1:D)*dWdt(n)
+	   DGW%RHS(1:D)      = DGW%RHS(1:D) - DGW%W2(1:D)*dWdt(n)
 	 endif
-	 
 	 
 	 do i = 1, elNbFace
 	 
 	   call DZEROS(D, DGW%W1(1:D))
 	   
 	   if(DGW%Lo(i))then
+	     write(IOS_STDOUT,'(a)') 'Face'
+	     write(IOS_STDOUT,'(i0)') i
+	     write(IOS_STDOUT,'(i0)') D
+	     write(IOS_STDOUT,'(a)') 'normal'
+	       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)')
+     &          DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
 	     do k = 1, nbQuad2D
 ! 	INTEGRATION DE -(U*n)Phi_i*Phi_j
-!Vk2D(1,k,i)*M(4,i)
 	       DGW%W1(1:D) = 
      &         DGW%W1(1:D) -
      & 	       (
      &         DGW%T(1,k,i)*DGW%M(4,i) +
      &         DGW%T(2,k,i)*DGW%M(5,i) +
      &         DGW%T(3,k,i)*DGW%M(6,i)
-     &         )*weight2D(k)*DGW%T(4+n,k,i)*DGW%T(4:4+D,k,i)!PhiW2D(n,k,i)*PhiW2D(1:D,k,i)
-     
+     &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)
+     	       write(IOS_STDOUT,'(a)') 'vitesse'
+	       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)')
+     &          DGW%T(1,k,i), DGW%T(2,k,i), DGW%T(3,k,i)
+               write(IOS_STDOUT,'(a)') 'phiW'
+	       write(IOS_STDOUT,
+     &         '(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)')
+     &          DGW%T(4,k,i), DGW%T(5,k,i), DGW%T(6,k,i),DGW%T(7,k,i)
+   
+	       
 	     enddo
-	     
+	       write(IOS_STDOUT,'(a)') 'jacobien'
+	       write(IOS_STDOUT,'(E23.16)') DGW%W4(i)
 	     DGW%W1(1:D)       = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
-	     
+              write(IOS_STDOUT,'(a)') 'W1'
+	       write(IOS_STDOUT,
+     &         '(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)')
+     &          DGW%W1(1), DGW%W1(2), DGW%W1(3),DGW%W1(4)	
+     
 	     DGW%Mat(1:D, n) = DGW%Mat(1:D, n) + DGW%W1(1:D)
-	   
+	     
+	     testmat(1:D, n) = testmat(1:D, n) + DGW%W1(1:D)
+	     
 	     DGW%RHS(1:D)    = 
      &       DGW%RHS(1:D) 
      &       - DGW%W1(1:D)*W(n) 
      &       + DGW%W1(1:D)*DGW%M1(n,i)
-	     
 	   endif
 	  
 	 enddo
 	 
       enddo
       
+      call WriteElMat(testmass, D,'mass') 
+      call WriteElMat(testmat, D,'face') 
+
       err = OK()
       return
       end subroutine DGAssembly
