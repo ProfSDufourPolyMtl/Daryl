@@ -133,9 +133,9 @@
      &           elNbFace, elNbFaceVert, elNbVert, elFaceGraph, TagFace,        
      &           elVert, elVertInd, Neighbor, DW, DV, nbQuad3D,     
      &           weight3D, Jac3D, nbQuad2D, weight2D, Quad2D, W, PhiW3D,      
-     &           GradPhiW, V, Vk3D, WNI2D, VNI2D, SOLTemp, SOL,  
-     &           unsteady, time, dt, dWdt, isTrSL, ResNRM2, dSOLNRM2, 
-     &           dSOLNRMINF, err
+     &           GradPhiW, V, Vk3D, GradVk3D, WNI2D, VNI2D, SOLTemp,   
+     &           SOL, unsteady, time, dt, dWdt, isTrSL, ResNRM2,  
+     &           dSOLNRM2, dSOLNRMINF, err
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
 !  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
@@ -170,6 +170,7 @@
       double precision, dimension(:,:,:), intent(in)  :: GradPhiW
       double precision, dimension(:), intent(in)      :: V
       double precision, dimension(:,:), intent(in)    :: Vk3D
+      double precision, dimension(:,:,:), intent(in)  :: GradVk3D
       type(NodalInterp), intent(inout)		      :: WNI2D
       type(NodalInterp), intent(inout)		      :: VNI2D
       double precision, dimension(:), intent(in)      :: SOLTemp
@@ -210,7 +211,7 @@
      &           (
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert,  
      &           elFaceGraph, TagFace, elVert, Neighbor, DW, W, V, 
-     &           WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, SOLTemp, 
+     &           WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, SOLTemp, SOL,
      &           time, err
      &           )
       
@@ -219,16 +220,16 @@
 	call DGAssembly
      &           (
      &           DGW, DW, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
-     &           weight2D, Vk3D, GradPhiW, PhiW3D, W, unsteady, dt, 
-     &           dWdt, err
+     &           weight2D, Vk3D, GradVk3D, GradPhiW, PhiW3D, W,  
+     &           unsteady, dt, dWdt, err
      &           )
         
-!         write(IOS_STDOUT, '(a)') 'Assembly done'
-!         call WriteElMat(DGW%Mat, DW,'el') 
-!         write(IOS_STDOUT,'(a)') 'RHS'
-! 	do i=1,DW
-! 	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
-! 	enddo
+        write(IOS_STDOUT, '(a)') 'Assembly done'
+        call WriteElMat(DGW%Mat, DW,'el') 
+        write(IOS_STDOUT,'(a)') 'RHS'
+	do i=1,DW
+	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
+	enddo
 	call DGSolveMat(DGW, DW, DW, tol,err)
 	
 	if(ISNAN(DGW%dSOL(1)) .or. ISNAN(DGW%dSOL(2)) .or. 
@@ -243,20 +244,23 @@
 ! 	write(IOS_STDOUT, '(a)') 'Solving done '
 	
 	DGW%W1(1:DW) = W(1:DW) + DGW%dSOL(1:DW)
-
+! 	write(IOS_STDOUT,'(a)') 'dSOL'
+! 	do i=1,DW
+! 	  write(IOS_STDOUT,'(E23.16)') DGW%dSOL(i)
+! 	enddo
 ! 	APPLICATION DU SLOPE LIMITER
 	if(isTrSL)then
 	  call slopeLimiter(DGW, DW, elEdgeGraph, ElnbEdge, err)
 	  DGW%dSOL(1:DW) = W(1:DW) - DGW%W1(1:DW)
-	else
 
-	  W(1:DW) = DGW%W1(1:DW)
-	  
+	else	  
 ! 	  CALCUL DE LA NORME DU RESIDU
 	  ResNRM2 = 
      &            sqrt(ResNRM2**2.0d0+DNRM2(DW,DGW%RHS(1:DW),1)**2.0d0)  
 	endif
-
+!       ACTUALISE LA SOLUTION W
+	W(1:DW) = DGW%W1(1:DW)
+	
 !     	CALCUL DES NORMES
 	dSOLNRM2 = 
      &           sqrt(dSOLNRM2**2.0d0+DNRM2(DW,DGW%dSOL(1:DW),1)**2.0d0)
@@ -264,7 +268,12 @@
 	if(DGW%W2(1)>dSOLNRMINF) dSOLNRMINF = DGW%W2(1)
 	
 ! 	write(IOS_STDOUT, '(a)') 'Compute norms done '
-
+	if(maxval(W(1:DW))>10.0d0)then
+	  write(IOS_STDOUT,'(a)') 'Element'
+	  write(IOS_STDOUT,'(i0)') e
+	  stop
+	  
+	endif
 	
 !       ON L'INSERE DANS SOL
 	call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
@@ -281,7 +290,8 @@
      &           (
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert,  
      &           elFaceGraph, TagFace, elVert, Neighbor, D, W, V, WNI2D, 
-     &           VNI2D, nbQuad2D, weight2D, Quad2D, SolTemp, time, err
+     &           VNI2D, nbQuad2D, weight2D, Quad2D, SolTemp, SOL, time, 
+     &           err
      &           )
       implicit none 
 !     ARGUMENT(S)
@@ -304,6 +314,7 @@
       double precision, dimension(:), intent(in)      :: weight2D
       double precision, dimension(:,:), intent(in)    :: Quad2D
       double precision, dimension(:), intent(in)      :: SOLTemp
+      double precision, dimension(:), intent(in)      :: SOL
       double precision, intent(in)		      :: time
       integer, intent(inout)			      :: err
       
@@ -408,16 +419,16 @@
 	      p = DGW%W5(j)
 	      call DGBoundaryCdn
      &             (
-     &             DGW%M1(1:D,i), TagFace(e,i), DGW%M(1:3,p), p, time
+     &             DGW%M1(1:D,i), TagFace(e,i), elVert(1:3,p), p, time
      &             )
 	    enddo
 	  else
 ! 	CHERCHE LES NOEUDS CORRESPONDANTS SUR L'ELEMENT ANALOGUE
 	    do j = 1, elNbFaceVert
 	      p = DGW%W5(j)
-	      ind = DGW%MI(j,i)
-	      DGW%M1(p,i) = SOLTemp(ind)
-! 	      DGW%M1(p,i) = SOL(ind)
+	      ind = DGW%MI(p,i)!DGW%MI(j,i)
+! 	      DGW%M1(p,i) = SOLTemp(ind)
+	      DGW%M1(p,i) = SOL(ind)
 	    enddo
 	  endif
 	endif
@@ -431,8 +442,8 @@
       subroutine DGAssembly
      &           (
      &           DGW, D, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
-     &           weight2D, Vk3D, GradPhiW, PhiW3D, W, unsteady, dt,
-     &            dWdt, err
+     &           weight2D, Vk3D, GradVk3D, GradPhiW, PhiW3D, W, 
+     &           unsteady, dt, dWdt, err
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
 !  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
@@ -448,6 +459,7 @@
       integer, intent(in)				:: nbQuad2D
       double precision, dimension(:), intent(in)	:: weight2D
       double precision, dimension(:,:), intent(in)	:: Vk3D
+      double precision, dimension(:,:,:), intent(in)    :: GradVk3D
       double precision, dimension(:,:,:), intent(in)	:: GradPhiW
       double precision, dimension(:,:), intent(in)	:: PhiW3D
       double precision, dimension(:), intent(in)	:: W
@@ -460,13 +472,17 @@
       integer						:: k
       integer						:: i
       double precision					:: invdt
-     
+      
+      double precision, dimension(4,4)			:: testmat
+      double precision, dimension(4,4)			:: testmass
       
 !     MISE A ZERO DU RHS ET DE LA MATRICE 
       call DZEROS(D, DGW%RHS(1:D))
 	
       do n = 1, D
 	call DZEROS(D, DGW%Mat(1:D,n))
+	call DZEROS(D, testmat(1:D,n))
+	call DZEROS(D, testmass(1:D,n))
       enddo
       
       if(unsteady) invdt = 1.0d0/dt
@@ -487,7 +503,7 @@
      
      
 !       INTEGRATION DE (GRAD*U)Phi_i*Phi_j
-! 	  W1(1:D) = 
+! 	  DGW%W1(1:D) = 
 !      &    DGW%W1(1:D) +
 !      &    (
 !      &    GradVk3D(1,1,k) +
@@ -506,6 +522,7 @@
 	 DGW%W1(1:D)         = DGW%W1(1:D)*abs(Jac3D)
      	 
      	 DGW%Mat(1:D, n)   = DGW%Mat(1:D,n) + DGW%W1(1:D)
+     	 testmass(1:D,n)   = testmass(1:D,n) + DGW%W1(1:D)
      	 DGW%RHS(1:D)      = DGW%RHS(1:D) - DGW%W1(1:D)*W(n)
      	 
      	 if(unsteady)then
@@ -533,7 +550,8 @@
 	     DGW%W1(1:D)     = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
               
 	     DGW%Mat(1:D, n) = DGW%Mat(1:D, n) + DGW%W1(1:D)
-	     	     
+	     testmat(1:D,n)   = testmat(1:D,n) + DGW%W1(1:D)
+	     
 	     DGW%RHS(1:D)    = 
      &       DGW%RHS(1:D) 
      &       - DGW%W1(1:D)*W(n) 
@@ -544,6 +562,9 @@
 	 
       enddo
       
+      call WriteElMat(testmass, D,'mass') 
+      call WriteElMat(testmat, D,'face') 
+
       err = OK()
       return
       end subroutine DGAssembly
@@ -605,7 +626,7 @@
 
       maxW = 1.0d0
       minW = 0.0d0
-      alpha = 2.0d0
+      alpha = 1.0d0
 
       return
       end subroutine parameterSL

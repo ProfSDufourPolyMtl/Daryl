@@ -3819,9 +3819,10 @@
      &         NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU, 
      &         NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, NSE%nbQuad2D,
      &         NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-     &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%FNI2D, NSE%UNI2D,
-     &         SOLTemp, SOL, NSE%unsteady, time, SOLdt, NSE%dFdt, 
-     &         NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, err
+     &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
+     &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
+     &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
+     &         err
      &         )
 	endif
 
