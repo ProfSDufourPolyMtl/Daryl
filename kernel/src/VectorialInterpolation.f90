@@ -323,12 +323,22 @@
       
 ! CONSTRUCTION DE L'INTERPOLANT
       do k = 1, 4
+	 write(911,*) 'psi'
+         write(911,*) k
          Psi(k,1:3) = 0.0d0
          do j = 1, 3
+            write(911,*) j
             l = face(perm(j,1),k)
             m = face(perm(j,2),k)!perm(face(2,k),j)
             n = face(perm(j,3),k)!perm(face(3,k),j)
-            
+            write(911,*) Phi(l)
+            write(911,*) (GradPhi(2,m)*GradPhi(3,n)
+     &                                 - GradPhi(3,m)*GradPhi(2,n))
+	    write(911,*) (GradPhi(3,m)*GradPhi(1,n)
+     &                                 - GradPhi(1,m)*GradPhi(3,n))
+            write(911,*) (GradPhi(1,m)*GradPhi(2,n)
+     &                                 - GradPhi(2,m)*GradPhi(1,n)) 
+     
 !             Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
 !      &                                 - GradPhi(2,m)*GradPhi(2,m))
 	    Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,n)
@@ -338,8 +348,11 @@
      &                                 - GradPhi(1,m)*GradPhi(3,n))
      
             Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,n)
-     &                                 - GradPhi(2,m)*GradPhi(1,n))     
+     &                                 - GradPhi(2,m)*GradPhi(1,n))
          enddo 
+            write(911,*) Psi(k,1)
+            write(911,*) Psi(k,2)
+            write(911,*) Psi(k,3)
          Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
       enddo      
       

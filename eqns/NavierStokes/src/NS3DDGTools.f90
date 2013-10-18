@@ -200,8 +200,9 @@
       external 					:: DNRM2
       logical                                   :: ISNAN
 
-!       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D, elFaceGraph, err)
-!       stop
+      call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
+     &             ,Quad3D,err)
+      stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
 	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
@@ -793,7 +794,8 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine testRT(DGW,D,nbQuad2D,weight2D,Quad2D,elFaceGraph, err)
+      subroutine testRT(DGW,D,nbQuad2D,weight2D,Quad2D,elFaceGraph, 
+     %                  Quad3D, err)
       implicit none 
 !     ARGUMENT(S)
       type(NS3DDGWorkspace), intent(inout)              :: DGW
@@ -802,6 +804,7 @@
       double precision, dimension(:), intent(in)        :: weight2D
       double precision, dimension(:,:), intent(in)      :: Quad2D
       integer, dimension(:,:), intent(in)               :: elFaceGraph
+      double precision, dimension(:,:), intent(in)      :: Quad3D
       integer, intent(inout)                            :: err
       
 ! VARIABLES
@@ -829,7 +832,9 @@
       double precision				  :: psi4
       
  ! INITIALISATION 
-      call newVI(HVI, Quad2D, nbQuad2D, 'RAVTHOM1', err)
+      call newVI(HVI, Quad3D, nbQuad2D, 'RAVTHOM1', err)
+!       call newVI(HVI, Quad3D, 2, 'RAVTHOM1', err)
+
       elNbFaceVert = 3
       elFaceNormal(:,1) = (/0.0d0,0.0d0,-1.0d0/)
       elFaceNormal(:,2) = (/0.0d0,-1.0d0,0.0d0/)
@@ -889,9 +894,16 @@
 	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
      &   DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
      
-     
+      DGW%T(1:3,1,MAXELVAR) = DGW%W2(1:3)
       call evalVI(HVI, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D, err)
+!       call evalVI(HVI, DGW%T(1:3,1:2,MAXELVAR), nbQuad2D, err)
+
       call getVI(HVI, PsiH, err)
+      write(IOS_STDOUT,'(a)') 'PsiH1'
+      write(IOS_STDOUT,'(E23.16)') PsiH(1,1,1)
+        write(IOS_STDOUT,'(E23.16)') PsiH(1,2,1)
+        write(IOS_STDOUT,'(E23.16)') PsiH(1,3,1)
+        stop
       ! Face 1
       psi1 = 0.0d0
       psi2 = 0.0d0
