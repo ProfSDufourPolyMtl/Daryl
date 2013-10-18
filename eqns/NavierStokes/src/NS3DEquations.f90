@@ -3755,10 +3755,10 @@
       integer                                   :: NN
       double precision                          :: P1
 
-      character(len=16)                         :: filename
-
-      filename = 'ele.test' ! DG
-      open(unit=IOS_VAR, file=filename, action='write')
+!       character(len=16)                         :: filename
+! 
+!       filename = 'div.test' ! DG
+!       open(unit=IOS_VAR, file=filename, action='write')
 
       call INIT_RANDOM_SEED()
 
@@ -3800,7 +3800,7 @@
 ! ALLOCATION POUR DG
       allocate(SOLTemp(size(SOL)), stat=err)
       call dcopy(size(SOL), SOL, 1, SOLTemp, 1)
-
+      
 ! ASSEMBLAGE
       do e = 1, nbElement
 ! INITIALISATION DES DONNES LOCALES
@@ -3822,7 +3822,7 @@
      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
-     &         err
+     &         err, NSE%Quad3D 
      &         )
 	endif
 
@@ -4019,6 +4019,7 @@
       if(associated(SOLTemp)) deallocate(SOLTemp)
       nullify(SOLTemp)
       
+!       close(IOS_VAR)
       err = OK()
       return
       end subroutine NSEAssembly 

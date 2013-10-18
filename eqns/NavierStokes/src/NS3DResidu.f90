@@ -107,6 +107,7 @@
       nullify(RW%HESETA)
       nullify(RW%TAU)
      
+     
       RW%INITIALIZED = .false.
       err = OK()
       return 

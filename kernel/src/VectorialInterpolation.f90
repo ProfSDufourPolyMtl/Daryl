@@ -12,8 +12,11 @@
       integer, dimension(3,4), parameter, private        :: face = 
      &   reshape((/1,2,3,1,2,4,2,3,4,1,3,4/),[3,4])
      
-      integer, dimension(3,6), parameter, private        :: perm = 
-     &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
+      integer, dimension(3,3), parameter, private        :: perm = 
+     &   reshape((/1,2,3,2,3,1,3,1,2/),[3,3])
+     
+!       integer, dimension(3,6), parameter, private        :: perm = 
+!      &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
 
 ! VERSION SYLVESTER
       double precision, dimension(6),parameter, private  :: edgeLen = 
@@ -322,18 +325,20 @@
       do k = 1, 4
          Psi(k,1:3) = 0.0d0
          do j = 1, 3
-            l = perm(face(1,k),j)
-            m = perm(face(2,k),j)
-            n = perm(face(3,k),j)
+            l = face(perm(j,1),k)
+            m = face(perm(j,2),k)!perm(face(2,k),j)
+            n = face(perm(j,3),k)!perm(face(3,k),j)
             
-            Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                 - GradPhi(2,m)*GradPhi(2,m))
+!             Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
+!      &                                 - GradPhi(2,m)*GradPhi(2,m))
+	    Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,n)
+     &                                 - GradPhi(3,m)*GradPhi(2,n))
      
-            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                 - GradPhi(1,m)*GradPhi(3,m))
+            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(3,m)*GradPhi(1,n)
+     &                                 - GradPhi(1,m)*GradPhi(3,n))
      
-            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                 - GradPhi(2,m)*GradPhi(1,m))     
+            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,n)
+     &                                 - GradPhi(2,m)*GradPhi(1,n))     
          enddo 
          Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
       enddo      
@@ -1093,8 +1098,13 @@
          call evalNIGrad(VI%NI, Point, nbPoint, err)         
          call getNI(VI%NI, VI%Phi, err)
          call getNIGrad(VI%NI, VI%GradPhi, err)
-         
+
          do n = 1, nbPoint
+!          write(911,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
+!      &       VI%Phi(1,n),VI%Phi(2,n),VI%Phi(3,n), VI%Phi(4,n)
+! 	 write(912,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
+!      &       VI%GradPhi(1,1,n),VI%GradPhi(1,2,n),VI%GradPhi(1,3,n), 
+!      &         VI%GradPhi(1,4,n)
             call RAVTHOM1
      &      (
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%Psi(:,:,n),err
@@ -1232,6 +1242,8 @@
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%CurlPsi(:,:,n),err
      &      )
          enddo
+      
+      case('RAVTHOM1')
          
       case default
          err = INVALID_ARG_ERR()

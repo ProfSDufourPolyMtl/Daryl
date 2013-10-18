@@ -4,6 +4,7 @@
       use MeshMod
       use QuadratureMod
       use NodalInterpolationMod
+      use VectorialInterpolationMod
       use BlasAddonsMod
       implicit none 
 !----------------------------------------------------------------------!
@@ -135,7 +136,7 @@
      &           weight3D, Jac3D, nbQuad2D, weight2D, Quad2D, W, PhiW3D,      
      &           GradPhiW, V, Vk3D, GradVk3D, WNI2D, VNI2D, SOLTemp,   
      &           SOL, unsteady, time, dt, dWdt, isTrSL, ResNRM2,  
-     &           dSOLNRM2, dSOLNRMINF, err
+     &           dSOLNRM2, dSOLNRMINF, err, Quad3D
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
 !  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
@@ -184,21 +185,28 @@
       double precision, intent(inout) 		      :: dSOLNRM2
       double precision, intent(inout)		      :: dSOLNRMINF
       integer, intent(inout)			      :: err
+      double precision, dimension(:,:), intent(in)    :: Quad3D
       
 !     VARIABLE(S)
       integer				  	:: i 
       double precision, parameter		:: tol = 1.0d-8
-
+      double precision			 	:: dux   = 0.0d0
+      double precision				:: duy   = 0.0d0
+      double precision				:: duz   = 0.0d0
+      double precision				:: du    = 0.0d0
+      
 !     FONCTIONS
       double precision				:: DNRM2
       external 					:: DNRM2
       logical                                   :: ISNAN
-  
+
+!       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D, elFaceGraph, err)
+!       stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
 	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
 	if(abs(V(i+DV))>DGW%W1(1))   DGW%W1(1) = abs(V(i+DV))
-	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(v(i+2*DV))
+	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(V(i+2*DV))
       enddo
        
 !       write(IOS_STDOUT, '(a)') 'Element'
@@ -224,12 +232,12 @@
      &           unsteady, dt, dWdt, err
      &           )
         
-        write(IOS_STDOUT, '(a)') 'Assembly done'
-        call WriteElMat(DGW%Mat, DW,'el') 
-        write(IOS_STDOUT,'(a)') 'RHS'
-	do i=1,DW
-	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
-	enddo
+!         write(IOS_STDOUT, '(a)') 'Assembly done'
+!         call WriteElMat(DGW%Mat, DW,'el') 
+!         write(IOS_STDOUT,'(a)') 'RHS'
+! 	do i=1,DW
+! 	  write(IOS_STDOUT,'(E23.16)') DGW%RHS(i)
+! 	enddo
 	call DGSolveMat(DGW, DW, DW, tol,err)
 	
 	if(ISNAN(DGW%dSOL(1)) .or. ISNAN(DGW%dSOL(2)) .or. 
@@ -269,11 +277,46 @@
 	
 ! 	write(IOS_STDOUT, '(a)') 'Compute norms done '
 	if(maxval(W(1:DW))>10.0d0)then
-	  write(IOS_STDOUT,'(a)') 'Element'
-	  write(IOS_STDOUT,'(i0)') e
-	  stop
+	 write(912,*) e
+	 endif
+	  write(911,*) 'Element',e
+	  write(911,*) e
+	  dux = 0.0d0
+	  duy = 0.0d0
+	  duz = 0.0d0
+	  du = 0.0d0
+	  do i = 1, nbQuad3D
+	    dux  = dux + abs(GradVk3D(1,1,i))
+	    duy  = duy + abs(GradVk3D(2,2,i))
+	    duz  = duz + abs(GradVk3D(3,3,i))
+	  enddo
+	    dux = dux/nbQuad3D
+	    duy = duy/nbQuad3D
+	    duz = duz/nbQuad3D
+	    
+	    du  = dux+duy+duz
+	    write(911,*) dux
+	    write(911,*) duy
+	    write(911,*) duz
+	    write(911,*) du
+	  dux = 0.0d0
+	  duy = 0.0d0
+	  duz = 0.0d0
+	  du = 0.0d0
+	    do i = 1, nbQuad3D
+	    dux  = dux + (GradVk3D(1,1,i))*weight3D(i)*Jac3D
+	    duy  = duy + (GradVk3D(2,2,i))*weight3D(i)*Jac3D
+	    duz  = duz + (GradVk3D(3,3,i))*weight3D(i)*Jac3D
+	  enddo
+	    du = dux + duy + duz
+	    
+	    write(911,*) dux
+	    write(911,*) duy
+	    write(911,*) duz
+	    write(911,*) du
+! 	  stop
 	  
-	endif
+! 	endif
 	
 !       ON L'INSERE DANS SOL
 	call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
@@ -500,6 +543,12 @@
      &     Vk3D(2,k)*GradPhiW(n,2,k) +
      &     Vk3D(3,k)*GradPhiW(n,3,k)
      &    )*weight3D(k)*PhiW3D(1:D,k)
+! 	  DGW%W1(1:D) = 
+!      &    DGW%W1(1:D) +
+!      &    (
+!      &     Vk3D(1,k)*GradPhiW(n,1,k) +
+!      &     Vk3D(2,k)*GradPhiW(n,2,k) 
+!      &    )*weight3D(k)*PhiW3D(1:D,k)
      
      
 !       INTEGRATION DE (GRAD*U)Phi_i*Phi_j
@@ -544,7 +593,13 @@
      &         DGW%T(1,k,i)*DGW%M(4,i) +
      &         DGW%T(2,k,i)*DGW%M(5,i) +
      &         DGW%T(3,k,i)*DGW%M(6,i)
-     &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)      
+     &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)  
+! 	       DGW%W1(1:D) = 
+!      &         DGW%W1(1:D) -
+!      & 	       (
+!      &         DGW%T(1,k,i)*DGW%M(4,i) +
+!      &         DGW%T(2,k,i)*DGW%M(5,i)
+!      &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)
 	     enddo
 	       
 	     DGW%W1(1:D)     = DGW%W1(1:D)*abs(DGW%W4(i)) !abs(Jac2D(i))
@@ -735,6 +790,145 @@
       return
       
       end subroutine slopeLimiter
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine testRT(DGW,D,nbQuad2D,weight2D,Quad2D,elFaceGraph, err)
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)              :: DGW
+      integer, intent(in)			        :: D
+      integer, intent(in)		                :: nbQuad2D
+      double precision, dimension(:), intent(in)        :: weight2D
+      double precision, dimension(:,:), intent(in)      :: Quad2D
+      integer, dimension(:,:), intent(in)               :: elFaceGraph
+      integer, intent(inout)                            :: err
+      
+! VARIABLES
+!  INTERPOLANT VECTORIEL
+      type(VectInterp)                            :: HVI      
+      integer                                     :: nbPsiH     = 0
+
+      double precision, dimension(:,:,:), pointer :: PsiH       =>NULL()
+      double precision, dimension(:,:,:), pointer :: BkPsiH     =>NULL()
+
+      double precision,dimension(:,:,:,:),pointer :: GradPsiH   =>NULL()
+      double precision,dimension(:,:,:,:),pointer :: BkGradPsiH =>NULL()
+      
+      integer, dimension(4), parameter	       :: NodExclu = (/4,3,1,2/)
+      double precision, dimension(3,4)		  :: elFaceNormal
+      double precision, dimension(3,4)		  :: elCoord
+      integer					  :: elNbFaceVert
+      integer					  :: k
+      integer				          :: p
+      integer					  :: i
+      integer					  :: j
+      double precision				  :: psi1
+      double precision				  :: psi2
+      double precision			          :: psi3
+      double precision				  :: psi4
+      
+ ! INITIALISATION 
+      call newVI(HVI, Quad2D, nbQuad2D, 'RAVTHOM1', err)
+      elNbFaceVert = 3
+      elFaceNormal(:,1) = (/0.0d0,0.0d0,-1.0d0/)
+      elFaceNormal(:,2) = (/0.0d0,-1.0d0,0.0d0/)
+      elFaceNormal(:,3) = (/1.0d0,1.0d0,1.0d0/)
+      elFaceNormal(:,4) = (/-1.0d0,0.0d0,0.0d0/)
+      elFaceNormal(:,3) = elFaceNormal(:,3)/sqrt(3.0d0)
+      
+      elCoord      = 0.0d0
+      elCoord(1,2) = 1.0d0
+      elCoord(2,3) = 1.0d0
+      elCoord(3,4) = 1.0d0
+      
+      do i = 1, 4
+!     INITIALISATION
+	DGW%W5(1:elNbFaceVert) = elFaceGraph(:,i)
+	call DZEROS(D, DGW%M1(1:D,i))
+	call DZEROS(D, DGW%W3(1:3)) ! debug
+	write(IOS_STDOUT,'(i0)') i
+	do j = 1, elNbFaceVert
+	  p = DGW%W5(j)
+! 	ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
+	  DGW%M(1:3,j) = elCoord(1:3,p)!DGW%W5(j)) ! A VOIR 
+	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &   DGW%M(1,j), DGW%M(2,j), DGW%M(3,j) 
+	enddo
+	 
+! 	TRANSFERT DES POINTS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
+! 	TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,MAXELVAR) ) 
+	call coord2DCoord3D
+     &	     (
+     &       Quad2D, nbQuad2D, DGW%M(1:3,1:elNbFaceVert), elCoord, 
+     &       DGW%T(1:3,1:nbQuad2D,MAXELVAR), err
+     &       )	
+        
+!         COORDONNEES DU BARYCENTRE
+	DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
+	DGW%W2(1:3) = DGW%W2(1:3)/3.0d0
+	write(IOS_STDOUT,'(a)') 'bary'
+	write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &   DGW%W2(1), DGW%W2(2), DGW%W2(3) 
+       DGW%W4(i)   = AreaJacobian
+     &                (
+     &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
+     &                )
+     
+       write(IOS_STDOUT,'(a)') 'normal'
+	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &   DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
+       write(IOS_STDOUT,'(a)') 'jac2d'
+	write(IOS_STDOUT,'(E23.16)') 
+     &   DGW%W4(i) 
+	call DirectionNormal
+     &       (
+     &       DGW%M(4:6,i),DGW%W2(1:3),elCoord(1:3,NodExclu(i))
+     &       )
+          write(IOS_STDOUT,'(a)') 'normal'
+	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &   DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
+     
+     
+      call evalVI(HVI, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D, err)
+      call getVI(HVI, PsiH, err)
+      ! Face 1
+      psi1 = 0.0d0
+      psi2 = 0.0d0
+      psi3 = 0.0d0
+      psi4 = 0.0d0
+      do k = 1, nbQuad2D
+!         write(IOS_STDOUT,'(E23.16)') PsiH(1,1,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(1,2,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(1,3,k)
+! 	write(IOS_STDOUT,'(E23.16)') PsiH(2,1,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(2,2,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(2,3,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(3,1,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(3,2,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(3,3,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(4,1,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(4,2,k)
+!         write(IOS_STDOUT,'(E23.16)') PsiH(4,3,k)
+	psi1 = psi1 + (PsiH(1,1,k)*elFaceNormal(1,1) +  
+     &              PsiH(1,2,k)*elFaceNormal(2,1) +
+     &         PsiH(1,3,k)*elFaceNormal(3,1))*weight2D(k)*abs(DGW%W4(i))
+	psi2 = psi2 + (PsiH(1,1,k)*elFaceNormal(1,2) +  
+     &              PsiH(1,2,k)*elFaceNormal(2,2) +
+     &         PsiH(1,3,k)*elFaceNormal(3,2))*weight2D(k)*abs(DGW%W4(i))
+	psi3 = psi3 + (PsiH(1,1,k)*elFaceNormal(1,3) +  
+     &              PsiH(1,2,k)*elFaceNormal(2,3) +
+     &         PsiH(1,3,k)*elFaceNormal(3,3))*weight2D(k)*abs(DGW%W4(i))
+	psi4 = psi4 + (PsiH(1,1,k)*elFaceNormal(1,4) +  
+     &              PsiH(1,2,k)*elFaceNormal(2,4) +
+     &       PsiH(1,3,k)*elFaceNormal(3,4))*weight2D(k)*abs(DGW%W4(i))
+      enddo
+      write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
+     &  psi1, psi2, psi3, psi4 
+      enddo
+      call delVI(HVI,err)
+      return
+      end subroutine testRT
 !======================================================================!
 !                                                                      !
 !======================================================================!
