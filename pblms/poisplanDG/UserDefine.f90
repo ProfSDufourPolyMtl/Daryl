@@ -56,7 +56,7 @@
             if(x(3)<1.0d0)then
               ND = 64.0d0*x(3)*(1.0d0-x(3))
             else
-              ND = 64.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
+              ND = 128.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
             endif
             flag = 1
 
@@ -214,16 +214,16 @@
 
       case('F')
          if(x(1)<1.0d-5)then
-!          if(x(3) > UDeps) then
+         if(x(3) > UDeps) then
             NIS=  1.0d0
 
 !             ND = 1.0d0!2.0d0*x(3) + 0.5d0
 !               ND = 0.5d0
 
-!          elseif(x(3) <= UDeps) then
-!             NIS = 0.0d0
+         elseif(x(3) <= UDeps) then
+            NIS = 0.0d0
 !          
-!          endif
+         endif
          else 
             NIS = 0.0D0
          endif
@@ -612,17 +612,17 @@
 !          ND = 0.5d0*x(2)/UDeps + 0.5d0
 !       endif
       if(tag==3)then ! 33
-!          d> UDeps) then
+            if(x(3)> UDeps) then
             ND =  1.0d0
 
             ND = 1.0d0!2.0d0*x(3) + 0.5d0
 !               ND = 0.5d0
 
-!          elseif(x(3) <= UDeps) then
-!             ND = 0.0d0
+         elseif(x(3) <= UDeps) then
+            ND = 0.0d0
 ! !          else
 ! !             ND = 2.0d0*x(3)/UDeps + 2.0d0
-!          endif
+         endif
 
 
 

@@ -200,9 +200,9 @@
       external 					:: DNRM2
       logical                                   :: ISNAN
 
-      call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
-     &             ,Quad3D,err)
-      stop
+!       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
+!      &             ,Quad3D,err)
+!       stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
 	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
@@ -836,6 +836,10 @@
 !       call newVI(HVI, Quad3D, 2, 'RAVTHOM1', err)
 
       elNbFaceVert = 3
+!       elFaceNormal(:,1) = (/0.0d0,-1.0d0,0.0d0/)
+!       elFaceNormal(:,2) = (/-1.0d0,0.0d0,0.0d0/)
+!       elFaceNormal(:,3) = (/1.0d0,1.0d0,1.0d0/)
+!       elFaceNormal(:,4) = (/0.0d0,0.0d0,-1.0d0/)
       elFaceNormal(:,1) = (/0.0d0,0.0d0,-1.0d0/)
       elFaceNormal(:,2) = (/0.0d0,-1.0d0,0.0d0/)
       elFaceNormal(:,3) = (/1.0d0,1.0d0,1.0d0/)
@@ -872,69 +876,58 @@
 !         COORDONNEES DU BARYCENTRE
 	DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
 	DGW%W2(1:3) = DGW%W2(1:3)/3.0d0
-	write(IOS_STDOUT,'(a)') 'bary'
-	write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
-     &   DGW%W2(1), DGW%W2(2), DGW%W2(3) 
+	
        DGW%W4(i)   = AreaJacobian
      &                (
      &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
      &                )
-     
-       write(IOS_STDOUT,'(a)') 'normal'
-	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
-     &   DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
-       write(IOS_STDOUT,'(a)') 'jac2d'
+        write(IOS_STDOUT,'(a)') 'jac2d'
 	write(IOS_STDOUT,'(E23.16)') 
      &   DGW%W4(i) 
 	call DirectionNormal
      &       (
      &       DGW%M(4:6,i),DGW%W2(1:3),elCoord(1:3,NodExclu(i))
      &       )
-          write(IOS_STDOUT,'(a)') 'normal'
-	  write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
-     &   DGW%M(4,i), DGW%M(5,i), DGW%M(6,i)
+  
      
-      DGW%T(1:3,1,MAXELVAR) = DGW%W2(1:3)
+!       DGW%T(1:3,1,MAXELVAR) = DGW%W2(1:3)
       call evalVI(HVI, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D, err)
 !       call evalVI(HVI, DGW%T(1:3,1:2,MAXELVAR), nbQuad2D, err)
 
       call getVI(HVI, PsiH, err)
-      write(IOS_STDOUT,'(a)') 'PsiH1'
-      write(IOS_STDOUT,'(E23.16)') PsiH(1,1,1)
-        write(IOS_STDOUT,'(E23.16)') PsiH(1,2,1)
-        write(IOS_STDOUT,'(E23.16)') PsiH(1,3,1)
-        stop
+!         stop
       ! Face 1
       psi1 = 0.0d0
       psi2 = 0.0d0
       psi3 = 0.0d0
       psi4 = 0.0d0
       do k = 1, nbQuad2D
-!         write(IOS_STDOUT,'(E23.16)') PsiH(1,1,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(1,2,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(1,3,k)
-! 	write(IOS_STDOUT,'(E23.16)') PsiH(2,1,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(2,2,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(2,3,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(3,1,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(3,2,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(3,3,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(4,1,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(4,2,k)
-!         write(IOS_STDOUT,'(E23.16)') PsiH(4,3,k)
-	psi1 = psi1 + (PsiH(1,1,k)*elFaceNormal(1,1) +  
-     &              PsiH(1,2,k)*elFaceNormal(2,1) +
-     &         PsiH(1,3,k)*elFaceNormal(3,1))*weight2D(k)*abs(DGW%W4(i))
-	psi2 = psi2 + (PsiH(1,1,k)*elFaceNormal(1,2) +  
-     &              PsiH(1,2,k)*elFaceNormal(2,2) +
-     &         PsiH(1,3,k)*elFaceNormal(3,2))*weight2D(k)*abs(DGW%W4(i))
-	psi3 = psi3 + (PsiH(1,1,k)*elFaceNormal(1,3) +  
-     &              PsiH(1,2,k)*elFaceNormal(2,3) +
-     &         PsiH(1,3,k)*elFaceNormal(3,3))*weight2D(k)*abs(DGW%W4(i))
-	psi4 = psi4 + (PsiH(1,1,k)*elFaceNormal(1,4) +  
-     &              PsiH(1,2,k)*elFaceNormal(2,4) +
-     &       PsiH(1,3,k)*elFaceNormal(3,4))*weight2D(k)*abs(DGW%W4(i))
+	psi1 = psi1 + (PsiH(1,1,k)*elFaceNormal(1,i) +  
+     &              PsiH(1,2,k)*elFaceNormal(2,i) +
+     &         PsiH(1,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
+	psi2 = psi2 + (PsiH(2,1,k)*elFaceNormal(1,i) +  
+     &              PsiH(2,2,k)*elFaceNormal(2,i) +
+     &         PsiH(2,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
+	psi3 = psi3 + (PsiH(3,1,k)*elFaceNormal(1,i) +  
+     &              PsiH(3,2,k)*elFaceNormal(2,i) +
+     &         PsiH(3,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
+	psi4 = psi4 + (PsiH(4,1,k)*elFaceNormal(1,i) +  
+     &              PsiH(4,2,k)*elFaceNormal(2,i) +
+     &       PsiH(4,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
+! 	psi1 = psi1 + (PsiH(1,1,k) +  
+!      &              PsiH(1,2,k) +
+!      &         PsiH(1,3,k))*weight2D(k)*abs(DGW%W4(i))
+! 	psi2 = psi2 + (PsiH(2,1,k) +  
+!      &              PsiH(2,2,k) +
+!      &         PsiH(2,3,k))*weight2D(k)*abs(DGW%W4(i))
+! 	psi3 = psi3 + (PsiH(3,1,k) +  
+!      &              PsiH(3,2,k) +
+!      &         PsiH(3,3,k))*weight2D(k)*abs(DGW%W4(i))
+! 	psi4 = psi4 + (PsiH(4,1,k) +  
+!      &              PsiH(4,2,k) +
+!      &       PsiH(4,3,k))*weight2D(k)*abs(DGW%W4(i))
       enddo
+      write(IOS_STDOUT,'(a)') 'Psi1 - Psi2 - Psi3 - Psi4'
       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
      &  psi1, psi2, psi3, psi4 
       enddo

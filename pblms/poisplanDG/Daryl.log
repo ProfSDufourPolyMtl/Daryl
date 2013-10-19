@@ -109,7 +109,7 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  2                         |
+| Iterations de Picard         :  88                        |
 | Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |

@@ -23,7 +23,7 @@
      &   (/1.0d0,1.0d0,1.0d0,1.0d0,1.0d0,1.0d0/) 
      
       double precision, dimension(4),parameter, private  :: faceArea = 
-     &   (/1.0d0,1.0d0,1.0d0,1.0d0/) 
+     &   (/2.0d0,2.0d0,2.0d0,2.0d0/)  !********************************!
      
 ! VERSION JIN
 !       double precision, dimension(6),parameter, private  :: edgeLen = 
@@ -323,36 +323,22 @@
       
 ! CONSTRUCTION DE L'INTERPOLANT
       do k = 1, 4
-	 write(911,*) 'psi'
-         write(911,*) k
          Psi(k,1:3) = 0.0d0
          do j = 1, 3
-            write(911,*) j
             l = face(perm(j,1),k)
-            m = face(perm(j,2),k)!perm(face(2,k),j)
-            n = face(perm(j,3),k)!perm(face(3,k),j)
-            write(911,*) Phi(l)
-            write(911,*) (GradPhi(2,m)*GradPhi(3,n)
-     &                                 - GradPhi(3,m)*GradPhi(2,n))
-	    write(911,*) (GradPhi(3,m)*GradPhi(1,n)
-     &                                 - GradPhi(1,m)*GradPhi(3,n))
-            write(911,*) (GradPhi(1,m)*GradPhi(2,n)
-     &                                 - GradPhi(2,m)*GradPhi(1,n)) 
+            m = face(perm(j,2),k)
+            n = face(perm(j,3),k)
+           
+	    Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                 - GradPhi(m,3)*GradPhi(n,2))
      
-!             Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
-!      &                                 - GradPhi(2,m)*GradPhi(2,m))
-	    Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,n)
-     &                                 - GradPhi(3,m)*GradPhi(2,n))
+            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                 - GradPhi(m,1)*GradPhi(n,3))
      
-            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(3,m)*GradPhi(1,n)
-     &                                 - GradPhi(1,m)*GradPhi(3,n))
-     
-            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,n)
-     &                                 - GradPhi(2,m)*GradPhi(1,n))
+            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                 - GradPhi(m,2)*GradPhi(n,1))
          enddo 
-            write(911,*) Psi(k,1)
-            write(911,*) Psi(k,2)
-            write(911,*) Psi(k,3)
+           
          Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
       enddo      
       
@@ -385,47 +371,47 @@
       do k = 1, 4
          GradPsi(k,1:3,1:3) = 0.0d0
          do j = 1, 3
-            l = perm(face(1,k),j)
-            m = perm(face(2,k),j)
-            n = perm(face(3,k),j)
+            l = face(perm(j,1),k)
+            m = face(perm(j,2),k)
+            n = face(perm(j,3),k)
             
             GradPsi(k,1,1) = GradPsi(k,1,1)
-     &                     + GradPhi(l,1)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,1)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,1) = GradPsi(k,2,1)
-     &                     + GradPhi(l,1)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,1)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,1) = GradPsi(k,3,1)
-     &                     + GradPhi(l,1)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m)) 
+     &                     + GradPhi(l,1)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1)) 
      
 
             GradPsi(k,1,2) = GradPsi(k,1,2)
-     &                     + GradPhi(l,2)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,2) = GradPsi(k,2,2)
-     &                     + GradPhi(l,2)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,2) = GradPsi(k,3,2)
-     &                     + GradPhi(l,2)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1)) 
      
      
             GradPsi(k,1,3) = GradPsi(k,1,3)
-     &                     + GradPhi(l,3)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,3)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,3) = GradPsi(k,2,3)
-     &                     + GradPhi(l,3)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,3)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,3) = GradPsi(k,3,3)
-     &                     + GradPhi(l,3)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m))     
+     &                     + GradPhi(l,3)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1))     
      
      
          enddo 
