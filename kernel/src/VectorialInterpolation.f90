@@ -14,6 +14,9 @@
      
       integer, dimension(3,3), parameter, private        :: perm = 
      &   reshape((/1,2,3,2,3,1,3,1,2/),[3,3])
+    
+      integer, dimension(4), parameter, private          :: sigF =
+     &   (/-1.0d0,1.0d0,1.0d0,-1.0d0/)
      
 !       integer, dimension(3,6), parameter, private        :: perm = 
 !      &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
@@ -339,7 +342,7 @@
      &                                 - GradPhi(m,2)*GradPhi(n,1))
          enddo 
            
-         Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
+         Psi(k,1:3) = Psi(k,1:3)*2.0d0*sigF(k)!faceArea(k)
       enddo      
       
       err = OK()
@@ -415,9 +418,8 @@
      
      
          enddo 
-         GradPsi(k,1:3,1:3) = GradPsi(k,1:3,1:3)*faceArea(k)
-      enddo      
-      
+         GradPsi(k,1:3,1:3) = GradPsi(k,1:3,1:3)*2.0d0!faceArea(k)
+      enddo            
       err = OK()
       return 
       end subroutine RAVTHOM1Grad      

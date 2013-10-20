@@ -200,9 +200,9 @@
       external 					:: DNRM2
       logical                                   :: ISNAN
 
-!       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
-!      &             ,Quad3D,err)
-!       stop
+      call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
+     &             ,Quad3D,err)
+      stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
 	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
