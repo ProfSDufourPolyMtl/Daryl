@@ -201,7 +201,7 @@
       logical                                   :: ISNAN
 
       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
-     &             ,Quad3D,err)
+     &             ,Quad3D, elVert, err)
       stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
@@ -795,7 +795,7 @@
 !                                                                      !
 !======================================================================!
       subroutine testRT(DGW,D,nbQuad2D,weight2D,Quad2D,elFaceGraph, 
-     %                  Quad3D, err)
+     %                  Quad3D, elVert, err)
       implicit none 
 !     ARGUMENT(S)
       type(NS3DDGWorkspace), intent(inout)              :: DGW
@@ -805,6 +805,7 @@
       double precision, dimension(:,:), intent(in)      :: Quad2D
       integer, dimension(:,:), intent(in)               :: elFaceGraph
       double precision, dimension(:,:), intent(in)      :: Quad3D
+      double precision, dimension(:,:), intent(in)      :: elVert
       integer, intent(inout)                            :: err
       
 ! VARIABLES
