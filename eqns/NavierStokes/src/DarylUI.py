@@ -370,6 +370,13 @@ class DarylDisplay:
 		if state:
 			self.LCSLType = rb.get_label()
 
+	def set_LCMType_event(self, rb, state):
+		if state:
+			self.LCMType = rb.get_label()
+	
+	def set_LCFType_event(self, rb, state):
+		if state:
+			self.LCFType = rb.get_label()
 			
 # CREATION D'UN ESPACE D'EDITION
 	def create_edit(self, label, text, fn):
@@ -656,6 +663,8 @@ class DarylDisplay:
 		self.SlopeLimiter   = '.false.'
 		self.SLType         = 'SL1'
 		self.loicomportement= '.false.'
+		self.LCMType        = 'MAXWELL'
+		self.LCFType	    = 'MARCHAL-CROCHET'
 		self.LCSlopeLimiter = '.false.'
 		self.LCSLType       = 'SL1'
 		self.elType_buttons       = []
@@ -689,6 +698,8 @@ class DarylDisplay:
 		self.SlopeLimiter_buttons	  = []
 		self.SLType_buttons  = []
 		self.loicomportement_buttons   = []
+		self.LCMType_buttons           = []
+		self.LCFType_buttons           = []
 		self.LCSlopeLimiter_buttons	  = []
 		self.LCSLType_buttons  = []
 
@@ -801,6 +812,8 @@ class DarylDisplay:
 		self.SlopeLimiter   = dataFile.readline().replace ( "\n", "" )		
 		self.SLType         = dataFile.readline().replace ( "\n", "" )
 		self.loicomportement= dataFile.readline().replace ( "\n", "" )
+		self.LCMType        = dataFile.readline().replace ( "\n", "" )
+		self.LCFType        = dataFile.readline().replace ( "\n", "" )
 		self.LCSlopeLimiter = dataFile.readline().replace ( "\n", "" )		
 		self.LCSLType       = dataFile.readline().replace ( "\n", "" )	
 		dataFile.close()
@@ -836,6 +849,8 @@ class DarylDisplay:
 		self.SlopeLimiter_buttons	  = []
 		self.SLType_buttons  = []
 		self.loicomportement_buttons   = []
+		self.LCMType_buttons           = []
+		self.LCFType_buttons           = []
 		self.LCSlopeLimiter_buttons	  = []
 		self.LCSLType_buttons  = []
 
@@ -950,6 +965,8 @@ class DarylDisplay:
 		dataFile.write(self.SlopeLimiter.strip()+'\n')	
 		dataFile.write(self.SLType.strip()+'\n')
 		dataFile.write(self.loicomportement.strip()+'\n')
+		dataFile.write(self.LCMType.strip()+'\n')
+		dataFile.write(self.LCFType.strip()+'\n')
 		dataFile.write(self.LCSlopeLimiter.strip()+'\n')	
 		dataFile.write(self.LCSLType.strip()+'\n')
 		dataFile.write('END\n')
@@ -964,35 +981,48 @@ class DarylDisplay:
 	def elType_Option(self):
 		ELTYPE = []
 		
-		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT")])
+		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT (U-P-F-Tau)")])
 		
-		elType1 = self.create_radio_button(ELTYPE, 'P1BP1', self.elType=='P1BP1', self.set_elType_event)
+		elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1', self.elType=='P1B-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType1 )
                 
-                elType2 = self.create_radio_button(ELTYPE, 'H2P1', self.elType=='H2P1', self.set_elType_event)
+                elType2 = self.create_radio_button(ELTYPE, 'H2-P1-P1', self.elType=='H2-P1-P1', self.set_elType_event)
                 self.elType_buttons.append( elType2 )
 		
-		elType3 = self.create_radio_button(ELTYPE, 'P2P1', self.elType=='P2P1', self.set_elType_event)
+		elType3 = self.create_radio_button(ELTYPE, 'P2-P1-P1', self.elType=='P2-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType3 )
 		
-		elType4 = self.create_radio_button(ELTYPE, 'P2P1P2', self.elType=='P2P1P2', self.set_elType_event)
+		elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P2', self.elType=='P2-P1-P2', self.set_elType_event)
 		self.elType_buttons.append( elType4 )
 		
-		elType5 = self.create_radio_button(ELTYPE, 'H2P1H2', self.elType=='H2P1H2', self.set_elType_event)
+		elType5 = self.create_radio_button(ELTYPE, 'H2-P1-H2', self.elType=='H2-P1-H2', self.set_elType_event)
 		self.elType_buttons.append( elType5 )
 		
-		elType6 = self.create_radio_button(ELTYPE, 'P1PP0', self.elType=='P1PP0', self.set_elType_event)
+		elType6 = self.create_radio_button(ELTYPE, 'P1P-P0-P1', self.elType=='P1P-P0-P1', self.set_elType_event)
 		self.elType_buttons.append( elType6 )
 		
-		elType7  = self.create_radio_button(ELTYPE, 'P2PP1', self.elType=='P2PP1', self.set_elType_event)
+		elType7  = self.create_radio_button(ELTYPE, 'P2P-P1-P1', self.elType=='P2P-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType7 )
 		
+		elTypeTitle1=urwid.Text( [('subtitle',"AVEC DG UNIQUEMENT")])
+
+		elType8 = self.create_radio_button(ELTYPE, 'H2-P1-P2', self.elType=='H2-P1-P2', self.set_elType_event)
+                self.elType_buttons.append( elType8 )
+		
+		elType9 = self.create_radio_button(ELTYPE, 'P2-P1-P2', self.elType=='P2-P1-P2', self.set_elType_event)
+		self.elType_buttons.append( elType9 )
+		
+		elType10  = self.create_radio_button(ELTYPE, 'P2P-P1-P2-P2', self.elType=='P2P-P1-P2-P2', self.set_elType_event)
+		self.elType_buttons.append( elType10 )
 		
 		pile1 = urwid.Pile([elTypeTitle, elType1, elType2, elType3],focus_item=1)
 		pile2 = urwid.Pile([BlankTitle, elType4, elType5])
 		pile3 = urwid.Pile([BlankTitle, elType6, elType7])
+		pile4 = urwid.Pile([elTypeTitle1, elType8, elType9, elType10])
+
 		
-		elType = urwid.Columns([pile1, pile3, Blank],0, focus_column=0)
+		#elType = urwid.Columns([pile1, pile3, Blank],0, focus_column=0)
+		elType = urwid.Columns([pile1, pile3, pile4],0, focus_column=0)
 		
 		return elType
 		
@@ -1102,12 +1132,40 @@ class DarylDisplay:
 
 # LOI DE COMPORTEMENT
 	def loicomportement_Option(self):
+		MODELETYPE = []
+		FTYPE = []
 		SLOPELIMITER 	= []
 		SLTYPE = []
 
 		loicomportement=urwid.CheckBox("LOI DE COMPORTEMENT", self.loicomportement.upper()=='.TRUE.', False,
 		on_state_change=self.set_loicomportement_event)
 		loicomportement=urwid.AttrWrap(loicomportement, 'important', 'important')
+		
+		mc1 = self.create_radio_button(MODELETYPE, 'MAXWELL', self.LCMType.upper()=='MAXWELL',
+		self.set_LCMType_event)
+		self.LCMType_buttons.append( mc1 )
+
+		mc2 = self.create_radio_button(MODELETYPE, 'OLDROYD-B', self.LCMType.upper()=='OLDROYD-B',
+		self.set_LCMType_event)
+		self.LCMType_buttons.append( mc2 )
+		
+		mc3 = self.create_radio_button(MODELETYPE, 'PHAN-THIEN-TANNER', self.LCMType.upper()=='PHAN-THIEN-TANNER',
+		self.set_LCMType_event)
+		self.LCMType_buttons.append( mc3 )
+		
+		FormTypeTitle=urwid.Text( [('important',"FORMULATIONS MIXTES")])
+		
+		fm1 = self.create_radio_button(FTYPE, 'MARCHAL-CROCHET', self.LCFType.upper()=='MARCHAL-CROCHET',
+		self.set_LCFType_event)
+		self.LCFType_buttons.append( fm1 )
+
+		fm2 = self.create_radio_button(FTYPE, 'BROWN', self.LCFType.upper()=='BROWN',
+		self.set_LCFType_event)
+		self.LCFType_buttons.append( fm2 )
+		
+		fm3 = self.create_radio_button(FTYPE, 'GUENETTE-FORTIN', self.LCFType.upper()=='GUENETTE-FORTIN',
+		self.set_LCFType_event)
+		self.LCFType_buttons.append( fm3 )
 		
 		slopeLimiter=urwid.CheckBox("SLOPE LIMITER",self.LCSlopeLimiter.upper()=='.TRUE.', False, 
 		on_state_change=self.set_LCSlopeLimiter_event)
@@ -1121,9 +1179,10 @@ class DarylDisplay:
 		self.set_LCSLType_event)
 		self.LCSLType_buttons.append( sl2 )		
 
-		pile1 = urwid.Pile([loicomportement] ,focus_item=0)	
-		pile2 = urwid.Pile([slopeLimiter, sl1, sl2] ,focus_item=0)		
-		loicomportement = urwid.Columns([pile1, pile2], 0, focus_column=0)		
+		pile1 = urwid.Pile([loicomportement, mc1, mc2, mc3] ,focus_item=0)	
+		pile2 = urwid.Pile([slopeLimiter, sl1, sl2] ,focus_item=0)	
+		pile3 = urwid.Pile([FormTypeTitle, fm1, fm2, fm3], focus_item=1)
+		loicomportement = urwid.Columns([pile1, pile3, pile2], 0, focus_column=0)		
 		return loicomportement
 
 # LISTE DES FORCES ACTIVABLES

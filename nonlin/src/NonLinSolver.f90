@@ -155,7 +155,7 @@
       
 ! VARIABLES COMMUNES
       character(len=8)                          :: equation
-      character(len=8)                          :: elType
+      character(len=16)                         :: elType
       character(len=32)                         :: problem
       character(len=32)                         :: buffer
       logical                                   :: thermic
@@ -233,6 +233,8 @@
       logical                                   :: isNSTrSL
       character(len=8)                          :: NSTrSLType
       logical                                   :: NSviscoelastic 
+      character(len=16)				:: NSvisModel
+      character(len=16)				:: NSvisForm
       logical                                   :: isNSVisSL
       character(len=8)                          :: NSVisSLType 
       integer                                   :: nbUnknowni  
@@ -298,7 +300,7 @@
      &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
      &   order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
      &   NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, NSviscoelastic, 
-     &   isNSVisSL, NSVisSLType, err
+     &   NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -354,7 +356,7 @@
          call ElementInitialize
      &   (
      &   NLS%ED, elType, NLS%equation, .false., thermic, NSmultiphase, 
-     &   NSTrDG, err
+     &   NSviscoelastic, NSTrDG, err
      &   )
          if(err /= 0) stop
 
@@ -476,7 +478,8 @@
 
       call ElementInitialize
      & (
-     & NLS%ED,elType,equation,MXmixed,thermic,.false.,.false., err
+     & NLS%ED,elType,equation,MXmixed,thermic,.false.,.false., .false., 
+     & err
      & )
       if(err /= 0) stop
       

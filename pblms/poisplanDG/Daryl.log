@@ -4,7 +4,7 @@
 |___________________________________________________________|
 |                                                           |
 | Probleme                     :  STOKES                    |
-| Type d'element               :  P1BP1                     |
+| Type d'element               :  P1B-P1-P                  |
 |                                                           |
 | LES EQUATIONS                                             |
 | -------------                                             |
@@ -109,7 +109,7 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  88                        |
+| Iterations de Picard         :  250                       |
 | Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |

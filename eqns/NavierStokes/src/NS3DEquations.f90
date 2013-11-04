@@ -1174,10 +1174,6 @@
       iso = getNSPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
-!       write(IOS_STDOUT,'(i0)') NSE%nbIsoCoord
-!       write(IOS_STDOUT,'(i0)') size(NSE%ISOCoord,2) ! debug
-!       write(IOS_STDOUT,'(i0)') nbNode
-!       write(IOS_STDOUT,'(i0)') size(coord,2)
       call signed_dist
      &   (
      &   NSE%nbIsoCoord, NSE%IsoCoord, nbNode, coord, NSE%SignedDist, 
@@ -1197,13 +1193,11 @@
 ! L'ARGUMENT mode PERMET DE GERER LA MISE-A-JOUR DES CONDITIONS INITIALES
       FDIFF = 0.0d0
       do i = 1, FnbDOF
-!          if(mode*FNumbr(i) <= nbUnknown)then 
             Fi                = SOL(FNumbr(i))
             z                 = Fi - iso
             z                 = sign(NSE%SignedDist(i), z)
             NSE%SignedDist(i) = NSPseudoConcentration(0,z,NSE%eps)
             FDIFF             = MAX(FDIFF, ABS(Fi - NSE%SignedDist(i)))
-!          endif
       enddo
       if(.not. bypass)then
          WRITE(IOS_STDOUT,'(a,E12.4)') "Diffusion de F      : ", FDIFF
@@ -1274,10 +1268,7 @@
             call getMeshCoord(NSE%MD, coord, err)
             nbNode   = getMeshNbNode(NSE%MD, err)
       endif
-!       call getMeshCoord(NSE%MD, coord, err)
-!       FnbDOF   = getMeshVarNbDOF(NSE%MD, 'F', err)
-!       nbNode   = getMeshNbNode(NSE%MD, err)
-
+      
       iso = getNSPseudoConcISO()
 
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
@@ -1398,7 +1389,6 @@
       degF  = getNIDeg(NSE%FNI)
 
       iso = getNSPseudoConcISO()
-!       write(IOS_STDOUT,'(E23.16)') iso ! debugs
       
 ! RECUPERATION DE DONNEE DU MAILLAGE 
       nbNode = getMeshNbNode(NSE%MD, err)
@@ -1462,14 +1452,8 @@
 
 ! ACQUISITION DES COEFFICIENTS D'INTERPOLATION LOCAUX DE F
          call getElVarRange(NSE%ED, 'F', LBND, UBND, err)
-!          write(IOS_STDOUT,'(a)') 'yo'
-!          write(IOS_STDOUT,'(i0)') e
-!          write(IOS_STDOUT,'(i0)') LBND ! debug
-!          write(IOS_STDOUT,'(i0)') UBND
          do i = LBND, UBND
             j = NSE%elNumbr(i)
-!                         write(IOS_STDOUT,'(i0)') j
-
             k = i - LBND + 1
             NSE%F(k) = SOL(j)
 
@@ -1479,12 +1463,9 @@
             if(NSE%F(k) >= ISO - tol) ISOSUP = .true.
          enddo
 
-!          if(e==nbElement) stop ! debug
-
 ! SI ON NE PEUT PAS UTILISER LE THEOREME DE LA VALEUR INTERMEDIAIRE
 ! POUR GARANTIR LA PRESENCE D'UN ZERO, ON REJETTE L'ELEMENT.
          if(ISOINF .and. ISOSUP)then
-!             write(IOS_STDOUT,'(i0)') 100 ! debug
 ! INITIALISATION DU PARCOURS DU GRAPHE DU RAFFINEMENT
             call POPEdgeInit(G,err)
             FPhiType = getNIType(NSE%FNI)
@@ -1666,7 +1647,6 @@
             enddo
          endif
       enddo     
-!       write(IOS_STDOUT,'(i0)') NSE%nbISOCoord
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
      &  call runtime('Localisation de la surface libre', ti,tf)
@@ -1761,10 +1741,8 @@
          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
       enddo   
 
-! RECONSTRUCTION DES DERIVEES A PARTIRE DE F
+! RECONSTRUCTION DES DERIVEES A PARTIR DE F
 
-      ! DEBUG !!!!!!!!! 
-!       NSE%SOLSTAR = SOL
       call LinearDerivativeRecovery
      & (
      & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%SOLSTAR,
@@ -2498,21 +2476,11 @@
       call getMeshElNumbr(NSE%MD,e,NSE%elNumbr, err)
       call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
       call getMeshElVertInd(NSE%MD,e,NSE%elVertInd,err)
-!       write(IOS_STDOUT,'(a)') 'elNumbr'
-!       do i = 1, size(NSE%elNumbr) ! debug
-!             write(IOS_STDOUT,'(i0)') NSE%elNumbr(i)
-!             enddo
+
       FELDOF = getVarNBELDOF(NSE%ED,'F',err)
       UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
-
-!       if(NSE%TrDG)then
-!             ELDOF  = getVarNBELDOF(NSE%ED,'',err) 
-!             ELDOF  = ELDOF - FELDOF
-!       else
       ELDOF  = getVarNBELDOF(NSE%ED,'',err)
-!       write(IOS_STDOUT,'(a)') 'ELDOF' 
-!       write(IOS_STDOUT,'(i0)') ELDOF 
-!       endif         
+        
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
       call BkMat(NSE%elVert, NSE%Bk, jac, err)
@@ -2914,17 +2882,7 @@
          call DZEROS(ELDOF, NSE%elMat(1:ELDOF,i))
       enddo
       call DZEROS(ELDOF, NSE%elRHS)
-! REMISE A ZERO DE LA MATRICE ET DU MEMBRE DE DROITE ELEMENTAIRE POUR DG
-!       if(NSE%TrDG .or. NSE%viscoelastic)then
-! !             DGELDOF = ELDOF - FELDOF
-!             do i = 1, FELDOF
-! !                   call DZEROS(DGELDOF, NSE%DGelMat(1:DGELDOF,i))
-!                   call DZEROS(FELDOF, NSE%DGelMat(1:FELDOF,i))
-!             enddo
-! !             call DZEROS(DGELDOF, NSE%DGelRHS)
-!             call DZEROS(FELDOF, NSE%DGelRHS)
-!       endif
-      
+     
       err = OK()
       return
       end subroutine NSEAssemblySetup
@@ -3808,7 +3766,13 @@
      &   (
      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )
-     
+         
+              ! DEBUG
+!          call testRT
+!      &   (NSE%DGW,NSE%nbPhiF, NSE%nbQuad2D,NSE%weight2D,
+!      &   NSE%Quad2D,NSE%elFaceGraph ,NSE%Quad3D, NSE%elVert, 
+!      &   NSE%elVertInd,NSE%ED,err)
+!          if(e==5) stop ! DEBUG
 ! RESOLUTION DES EQUATIONS PAR DG
 	if(NSE%TrDG)then
 	  call DGSolver

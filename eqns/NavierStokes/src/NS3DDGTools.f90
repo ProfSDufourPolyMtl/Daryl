@@ -200,9 +200,9 @@
       external 					:: DNRM2
       logical                                   :: ISNAN
 
-      call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
-     &             ,Quad3D, elVert, err)
-      stop
+!       call testRT(DGW,DW, nbQuad2D,weight2D,Quad2D,elFaceGraph
+!      &             ,Quad3D, elVert, err)
+!       stop
       DGW%W1(1) = 0.0d0
       do i = 1, DV
 	if(abs(V(i))>DGW%W1(1))      DGW%W1(1) = abs(V(i))
@@ -210,8 +210,8 @@
 	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(V(i+2*DV))
       enddo
        
-!       write(IOS_STDOUT, '(a)') 'Element'
-!       write(IOS_STDOUT, '(i0)') e
+      write(IOS_STDOUT, '(a)') 'Element'
+      write(IOS_STDOUT, '(i0)') e
 
 !     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRADE QUE
 !     LA TOLERANCE, ON RESOUS DG
@@ -795,7 +795,7 @@
 !                                                                      !
 !======================================================================!
       subroutine testRT(DGW,D,nbQuad2D,weight2D,Quad2D,elFaceGraph, 
-     %                  Quad3D, elVert, err)
+     %                  Quad3D, elVert, indVert, ED, err)
       implicit none 
 !     ARGUMENT(S)
       type(NS3DDGWorkspace), intent(inout)              :: DGW
@@ -806,6 +806,8 @@
       integer, dimension(:,:), intent(in)               :: elFaceGraph
       double precision, dimension(:,:), intent(in)      :: Quad3D
       double precision, dimension(:,:), intent(in)      :: elVert
+      integer, dimension(:), intent(in)			:: indVert
+      type(ElementData), pointer, intent(inout)         :: ED
       integer, intent(inout)                            :: err
       
 ! VARIABLES
@@ -822,21 +824,29 @@
       integer, dimension(4), parameter	       :: NodExclu = (/4,3,1,2/)
       double precision, dimension(3,4)		  :: elFaceNormal
       double precision, dimension(3,4)		  :: elCoord
+      double precision, dimension(3,3)		  :: Bk
+      double precision				  :: jac
       integer					  :: elNbFaceVert
       integer					  :: k
       integer				          :: p
       integer					  :: i
       integer					  :: j
+      integer				          :: m
+      integer					  :: n
       double precision				  :: psi1
       double precision				  :: psi2
       double precision			          :: psi3
       double precision				  :: psi4
+      double precision, dimension(4)		  :: FaceVect
+      integer					  :: elNbFace
       
  ! INITIALISATION 
       call newVI(HVI, Quad3D, nbQuad2D, 'RAVTHOM1', err)
 !       call newVI(HVI, Quad3D, 2, 'RAVTHOM1', err)
-
+      elNbFace = 4
       elNbFaceVert = 3
+      FaceVect = FaceVectSign(ED,indVert,elFaceGraph,elNbFace)
+
 !       elFaceNormal(:,1) = (/0.0d0,-1.0d0,0.0d0/)
 !       elFaceNormal(:,2) = (/-1.0d0,0.0d0,0.0d0/)
 !       elFaceNormal(:,3) = (/1.0d0,1.0d0,1.0d0/)
@@ -847,13 +857,41 @@
       elFaceNormal(:,4) = (/-1.0d0,0.0d0,0.0d0/)
       elFaceNormal(:,3) = elFaceNormal(:,3)/sqrt(3.0d0)
       
-      elCoord      = 0.0d0
-      elCoord(1,2) = 1.0d0
-      elCoord(2,3) = 1.0d0
-      elCoord(3,4) = 1.0d0
-      
+!       elCoord      = 0.0d0
+!       elCoord(1,2) = 1.0d0
+!       elCoord(2,3) = 1.0d0
+!       elCoord(3,4) = 1.0d0
+
+!       elCoord(1,1) = -1.0d0
+!       elCoord(2,1) = -2.0d0
+!       elCoord(3,1) = -3.0d0
+!       elCoord(1,2) = -3.0d0
+!       elCoord(2,2) = 6.0d0
+!       elCoord(3,2) = 3.5d0
+!       elCoord(1,3) = 2.0d0
+!       elCoord(2,3) = 3.0d0
+!       elCoord(3,3) = 4.0d0
+!       elCoord(1,4) = -4.5d0
+!       elCoord(2,4) = 1.0d0
+!       elCoord(3,4) = 10.0d0
+	elCoord = elVert
+	write(IOS_STDOUT,'(a)') 'elvert'
+      write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &       elVert(1,1), elVert(2,1), elVert(3,1)
+      write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &       elVert(1,2), elVert(2,2), elVert(3,2)
+      write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &       elVert(1,3), elVert(2,3), elVert(3,3)
+      write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16)') 
+     &       elVert(1,4), elVert(2,4), elVert(3,4)
+      write(IOS_STDOUT,'(a)') 'ind'
+      write(IOS_STDOUT,'(i0,1x,i0,1x,i0,1x,i0)') indVert(1),indVert(2),
+     &         indVert(3),indVert(4)
       do i = 1, 4
 !     INITIALISATION
+	write(IOS_STDOUT,'(a)') 'Face Vect'
+	write(IOS_STDOUT,'(E23.16)') FaceVect(i)
+
 	DGW%W5(1:elNbFaceVert) = elFaceGraph(:,i)
 	call DZEROS(D, DGW%M1(1:D,i))
 	call DZEROS(D, DGW%W3(1:3)) ! debug
@@ -896,6 +934,30 @@
 !       call evalVI(HVI, DGW%T(1:3,1:2,MAXELVAR), nbQuad2D, err)
 
       call getVI(HVI, PsiH, err)
+      call BkMat(elCoord, Bk, jac, err)
+      call evalBkVI(HVI, Bk, FaceVect, err)
+      call getBkVI(HVI, BkPsiH, err)
+      call evalVIGrad(HVI, DGW%T(1:3,1:nbQuad2D,MAXELVAR),nbQuad2D, err)
+      call evalBkVIGrad(HVI, Bk, FaceVect, err)
+      call getBkVIGrad(HVI, BkGradPsiH, err)
+      
+      call getVIGrad(HVI, GradPsiH, err)
+!       do m = 1, 3
+! 	do n = 1, 3
+! 	  write(911,*) GradPsiH(1,n,m,1)
+! 	  write(912,*) GradPsiH(2,n,m,1)
+! 	  write(913,*) GradPsiH(3,n,m,1)
+! 	  write(914,*) GradPsiH(4,n,m,1)
+! 	enddo
+!       enddo
+      do m = 1, 3
+	do n = 1, 3
+	  write(921,*) BkGradPsiH(1,n,m,5)
+	  write(922,*) BkGradPsiH(2,n,m,5)
+	  write(923,*) BkGradPsiH(3,n,m,5)
+	  write(924,*) BkGradPsiH(4,n,m,5)
+	enddo
+      enddo
 !         stop
       ! Face 1
       psi1 = 0.0d0
@@ -903,31 +965,48 @@
       psi3 = 0.0d0
       psi4 = 0.0d0
       do k = 1, nbQuad2D
-	psi1 = psi1 + (PsiH(1,1,k)*elFaceNormal(1,i) +  
-     &              PsiH(1,2,k)*elFaceNormal(2,i) +
-     &         PsiH(1,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
-	psi2 = psi2 + (PsiH(2,1,k)*elFaceNormal(1,i) +  
-     &              PsiH(2,2,k)*elFaceNormal(2,i) +
-     &         PsiH(2,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
-	psi3 = psi3 + (PsiH(3,1,k)*elFaceNormal(1,i) +  
-     &              PsiH(3,2,k)*elFaceNormal(2,i) +
-     &         PsiH(3,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
-	psi4 = psi4 + (PsiH(4,1,k)*elFaceNormal(1,i) +  
-     &              PsiH(4,2,k)*elFaceNormal(2,i) +
-     &       PsiH(4,3,k)*elFaceNormal(3,i))*weight2D(k)*abs(DGW%W4(i))
-! 	psi1 = psi1 + (PsiH(1,1,k) +  
-!      &              PsiH(1,2,k) +
-!      &         PsiH(1,3,k))*weight2D(k)*abs(DGW%W4(i))
-! 	psi2 = psi2 + (PsiH(2,1,k) +  
-!      &              PsiH(2,2,k) +
-!      &         PsiH(2,3,k))*weight2D(k)*abs(DGW%W4(i))
-! 	psi3 = psi3 + (PsiH(3,1,k) +  
-!      &              PsiH(3,2,k) +
-!      &         PsiH(3,3,k))*weight2D(k)*abs(DGW%W4(i))
-! 	psi4 = psi4 + (PsiH(4,1,k) +  
-!      &              PsiH(4,2,k) +
-!      &       PsiH(4,3,k))*weight2D(k)*abs(DGW%W4(i))
+	psi1 = psi1 + (BkPsiH(1,1,k)*DGW%M(4,i) +  
+     &              BkPsiH(1,2,k)*DGW%M(5,i) +
+     &         BkPsiH(1,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+	psi2 = psi2 + (BkPsiH(2,1,k)*DGW%M(4,i) +  
+     &              BkPsiH(2,2,k)*DGW%M(5,i) +
+     &         BkPsiH(2,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+	psi3 = psi3 + (BkPsiH(3,1,k)*DGW%M(4,i) +  
+     &              BkPsiH(3,2,k)*DGW%M(5,i) +
+     &         BkPsiH(3,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+	psi4 = psi4 + (BkPsiH(4,1,k)*DGW%M(4,i) +  
+     &              BkPsiH(4,2,k)*DGW%M(5,i) +
+     &       BkPsiH(4,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+
       enddo
+!       do k = 1, nbQuad2D
+! 	psi1 = psi1 + (PsiH(1,1,k)*DGW%M(4,i) +  
+!      &              PsiH(1,2,k)*DGW%M(5,i) +
+!      &         PsiH(1,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+! 	psi2 = psi2 + (PsiH(2,1,k)*DGW%M(4,i) +  
+!      &              PsiH(2,2,k)*DGW%M(5,i) +
+!      &         PsiH(2,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+! 	psi3 = psi3 + (PsiH(3,1,k)*DGW%M(4,i) +  
+!      &              PsiH(3,2,k)*DGW%M(5,i) +
+!      &         PsiH(3,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+! 	psi4 = psi4 + (PsiH(4,1,k)*DGW%M(4,i) +  
+!      &              PsiH(4,2,k)*DGW%M(5,i) +
+!      &       PsiH(4,3,k)*DGW%M(6,i))*weight2D(k)*abs(DGW%W4(i))
+! ! 	psi1 = psi1 + (PsiH(1,1,k) +  
+! !      &              PsiH(1,2,k) +
+! !      &         PsiH(1,3,k))*weight2D(k)*abs(DGW%W4(i))
+! ! 	psi2 = psi2 + (PsiH(2,1,k) +  
+! !      &              PsiH(2,2,k) +
+! !      &         PsiH(2,3,k))*weight2D(k)*abs(DGW%W4(i))
+! ! 	psi3 = psi3 + (PsiH(3,1,k) +  
+! !      &              PsiH(3,2,k) +
+! !      &         PsiH(3,3,k))*weight2D(k)*abs(DGW%W4(i))
+! ! 	psi4 = psi4 + (PsiH(4,1,k) +  
+! !      &              PsiH(4,2,k) +
+! !      &       PsiH(4,3,k))*weight2D(k)*abs(DGW%W4(i))
+!       enddo
+      write(IOS_STDOUT,'(a)') 'jac 3D'
+      write(IOS_STDOUT,'(E23.16)') jac
       write(IOS_STDOUT,'(a)') 'Psi1 - Psi2 - Psi3 - Psi4'
       write(IOS_STDOUT,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
      &  psi1, psi2, psi3, psi4 
