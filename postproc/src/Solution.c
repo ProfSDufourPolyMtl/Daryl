@@ -1,5 +1,7 @@
 #include "Solution.h"
 
+#define VALIDATION
+
 /*====================================================================*/
 /* Pour la gestion des element de Nedelec                             */
 /*====================================================================*/
@@ -491,7 +493,7 @@ int WriteVU(sol *solution, char const *filename)
                   H[2][j] += coeff*Nedelec3[j][n]; 
                }
             }
-         /* Transformation vers l'element courant */
+/* Transformation vers l'element courant */
             transform(V1,V2,V3,V4,Bk);
          
             for(j = 0; j < 4; j++)
@@ -789,13 +791,28 @@ int WriteVTK(sol *solution, char const *filename)
    double         V3[3];
    double         V4[3];
    double         H[3][4];
-   FILE          *fout;   
+   FILE          *fout; 
+
+#ifdef VALIDATION
+   FILE          *fdum;
+   char           fdumname_ext[72];
+   int const      dumorder[6] = {0,1,2,3,5,4};
+   int            m;
+#endif
+
    
 /* TOUT EST EN P1 ET P0 */
 
 /* Le nom du fichier a ouvrir */
    strcpy(filename_ext,filename);
    strcat(filename_ext,".vtk");
+
+#ifdef VALIDATION  
+   strcpy(fdumname_ext,filename);
+   strcat(fdumname_ext,".txt");
+   fdum = fopen(fdumname_ext,"w");
+#endif  
+   
    
 /* Overture et ecriture du fichier */
    fout = NULL;
@@ -864,8 +881,10 @@ int WriteVTK(sol *solution, char const *filename)
       }
       else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
       {
-         solution->DiscVar[solution->NbDiscVar] = i;
-         solution->NbDiscVar++;
+//          solution->DiscVar[solution->NbDiscVar] = i;
+//          solution->NbDiscVar++;
+         solution->CstVar[solution->NbCstVar] = i;
+         solution->NbCstVar++;
       }
       else if(strcmp(solution->Variable[i].Interp,"NEDELECI0") == 0)
       {
@@ -940,7 +959,26 @@ int WriteVTK(sol *solution, char const *filename)
                H[1][j] += coeff*Nedelec2[j][n]; 
                H[2][j] += coeff*Nedelec3[j][n]; 
             }
+
+#ifdef VALIDATION
+            m = dumorder[n];
+            /* Reccuperation de l'indice */
+            c = solution->Variable[solution->EdgVar[i]].ElNumbr[m]-1;
+            c = solution->Connect[k][c]-1;
+            c = solution->Variable[solution->EdgVar[i]].Numbr[c]-1;
+
+            /* Orientation */            
+            e1 = solution->Connect[k][edge[m][0]];
+            e2 = solution->Connect[k][edge[m][1]];
+            coeff = solution->Data[c];
+            if(e1 > e2) coeff = -coeff;
+            fprintf(fdum,"%16.15lE ", coeff);
+#endif          
          }
+         
+#ifdef VALIDATION         
+         fprintf(fdum,"\n");
+#endif         
          /* Transformation vers l'element courant */
          transform(V1,V2,V3,V4,Bk);
          
@@ -1056,20 +1094,41 @@ int WriteVTK(sol *solution, char const *filename)
    {
       fprintf(fout,"\n");
       fprintf(fout,"CELL_DATA %i\n",solution->NbElement);
+      
       for(i = 0; i < solution->NbCstVar; i++)
-      {
+      {   
          fprintf(fout,"SCALARS %s float\n", solution->Variable[solution->CstVar[i]].Name);
          fprintf(fout,"LOOKUP_TABLE default\n");
-                     
-/* Calcul de la moyenne aux noeuds geometriques */ 
-         for(j = 0; j < solution->NbElement; j++)
+
+         if(strcmp(solution->Variable[i].Interp,"P0DISC") == 0)
          {
-             fprintf(fout,"%16.15lE\n", solution->Data[solution->Variable[solution->CstVar[i]].Numbr[j]-1]);
+                              
+            for(j = 0; j < solution->NbElement; j++)
+            {
+               fprintf(fout,"%16.15lE\n", solution->Data[solution->Variable[solution->CstVar[i]].Numbr[j]-1]);
+            }
          }
-      }   
+         else
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            {
+               coeff =  solution->Data[solution->Variable[solution->CstVar[i]].Numbr[4*j    ]-1];
+               coeff += solution->Data[solution->Variable[solution->CstVar[i]].Numbr[4*j + 1]-1];
+               coeff += solution->Data[solution->Variable[solution->CstVar[i]].Numbr[4*j + 2]-1];
+               coeff += solution->Data[solution->Variable[solution->CstVar[i]].Numbr[4*j + 3]-1];
+               coeff *= 0.25;
+               
+               fprintf(fout,"%16.15lE\n", coeff);
+            }
+         }
+      }
    }
    fclose(fout);
    fout = NULL;
+   
+#ifdef VALIDATION
+   fclose(fdum);
+#endif
    return EXIT_SUCCESS;
 }
 /*====================================================================*/

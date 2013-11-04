@@ -224,7 +224,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function Flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -246,18 +246,18 @@
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
       if(tag == 12) then 
-         Debit = 0.8d0*sin(120.0d0*CST_PI*t)
+         Flux = 1.0d0*sin(120.0d0*CST_PI*t)
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
 
       return
-      end function Debit
+      end function Flux
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -678,13 +678,13 @@
          select case(material)
             case(1)
             PQType     = 'CONSTANT'
-            PQParam(1) = 1.0d0
+            PQParam(1) = 1.0d-4
             
          case(2)
-            PQType     = 'CONSTANT'
-            PQParam(1) = 1.7d-8
-!            PQType     = 'POWERLAW'
-!            PQParam(1:3) = (/1.0d-4,1.0d0/(CST_PI*1.0d-4),10.0d0/)
+           PQType     = 'CONSTANT'
+           PQParam(1) = 1.7d-8
+!             PQType     = 'POWERLAW'
+!             PQParam(1:3) = (/1.0d-4,1.0d0/(CST_PI*1.0d-4),10.0d0/)
          end select
       
       case('EPS')

@@ -224,7 +224,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function Flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -233,31 +233,31 @@
       integer                                   :: flag
 
 ! NOTES:
-! 1) LE DEBIT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
+! 1) LE Flux EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
 !    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
 ! 2) LADITE SURFACE DOIT ETRE PLANE. DE CE FAIT, ON A QUE LA NORMALE 
 !    N EST UN VECTEUR CONSTANT.
 ! 3) ICI LE FLAG PERMET D'IDENTIFIER LE NUMERO DE L'ENTREE ET LA 
 !    PRESENCE D'UNE CONDITION.
-!    0 => PAS DE DEBIT IMPOSE SUR CETTE SURFACE.
-!    I => UN DEBIT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
+!    0 => PAS DE Flux IMPOSE SUR CETTE SURFACE.
+!    I => UN Flux EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
 !         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
 !         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
-      if(tag == 12) then 
-         Debit = 1.0d-4*CST_Pi
+      if(tag == 12 ) then 
+         Flux = CST_Pi*(0.01d0)**2.0d0
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
 
       return
-      end function Debit
+      end function Flux
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -628,7 +628,7 @@
       case('H')
          R   = x(1)*x(1) + x(2)*x(2)  
          VIS = 0.0d0
-         if(R > 100.0d0) VIS = (/-x(2),x(1),0.0d0/)*1.0d-1/R
+!          if(R > 100.0d0) VIS = (/-x(2),x(1),0.0d0/)*1.0d-1/R
       case default
          VIS = 0.0d0
       end select
@@ -652,8 +652,8 @@
       PQType  = 'CONSTANT'
       
       select case(trim(name))
-      case('MU')
-         PQParam = 4.0D-7*CST_PI
+      case('MU')         
+         PQParam = 1.0d0!4.0D-7*CST_PI
          PQType  = 'CONSTANT'
          
       case('RHO')
@@ -664,7 +664,7 @@
             
          case(2)
             PQType     = 'CONSTANT'
-            PQParam(1) = 1.7d-7
+            PQParam(1) = 1.0d0!1.7d-8
          end select
       
       case('EPS')

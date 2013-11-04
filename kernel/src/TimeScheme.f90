@@ -111,7 +111,7 @@
       integer                                   :: nbError     = 0 
       integer                                   :: MaxNbError  = 10
       
-      logical                                   :: WithRestart = .false.
+      logical                                   :: WithRestart = .true.
            
 
 ! GESTION D'INITIALISATION
@@ -143,7 +143,7 @@
 !======================================================================!
       subroutine TimeSchemeInitialize
      &  (
-     &  TSD, scheme, order, adapt, dt, ratio0, dtRtol, 
+     &  TSD, scheme, order, adapt, WithRestart, dt, ratio0, dtRtol, 
      &  dtAtol, N, err
      &  )
       implicit none 
@@ -152,7 +152,7 @@
       character(len=*), intent(in)                       :: scheme
       integer, intent(in)                                :: order
       logical, intent(in)                                :: adapt
-!       logical, intent(in)                                :: WithRestart
+      logical, intent(in)                                :: WithRestart
       double precision, intent(in)                       :: dt
       double precision, intent(in)                       :: ratio0
       double precision, intent(in)                       :: dtRtol
@@ -226,7 +226,7 @@
       TSD%dtRatio    = ratio0
       TSD%RTol       = dtRtol
       TSD%Atol       = dtAtol
-      TSD%WithRestart= .false.
+      TSD%WithRestart= WithRestart
 ! SAUVEGARDE
       TSD%OrderBackup  = Order
 
@@ -350,13 +350,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TimeSchemeUpdate(TSD, G, t, restart, err)
+      subroutine TimeSchemeUpdate(TSD, G, t, restart, PredictAgain, err)
       implicit none 
 ! ARGUMENT(S)
       type(TimeSchemeData), intent(inout)                :: TSD
       double precision, dimension(:), intent(in)         :: G
       double precision, intent(in)                       :: t
       logical, intent(out)                               :: restart
+      logical, intent(in)                                :: PredictAgain
       integer, intent(out)                               :: err
       
 ! VARIABLES
@@ -373,18 +374,24 @@
       select case(trim(TSD%scheme))
       case('BDF')
          if(TSD%adapt)then
-           if(TSD%dtOld == TSD%dt .or. TSD%OrderOld == TSD%Order)
-     &      TSD%nbFixedStep = 0
+            if(PredictAgain)then 
+               TSD%nbFixedStep = 0
+               call TSDAdapt(TSD, t, restart, PredictAgain, err)
+               
+            else
+               
+               if(TSD%dtOld == TSD%dt .or. TSD%OrderOld == TSD%Order)
+     &         TSD%nbFixedStep = 0
      
-            TSD%nbFixedStep = MIN(TSD%nbFixedStep+1,TSD%Order+2)
-                     
-            call TSDErrorEstimate(TSD, G, t, err)
+               TSD%nbFixedStep = MIN(TSD%nbFixedStep+1,TSD%Order+2)
+                        
+               call TSDErrorEstimate(TSD, G, t, err)
+               
+               call TSDAdapt(TSD, t, restart, PredictAgain, err)
             
-            call TSDAdapt(TSD, t, restart, err)
-         
-            if(.not. restart) call TSDDivDiffAdd(TSD, G, t, err)
-            
-            
+               if(.not. restart) call TSDDivDiffAdd(TSD, G, t, err)
+            endif
+                        
          else
             TSD%nbPhi = MIN(TSD%nbPhi+1,MAXNBSOL)
             ptr => TSD%phi(TSD%nbPhi)%DP
@@ -623,7 +630,7 @@
 ! CALCUL DES ESTIMATIONS D'ERREURS      
       call DCOPY(TSD%nbEqns,G,1,TSD%tmp(1)%DP,1)
             
-      TSD%error(1)  = WeightNorm(TSD%nbEqns,TSD%tmp(1)%DP,TSD%Weight)
+      TSD%error(1)  = WRMSNRM(TSD%nbEqns,TSD%tmp(1)%DP,TSD%Weight)
       TSD%terror(1) = TSD%error(1)
       
       dt = 1.0d0
@@ -635,7 +642,7 @@
          dt = dt*dtmp
                   
          call DSCAL(TSD%nbEqns,invDt,TSD%tmp(1)%DP,1)         
-         TSD%error(i+1)=WeightNorm(TSD%nbEqns,TSD%tmp(1)%DP,TSD%Weight)
+         TSD%error(i+1)=WRMSNRM(TSD%nbEqns,TSD%tmp(1)%DP,TSD%Weight)
          
          if(i == TSD%order + 1) TSD%errNrm = dt*TSD%error(i+1)
          
@@ -648,12 +655,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TSDAdapt(TSD, t, restart, err)
+      subroutine TSDAdapt(TSD, t, restart, PredictAgain, err)
       implicit none 
 ! ARGUMENTS
       type(TimeSchemeData), intent(inout)    :: TSD
       double precision, intent(in)           :: t 
       logical, intent(out)                   :: restart
+      logical, intent(in)                    :: PredictAgain
       integer, intent(out)                   :: err 
       
 ! VARIABLES
@@ -723,7 +731,7 @@
       endif
       
 ! ANALYSE D'ERREUR ET DECISION SUR LE PAS DE TEMPS ET L'ORDRE
-      if(TSD%ck*TSD%errNrm > 1.0d0)then 
+      if(TSD%ck*TSD%errNrm > 1.0d0 .or. PredictAgain)then 
          TSD%phase   = 1
          TSD%nbError = TSD%nbError + 1
          restart     = .true.
@@ -771,7 +779,8 @@
          
          if(TSD%Order == k-1 .or. k == MAXORDER) TSD%Phase = 1
          
-         if(TSD%Phase == 0 .and. TSD%nbIntStep > 1)then 
+!          if(TSD%Phase == 0 .and. TSD%nbIntStep > 1)then 
+         if(TSD%Phase == 0)then 
             TSD%Order = MIN(TSD%Order + 1, MAXORDER)
             TSD%dtNew = 2.0d0*TSD%dt
             TSD%dtNew = MIN(TSD%dtNew, TSD%dtMax)

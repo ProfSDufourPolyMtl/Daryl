@@ -39,9 +39,9 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
+     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -106,6 +106,7 @@
       character(len=8), intent(out)                   :: TimeScheme
       integer, intent(out)                            :: order
       logical, intent(out)                            :: adapt
+      logical, intent(out)                            :: WithRestart
       double precision, intent(out)                   :: dt
       double precision, intent(out)                   :: ratio0
       double precision, intent(out)                   :: dtRtol
@@ -213,6 +214,7 @@
       read(IOS_DATA, *) TimeScheme
       read(IOS_DATA, *) order
       read(IOS_DATA, *) adapt
+      read(IOS_DATA, *) WithRestart
       read(IOS_DATA, *) dt
       read(IOS_DATA, *) ratio0
       read(IOS_DATA, *) dtRtol
@@ -251,9 +253,9 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
+     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
      
       err = OK()
@@ -272,9 +274,9 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar,  
+     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -339,6 +341,7 @@
       character(len=8), intent(in)                    :: TimeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -359,7 +362,7 @@
       logical                                         :: isCtrlPt
       logical                                         :: isDirCnd
       logical                                         :: isPerCnd
-      logical                                         :: isDebit
+      logical                                         :: isFlux
       logical                                         :: isCnd
       double precision, dimension(3)                  :: x
       double precision, dimension(3)                  :: xT
@@ -377,7 +380,7 @@
       isCtrlPt = .false.
       isDirCnd = .false.
       isPerCnd = .false.
-      isDebit  = .false.
+      isFlux  = .false.
       isCnd    = .false.
       x        = 0.0d0
       N        = 1.0d0
@@ -402,19 +405,19 @@
          isPerCnd = (flag > 0)
      
          flag = 0
-         ddum = Debit(tag, 0.0d0, N, flag)
-         isDebit = (flag > 0)
+         ddum = Flux(tag, 0.0d0, N, flag)
+         isFlux = (flag > 0)
          
          flag = NbControlPoint()
          isCtrlPt = (flag > 0)
          
-         isCnd = (isDirCnd .or. isPerCnd .or. isDebit .or. isCtrlPt)
+         isCnd = (isDirCnd .or. isPerCnd .or. isFlux .or. isCtrlPt)
       enddo 
      
       if(isCnd .and. (pkrylov))then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
-     & 'Les conditions directionnelles, periodiques, de debit et les'
+     & 'Les conditions directionnelles, periodiques, de Flux et les'
          write(IOS_STDOUT,'(a)') 
      & 'points de controles sont incompatibles avec les methodes'
          write(IOS_STDOUT,'(a)') 
@@ -526,8 +529,8 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil, 
      &  atol, rtol, maxTol, maxPicard, maxNewton, duTol, resTol, du, 
-     &  precdeg, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
-     &  maxTimeStep, OptVar, err
+     &  precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
+     &  dtRtol, dtAtol, maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -593,6 +596,7 @@
       character(len=8), intent(in)                    :: TimeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt 
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -769,6 +773,11 @@
       if(adapt) on_off = on
       write(IOS_LOG,'(a,1x,a,t61,a)') 
      &   "| Adaptation                   : ", trim(on_off),          "|"
+     
+      on_off = off
+      if(WithRestart) on_off = on
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Redemarrage                  : ", trim(on_off),          "|"
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Pas de temps                 : ", dt,                    "|"

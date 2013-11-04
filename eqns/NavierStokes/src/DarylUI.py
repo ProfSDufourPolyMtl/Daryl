@@ -272,9 +272,14 @@ class DarylDisplay:
 	def set_bdfoption_event(self, rb, state):
 		if state:
 			if rb.get_label().upper() == 'STANDARD':
-				self.adapt   = '.FALSE.'
+				self.adapt     = '.FALSE.'
+				self.dtRestart = '.FALSE.'
 			elif rb.get_label().upper() == 'ADAPTATIF':
-				self.adapt   = '.TRUE.'
+				self.adapt     = '.TRUE.'
+				self.dtRestart = '.FALSE.'
+			else:
+				self.adapt     = '.TRUE.'
+				self.dtRestart = '.TRUE.'
 				
         def set_LES_event(self, rb, state):
                 if state:
@@ -321,22 +326,21 @@ class DarylDisplay:
 				self.LPrecond  = '.false.'
 				self.RPrecond  = '.false.'
 				
-			elif(self.solver.upper() == 'CG'):
-				self.krylov = '.true.'
+			elif(self.solver.upper() == 'CG' or self.solver.upper() == 'MINRES' or self.solver.upper() == 'SYMMLQ'):
+				self.krylov    = '.true.'
 				self.pkrylov   = '.false.'
 				self.LPrecond  = '.false.'
 				self.RPrecond  = '.false.'
 				
-			elif(self.solver.upper() == 'PCG' or self.solver.upper() == 'DOPCG'):
+			elif(self.solver.upper() == 'PCG' or self.solver.upper() == 'PMINRES' or self.solver.upper() == 'PSYMMLQ'):
 				self.krylov    = '.false.'
 				self.pkrylov   = '.true.'
 				self.LPrecond  = '.false.'
 				self.RPrecond  = '.false.'
 			
 			elif(self.solver.upper() == 'PBICGSTAB' or self.solver.upper() == 'PTFQMR' or self.solver.upper() == 'PCGS'
-			or self.solver.upper() == 'PBICG' or self.solver.upper() == 'PBICGSTAB2'
-			or self.solver.upper() == 'PQMR' or self.solver.upper() == 'PGMRES' or self.solver.upper() == 'PGCR'
-			or self.solver.upper() == 'DOPBICGSTAB' or self.solver.upper() == 'DOPTFQMR' or self.solver.upper() == 'DOPCGS'):
+			or self.solver.upper() == 'PBICG' or self.solver.upper() == 'PBICGSTAB2' or self.solver.upper() == 'PLSQR'
+			or self.solver.upper() == 'PQMR' or self.solver.upper() == 'PGMRES' or self.solver.upper() == 'PGCR'):
 				self.krylov    = '.false.'
 				self.pkrylov   = '.true.'
 				
@@ -635,6 +639,7 @@ class DarylDisplay:
 		self.TimeScheme     = 'BDF'
 		self.order          = '2'
 		self.adapt          = '.false.'
+		self.dtRestart      = '.false.'
 		self.dt             = '1.0d-1'
 		self.ratio0         = '0.2d0'
 		self.dtRtol         = '0.0d0'
@@ -780,6 +785,7 @@ class DarylDisplay:
 		self.TimeScheme     = dataFile.readline().replace ( "\n", "" )
 		self.order          = dataFile.readline().replace ( "\n", "" )
 		self.adapt          = dataFile.readline().replace ( "\n", "" )
+		self.dtRestart      = dataFile.readline().replace ( "\n", "" )
 		self.dt             = dataFile.readline().replace ( "\n", "" )
 		self.ratio0         = dataFile.readline().replace ( "\n", "" )
 		self.dtRtol         = dataFile.readline().replace ( "\n", "" )
@@ -929,6 +935,7 @@ class DarylDisplay:
 		dataFile.write(self.TimeScheme.strip().upper()+'\n')
 		dataFile.write(self.order.strip().upper()+'\n')
 		dataFile.write(self.adapt.strip()+'\n')
+		dataFile.write(self.dtRestart.strip()+'\n')
 		dataFile.write(self.dt.strip()+'\n')
 		dataFile.write(self.ratio0.strip()+'\n')
 		dataFile.write(self.dtRtol.strip()+'\n')
@@ -1181,15 +1188,18 @@ class DarylDisplay:
 		
 		order = self.create_edit("Ordre (1 a 6) : ", self.order, self.edit_order_event)
 		
-		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.', self.set_bdfoption_event)
-		self.problem_buttons.append( standard )
+		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.' and self.dtRestart.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( standard )
 		
-		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.', self.set_bdfoption_event)
-		self.problem_buttons.append( adapt )
+		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.' and self.dtRestart.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( adapt )
+		
+		dtRestart = self.create_radio_button(BDFOPTION, 'Adaptatif avec redemarrage', self.dtRestart.upper()=='.TRUE.' and self.dtRestart.upper()=='.TRUE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( adapt )
 		
 		pile1 = urwid.Pile([unsteady,dt,ratio0,dtRtol,dtAtol,nbTimeStep], focus_item=0)
 		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1], focus_item=1)
-		pile3 = urwid.Pile([OptionTitle, order, standard, adapt], focus_item=1)
+		pile3 = urwid.Pile([OptionTitle, order, standard, adapt, dtRestart], focus_item=1)
 
 		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
 		
@@ -1405,6 +1415,9 @@ class DarylDisplay:
 		CGNE = self.create_radio_button(SOLVER, 'CGNE', self.solver.upper()=='CGNE', self.set_solver_event)
 		self.solver_buttons.append( CGNE )
 		
+		LSQR = self.create_radio_button(SOLVER, 'LSQR', self.solver.upper()=='LSQR', self.set_solver_event)
+		self.solver_buttons.append( LSQR )
+		
 		CGS = self.create_radio_button(SOLVER, 'CGS', self.solver.upper()=='CGS', self.set_solver_event)
 		self.solver_buttons.append( CGS )
 		
@@ -1434,6 +1447,9 @@ class DarylDisplay:
 		DYNAMIC = self.create_radio_button(SOLVER, 'DYNAMIC', self.solver.upper()=='DYNAMIC', 
 		self.set_solver_event)
 		self.solver_buttons.append( DYNAMIC )
+		
+		PLSQR = self.create_radio_button(SOLVER, 'PLSQR', self.solver.upper()=='PLSQR', self.set_solver_event)
+		self.solver_buttons.append( PLSQR )
 		
 		PBICGSTAB = self.create_radio_button(SOLVER, 'PBICGSTAB', self.solver.upper()=='PBICGSTAB', 
 		self.set_solver_event)
@@ -1472,8 +1488,8 @@ class DarylDisplay:
 		
 		
 		pile1 = urwid.Pile([direct, PDS, UMF], focus_item=1)
-		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
-		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
+		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, LSQR, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
+		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PLSQR, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
 		solver = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
 		
 		return solver

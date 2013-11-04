@@ -36,8 +36,8 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
-     &  err
+     &  order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &  maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -70,6 +70,7 @@
       character(len=*), intent(out)                   :: timeScheme
       integer, intent(out)                            :: order
       logical, intent(out)                            :: adapt
+      logical, intent(out)                            :: WithRestart
       double precision, intent(out)                   :: dt
       double precision, intent(out)                   :: ratio0
       double precision, intent(out)                   :: dtRtol
@@ -113,6 +114,7 @@
       read(IOS_DATA, *) TimeScheme
       read(IOS_DATA, *) order
       read(IOS_DATA, *) adapt
+      read(IOS_DATA, *) WithRestart
       read(IOS_DATA, *) dt
       read(IOS_DATA, *) ratio0
       read(IOS_DATA, *) dtRtol
@@ -141,7 +143,8 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, err
+     &  order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &  maxTimeStep, err
      &  )
       err = OK()
       return
@@ -155,7 +158,8 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, err
+     &  order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &  maxTimeStep, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -188,6 +192,7 @@
       character(len=*), intent(in)                    :: timeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -198,7 +203,7 @@
 ! VARIABLES
       integer                                         :: tag
       logical                                         :: isPeriodic
-      logical                                         :: isDebit
+      logical                                         :: isFlux
       logical                                         :: isCnd
       double precision, dimension(3)                  :: x
       double precision, dimension(3)                  :: xT
@@ -214,7 +219,7 @@
       message = '' 
       
       isPeriodic = .false.
-      isDebit    = .false.
+      isFlux    = .false.
       isCnd      = .false.
       x          = 0.0d0
       N          = 1.0d0
@@ -231,10 +236,10 @@
          tag = tag + 1
      
          flag = 0
-         ddum = Debit(tag, 0.0d0, N, flag)
-         isDebit = (flag > 0)
+         ddum = Flux(tag, 0.0d0, N, flag)
+         isFlux = (flag > 0)
    
-         isCnd = isCnd .or. isDebit
+         isCnd = isCnd .or. isFlux
       enddo 
      
       if(isCnd .and. pkrylov)then 
@@ -285,8 +290,8 @@
      &  regularized, rparam, solver, krylov, pkrylov, LPrecond, LPType, 
      &  RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TIMESCHEME, 
-     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
-     &  err
+     &  order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &  maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -320,6 +325,7 @@
       character(len=*), intent(in)                    :: timeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -403,6 +409,11 @@
       if(adapt) on_off = on
       write(IOS_LOG,'(a,1x,a,t61,a)') 
      &   "| Adaptation                   : ", trim(on_off),          "|"
+     
+      on_off = off
+      if(WithRestart) on_off = on
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Redemarrage                  : ", trim(on_off),          "|"
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Pas de temps (voulu)         : ", dt,                    "|"

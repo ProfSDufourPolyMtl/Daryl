@@ -206,7 +206,10 @@
          call CGLS(IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err)
          
       case('SYMMLQ')
-         call SYMMLQ(IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err)   
+         call SYMMLQ(IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err)  
+         
+      case('LSQR')
+         call LSQR(IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err)      
 
       case('CGS')
          call CGS(IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err)
@@ -1905,6 +1908,274 @@
 
       return 
       end subroutine CGLS      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine LSQR
+     &  (
+     &   IMD, ARowDim, AVal, ARowPtr, AColInd, x, b, err
+     &  )
+      implicit none 
+! ARGUMENTS
+      type(IterMethData), intent(inout)                     :: IMD
+      integer, intent(in)                                   :: ARowDim
+      double precision, dimension(:), pointer, intent(in)   :: AVal
+      integer, dimension(:), pointer, intent(in)            :: ARowPtr
+      integer, dimension(:), pointer, intent(in)            :: AColInd
+      double precision, dimension(:), intent(inout)         :: x
+      double precision, dimension(:), intent(in)            :: b
+      integer, intent(out)                                  :: err
+
+! VARIABLE(S)
+      double precision, dimension(:,:), pointer :: uvw         =>NULL()
+      double precision                          :: alpha       = 0.0d0
+      double precision                          :: beta        = 0.0d0
+      double precision                          :: phih        = 0.0d0
+      double precision                          :: phi         = 0.0d0
+      double precision                          :: rhoh        = 0.0d0
+      double precision                          :: rho         = 0.0d0
+      double precision                          :: c           = 0.0d0
+      double precision                          :: s           = 0.0d0
+      double precision                          :: theta       = 0.0d0
+      double precision                          :: nrminfx     = 0.0d0
+      double precision                          :: STOPTOL     = 0.0d0
+      double precision                          :: RTOL        = 0.0d0
+      double precision                          :: nrm2r       = 0.0d0
+
+      integer                                   :: k           = 0
+
+! uvw
+! u  v  w  dx tmp1 tmp2
+! 1  2  3  4  5    6
+
+! FONCTION(S)
+      double precision                           :: DDOT
+      double precision                           :: DNRM2
+      external                                   :: DDOT
+      external                                   :: DNRM2
+
+! VERIFICATION(S)
+      if(.not. IMD%INITIALIZED) then
+         err = FAILURE()
+         call WriteErrMessage(err,'LSQR')
+         return
+      endif 
+
+! ALLOCATION(S)
+      if(IMD%LPRECOND .or. IMD%RPRECOND)then
+         allocate(uvw(ARowDim,6), stat = err)
+      else
+         allocate(uvw(ARowDim,5), stat = err)
+      endif
+      if(err /= 0) then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'LSQR')
+         return
+      endif
+
+! INITIALISATION
+      nrminfx = DNRMINF(ARowDim, x)
+      if(nrminfx == 0.0d0) then
+! u = b
+         call DCOPY(ARowDim, b, 1, uvw(:,1), 1)
+
+      else
+! u = -A*x
+         call DCRSGEMV
+     &   (
+     &   'N',ARowDim,AVal, ARowPtr, AColInd, x(1:ARowDim), uvw(:,1)
+     &   )
+         call DSCAL(ARowDim, -1.0d0, uvw(:,1), 1)
+
+! u = b-A*x 
+         call DAXPY(ARowDim, 1.0d0, b(1:ARowDim), 1, uvw(:,1), 1)
+      endif
+      
+! APPLICATION DU PRECONDITIONNEUR A GAUCHE 
+      if(IMD%LPRECOND) then
+! u = LP*(b-Ax)
+         call PrecondVect('N', IMD%LP, uvw(:,1))
+      endif
+! beta = norm(u,2);      
+      beta = DNRM2(ARowDim, uvw(:,1), 1)
+! u    = u/beta;      
+      call DSCAL(ARowDim, 1.0d0/beta, uvw(:,1), 1)
+
+! v    = At*u;
+! APPLICATION DU PRECONDITIONNEUR A GAUCHE (ON EST TRANSPOSE)
+      if(IMD%LPRECOND) then
+! tmp1 = LPt*u
+         call DCOPY(ARowDim, uvw(:,1), 1, uvw(:,5), 1)
+         call PrecondVect('T', IMD%LP, uvw(:,5))
+
+! v = At*LPt*u
+         call DCRSGEMV
+     &   (
+     &    'T',ARowDim,AVal, ARowPtr, AColInd, uvw(:,5), uvw(:,2)
+     &   )
+      else
+! v = At*u
+         call DCRSGEMV
+     &   (
+     &    'T',ARowDim,AVal, ARowPtr, AColInd, uvw(:,1), uvw(:,2)
+     &   )
+      endif
+
+! APPLICATION DU PRECONDITIONNEUR A DROITE (ON EST TRANSPOSE)
+      if(IMD%RPRECOND) then
+! v = RPt*At*u
+         call PrecondVect('T', IMD%RP, uvw(:,2))
+      endif
+         
+! alpha = norm(v,2);
+      alpha = DNRM2(ARowDim, uvw(:,2), 1)        
+! v = v/alpha;
+      call DSCAL(ARowDim, 1.0d0/alpha, uvw(:,2), 1)
+      
+! w = v ;
+      call DCOPY(ARowDim, uvw(:,2), 1, uvw(:,3), 1) 
+      
+! dx = 0.0d0
+      call DZEROS(ARowDim, uvw(:,4))  
+      
+      phih = beta
+      rhoh = alpha
+      
+! TOTERANCE DYNAMIQUE
+      STOPTOL = alpha
+      RTOL    = MIN(IMD%MAXTOL, SQRT(STOPTOL))
+      STOPTOL = RTOL*STOPTOL
+      STOPTOL = STOPTOL + IMD%ATOL
+
+      nrm2r   = alpha + STOPTOL
+      
+! BOUCLE PRINCIPALE
+      k = 0
+      do while(k < IMD%MAXITER .and. nrm2r > STOPTOL)
+         k = k + 1
+                 
+! APPLICATION DU PRECONDITIONNEUR A DROITE
+         if(IMD%RPRECOND) then
+! tmp2 = RP*v
+            call DCOPY(ARowDim, uvw(:,2), 1, uvw(:,6), 1)
+            call PrecondVect('N', IMD%RP, uvw(:,6))
+            
+! tmp1 = A*RP*v
+            call DCRSGEMV
+     &      (
+     &       'N',ARowDim,AVal, ARowPtr, AColInd, uvw(:,6), uvw(:,5)
+     &      )
+
+         else
+! tmp1 = A*v
+            call DCRSGEMV
+     &      (
+     &       'N',ARowDim,AVal, ARowPtr, AColInd, uvw(:,2), uvw(:,5)
+     &      )
+         endif
+
+! APPLICATION DU PRECONDITIONNEUR A GAUCHE
+         if(IMD%LPRECOND) then
+! tmp1 = LP*A*v
+            call PrecondVect('N', IMD%LP, uvw(:,5))
+         endif     
+         
+! u = A*v - alpha*u;
+         call DSCAL(ARowDim, -alpha, uvw(:,1), 1)       
+         call DAXPY(ARowDim, 1.0d0, uvw(:,5), 1, uvw(:,1), 1)
+
+! beta = norm(u,2);
+         beta = DNRM2(ARowDim, uvw(:,1), 1)        
+! u = u/beta;    
+         call DSCAL(ARowDim, 1.0d0/beta, uvw(:,1), 1)
+
+
+! APPLICATION DU PRECONDITIONNEUR A GAUCHE  (ON EST TRANSPOSE)
+         if(IMD%LPRECOND) then
+! tmp2 = LPt*u
+            call DCOPY(ARowDim, uvw(:,1), 1, uvw(:,6), 1)
+            call PrecondVect('T', IMD%LP, uvw(:,6))
+            
+! tmp1 = At*LPt*u
+            call DCRSGEMV
+     &      (
+     &       'T',ARowDim,AVal, ARowPtr, AColInd, uvw(:,6), uvw(:,5)
+     &      )
+
+         else
+! tmp1 = At*u
+            call DCRSGEMV
+     &      (
+     &       'T',ARowDim,AVal, ARowPtr, AColInd, uvw(:,1), uvw(:,5)
+     &      )
+         endif
+
+! APPLICATION DU PRECONDITIONNEUR A DROITE (ON EST TRANSPOSE)
+         if(IMD%RPRECOND) then
+! tmp1 = RPt*At*u
+            call PrecondVect('T', IMD%RP, uvw(:,5))
+         endif     
+
+! v = At*u - beta*v;
+         call DSCAL(ARowDim, -beta, uvw(:,2), 1)       
+         call DAXPY(ARowDim, 1.0d0, uvw(:,5), 1, uvw(:,2), 1)
+
+! alpha= norm(v,2);
+         alpha = DNRM2(ARowDim, uvw(:,2), 1)       
+! v = v/alpha;
+         call DSCAL(ARowDim, 1.0d0/alpha, uvw(:,2), 1)
+      
+
+         rho = DSQRT(rhoh**2.0d0 + beta**2.0d0)
+         if(abs(rho) <= LIMIT) then
+            err = FAILURE()
+            call WriteErrMessage(err,'LSQR','BREAKDOWN')
+            deallocate(uvw)
+            nullify(uvw)
+            return
+         endif 
+                  
+         c     = rhoh/rho
+         s     = beta/rho
+         theta = s*alpha
+         rhoh  = -c*alpha
+         phi   = c*phih
+         phih  = s*phih
+              
+! dx = dx + (phi/rho)*w;
+         call DAXPY(ARowDim, phi/rho, uvw(:,3), 1, uvw(:,4), 1)
+         
+! w = v - (theta/rho)*w;
+         call DSCAL(ARowDim, -theta/rho, uvw(:,3), 1)       
+         call DAXPY(ARowDim, 1.0d0, uvw(:,2), 1, uvw(:,3), 1)
+         
+! calcul de la norme
+         nrm2r = abs(phi*rho)
+      enddo
+
+! APPLICATION DU PRECONDITIONNEUR A DROITE
+      if(IMD%RPRECOND) then
+! dx = RP*dx
+         call PrecondVect('N', IMD%RP, uvw(:,4))
+      endif
+
+! x = x + dx
+      call DAXPY(ARowDim, 1.0d0, uvw(:,4), 1, x(1:ARowDim), 1)
+
+! DESALLOCATION
+      deallocate(uvw)
+      nullify(uvw)
+
+! VERIFICATION DE LA CONVERGENCE
+      if(nrm2r > STOPTOL) then 
+         err = FAILURE()
+         call WriteErrMessage(err,'LSQR')
+      else
+         err = OK()
+      endif
+
+      return 
+      end subroutine LSQR
 !======================================================================!
 !                                                                      !
 !======================================================================!

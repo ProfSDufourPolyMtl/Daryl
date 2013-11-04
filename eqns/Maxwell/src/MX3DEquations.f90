@@ -54,6 +54,9 @@
       logical                                   :: regularized  =.false.
       double precision                          :: rparam       = 0.0d0
       
+! PERTE AC
+      double precision                          :: ACLOSS       = 0.0D0
+      
 ! IMPRESSION      
 !       logical, dimension(12)                    :: OptVar       =.false.      
 
@@ -546,7 +549,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NodalDebitAssembly
+      subroutine NodalFluxAssembly
      &  (
      &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &  )
@@ -610,13 +613,13 @@
 !       nbHnknown  = getMeshVarNbHnknown(MXE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
-      QNbData    = GetMeshDebitNbData(MXE%MD)
+      QNbData    = GetMeshFluxNbData(MXE%MD)
 
       call getMeshVarnumbr(MXE%MD, 'Q', Qnumbr, err)
       call getMeshCoord(MXE%MD, Coord, err)
       
       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-      call getMeshDebitData(MXE%MD, QDataList, err)
+      call getMeshFluxData(MXE%MD, QDataList, err)
 
 ! ALLOCATION
       HPhiType = getVarInterpType(MXE%ED,'H1',err)
@@ -627,7 +630,7 @@
       if(err == 0) allocate(NxCurlH(nbPhiH,3), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'DebitAssembly')
+         call WriteErrMessage(err, 'FluxAssembly')
          return
       endif
 
@@ -663,7 +666,7 @@
          call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
          call getBkNIGrad(MXE%HNI, BkGradPhiH, err)
          
-         Qx = Debit(tag, time, Nx, flag)
+         Qx = Flux(tag, time, Nx, flag)
          Q(flag) = Qx
 
 ! INTEGRATION
@@ -713,7 +716,7 @@
       enddo 
 
       do m = 1, QNbNode
-! IMPOSITION DES DEBITS
+! IMPOSITION DES FluxS
          numi  = Qnumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
@@ -729,11 +732,11 @@
 
       err = OK()
       return
-      end subroutine NodalDebitAssembly  
+      end subroutine NodalFluxAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectDebitAssembly
+      subroutine VectFluxAssembly
      &  (
      &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err)
       implicit none 
@@ -796,13 +799,13 @@
 !       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
-      QNbData    = GetMeshDebitNbData(MXE%MD)
+      QNbData    = GetMeshFluxNbData(MXE%MD)
 
       call getMeshVarNumbr(MXE%MD, 'Q', QNumbr, err)
       call getMeshCoord(MXE%MD, Coord, err)
       
       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-      call getMeshDebitData(MXE%MD, QDataList, err)
+      call getMeshFluxData(MXE%MD, QDataList, err)
 
 ! ALLOCATION
       HPsiType = getVarInterpType(MXE%ED,'H',err)
@@ -814,7 +817,7 @@
       if(err == 0) allocate(NxCurlH(nbPsiH), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'DebitAssembly')
+         call WriteErrMessage(err, 'FluxAssembly')
          return
       endif
       Q      = 0.0d0
@@ -855,7 +858,7 @@
          call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
          call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
          
-         Qx = Debit(tag, time, Nx, flag)
+         Qx = Flux(tag, time, Nx, flag)
          Q(flag) = Qx
 ! INTEGRATION
          NxCurlH = 0.0d0
@@ -894,11 +897,11 @@
       enddo 
 
       do m = 1, QNbNode
-! IMPOSITION DES DEBITS
+! IMPOSITION DES FluxS
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
-!          WRITE(*,*) 'Courant = ', Q(m)
+         WRITE(*,*) 'Courant = ', Q(m)
       enddo
 
       deallocate(Quad2D3D)
@@ -912,7 +915,7 @@
       err = OK()
 
       return
-      end subroutine VectDebitAssembly  
+      end subroutine VectFluxAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1283,9 +1286,11 @@
 
 ! VARIABLES(S)
       integer                                   :: i            = 0
+      integer                                   :: j            = 0
       integer                                   :: e            = 0
       integer                                   :: m            = 0
       integer                                   :: n            = 0
+      integer                                   :: k            = 0 
       integer                                   :: numi         = 0
       integer                                   :: numj         = 0
 
@@ -1316,6 +1321,7 @@
       if(buildMat) then
          call zerosMat(AMat)
       endif
+      MXE%ACLOSS = 0.0d0
 
 ! ASSEMBLAGE
       do e = 1, nbElement
@@ -1337,6 +1343,18 @@
             call WriteErrMessage(err,'MXEAssembly','Probleme inconnu')
             return
          end select
+         
+! CALCUL DU AC-LOSS (PAS SUPER OPTIMAL, MAIS CA FAIT LA JOB)
+         do k = 1, MXE%nbQuad3D
+            do j = 1, 3
+               do i = 1, 3
+                  MXE%ACLOSS = MXE%ACLOSS
+     &                       + MXE%rhok(i,j,k)*MXE%CurlHk(j,k)
+     &                       * MXE%CurlHk(i,k)*MXE%weight3D(k)
+     &                       * MXE%absJac3D
+               enddo
+            enddo
+         enddo
 
 ! ON ASSEMBLE LE TOUT
 ! ASSEMBLAGE POUR LES METHODES PROJETEES
@@ -1437,17 +1455,17 @@
          endif
       endif
 
-CONTRAITES DE DEBITS
-      if(isDebit(MXE%MD))then
+CONTRAITES DE FluxS
+      if(isFlux(MXE%MD))then
          select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
-            call VectDebitAssembly
+            call VectFluxAssembly
      &      (
      &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &      )
             
          case ('NODAL_EDDY_CURRENT')   
-            call NodalDebitAssembly
+            call NodalFluxAssembly
      &      (
      &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &      )
@@ -1872,8 +1890,11 @@ CONTRAITES DE DEBITS
 
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt
+      write(IOS_SOL, '(E23.16)')  MXE%ACLOSS
       
       close(IOS_SOL)
+      
+      write(666, '(E23.16,1x,E23.16)') time, MXE%ACLOSS
       
       call delNI(P1DNI,err)
 

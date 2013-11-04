@@ -506,7 +506,10 @@
 ! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
       do k = 1, n
          CurlHNorm = NORM2(CurlHk(1:3,k))
-         rho       = E0*(CurlHNorm/abs(Jc))**(r-1.0d0)/Jc
+         rho       = (CurlHNorm/abs(Jc))**(r-1.0d0)
+         
+         if(rho < 1.0d-16) rho = 0.0d0
+         rho       = E0*rho/abs(Jc)
          
          rhok(1,1,k) = rho
          rhok(2,1,k) = 0.0d0
@@ -549,6 +552,8 @@
       double precision                          :: CurlHkMdUnNorm
       double precision, dimension(3)            :: CurlHkdUn
       double precision                          :: drho
+      double precision                          :: drhoM
+      double precision                          :: drhoP
 
 ! INITIALISATION
       invDu = 0.5d0/CST_DU
@@ -573,10 +578,14 @@
             CurlHkMdUnNorm = NORM2(CurlHkdUn)
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE
-            drho = (CurlHkPdUnNorm/abs(Jc))**(r-1)
-     &           - (CurlHkMdUnNorm/abs(Jc))**(r-1)
-            drho = E0*drho*invDu/Jc
+            drhoM = (CurlHkMdUnNorm/abs(Jc))**(r-1)
+            if(drhoM < 1.0d-16) drhoM = 0.0d0
             
+            
+            drhoP = (CurlHkPdUnNorm/abs(Jc))**(r-1)
+            if(drhoP < 1.0d-16) drhoP = 0.0d0
+            
+            drho = E0*(drhoP - drhoM)*invDu/abs(Jc)            
             drhok(i,1,1,k) = drho
             drhok(i,2,1,k) = 0.0d0
             drhok(i,3,1,k) = 0.0d0

@@ -109,9 +109,14 @@ class DarylDisplay:
 	def set_bdfoption_event(self, rb, state):
 		if state:
 			if rb.get_label().upper() == 'STANDARD':
-				self.adapt   = '.FALSE.'
+				self.adapt     = '.FALSE.'
+				self.dtRestart = '.FALSE.'
 			elif rb.get_label().upper() == 'ADAPTATIF':
-				self.adapt   = '.TRUE.'
+				self.adapt     = '.TRUE.'
+				self.dtRestart = '.FALSE.'
+			else:
+				self.adapt     = '.TRUE.'
+				self.dtRestart = '.TRUE.'
 			
 	def set_LPrecond_event(self, rb, state):
 		if state:
@@ -272,6 +277,7 @@ class DarylDisplay:
 		self.TimeScheme     = 'BDF2'
 		self.order          = '2'
 		self.adapt          = '.false.'
+		self.dtRestart      = '.false.'
 		self.dt             = '1.0d-1'
 		self.ratio0         = '0.2d0'
 		self.dtRtol         = '0.0d0'
@@ -336,6 +342,7 @@ class DarylDisplay:
 		self.TimeScheme     = dataFile.readline().replace ( "\n", "" )
 		self.order          = dataFile.readline().replace ( "\n", "" )
 		self.adapt          = dataFile.readline().replace ( "\n", "" )
+		self.dtRestart      = dataFile.readline().replace ( "\n", "" )
 		self.dt             = dataFile.readline().replace ( "\n", "" )
 		self.ratio0         = dataFile.readline().replace ( "\n", "" )
 		self.dtRtol         = dataFile.readline().replace ( "\n", "" )
@@ -404,6 +411,7 @@ class DarylDisplay:
 		dataFile.write(self.TimeScheme.strip().upper()+'\n')
 		dataFile.write(self.order.strip()+'\n')
 		dataFile.write(self.adapt.strip()+'\n')
+		dataFile.write(self.dtRestart.strip()+'\n')
 		dataFile.write(self.dt.strip()+'\n')
 		dataFile.write(self.ratio0.strip()+'\n')
 		dataFile.write(self.dtRtol.strip()+'\n')
@@ -532,15 +540,18 @@ class DarylDisplay:
 		
 		order = self.create_edit("Ordre (1 a 6) : ", self.order, self.edit_order_event)
 		
-		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.', self.set_bdfoption_event)
-		self.problem_buttons.append( standard )
+		standard = self.create_radio_button(BDFOPTION, 'Standard', self.adapt.upper()=='.FALSE.' and self.dtRestart.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( standard )
 		
-		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.', self.set_bdfoption_event)
-		self.problem_buttons.append( adapt )
+		adapt = self.create_radio_button(BDFOPTION, 'Adaptatif', self.adapt.upper()=='.TRUE.' and self.dtRestart.upper()=='.FALSE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( adapt )
+		
+		dtRestart = self.create_radio_button(BDFOPTION, 'Adaptatif avec redemarrage', self.dtRestart.upper()=='.TRUE.' and self.dtRestart.upper()=='.TRUE.', self.set_bdfoption_event)
+		self.unsteady_buttons.append( adapt )
 		
 		pile1 = urwid.Pile([unsteady,dt,ratio0,dtRtol,dtAtol,nbTimeStep], focus_item=0)
 		pile2 = urwid.Pile([TimeSchemeTitle, TimeScheme1], focus_item=1)
-		pile3 = urwid.Pile([OptionTitle, order, standard, adapt], focus_item=1)
+		pile3 = urwid.Pile([OptionTitle, order, standard, adapt, dtRestart], focus_item=1)
 
 		unsteady = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)
 		
