@@ -477,14 +477,14 @@
      &        ) 
       
       case('P2-P1-P2')
-	 call P2P1P2
+	      call P2P1P2
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
      &        DG, err
      &        )  
      
       case('P2P-P1-P2-P2')
-	 call P2PP1P2
+	      call P2PP1P2
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
      &        DG, err
@@ -702,7 +702,7 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -827,7 +827,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGRDG', 0, 0, 0, 0, 0, 0,  
-     &         0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -868,7 +868,7 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -992,7 +992,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
-     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -1033,7 +1033,7 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0  
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -1167,7 +1167,7 @@
      &         (
      &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
      &         'P2LAGRDG', 0, 0, 0, 0,    
-     &         0, 0, 0, 0, 10, 4, 6, 0, 0, .false., err
+     &         0, 0, 0, 0, 10, 1, 1, 0, 0, .false., err
      &         ) 
             endif
          endif
@@ -1202,8 +1202,8 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0  
       if(DG)then
-         ED%nbVertDNode = 4
-         ED%nbEdgeDNode = 6
+         ED%nbVertDNode = 1
+         ED%nbEdgeDNode = 1
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
       endif      
@@ -1337,7 +1337,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
-     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -1378,7 +1378,7 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0   
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -1512,7 +1512,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
-     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 4, 6, 0, 0, 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
      &         .false., err
      &         ) 
 	    endif
@@ -1548,8 +1548,8 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0   
       if(DG)then
-         ED%nbVertDNode = 4
-         ED%nbEdgeDNode = 6
+         ED%nbVertDNode = 1
+         ED%nbEdgeDNode = 1
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
       endif      
@@ -1853,7 +1853,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/10,11,12,13/), 'P1LAGRDG', 0, 0, 0, 0,    
-     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -1897,7 +1897,7 @@
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 1
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -2039,7 +2039,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/19,20,21,22/), 'P1LAGRDG', 0, 0, 0, 0,   
-     &         0, 0, 0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -2084,7 +2084,7 @@
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 4
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -2236,7 +2236,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
-     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 4, 6, 0, 0, 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
      &         .false., err
      &         ) 
             endif
@@ -2276,8 +2276,8 @@
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 4
       if(DG)then
-         ED%nbVertDNode = 4
-         ED%nbEdgeDNode = 6
+         ED%nbVertDNode = 1
+         ED%nbEdgeDNode = 1
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
       endif      

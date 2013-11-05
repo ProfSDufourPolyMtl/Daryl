@@ -849,6 +849,7 @@
 !       write(IOS_STDOUT,'(a)') 
 !      &   "  -Solution initiale"
       call NLSSolutionInitialize(NLS,err)
+
 ! REDUCTION DE LA LARGEUR DE BANDE
       if(NLS%reordering)then              
 !          write(IOS_STDOUT,'(a)') 
