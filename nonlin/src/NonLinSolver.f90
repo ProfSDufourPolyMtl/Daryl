@@ -29,7 +29,7 @@
 !======================================================================!
 ! CONSTANTES/VARIABLES                                                 !
 !======================================================================!
-      double precision, parameter, private      :: DIVTOL       = 1.0d20
+      double precision, parameter, private      :: DIVTOL       = 1.0d90 ! debug
       integer, parameter, private               :: CONVERGENCE  = 100
       integer, parameter, private               :: DIVERGENCE   = 101
       integer, parameter, private               :: GOON         = 102
@@ -97,7 +97,7 @@
 ! NON-LINEAIRE
       integer                                   :: maxPicard = 0
       integer                                   :: maxNewton = 0
-      double precision                          :: SolTol     = 0.0d0
+      double precision                          :: SolTol    = 0.0d0
       double precision                          :: resTol    = 0.0d0    
       
 ! SYSTEME GLOBAL
@@ -161,7 +161,7 @@
       
 ! VARIABLES COMMUNES
       character(len=8)                          :: equation
-      character(len=8)                          :: elType
+      character(len=16)                         :: elType
       character(len=32)                         :: problem
       character(len=32)                         :: buffer
       logical                                   :: thermic
@@ -240,6 +240,8 @@
       logical                                   :: isNSTrSL
       character(len=8)                          :: NSTrSLType
       logical                                   :: NSviscoelastic 
+      character(len=16)				:: NSvisModel
+      character(len=16)				:: NSvisForm
       logical                                   :: isNSVisSL
       character(len=8)                          :: NSVisSLType 
       integer                                   :: nbUnknowni  
@@ -304,8 +306,9 @@
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
      &   maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme, 
      &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
-     &   maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType,  
-     &   NSviscoelastic, isNSVisSL, NSVisSLType, err
+     &   maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, 
+     &   NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, 
+     &   err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -361,7 +364,7 @@
          call ElementInitialize
      &   (
      &   NLS%ED, elType, NLS%equation, .false., thermic, NSmultiphase, 
-     &   NSTrDG, err
+     &   NSviscoelastic, NSTrDG, err
      &   )
          if(err /= 0) stop
 
@@ -483,7 +486,8 @@
 
       call ElementInitialize
      & (
-     & NLS%ED,elType,equation,MXmixed,thermic,.false.,.false., err
+     & NLS%ED,elType,equation,MXmixed,thermic,.false.,.false., .false., 
+     & err
      & )
       if(err /= 0) stop
       
@@ -958,45 +962,45 @@
 !======================================================================!     
       integer function StatusOfConvergence
      &  (
-     &   NLS, SOLNRM2, DSOLNRM2, DSOLNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &   NLS, SNRMP, DSNRMP, DSNRMINF, ResNRMP, Res0NRMP, iterNb, 
      &   maxIter
      &  )
       implicit none
 ! ARGUMENT(S)
       type(NLSData), intent(inout)              :: NLS
-      double precision, intent(in)              :: SOLNRM2
-      double precision, intent(in)              :: DSOLNRM2
-      double precision, intent(in)              :: DSOLNRMINF
+      double precision, intent(in)              :: SNRMP
+      double precision, intent(in)              :: DSNRMP
+      double precision, intent(in)              :: DSNRMINF
       double precision, intent(in)              :: ResNRMP
       double precision, intent(in)              :: Res0NRMP
       integer, intent(in)                       :: iterNb
       integer, intent(in)                       :: maxIter
 
-! FONSTIONS
+! FONCTIONS
       logical                                   :: ISNAN
       double precision                          :: ResTol
       double precision                          :: SolTol
       
 ! EVALUATION DES TOLERENCES
       ResTol = NLS%ResTol*(Res0NRMP + 1.0d0)
-      SolTol = NLS%SolTol*(SolNRM2  + 1.0d0)
+      SolTol = NLS%SolTol*(SNRMP  + 1.0d0)
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-        if (DSOLNRM2 <= SolTol .and. ResNRMP <= ResTol .and. 
-     &      iterNb <= maxIter)then
-          write(IOS_STDOUT,'(a)')
+      if (DSNRMP <= SolTol .and. ResNRMP <= ResTol .and. 
+     &   iterNb <= maxIter)then
+         write(IOS_STDOUT,'(a)')
      &   '============================================================='
-          write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   '               CONVERGENCE DES ITERATIONS :-)                '
-          write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
      &   '============================================================='
 
-          StatusOfConvergence = CONVERGENCE
-          return
-        endif 
+         StatusOfConvergence = CONVERGENCE
+         return
+      endif 
 
-      SolTol = DSOLNRM2
-      if(SOLNRM2 > 1.0d-12) SolTol = SolTol/SOLNRM2
+      SolTol = DSNRMP
+      if(SNRMP > 1.0d-12) SolTol = SolTol/SNRMP
       
       if( SolTol >= DIVTOL .or. ResNRMP >= DIVTOL .or.
      &    ISNAN(SolTol) .or. ISNAN(ResNRMP)) then
@@ -1253,7 +1257,8 @@
      &         NLS%maxPicard
      &         )
             endif
-         enddo    
+         enddo  
+         
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
          if(SOC == CONVERGENCE)then
             err = CONVERGENCE
@@ -1363,6 +1368,7 @@
             endif
          enddo
 
+! VERIFICATION DE L'ETAT DE CONVERGENCE
          if(SOC == CONVERGENCE)then
             err = CONVERGENCE
             return
@@ -1430,7 +1436,6 @@
      &      'TEMPS        : ', time
             write(IOS_STDOUT,'(a)') 
      &   '============================================================='
-     
 ! RESOLUTION 
             call cpu_time(time=ti)
             call NLSNonLinearSolve(NLS, err)
@@ -1799,6 +1804,7 @@
       end subroutine NLSWriteSolution
 !======================================================================!
 !                                                                      !
-!======================================================================!            
+!======================================================================! 
+
       end module NonLinSolverMod   
      

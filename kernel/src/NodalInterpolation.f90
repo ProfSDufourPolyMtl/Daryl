@@ -88,7 +88,10 @@
          
       case('P2LAGR')
          getNbPhi = 10              
-
+      
+      case('P2LAGRDG')
+	 getNbPhi = 10
+	 
       case('P1BULLE')
          getNbPhi = 5
 
@@ -3069,7 +3072,12 @@
          do k = 1, nbPoint
             call P2LAGR(Point(:,k), NI%Phi(:,k), err)
          enddo
-
+      
+      case('P2LAGRDG')
+         do k = 1, nbPoint
+            call P2LAGR(Point(:,k), NI%Phi(:,k), err)
+         enddo
+         
       case('P1DISC')
          do k = 1, nbPoint
             call P1DISC(Point(:,k), NI%Phi(:,k), err)
@@ -3164,6 +3172,11 @@
          do k = 1, nbPoint
             call P2LAGRGrad(Point(:,k), NI%GradPhi(:,:,k), err)
          enddo 
+         
+      case('P2LAGRDG')
+         do k = 1, nbPoint
+            call P2LAGRGrad(Point(:,k), NI%GradPhi(:,:,k), err)
+         enddo
 
       case('P1DISC')
          do k = 1, nbPoint

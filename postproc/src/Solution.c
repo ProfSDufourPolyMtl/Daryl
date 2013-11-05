@@ -879,6 +879,11 @@ int WriteVTK(sol *solution, char const *filename)
          solution->DiscVar[solution->NbDiscVar] = i;
          solution->NbDiscVar++;
       }
+      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0) // !!!!!!!!!!
+      {
+         solution->DiscVar[solution->NbDiscVar] = i;
+         solution->NbDiscVar++;
+      }
       else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
       {
 //          solution->DiscVar[solution->NbDiscVar] = i;
@@ -1037,6 +1042,35 @@ int WriteVTK(sol *solution, char const *filename)
       }
 
       if(strcmp(solution->Variable[i].Interp,"P1DISC") == 0)
+      {
+         for(j = 0; j < solution->NbElement; j++)
+         {
+            solution->Val[solution->Connect[j][0]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][0]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][0]-1]++;
+            
+            solution->Val[solution->Connect[j][1]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][1]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][1]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][1]-1]++;
+            
+            solution->Val[solution->Connect[j][2]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][2]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][2]-1]++;
+            
+            solution->Val[solution->Connect[j][3]-1] +=      solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] -= 0.25*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[2*solution->NbElement + j]-1];
+            solution->Val[solution->Connect[j][3]-1] += 0.75*solution->Data[solution->Variable[solution->DiscVar[i]].Numbr[3*solution->NbElement + j]-1];
+            solution->NbVal[solution->Connect[j][3]-1]++;
+         }
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0) // !!!!!
       {
          for(j = 0; j < solution->NbElement; j++)
          {

@@ -107,9 +107,9 @@
       integer, dimension(:,:), pointer          :: SurfElTag    =>NULL()
 
 ! LES DEGRES DE LIBERTE
-      type(MeshVar), dimension(:), pointer      :: Var          =>NULL()
+      type(MeshVar), dimension(MAXELVAR)        :: Var     
       integer                                   :: nbVar
-      character(len=4), dimension(:), pointer   :: VarName      =>NULL()
+      character(len=4), dimension(MAXELVAR)     :: VarName
       
 ! POUR LES ELEMENTS D'ARRETE (NEDELEC)
       integer                                   :: nbEdge
@@ -207,10 +207,8 @@
       private                             :: getNbGeoNodeFromFile
       
       private                             :: getVectFlag
-      private                             :: getVectSOL   
-      
-      private                             :: NewMeshVar
-      private                             :: DeleteMeshVar
+      private                             :: getVectSOL      
+
 
       private                             :: BuildSurfaceElement
 
@@ -234,7 +232,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NewMeshVar(MD, err)
+      subroutine MeshVarInitialize(MD, err)
       implicit none 
 ! ARGUMENTS
       type(MeshData), intent(inout)                :: MD
@@ -243,15 +241,6 @@
 ! VARIABLES
       integer                                      :: i 
       integer                                      :: ID
-      
-! ALLOCATION 
-      allocate(MD%Var(MAXELVAR),stat=err)
-      if(err==0) allocate(MD%VarName(MAXELVAR),stat=err)
-      if(err /= 0)then
-         err = MEMORY_ERR()
-         call WriteErrMessage(err,'NewMeshVar')
-         return
-      endif
 
 ! MISE A ZERO DE TOUTES LES VARIABLES
       do i = 1, MAXELVAR
@@ -280,11 +269,11 @@
       
       err = OK()
       return 
-      end subroutine NewMeshVar
+      end subroutine MeshVarInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine DeleteMeshVar(MD, err)
+      subroutine MeshVarFinalize(MD, err)
       implicit none 
 ! ARGUMENTS
       type(MeshData), intent(inout)                :: MD
@@ -298,25 +287,21 @@
       do i = 1, MD%nbVar
          ID = getVarID(trim(MD%VarName(i)),err)
          
-!          MD%Var(ID)%name       = ''
-!          MD%Var(ID)%nbDOF      = 0
+         MD%Var(ID)%name       = ''
+         MD%Var(ID)%nbDOF      = 0
          deallocate(MD%Var(ID)%numbr)
          deallocate(MD%Var(ID)%Offset)
          nullify(MD%Var(ID)%numbr)
          nullify(MD%Var(ID)%Offset)        
-!          MD%Var(ID)%nbUnknown  = 0
-!          MD%Var(ID)%nbKnown    = 0
-!          MD%Var(ID)%disc = .false.         
-!          MD%Var(ID)%vect = .false.
+         MD%Var(ID)%nbUnknown  = 0
+         MD%Var(ID)%nbKnown    = 0
+         MD%Var(ID)%disc = .false.         
+         MD%Var(ID)%vect = .false.
       enddo
-      deallocate(MD%VarName)
-      deallocate(MD%Var)
-      nullify(MD%VarName)
-      nullify(MD%Var)
       
       err = OK()
       return 
-      end subroutine DeleteMeshVar    
+      end subroutine MeshVarFinalize    
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -371,7 +356,7 @@
       endif  
       
 ! INITIALISATION DES VARIABLES
-      call NewMeshVar(MD, err)
+      call MeshVarInitialize(MD, err)
             
 ! CONNECTION A LA QUADRATURE
       if(associated(QD))then 
@@ -417,19 +402,6 @@
       call ReadConnect(MD, err)
       if(err /= OK()) return
 
-!       filename = 'vara1.test' ! debug
-!       open(unit=IOS_VAR, file=filename, action='write')
-!       write(IOS_VAR,'(i0)') MD%nbElement
-!       write(IOS_VAR,'(a)') 'Connec'
-!       do a = 1, size(MD%connect,2)
-!       write
-!      & (IOS_VAR,'(I0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0)') 
-!      &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
-!      &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
-!      &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a)
-!       enddo
-!       close(IOS_VAR)
-
 ! ANALYSE DU MAILLAGE (CONSTRUCTION D'UNE TABLE DE RENUMEROTATION)
       if(message) write(IOS_STDOUT,'(a)') 
      &   "|       * Analyse de la connectivite geometrique            |"
@@ -444,20 +416,6 @@
       call ConnectRenum(MD, err)
       if(err /= OK()) return
 
-
-!       filename = 'vara.test' ! debug
-!       open(unit=IOS_VAR, file=filename, action='write')
-!       write(IOS_VAR,'(i0)') MD%nbElement
-!       write(IOS_VAR,'(a)') 'Connec'
-!       do a = 1, size(MD%connect,2)
-!       write
-!      & (IOS_VAR,'(I0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0)') 
-!      &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
-!      &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
-!      &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a)
-!       enddo
-!       close(IOS_VAR)
-!       stop ! debug
 ! CONSTRUCTION DES GRAPHES DU MAILLAGE
       allocate(MD%EdgeGraph, stat=err)
       if(err==0) allocate(MD%FaceGraph, stat=err)
@@ -505,7 +463,7 @@
 !      LE NOMBRE DE NOEUDS UTILISES PAR CHAQUE VARIABLE
       call SomeSetup(MD, err)
       if(err /= OK()) return
-
+      
 ! CHARGEMENT DE LA TABLE DES COORDONNEES GEOMETRIQUES
       if(message) write(IOS_STDOUT,'(a)') 
      &   "|       * Chargement des coordonnees geometriques           |"
@@ -532,6 +490,21 @@
      &   "|       * Completion de la table de connectivite            |"
       call FillConnect(MD, err)
       if(err /= OK()) return
+      filename = 'vara4.test' ! debug
+      open(unit=IOS_VAR, file=filename, action='write')
+      write(IOS_VAR,'(i0)') MD%nbElement
+      write(IOS_VAR,'(a)') 'Connec'
+      do a = 1, size(MD%connect,2)
+      write
+     & (IOS_VAR,
+     &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+     &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
+     &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
+     &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
+     &       MD%connect(10,a)
+      enddo
+      close(IOS_VAR)
+!       stop ! debug
 
 ! COMPLETION DE LA TABLE DES COORDONNEES
       if(message) write(IOS_STDOUT,'(a)') 
@@ -688,7 +661,7 @@
          nullify(MD%renum)
       endif 
 
-      call DeleteMeshVar(MD,err)
+      call MeshVarFinalize(MD,err)
 
       if(associated(MD%neighbor)) then 
          deallocate(MD%neighbor)
@@ -2371,6 +2344,10 @@
       integer                                   :: FaceNodeId  = 0
       integer                                   :: intNodeNum  = 0
       integer                                   :: GeoNodeId   = 0
+      !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+      character(len=16)			        :: filename
+      integer					:: a
+      !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! ALLOCATION 
       allocate(MD%EdgeVert(2, MD%nbEdge), stat=err)
       if(err==0) allocate(MD%FaceVert(3,MD%nbFace), stat=err)
@@ -2438,11 +2415,23 @@
       intNodeNum   = 0
 
       do i=1, MD%nbElement
+!       if(i==2) stop
+    
 ! LES NOEUDS ET LES VECTEURS SUR LES ARRETES
          if(elNbEdgeNode +elNbEdgeVect > 0)then
             do j = 1, elNbEdge
+	       write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
+               write(IOS_STDOUT,'(i0)') elEdgeGraph(2,j)
+               write(IOS_STDOUT,'(a)') ' connect'
+               do k = 1,10
+               write(IOS_STDOUT,'(i0)') MD%connect(k,i)
+               enddo
+
                vert1  = MD%connect(elEdgeGraph(1,j),i)
                vert2  = MD%connect(elEdgeGraph(2,j),i)
+               write(IOS_STDOUT,'(i0)') vert1
+               write(IOS_STDOUT,'(i0)') vert2
+               write(IOS_STDOUT,'(i0)') 0
                EdgeId = getGraphEdgeId(MD%EdgeGraph, vert1, vert2, err)
 ! LES NOEUDS
                if(elNbEdgeNode > 0)then
@@ -2538,20 +2527,45 @@
                MD%connect(m,i) = GeoNodeId ! GeoDNodeOffset + GeoNodeId
             enddo
          endif
+       
 ! LES NOEUDS SUR LES EDGES ASSEMBLES DE FACON DISCONTINUE
          if(elNbEdgeDNode > 0)then
             do j = 1, elNbEdge
+	       write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
+               write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
                vert1  = MD%connect(elEdgeGraph(1,j),i)
                vert2  = MD%connect(elEdgeGraph(2,j),i)
+               write(IOS_STDOUT,'(i0)') vert1
+               write(IOS_STDOUT,'(i0)') vert2
+               write(IOS_STDOUT,'(i0)') 10
                EdgeId = getGraphEdgeId(MD%EdgeGraph, vert1, vert2, err)
                do k = 1, elNbEdgeDNode
                   m = elEdgeDNodeOffset + (j-1)*elNbEdgeDNode + k
                   EdgeNodeId = EdgeDNodeOffset
      &                       + (EdgeId-1)*elNbEdgeDNode+k
+		  write(IOS_STDOUT,'(a)') 'ds boucle'
+		  write(IOS_STDOUT,'(i0)') m
+		  write(IOS_STDOUT,'(i0)') i
                   MD%connect(m,i) = EdgeNodeId
                enddo
             enddo
          endif 
+         if(i==1)then
+         filename = 'vara12.test' ! debug
+      open(unit=IOS_VAR, file=filename, action='write')
+      write(IOS_VAR,'(i0)') MD%nbElement
+      write(IOS_VAR,'(a)') 'Connec'
+      do a = 1, size(MD%connect,2)
+      write
+     & (IOS_VAR,
+     &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+     &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
+     &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
+     &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
+     &       MD%connect(10,a)
+      enddo
+      close(IOS_VAR)
+      endif
 ! LES NOEUDS SUR LES EDGES ASSEMBLES DE FACON DISCONTINUE
          if(elNbFaceDNode > 0)then
             do j = 1, elNbFace
@@ -5759,7 +5773,7 @@
       integer                                   :: elFNbIntNode
       integer                                   :: elTauNbIntNode
       integer                                   :: nbElNode
-      double precision,parameter                :: tol             =1d-8
+      double precision,parameter                :: tol            =1d-10
       integer,dimension(4)                      :: vectFace
       integer,dimension(4)                      :: vectFaceAssEl
       integer,dimension(4,4)                    :: MappingMat
@@ -5846,7 +5860,7 @@
 ! ET S'ASSURER QUE P2 PEUT ETRE BIEN CALCULE QUI A ASSEZ DE NOEUDS (SOMMET ET ARRETE)
 ! IL FAUT CHOISIR LE OFFSET DE SORTE QU'IL COMMENCE AU PLUS RICHE
 ! APRES DANS LA FONCTION GETFLUXTABLE, ON AJUSTE LE OFFSET POUR L'AUTRE
-
+      write(IOS_STDOUT,'(a)') 'allo'
 !  ALLOCATION DES TABLES
       allocate(ElFCoordCur(3,elNbFaceVert),stat=err)
       if(err==0) allocate(ElFCoordAss(3,elNbFaceVert),stat=err)
@@ -5966,8 +5980,8 @@
             if(MD%FT%isP2)then
                MD%FT%faceNumP2((elNbEdge*(i-1)+1):
      &                            (elNbEdge*(i-1)+elNbVert),j)= vectFace
-               MD%FT%faceNumP2((elNbEdge*(i-1)+1):
-     &                            (elNbEdge*(i-1)+elNbVert),j)= neiE
+               MD%FT%ElNumP2((elNbEdge*(i-1)+1):
+     &                       (elNbEdge*(i-1)+elNbVert),j)= vectFaceAssEl
 
 !              ON COMPLETE POUR LES NOEUDS SUR LES EDGES
                do l = 1, elNbEdge
@@ -5992,7 +6006,7 @@
                   MD%FT%faceNumP2(elNbEdge*(i-1)+elNbVert+l,j) = 
      &            MD%connect(positionNdEdge+elOffSet+elNbVert-1,neiE)
 
-                  MD%FT%faceNumP2(elNbEdge*(i-1)+elNbVert+l,j) = neiE
+                  MD%FT%ElNumP2(elNbEdge*(i-1)+elNbVert+l,j) = neiE
                enddo
 
             endif
@@ -6013,45 +6027,45 @@
       nullify(elVertAss)
       nullify(elFaceGraph)
       nullify(tempVect)
-!     DEBUG
-      filename = 'vara.test'
-      open(unit=IOS_VAR, file=filename, action='write')
-      write(IOS_VAR,'(a)') 'Connec'
-      do a = 1, size(MD%connect,2)
-      write
-     & (IOS_VAR,'(I0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0)') 
-     &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
-     &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
-     &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a)
-      enddo
-!       write(IOS_VAR,'(a)') 'Connect'
-!       do a = 1,3
-!          write(IOS_VAR,'(i0)') MD%connect(elFaceGraph(a,neiF),
-!      &                             neiE)
+! !     DEBUG
+!       filename = 'vara.test'
+!       open(unit=IOS_VAR, file=filename, action='write')
+!       write(IOS_VAR,'(a)') 'Connec'
+!       do a = 1, size(MD%connect,2)
+!       write
+!      & (IOS_VAR,'(I0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+!      &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
+!      &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
+!      &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a)
 !       enddo
-      write(IOS_VAR,'(a)') 'Coor'
-      do a = 1, size(MD%coord,2)
-            write(IOS_VAR,'(I0,1X,F10.2,1x,F10.2,1x,F10.2)')
-     &         a, MD%coord(1,a), MD%coord(2,a), MD%coord(3,a)
-      enddo
-      close(IOS_VAR)
-      filename = 'mesh.test'
-      open(unit=IOS_VAR, file=filename, action='write')
-      write(IOS_VAR,'(a,1x,a,1x,a,1x,a)') 
-     & 'face 1','face 2','face 3','face 4'
-      do a = 1, size(MD%FT%faceNumP1,1)
-            write(IOS_VAR,'(3x,I0,4x,i0,4x,i0,5x,i0)') 
-     &   MD%FT%faceNumP1(a,1), MD%FT%faceNumP1(a,2),MD%FT%faceNumP1(a,3)
-     &   ,MD%FT%faceNumP1(a,4)
-      enddo
-      write(IOS_VAR,'(a,1x,a,1x,a,1x,a)') 
-     & 'face 1','face 2','face 3','face 4'
-      do a = 1, size(MD%FT%faceNumP1,1)
-            write(IOS_VAR,'(3x,I0,4x,i0,4x,i0,5x,i0)') 
-     &   MD%FT%ElNumP1(a,1), MD%FT%ElNumP1(a,2),MD%FT%ElNumP1(a,3)
-     &   ,MD%FT%ElNumP1(a,4)
-      enddo
-      close(IOS_VAR)  
+! !       write(IOS_VAR,'(a)') 'Connect'
+! !       do a = 1,3
+! !          write(IOS_VAR,'(i0)') MD%connect(elFaceGraph(a,neiF),
+! !      &                             neiE)
+! !       enddo
+!       write(IOS_VAR,'(a)') 'Coor'
+!       do a = 1, size(MD%coord,2)
+!             write(IOS_VAR,'(I0,1X,F10.2,1x,F10.2,1x,F10.2)')
+!      &         a, MD%coord(1,a), MD%coord(2,a), MD%coord(3,a)
+!       enddo
+!       close(IOS_VAR)
+!       filename = 'mesh.test'
+!       open(unit=IOS_VAR, file=filename, action='write')
+!       write(IOS_VAR,'(a,1x,a,1x,a,1x,a)') 
+!      & 'face 1','face 2','face 3','face 4'
+!       do a = 1, size(MD%FT%faceNumP1,1)
+!             write(IOS_VAR,'(3x,I0,4x,i0,4x,i0,5x,i0)') 
+!      &   MD%FT%faceNumP1(a,1), MD%FT%faceNumP1(a,2),MD%FT%faceNumP1(a,3)
+!      &   ,MD%FT%faceNumP1(a,4)
+!       enddo
+!       write(IOS_VAR,'(a,1x,a,1x,a,1x,a)') 
+!      & 'face 1','face 2','face 3','face 4'
+!       do a = 1, size(MD%FT%faceNumP1,1)
+!             write(IOS_VAR,'(3x,I0,4x,i0,4x,i0,5x,i0)') 
+!      &   MD%FT%ElNumP1(a,1), MD%FT%ElNumP1(a,2),MD%FT%ElNumP1(a,3)
+!      &   ,MD%FT%ElNumP1(a,4)
+!       enddo
+!       close(IOS_VAR)  
 
       return
       end subroutine FluxExtNode
@@ -6064,13 +6078,13 @@
 !      &               indLocal, err) 
       subroutine getMeshFluxTable
      &           (
-     &           W, MD, ED, e, nbElFace, ElnbVert, indNodFace, err
+     &           W, MD, e, nbElFace, ElnbVert, indNodFace, err
      &           ) 
       implicit none 
 ! ARGUMENT(S)
       integer, dimension(:), intent(inout)          :: W
       type(MeshData), intent(in)                    :: MD
-      type(ElementData), intent(in)                 :: ED
+!       type(ElementData), intent(in)                 :: ED
 !       integer, dimension(:), intent(in)             :: indNodEl
       integer, intent(in)                           :: e
       integer, intent(in)                           :: nbElFace
@@ -6220,32 +6234,6 @@
       err = OK()
       return
       end function isMeshVarDisc
-!======================================================================!
-!                                                                      !
-!======================================================================! 
-      integer function getMeshFaceAssociatedElement(MD, e, k, err)
-      implicit none 
-! ARGUMENTS
-      type(MeshData), intent(in)                      :: MD
-      integer, intent(in)                             :: e
-      integer, intent(in)                             :: k
-      integer, intent(out)                            :: err 
-
-!VERIFICATION
-      if(.not. MD%INITIALIZED)then
-         getMeshFaceAssociatedElement = 0
-         err = FAILURE()
-         call WriteErrMessage(err, 'getMeshCtrlPtEl')
-         return 
-      endif
-
-! DONNER L'ELEMENT ASSOCIE A LA FACE
-      getMeshFaceAssociatedElement = MD%neighbor(e,k,1)
-      if(getMeshFaceAssociatedElement==0) getMeshFaceAssociatedElement=e  
-
-      err = OK()
-      return
-      end function getMeshFaceAssociatedElement
 !======================================================================!
 !                                                                      !
 !======================================================================!                                                                    !

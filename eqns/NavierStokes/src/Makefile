@@ -11,6 +11,7 @@ OBJS	=	NS3DDataIO.o \
 		NS3DMultiphase.o \
 		NS3DPhysics.o \
 		NS3DResidu.o \
+		NS3DDGTools.o \
 		NS3DTurbulence.o 
 
 FINCLUDE=	-I ../../../global/include/ \
@@ -31,7 +32,7 @@ NS3DDataIO.o:./NS3DDataIO.f90
 	 $(F90) -c $(FFLAGS) ./NS3DDataIO.f90 $(FINCLUDE)
 	 
 NS3DEquations.o:./NS3DEquations.f90 NS3DPhysics.o NS3DMultiphase.o \
-		NS3DResidu.o NS3DTurbulence.o
+		NS3DResidu.o NS3DDGTools.o NS3DTurbulence.o
 	 $(F90) -c $(FFLAGS) ./NS3DEquations.f90 $(FINCLUDE)
 
 NS3DMultiphase.o:./NS3DMultiphase.f90
@@ -42,6 +43,9 @@ NS3DPhysics.o:./NS3DPhysics.f90
 	 
 NS3DResidu.o:./NS3DResidu.f90
 	 $(F90) -c $(FFLAGS) ./NS3DResidu.f90 $(FINCLUDE)
+	 
+NS3DDGTools.o:./NS3DDGTools.f90
+	 $(F90) -c $(FFLAGS) ./NS3DDGTools.f90 $(FINCLUDE)
 
 NS3DTurbulence.o: ./NS3DTurbulence.f90
 	 $(F90) -c $(FFLAGS) ./NS3DTurbulence.f90 $(FINCLUDE)

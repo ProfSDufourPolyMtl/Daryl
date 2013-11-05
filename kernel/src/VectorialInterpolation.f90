@@ -12,15 +12,21 @@
       integer, dimension(3,4), parameter, private        :: face = 
      &   reshape((/1,2,3,1,2,4,2,3,4,1,3,4/),[3,4])
      
-      integer, dimension(3,6), parameter, private        :: perm = 
-     &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
+      integer, dimension(3,3), parameter, private        :: perm = 
+     &   reshape((/1,2,3,2,3,1,3,1,2/),[3,3])
+    
+!       integer, dimension(4), parameter, private          :: sigF =
+!      &   (/-1.0d0,1.0d0,1.0d0,-1.0d0/)
+     
+!       integer, dimension(3,6), parameter, private        :: perm = 
+!      &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])
 
 ! VERSION SYLVESTER
       double precision, dimension(6),parameter, private  :: edgeLen = 
      &   (/1.0d0,1.0d0,1.0d0,1.0d0,1.0d0,1.0d0/) 
      
       double precision, dimension(4),parameter, private  :: faceArea = 
-     &   (/1.0d0,1.0d0,1.0d0,1.0d0/) 
+     &   (/2.0d0,2.0d0,2.0d0,2.0d0/)  !********************************!
      
 ! VERSION JIN
 !       double precision, dimension(6),parameter, private  :: edgeLen = 
@@ -322,20 +328,22 @@
       do k = 1, 4
          Psi(k,1:3) = 0.0d0
          do j = 1, 3
-            l = perm(face(1,k),j)
-            m = perm(face(2,k),j)
-            n = perm(face(3,k),j)
-            
-            Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                 - GradPhi(2,m)*GradPhi(2,m))
+            l = face(perm(j,1),k)
+            m = face(perm(j,2),k)
+            n = face(perm(j,3),k)
+           
+	    Psi(k,1) = Psi(k,1)+ Phi(l)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                 - GradPhi(m,3)*GradPhi(n,2))
      
-            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                 - GradPhi(1,m)*GradPhi(3,m))
+            Psi(k,2) = Psi(k,2)+ Phi(l)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                 - GradPhi(m,1)*GradPhi(n,3))
      
-            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                 - GradPhi(2,m)*GradPhi(1,m))     
+            Psi(k,3) = Psi(k,3)+ Phi(l)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                 - GradPhi(m,2)*GradPhi(n,1))
          enddo 
-         Psi(k,1:3) = Psi(k,1:3)*faceArea(k)
+!     MULTIPLIE PAR DEUX CAR C EST UN TETRAEDRE ET ON VEUT QUE 
+!     L'INTEGRALE DE PSI_alpha * NORMAL UNITAIRE = 1 SUR LA FACE alpha
+         Psi(k,1:3) = Psi(k,1:3)*2.0d0!*sigF(k)!faceArea(k)
       enddo      
       
       err = OK()
@@ -367,53 +375,52 @@
       do k = 1, 4
          GradPsi(k,1:3,1:3) = 0.0d0
          do j = 1, 3
-            l = perm(face(1,k),j)
-            m = perm(face(2,k),j)
-            n = perm(face(3,k),j)
+            l = face(perm(j,1),k)
+            m = face(perm(j,2),k)
+            n = face(perm(j,3),k)
             
             GradPsi(k,1,1) = GradPsi(k,1,1)
-     &                     + GradPhi(l,1)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,1)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,1) = GradPsi(k,2,1)
-     &                     + GradPhi(l,1)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,1)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,1) = GradPsi(k,3,1)
-     &                     + GradPhi(l,1)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m)) 
+     &                     + GradPhi(l,1)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1)) 
      
 
             GradPsi(k,1,2) = GradPsi(k,1,2)
-     &                     + GradPhi(l,2)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,2) = GradPsi(k,2,2)
-     &                     + GradPhi(l,2)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,2) = GradPsi(k,3,2)
-     &                     + GradPhi(l,2)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m))
+     &                     + GradPhi(l,2)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1)) 
      
      
             GradPsi(k,1,3) = GradPsi(k,1,3)
-     &                     + GradPhi(l,3)*(GradPhi(2,m)*GradPhi(3,m)
-     &                                   - GradPhi(2,m)*GradPhi(2,m))
+     &                     + GradPhi(l,3)*(GradPhi(m,2)*GradPhi(n,3)
+     &                                   - GradPhi(m,3)*GradPhi(n,2))
           
             GradPsi(k,2,3) = GradPsi(k,2,3)
-     &                     + GradPhi(l,3)*(GradPhi(3,m)*GradPhi(1,m)
-     &                                   - GradPhi(1,m)*GradPhi(3,m))
+     &                     + GradPhi(l,3)*(GradPhi(m,3)*GradPhi(n,1)
+     &                                   - GradPhi(m,1)*GradPhi(n,3))
      
             GradPsi(k,3,3) = GradPsi(k,3,3)
-     &                     + GradPhi(l,3)*(GradPhi(1,m)*GradPhi(2,m)
-     &                                   - GradPhi(2,m)*GradPhi(1,m))     
+     &                     + GradPhi(l,3)*(GradPhi(m,1)*GradPhi(n,2)
+     &                                   - GradPhi(m,2)*GradPhi(n,1))     
      
      
          enddo 
-         GradPsi(k,1:3,1:3) = GradPsi(k,1:3,1:3)*faceArea(k)
-      enddo      
-      
+         GradPsi(k,1:3,1:3) = GradPsi(k,1:3,1:3)*2.0d0!faceArea(k)
+      enddo            
       err = OK()
       return 
       end subroutine RAVTHOM1Grad      
@@ -835,7 +842,7 @@
 ! VERIFICATION
       if(.not. VI%INITIALIZED)then
          err = FAILURE()
-         message = 'Interpolant nodal non itialise.'
+         message = 'Interpolant nodal non initialise.'
          call WriteErrMessage(err, from, message)
          return
       endif         
@@ -870,12 +877,12 @@
      &      VI%Phi(:,n),VI%BkGradPhi(:,:,n),VI%BkPsi(:,:,n),err
      &      )
          enddo    
- 
+
 ! ORIENTATION DES FONCTIONS TESTS
-         do n = 1, 4 
-            VI%BkPsi(n,:,:) = VI%BkPsi(n,:,:)*efSign(n)
-         enddo    
-         
+	 do n = 1, 4 
+	      VI%BkPsi(n,:,:) = VI%BkPsi(n,:,:)*efSign(n)
+	 enddo   
+	 
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'evalBkVI')
@@ -884,7 +891,7 @@
       
       err = OK()
       return
-      end subroutine evalBkVI     
+      end subroutine evalBkVI  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -908,7 +915,7 @@
 ! VERIFICATION
       if(.not. VI%INITIALIZED)then
          err = FAILURE()
-         message = 'Interpolant nodal non itialise.'
+         message = 'Interpolant nodal non initialise.'
          call WriteErrMessage(err, from, message)
          return
       endif         
@@ -930,8 +937,8 @@
 ! ORIENTATION DES FONCTIONS TESTS
          do n = 1, 6 
             VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*efSign(n)
-         enddo         
- 
+         enddo    
+         
       case('RAVTHOM1')
          call evalBkNIGrad(VI%NI, Bk, err)
          call getNI(VI%NI, VI%Phi, err)
@@ -943,12 +950,12 @@
      &      VI%Phi(:,n),VI%BkGradPhi(:,:,n),VI%BkGradPsi(:,:,:,n),err
      &      )
          enddo 
-
+         
 ! ORIENTATION DES FONCTIONS TESTS
-         do n = 1, 4 
-            VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*efSign(n)
-         enddo          
-
+	 do n = 1, 4 
+	      VI%BkGradPsi(n,:,:,:) = VI%BkGradPsi(n,:,:,:)*efSign(n)
+	 enddo    
+	
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'evalBkVIGrad')
@@ -1093,8 +1100,13 @@
          call evalNIGrad(VI%NI, Point, nbPoint, err)         
          call getNI(VI%NI, VI%Phi, err)
          call getNIGrad(VI%NI, VI%GradPhi, err)
-         
+
          do n = 1, nbPoint
+!          write(911,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
+!      &       VI%Phi(1,n),VI%Phi(2,n),VI%Phi(3,n), VI%Phi(4,n)
+! 	 write(912,'(E23.16,1x,E23.16,1x,E23.16,1x,E23.16)') 
+!      &       VI%GradPhi(1,1,n),VI%GradPhi(1,2,n),VI%GradPhi(1,3,n), 
+!      &         VI%GradPhi(1,4,n)
             call RAVTHOM1
      &      (
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%Psi(:,:,n),err
@@ -1232,6 +1244,8 @@
      &      VI%Phi(:,n),VI%GradPhi(:,:,n),VI%CurlPsi(:,:,n),err
      &      )
          enddo
+      
+      case('RAVTHOM1')
          
       case default
          err = INVALID_ARG_ERR()

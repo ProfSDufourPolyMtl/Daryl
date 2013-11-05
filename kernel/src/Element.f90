@@ -54,7 +54,7 @@
       character(len=16)                         :: elType       = ''
 
 ! LES VARIABLES
-      type(ElVar), dimension(:), pointer        :: Var          =>NULL()
+      type(ElVar), dimension(MAXELVAR)          :: Var        
 
 ! ORDRE : (NOEUDS GEOMETRIQUES, NOEUDS SUR LES ARRETES,
 !          NOEUDS SUR LES FACES, NOEUDS INTERIEURS)
@@ -196,21 +196,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!  
-      subroutine NewVar(ED,err)
+      subroutine InitVar(ED)
       implicit none 
       type(ElementData)                         :: ED
-      integer, intent(out)                      :: err
       
 ! VARIABLE
       integer                                   :: i
-      
-! ALLOCATION 
-      allocate(ED%Var(MAXELVAR), stat=err)
-      if(err /= 0)then 
-         err = MEMORY_ERR()
-         call WriteErrMessage(err,'NewVar')
-         return
-      endif 
       
 ! INITIALISATION
       do i = 1, MAXELVAR
@@ -239,7 +230,7 @@
       enddo 
                  
       return
-      end subroutine NewVar
+      end subroutine InitVar
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -275,29 +266,24 @@
       
 ! VARIABLE
       integer                                   :: i
-      integer                                   :: N
       
 ! ALLOCATION ET INITIALISATION
       i = getVarID(name,err)
-      N = ElNbNode + ElNbVect + ElNbDNode
-      if(N > 0)then 
-         allocate(ED%Var(i)%ELDOFIND(N),
+      nullify(ED%Var(i)%ELDOFIND)
+      if(ElNbNode + ElNbVect + ElNbDNode > 0)then 
+         allocate(ED%Var(i)%ELDOFIND(ElNbNode + elNbVect + elNbDNode),
      &            stat=err)
          if(err /= 0)then 
             err = MEMORY_ERR()
             call WriteErrMessage(err,'SetVar')
             return
          endif 
-      else
-         err = FAILURE()
-         call WriteErrMessage(err,'SetVar')
-         return
       endif 
-      ED%Var(i)%ELDOFIND(1:N) = ELDOFIND(1:N)
+      ED%Var(i)%ELDOFIND = ELDOFIND
    
       ED%Var(i)%name       = trim(name)
       ED%Var(i)%DOF        = DOF
-      ED%Var(i)%NBELDOF    = NBELDOF
+      ED%Var(i)%NBELDOF      = NBELDOF
       ED%Var(i)%InterpType = trim(InterpType)
       ED%Var(i)%ElNbNode   = ElNbNode
       ED%Var(i)%nbVertNode = nbVertNode
@@ -325,7 +311,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DeleteVar(ED, err)
+      subroutine ResetVar(ED, err)
       implicit none 
 !  ARGUMENTS
       type(ElementData), intent(inout)          :: ED
@@ -339,34 +325,32 @@
          if(associated(ED%Var(i)%ELDOFIND))
      &   deallocate(ED%Var(i)%ELDOFIND)
          nullify(ED%Var(i)%ELDOFIND)
-!                   
-!          ED%Var(i)%name       = 'DUMMY'
-!          ED%Var(i)%DOF        = 0
-!          ED%Var(i)%NBELDOF    = 0
-!          ED%Var(i)%InterpType = 'P1LAGR'
-!          ED%Var(i)%ElNbNode   = 0
-!          ED%Var(i)%nbVertNode = 0
-!          ED%Var(i)%nbEdgeNode = 0
-!          ED%Var(i)%nbFaceNode = 0
-!          ED%Var(i)%nbIntNode  = 0
-!          ED%Var(i)%elNbVect   = 0
-!          ED%Var(i)%nbEdgeVect = 0
-!          ED%Var(i)%nbFaceVect = 0
-!          ED%Var(i)%ElNbDNode  = 0
-!          ED%Var(i)%nbVertDNode= 0
-!          ED%Var(i)%nbEdgeDNode= 0
-!          ED%Var(i)%nbFaceDNode= 0
-!          ED%Var(i)%nbIntDNode = 0
-!          ED%Var(i)%discPress  = .false.
-!          ED%Var(i)%vect       = .false.
-!          ED%Var(i)%disc       = .false.
+                  
+         ED%Var(i)%name       = 'DUMMY'
+         ED%Var(i)%DOF        = 0
+         ED%Var(i)%NBELDOF    = 0
+         ED%Var(i)%InterpType = 'P1LAGR'
+         ED%Var(i)%ElNbNode   = 0
+         ED%Var(i)%nbVertNode = 0
+         ED%Var(i)%nbEdgeNode = 0
+         ED%Var(i)%nbFaceNode = 0
+         ED%Var(i)%nbIntNode  = 0
+         ED%Var(i)%elNbVect   = 0
+         ED%Var(i)%nbEdgeVect = 0
+         ED%Var(i)%nbFaceVect = 0
+         ED%Var(i)%ElNbDNode  = 0
+         ED%Var(i)%nbVertDNode= 0
+         ED%Var(i)%nbEdgeDNode= 0
+         ED%Var(i)%nbFaceDNode= 0
+         ED%Var(i)%nbIntDNode = 0
+         ED%Var(i)%discPress  = .false.
+         ED%Var(i)%vect       = .false.
+         ED%Var(i)%disc       = .false.
       enddo 
-      deallocate(ED%Var)
-      nullify(ED%Var)
             
       err = OK()
       return
-      end subroutine DeleteVar   
+      end subroutine ResetVar   
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -406,7 +390,8 @@
 !======================================================================!
       subroutine ElementInitialize
      &  (
-     &  ED, elType, equation, mixed, thermic, multiphase, DG, err
+     &  ED, elType, equation, mixed, thermic, multiphase, 
+     &  viscoelastic, DG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -416,6 +401,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err 
 
@@ -427,7 +413,7 @@
       endif
       
 ! MISE A ZEROS DES VARIAVLES
-      call NewVar(ED,err)
+      call InitVar(ED)
 
 ! COPIE DES ENTREES
       ED%elType   = trim(elType)
@@ -435,25 +421,75 @@
 ! INITIALISATION DE L'ELEMENT DE REFERENCE
       select case(trim(ED%elType))
       case('N1P1')
-         call N1P1(ED, equation, mixed, thermic, multiphase, DG, err)
+         call N1P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic, 
+     &        DG, err
+     &        )
          
-      case('P1BP1')
-         call P1BP1(ED, equation, mixed, thermic, multiphase, DG, err)
+      case('P1B-P1-P1')
+         call P1BP1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic, 
+     &        DG, err
+     &        )
          
-      case('P1PP0')
-         call P1PP0(ED, equation, mixed, thermic, multiphase, DG, err)   
+      case('P1P-P0-P1')
+         call P1PP0
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )   
          
-      case('P1P1')
-         call P1P1(ED, equation, mixed, thermic, multiphase, DG, err)
+      case('P1-P1-P1')
+         call P1P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )
          
-      case('P2P1')
-         call P2P1(ED, equation, mixed, thermic, multiphase, DG, err)  
+      case('P2-P1-P1')
+         call P2P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )  
          
-      case('H2P1')
-         call H2P1(ED, equation, mixed, thermic, multiphase, DG, err)    
+      case('H2-P1-P1')
+         call H2P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )    
          
-      case('P2PP1')
-         call P2PP1(ED, equation, mixed, thermic, multiphase, DG, err)
+      case('P2P-P1-P1')
+         call P2PP1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )
+      
+      case('H2-P1-P2')
+         call H2P1P2
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        ) 
+      
+      case('P2-P1-P2')
+	 call P2P1P2
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        )  
+     
+      case('P2P-P1-P2-P2')
+	 call P2PP1P2
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        DG, err
+     &        ) 
+
          
       case default
          err = INVALID_ARG_ERR()
@@ -513,7 +549,7 @@
          nullify(ED%elFaceNornal)
       endif 
       
-      call DeleteVar(ED,err)
+      call ResetVar(ED,err)
 
       ED%INITIALIZED = .false.
 
@@ -595,7 +631,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine N1P1(ED, equation, mixed, thermic, multiphase, DG, err)
+      subroutine N1P1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -603,6 +643,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -696,7 +737,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1P1(ED, equation, mixed, thermic, multiphase, DG, err)
+      subroutine P1P1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -704,6 +749,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)		 	:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -856,7 +902,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2P1(ED, equation, mixed, thermic, multiphase, DG, err)
+      subroutine P2P1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -864,6 +914,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -1025,7 +1076,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine H2P1(ED, equation, mixed, thermic, multiphase, DG, err)
+      subroutine P2P1P2
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -1033,6 +1088,177 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
+      logical, intent(in)                       :: DG
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: elNbTotNode
+
+! CONSTRUCTION DU GRAPHE ELEMENTAIRE
+      call TETRAGraph(ED, err)
+      if(err /= OK()) return
+
+      select case(trim(equation))
+      case('MXE')
+! CHAMP MAGNETIQUE
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, 0, 0, 0, 0, 0, .false., err
+     &      ) 
+         endif
+      
+      case('NSE')
+   
+! CHAMPS DE VITESSE 
+         call SetVar
+     &   (
+     &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, 0, 0, 0, 0, 0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
+     &         'P2LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 10, 4, 6, 0, 0, .false., err
+     &         ) 
+            endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+      case default
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P1P1')
+         return
+      end select      
+
+! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
+      ED%NBELDOF = 0
+      do i = 1, MAXELVAR
+         ED%NBELDOF = ED%NBELDOF + ED%Var(i)%NBELDOF
+      enddo
+
+! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
+      ED%ElNbNode  = 10
+      if(DG) ED%ElNbDNode  = 10
+      ED%ElNbVect  = 0
+      
+! REPARTITION DES NOEUDS ET DES VECTEURS
+      ED%nbVertNode = 1
+      ED%nbEdgeNode = 1
+      ED%nbFaceNode = 0
+      ED%nbIntNode  = 0  
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 6
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
+      ED%nbEdgeVect = 0
+      ED%nbFaceVect = 0
+      
+! ALLOCATIONS ET INITIALISATION 
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'P2P1')
+         return
+      endif 
+
+      ED%elCoord      = 0.0d0
+      ED%elCoord(1,2) = 1.0d0
+      ED%elCoord(2,3) = 1.0d0
+      ED%elCoord(3,4) = 1.0d0
+      
+! COORDONNEES DES NOEUDS SUR LES ARRETES
+      do i = 1, ED%nbEdge
+         ED%elCoord(:,4+i) = 0.5d0*
+     &                      (
+     &                       ED%elCoord(:,ED%elEdgeGraph(1,i)) +
+     &                       ED%elCoord(:,ED%elEdgeGraph(2,i))
+     &                      )
+      enddo      
+      
+      if(DG)then
+         ED%elCoord(1,12) = 1.0d0
+         ED%elCoord(2,13) = 1.0d0
+         ED%elCoord(3,14) = 1.0d0
+         ED%elCoord(1:3,15:20) = ED%elCoord(1:3,5:10)
+      endif
+
+      err = OK()
+      return
+      end subroutine P2P1P2
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine H2P1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(inout)          :: ED
+      character(len=*), intent(in)              :: equation
+      logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -1195,7 +1421,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1BP1(ED, equation, mixed, thermic, multiphase, DG,err)
+      subroutine H2P1P2
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -1203,6 +1433,178 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
+      logical, intent(in)                       :: DG
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: elNbTotNode
+
+! CONSTRUCTION DU GRAPHE ELEMENTAIRE
+      call TETRAGraph(ED, err)
+      if(err /= OK()) return
+
+      select case(trim(equation))
+      case('MXE')
+! CHAMP MAGNETIQUE
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+! FORMULATION MIXTE IMPOSSIBLE, SAUF SI STABILISE AVEC QQC COMME PSPG
+         if(mixed)then 
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, 0, 0, 0, 0, 0, .false., err
+     &      ) 
+         endif
+      
+      case('NSE')
+   
+! CA N'A PAS VRAIMENT DE SENS, MAIS C'EST LE equationE DE L'UTILISATEUR!
+! CHAMPS DE VITESSE 
+         call SetVar
+     &   (
+     &   ED, 'U1', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'H2LAGR', 10, 1, 1,
+     &   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, 0, 0, 0, 0, 0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 4, 6, 0, 0, 
+     &         .false., err
+     &         ) 
+	    endif
+         endif
+     
+! PRESSION
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0, 0, 
+     &   0, 0, 0, 0, 0, .false., err
+     &   ) 
+     
+      case default
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'H2P1')
+         return
+      end select      
+
+! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
+      ED%NBELDOF = 0
+      do i = 1, MAXELVAR
+         ED%NBELDOF = ED%NBELDOF + ED%Var(i)%NBELDOF
+      enddo
+
+! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
+      ED%ElNbNode  = 10
+      if(DG) ED%ElNbDNode  = 10
+      ED%ElNbVect  = 0
+      
+! REPARTITION DES NOEUDS ET DES VECTEURS
+      ED%nbVertNode = 1
+      ED%nbEdgeNode = 1
+      ED%nbFaceNode = 0
+      ED%nbIntNode  = 0   
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 6
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
+      ED%nbEdgeVect = 0
+      ED%nbFaceVect = 0
+      
+! ALLOCATIONS ET INITIALISATION 
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'H2P1')
+         return
+      endif 
+
+      ED%elCoord      = 0.0d0
+      ED%elCoord(1,2) = 1.0d0
+      ED%elCoord(2,3) = 1.0d0
+      ED%elCoord(3,4) = 1.0d0
+      
+! COORDONNEES DES NOEUDS SUR LES ARRETES
+      do i = 1, ED%nbEdge
+         ED%elCoord(:,4+i) = 0.5d0*
+     &                      (
+     &                       ED%elCoord(:,ED%elEdgeGraph(1,i)) +
+     &                       ED%elCoord(:,ED%elEdgeGraph(2,i))
+     &                      )
+      enddo      
+      
+      if(DG)then
+         ED%elCoord(1,12) = 1.0d0
+         ED%elCoord(2,13) = 1.0d0
+         ED%elCoord(3,14) = 1.0d0
+         ED%elCoord(1:3,15:20) = ED%elCoord(1:3,5:10)
+      endif
+
+      err = OK()
+      return
+      end subroutine H2P1P2      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine P1BP1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(inout)          :: ED
+      character(len=*), intent(in)              :: equation
+      logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -1280,7 +1682,7 @@
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/6,7,8,9/), 'P1LAGRDG', 0, 0, 0, 0, 0,   
-     &         0, 0, 0, 4, 4, 0, 0, 0, .false., err
+     &         0, 0, 0, 4, 1, 0, 0, 0, .false., err
      &         ) 
             else
                call SetVar
@@ -1322,7 +1724,7 @@
       ED%nbFaceNode = 0
       ED%nbIntNode  = 1   
       if(DG)then
-         ED%nbVertDNode = 4
+         ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
@@ -1357,7 +1759,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P1PP0(ED, equation, mixed, thermic, multiphase, DG,err)
+      subroutine P1PP0
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -1365,6 +1771,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -1538,7 +1945,11 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine P2PP1(ED, equation, mixed, thermic, multiphase, DG,err)
+      subroutine P2PP1
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
       implicit none 
 ! ARGUMENT(S)
       type(ElementData), intent(inout)          :: ED
@@ -1546,6 +1957,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
       logical, intent(in)                       :: DG
       integer, intent(out)                      :: err
 
@@ -1727,6 +2139,199 @@
       err = OK()
       return
       end subroutine P2PP1  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine P2PP1P2
+     &           (
+     &           ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &           DG, err
+     &           )
+      implicit none 
+! ARGUMENT(S)
+      type(ElementData), intent(inout)          :: ED
+      character(len=*), intent(in)              :: equation
+      logical, intent(in)                       :: mixed
+      logical, intent(in)                       :: thermic
+      logical, intent(in)                       :: multiphase
+      logical, intent(in)			:: viscoelastic
+      logical, intent(in)                       :: DG
+      integer, intent(out)                      :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+      logical                                   :: switch
+      integer                                   :: elNbTotNode
+
+! CONSTRUCTION DU GRAPHE ELEMENTAIRE
+      call TETRAGraph(ED, err)
+      if(err /= OK()) return
+      
+      switch = .false.
+! LES VARIABLES
+      select case(trim(equation))
+      case('MXE')
+! CHAMP MAGNETIQUE
+         call SetVar
+     &   (
+     &   ED, 'H1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+     
+         call SetVar
+     &   (
+     &   ED, 'H2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+      
+         call SetVar
+     &   (
+     &   ED, 'H3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+     
+! FORMULATION MIXTE IMPOSSIBLE   
+         if(mixed)then
+            call SetVar
+     &      (
+     &      ED, 'L', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
+     &      0, 0, 0, 0, 0, 0, 0, .true., err
+     &      )
+            switch = .true.
+         endif
+         
+      case('NSE')
+   
+! CHAMPS DE VITESSE 
+        call SetVar
+     &   (
+     &   ED, 'U1', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+     
+         call SetVar
+     &   (
+     &   ED, 'U2', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+      
+         call SetVar
+     &   (
+     &   ED, 'U3', 1, 15, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/), 
+     &   'P2PLUS', 15, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &   )
+     
+! TEMPERATURE
+         if(thermic)then
+            call SetVar
+     &      (
+     &      ED, 'T', 1, 4, (/1,2,3,4/), 'P1LAGR', 4, 1, 0, 0, 0, 0, 0,  
+     &      0, 0, 0, 0, 0, 0, .false., err
+     &      ) 
+         endif 
+         
+! LA PSEUDO-CONCENTRATION 
+         if(multiphase)then
+            if(DG)then
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 4, 6, 0, 0, 
+     &         .false., err
+     &         ) 
+            endif
+         endif
+     
+! PRESSION     
+         call SetVar
+     &   (
+     &   ED, 'P', 1, 4, (/15,16,17,18/), 'P1DISC', 4, 0, 0, 0, 4, 0, 
+     &   0, 0, 0, 0, 0, 0, 0, .true., err
+     &   )
+         switch = .true.
+     
+      case default
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err,'P2PP1')
+         return
+      end select            
+         
+      
+! LE NOMBRE DE DEGRE DE LIBERTES TOLAL ET POUR CHAQUE VARIABLE(S)
+      ED%NBELDOF = 0
+      do i = 1, MAXELVAR
+         ED%NBELDOF = ED%NBELDOF + ED%Var(i)%NBELDOF
+      enddo
+
+! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
+      ED%ElNbNode  = 15
+      if(switch) ED%ElNbNode  = 18
+      if(DG)     ED%ElNbDNode  = 10
+      ED%ElNbVect  = 0
+      
+! REPARTITION DES NOEUDS ET DES VECTEURS      
+      ED%nbVertNode = 1
+      ED%nbEdgeNode = 1
+      ED%nbFaceNode = 1
+      ED%nbIntNode  = 0
+      if(switch) ED%nbIntNode  = 4
+      if(DG)then
+         ED%nbVertDNode = 4
+         ED%nbEdgeDNode = 6
+         ED%nbFaceDNode = 0
+         ED%nbIntDNode  = 0
+      endif      
+      ED%nbEdgeVect = 0
+      ED%nbFaceVect = 0
+
+! ALLOCATIONS ET INITIALISATION
+      elNbTotNode = ED%ElNbNode + ED%ElNbDNode
+      allocate(ED%elCoord(3,elNbTotNode), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'P2PP1')
+         return
+      endif 
+
+! COORDONNEES DES SOMMETS
+      ED%elCoord      = 0.0d0
+      ED%elCoord(1,2) = 1.0d0
+      ED%elCoord(2,3) = 1.0d0
+      ED%elCoord(3,4) = 1.0d0
+
+! COORDONNEES DES NOEUDS SUR LES FACES
+      do i = 1, ED%nbEdge
+         ED%elCoord(:,4+i) = 
+     &                      (
+     &                       ED%elCoord(:,ED%elEdgeGraph(1,i)) +
+     &                       ED%elCoord(:,ED%elEdgeGraph(2,i))
+     &                      )/2.0d0
+      enddo
+
+! COORDONNEES DES NOEUDS SUR LES FACES
+      do i = 1, ED%nbFace
+         ED%elCoord(:,10+i) = 
+     &                      (
+     &                       ED%elCoord(:,ED%elFaceGraph(1,i)) +
+     &                       ED%elCoord(:,ED%elFaceGraph(2,i)) +
+     &                       ED%elCoord(:,ED%elFaceGraph(3,i))
+     &                      )/3.0d0
+      enddo
+
+! COORDONNEES DU NOEUD AU BARYCENTRE
+      ED%elCoord(:,15) = 0.25d0
+      if(switch) ED%elCoord(:,16:18) = 0.25d0
+      
+      if(DG)then
+         ED%elCoord(1,20) = 1.0d0
+         ED%elCoord(2,21) = 1.0d0
+         ED%elCoord(3,22) = 1.0d0
+         ED%elCoord(1:3,23:28) = ED%elCoord(1:3,5:10)
+      endif
+      
+      err = OK()
+      return
+      end subroutine P2PP1P2  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3222,6 +3827,84 @@
       err = OK()
       return
       end subroutine putElVarCoef
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      function FaceVectSign(ED,indVert,elFaceGraph,elNbFace) !!!!!!!!!!! A FAIRE!!!!!!!!!!!!
+      implicit none 
+! SORTIE
+      double precision, dimension(4)            :: FaceVectSign
+! ARGUMENTS
+      type(ElementData), intent(in)             :: ED
+      integer, dimension(:), intent(in)         :: indVert
+      integer, dimension(:,:), intent(in)	:: elFaceGraph
+      integer, intent(in)			:: elNbFace
+      
+! VARIABLES
+      integer, dimension(3,6),parameter 	:: perm =
+     &   reshape((/1,2,3,2,3,1,3,1,2,1,3,2,2,1,3,3,2,1/),[3,6])   
+      integer, dimension(3,6)	         	:: p
+      integer, dimension(6)		 	:: ident
+      integer, dimension(6)		 	:: id
+      integer, dimension(3)              	:: ref
+      integer, dimension(3)			:: face
+      integer				 	:: i
+      integer				 	:: j
+      integer				 	:: facesign
+      
+! CHERCHE L'INFORMATION SUR L'ELEMENT DE REFERENCE
+
+
+! MAPPING DES INDICES SUR LES INDICES [1 2 3]
+      do i = 1, elNbFace
+        face = indVert(elFaceGraph(:,i))
+	facesign = 1
+	if(face(1)>face(2) .and. face(1)>face(3))then
+	  ref(1) = 3
+	  if(face(2)>face(3))then
+	    ref(2) = 2
+	    ref(3) = 1
+	  else
+	    ref(3) = 2
+	    ref(2) = 1
+	  endif  
+	elseif(face(2)>face(1) .and. face(2)>face(3))then
+	  ref(2) = 3
+	  if(face(1)>face(3))then
+	    ref(1) = 2
+	    ref(3) = 1
+	  else
+	    ref(3) = 2
+	    ref(1) = 1
+	  endif
+	else
+	  ref(3) = 3
+	  if(face(1)>face(2))then
+	    ref(1) = 2
+	    ref(2) = 1
+	  else
+	    ref(2) = 2
+	    ref(1) = 1
+	  endif
+	endif 
+
+	p = perm - spread(ref,2,6)
+	
+	id = abs(p(1,:))+abs(p(2,:))+abs(p(3,:))
+	
+	 
+	do j = 1, 6
+	    if(j>3 .and. id(j) == 0)then
+	      facesign = -1  
+	      exit
+	    endif
+	enddo
+	FaceVectSign(i) = facesign
+		
+      enddo
+      
+      return
+      end function FaceVectSign        
 !======================================================================!
 !                                                                      !
 !======================================================================!

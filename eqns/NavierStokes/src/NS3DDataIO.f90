@@ -39,13 +39,14 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
-     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      character(len=8), intent(out)                   :: elType
+      character(len=16), intent(out)                  :: elType
       character(len=16), intent(out)                  :: problem
       logical, intent(out)                            :: thermic
       logical, intent(out)                            :: unsteady
@@ -99,7 +100,7 @@
       double precision, intent(out)                   :: maxTol
       integer, intent(out)                            :: maxPicard
       integer, intent(out)                            :: maxNewton
-      double precision, intent(out)                   :: duTol
+      double precision, intent(out)                   :: SolTol
       double precision, intent(out)                   :: resTol
       double precision, intent(out)                   :: du
       integer, intent(out)                            :: precdeg
@@ -117,6 +118,8 @@
       logical, intent(out)                            :: isTrSL
       character(len=8)                                :: TrSLType
       logical, intent(out)                            :: viscoelastic
+      character(len=16), intent(out)                  :: visModel
+      character(len=16), intent(out)                  :: visForm
       logical, intent(out)                            :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
@@ -207,7 +210,7 @@
       read(IOS_DATA, *) maxTol
       read(IOS_DATA, *) maxPicard
       read(IOS_DATA, *) maxNewton
-      read(IOS_DATA, *) duTol
+      read(IOS_DATA, *) SolTol
       read(IOS_DATA, *) resTol
       read(IOS_DATA, *) du
       read(IOS_DATA, *) precdeg
@@ -236,6 +239,8 @@
       read(IOS_DATA, *) isTrSL
       read(IOS_DATA, *) TrSLType
       read(IOS_DATA, *) viscoelastic
+      read(IOS_DATA, *) visModel
+      read(IOS_DATA, *) visForm
       read(IOS_DATA, *) isVisSL
       read(IOS_DATA, *) VisSLType
 
@@ -253,9 +258,10 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
-     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
      
       err = OK()
@@ -274,13 +280,14 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar,  
-     &  TrDG, isTrSL, TrSLType, viscoelastic, isVisSL, VisSLType, err
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
-      character(len=8), intent(in)                    :: elType
+      character(len=16), intent(in)                   :: elType
       character(len=16), intent(in)                   :: problem
       logical, intent(in)                             :: thermic
       logical, intent(in)                             :: unsteady
@@ -334,7 +341,7 @@
       double precision, intent(in)                    :: maxTol
       integer, intent(in)                             :: maxPicard
       integer, intent(in)                             :: maxNewton
-      double precision, intent(in)                    :: duTol
+      double precision, intent(in)                    :: SolTol
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
@@ -350,8 +357,10 @@
       logical, dimension(12), intent(in)              :: OptVar
       logical, intent(out)                            :: TrDG
       logical, intent(out)                            :: isTrSL
-      character(len=8)                                :: TrSLType
+      character(len=8), intent(out)                   :: TrSLType
       logical, intent(out)                            :: viscoelastic
+      character(len=16), intent(out)		      :: visModel
+      character(len=16), intent(out)		      :: visForm
       logical, intent(out)                            :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
@@ -454,15 +463,27 @@
         stop
       endif
 
-!       if(TrDG .and. (trim(TrElementType) == 'P2') .and. 
-!      &  (trim(elType) == 'P1BP1') .and. (trim(elType) == 'P1PP0'))then
-!          write(IOS_STDOUT,'(a)')
-!          write(IOS_STDOUT,'(a)')
-!      & 'Element du champ de vitesse est incompatible avec celui de F'
-!          write(IOS_STDOUT,'(a)') 'Make your choice!'
-!          write(IOS_STDOUT,'(a)')
-!         stop
-!       endif
+      if(viscoelastic .and. (trim(elType) /= 'P2P-P1-P2-P2'))then
+         write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
+     & 'Seul l''element P2P-P1-P2-P2 est valide pour la viscoelasticite'
+         write(IOS_STDOUT,'(a)') 'Make your choice!'
+         write(IOS_STDOUT,'(a)')
+        stop
+      endif
+      
+      if(Fstabilize)then
+	if((trim(elType) == 'P2P-P1-P2-P2') .OR. 
+     &     (trim(elType) == 'P2-P1-P2') .OR. 
+     &     (trim(elType) == 'H2-P1-P2') )then
+         write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
+     &   'Cet element n''est pas valide avec SUPG! Vive DG! :P'
+         write(IOS_STDOUT,'(a)') 'Make your choice!'
+         write(IOS_STDOUT,'(a)')
+	  stop
+        endif
+      endif
 
 !       if ((trim(TrElementType) /= 'P1') .and. TrDG)then
 !          write(IOS_STDOUT,'(a)')
@@ -528,7 +549,7 @@
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil, 
-     &  atol, rtol, maxTol, maxPicard, maxNewton, duTol, resTol, du, 
+     &  atol, rtol, maxTol, maxPicard, maxNewton, SolTol, resTol, du, 
      &  precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
      &  dtRtol, dtAtol, maxTimeStep, OptVar, err
      &  )
@@ -589,7 +610,7 @@
       double precision, intent(in)                    :: maxTol
       integer, intent(in)                             :: maxPicard
       integer, intent(in)                             :: maxNewton
-      double precision, intent(in)                    :: duTol
+      double precision, intent(in)                    :: SolTol
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
@@ -1006,7 +1027,7 @@
      &   "| Iterations de Newton         : ", maxNewton,             "|"
 
       write(IOS_LOG,'(a,e13.6,t61,a)') 
-     &   "| Tolerance sur ||duk||/||uk|| : ", duTol,                 "|"
+     &   "| Tolerance sur ||duk||/||uk|| : ", SolTol,                "|"
 
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Tolerance sur ||RHS||        : ", resTol,                "|"
