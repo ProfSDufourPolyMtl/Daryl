@@ -61,8 +61,8 @@ SUPG
 SUPG
 .false.
 PSPG
-PDS
-.false.
+LSQR
+.true.
 .false.
 .false.
 ILUO
@@ -81,6 +81,7 @@ ILUO
 7
 BDF
 2
+.false.
 .false.
 1.0d-1
 0.2d0

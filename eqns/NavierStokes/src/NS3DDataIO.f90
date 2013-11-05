@@ -39,10 +39,10 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, visModel, visForm, isVisSL, VisSLType, 
-     &  err
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -100,13 +100,14 @@
       double precision, intent(out)                   :: maxTol
       integer, intent(out)                            :: maxPicard
       integer, intent(out)                            :: maxNewton
-      double precision, intent(out)                   :: duTol
+      double precision, intent(out)                   :: SolTol
       double precision, intent(out)                   :: resTol
       double precision, intent(out)                   :: du
       integer, intent(out)                            :: precdeg
       character(len=8), intent(out)                   :: TimeScheme
       integer, intent(out)                            :: order
       logical, intent(out)                            :: adapt
+      logical, intent(out)                            :: WithRestart
       double precision, intent(out)                   :: dt
       double precision, intent(out)                   :: ratio0
       double precision, intent(out)                   :: dtRtol
@@ -117,8 +118,8 @@
       logical, intent(out)                            :: isTrSL
       character(len=8)                                :: TrSLType
       logical, intent(out)                            :: viscoelastic
-      character(len=16), intent(out)		      :: visModel
-      character(len=16), intent(out)		      :: visForm
+      character(len=16), intent(out)                  :: visModel
+      character(len=16), intent(out)                  :: visForm
       logical, intent(out)                            :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
@@ -209,13 +210,14 @@
       read(IOS_DATA, *) maxTol
       read(IOS_DATA, *) maxPicard
       read(IOS_DATA, *) maxNewton
-      read(IOS_DATA, *) duTol
+      read(IOS_DATA, *) SolTol
       read(IOS_DATA, *) resTol
       read(IOS_DATA, *) du
       read(IOS_DATA, *) precdeg
       read(IOS_DATA, *) TimeScheme
       read(IOS_DATA, *) order
       read(IOS_DATA, *) adapt
+      read(IOS_DATA, *) WithRestart
       read(IOS_DATA, *) dt
       read(IOS_DATA, *) ratio0
       read(IOS_DATA, *) dtRtol
@@ -256,10 +258,10 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, visModel, visForm, isVisSL, VisSLType, 
-     &  err
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
      
       err = OK()
@@ -278,10 +280,10 @@
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
-     &  duTol, resTol, du, precdeg, TimeScheme, order, adapt, dt, 
-     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
-     &  TrSLType, viscoelastic, visModel, visForm, isVisSL, VisSLType, 
-     &  err
+     &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
+     &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar,  
+     &  TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
+     &  isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -339,13 +341,14 @@
       double precision, intent(in)                    :: maxTol
       integer, intent(in)                             :: maxPicard
       integer, intent(in)                             :: maxNewton
-      double precision, intent(in)                    :: duTol
+      double precision, intent(in)                    :: SolTol
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
       character(len=8), intent(in)                    :: TimeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -368,7 +371,7 @@
       logical                                         :: isCtrlPt
       logical                                         :: isDirCnd
       logical                                         :: isPerCnd
-      logical                                         :: isDebit
+      logical                                         :: isFlux
       logical                                         :: isCnd
       double precision, dimension(3)                  :: x
       double precision, dimension(3)                  :: xT
@@ -386,7 +389,7 @@
       isCtrlPt = .false.
       isDirCnd = .false.
       isPerCnd = .false.
-      isDebit  = .false.
+      isFlux  = .false.
       isCnd    = .false.
       x        = 0.0d0
       N        = 1.0d0
@@ -411,19 +414,19 @@
          isPerCnd = (flag > 0)
      
          flag = 0
-         ddum = Debit(tag, 0.0d0, N, flag)
-         isDebit = (flag > 0)
+         ddum = Flux(tag, 0.0d0, N, flag)
+         isFlux = (flag > 0)
          
          flag = NbControlPoint()
          isCtrlPt = (flag > 0)
          
-         isCnd = (isDirCnd .or. isPerCnd .or. isDebit .or. isCtrlPt)
+         isCnd = (isDirCnd .or. isPerCnd .or. isFlux .or. isCtrlPt)
       enddo 
      
       if(isCnd .and. (pkrylov))then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
-     & 'Les conditions directionnelles, periodiques, de debit et les'
+     & 'Les conditions directionnelles, periodiques, de Flux et les'
          write(IOS_STDOUT,'(a)') 
      & 'points de controles sont incompatibles avec les methodes'
          write(IOS_STDOUT,'(a)') 
@@ -546,9 +549,9 @@
      &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
      &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
      &  solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil, 
-     &  atol, rtol, maxTol, maxPicard, maxNewton, duTol, resTol, du, 
-     &  precdeg, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
-     &  maxTimeStep, OptVar, err
+     &  atol, rtol, maxTol, maxPicard, maxNewton, SolTol, resTol, du, 
+     &  precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
+     &  dtRtol, dtAtol, maxTimeStep, OptVar, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -607,13 +610,14 @@
       double precision, intent(in)                    :: maxTol
       integer, intent(in)                             :: maxPicard
       integer, intent(in)                             :: maxNewton
-      double precision, intent(in)                    :: duTol
+      double precision, intent(in)                    :: SolTol
       double precision, intent(in)                    :: resTol
       double precision, intent(in)                    :: du
       integer, intent(in)                             :: precdeg
       character(len=8), intent(in)                    :: TimeScheme
       integer, intent(in)                             :: order
       logical, intent(in)                             :: adapt 
+      logical, intent(in)                             :: WithRestart
       double precision, intent(in)                    :: dt
       double precision, intent(in)                    :: ratio0
       double precision, intent(in)                    :: dtRtol
@@ -790,6 +794,11 @@
       if(adapt) on_off = on
       write(IOS_LOG,'(a,1x,a,t61,a)') 
      &   "| Adaptation                   : ", trim(on_off),          "|"
+     
+      on_off = off
+      if(WithRestart) on_off = on
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Redemarrage                  : ", trim(on_off),          "|"
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Pas de temps                 : ", dt,                    "|"
@@ -1018,7 +1027,7 @@
      &   "| Iterations de Newton         : ", maxNewton,             "|"
 
       write(IOS_LOG,'(a,e13.6,t61,a)') 
-     &   "| Tolerance sur ||duk||/||uk|| : ", duTol,                 "|"
+     &   "| Tolerance sur ||duk||/||uk|| : ", SolTol,                "|"
 
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Tolerance sur ||RHS||        : ", resTol,                "|"

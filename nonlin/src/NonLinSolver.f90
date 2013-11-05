@@ -90,14 +90,14 @@
       double precision                          :: maxTol    = 0.0d0
       logical                                   :: isDG      = .false.
       logical                                   :: isSL      = .false.
-      double precision                          :: DGResNRM2   = 0.0d0
-      double precision                          :: DGdSNRM2    = 0.0d0
-      double precision                          :: DGdUNRMINF  = 0.0d0
+      double precision                          :: DGResNRMP   = 0.0d0
+      double precision                          :: DGdSNRMP    = 0.0d0
+      double precision                          :: DGdSNRMINF  = 0.0d0
 
 ! NON-LINEAIRE
       integer                                   :: maxPicard = 0
       integer                                   :: maxNewton = 0
-      double precision                          :: duTol     = 0.0d0
+      double precision                          :: SolTol    = 0.0d0
       double precision                          :: resTol    = 0.0d0    
       
 ! SYSTEME GLOBAL
@@ -121,6 +121,12 @@
       
 ! GESTION DE L'INITIALISATION
       logical                                   :: INITIALIZED = .false.
+      
+! TEST 
+      logical                                   :: WithRestart  =.false.
+      logical                                   :: WRMS         =.false.
+      double precision                          :: dtRtol       = 1.0d-3
+      double precision                          :: dtAtol       = 1.0d-3
       
       end type NLSData
 
@@ -174,11 +180,12 @@
       double precision                          :: maxTol
       integer                                   :: maxPicard
       integer                                   :: maxNewton
-      double precision                          :: duTol
+      double precision                          :: SolTol
       double precision                          :: resTol
       double precision                          :: du
       integer                                   :: precdeg
       logical                                   :: adapt
+      logical                                   :: WithRestart
       integer                                   :: order
       double precision                          :: dt
       double precision                          :: ratio0
@@ -297,10 +304,11 @@
      &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
-     &   order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
-     &   NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, NSviscoelastic, 
-     &   NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, err
+     &   maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme, 
+     &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &   maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, 
+     &   NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, 
+     &   err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -420,8 +428,8 @@
          NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)
          call TimeSchemeInitialize
      &   (
-     &   NLS%TSD, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
-     &   NLS%nbUnknown, err
+     &   NLS%TSD, TimeScheme, order, adapt, WithRestart, dt, ratio0,  
+     &   dtRtol, dtAtol, NLS%nbUnknown, err
      &   )          
          if(err /= 0) stop  
      
@@ -432,9 +440,9 @@
      &  equation, elType, problem, thermic, unsteady, MXmixed, 
      &  MXregularized, MXeps, solver, krylov, pkrylov, LPrecond,  
      &  LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,maxTol, 
-     &  maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme, 
-     &  order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, MXOptVar, 
-     &  err
+     &  maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme, 
+     &  order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
+     &  maxTimeStep, MXOptVar, err
      &  )
      
       if(err /= 0)then 
@@ -549,8 +557,8 @@
          NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)         
          call TimeSchemeInitialize
      &   (
-     &   NLS%TSD, TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
-     &   NLS%nbUnknown, err
+     &   NLS%TSD, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
+     &   dtRtol, dtAtol, NLS%nbUnknown, err
      &   )          
          if(err /= 0) stop             
          
@@ -572,14 +580,18 @@
       NLS%maxTol         = maxTol
       NLS%maxPicard      = maxPicard
       NLS%maxNewton      = maxNewton
-      NLS%duTol          = duTol
+      NLS%SolTol          = SolTol
       NLS%resTol         = resTol
       NLS%EndTime        = maxTimeStep*dt
       NLS%maxTimeStep    = maxTimeStep + 1
       NLS%ProjDim        = 0
-      NLS%time           = 0.0d0   
+      NLS%time           = 0.0d0  
+      NLS%dtRtol         = dtRtol
+      NLS%dtAtol         = dtAtol
       
-! CORRECTIONS
+! CORRECTIONS 
+      NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
+      NLS%WithRestart = NLS%WRMS
       if(adapt .and. unsteady) NLS%maxTimeStep = 1000000000
       if(NLS%pkrylov)          NLS%ProjDim     = ProjDim
 
@@ -640,9 +652,9 @@
      &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
      &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
      &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, duTol, resTol, du, precdeg, TimeScheme,
-     &   order, adapt, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
-     &   NSOptVar, err
+     &   maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme,
+     &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol,  
+     &   maxTimeStep, NSOptVar, err
      &   )
       case('MXE')
          call MXWriteDataLog
@@ -650,9 +662,9 @@
      &   NLS%MD, equation, elType, problem, thermic, unsteady, MXmixed, 
      &   MXregularized, MXeps, solver, krylov, pkrylov, LPrecond, 
      &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
-     &   maxTol, maxPicard, maxNewton, duTol, resTol, du, precdeg, 
-     &   TimeScheme, order, adapt, dt, ratio0, dtRtol, dtAtol, 
-     &   maxTimeStep, MXOptVar, err
+     &   maxTol, maxPicard, maxNewton, SolTol, resTol, du, precdeg, 
+     &   TimeScheme, order, adapt, WithRestart, dt, ratio0, dtRtol, 
+     &   dtAtol, maxTimeStep, MXOptVar, err
      &   )
 
       end select
@@ -789,8 +801,8 @@
      &   (
      &   NLS%NSE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLdt,
      &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
-     &   NLS%PMat, NLS%dSOL, NLS%RHS, NLS%DGResNRM2, NLS%DGdSNRM2, 
-     &   NLS%DGdUNRMINF, err
+     &   NLS%PMat, NLS%dSOL, NLS%RHS, NLS%DGResNRMP, NLS%DGdSNRMP, 
+     &   NLS%DGdSNRMINF, err
      &   )      
      
       case('MXE')
@@ -951,36 +963,48 @@
 !======================================================================!     
       integer function StatusOfConvergence
      &  (
-     &   NLS, errReldU, dUNRMINF, ResNRM2, iterNb, maxIter
+     &   NLS, SNRMP, DSNRMP, DSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &   maxIter
      &  )
       implicit none
 ! ARGUMENT(S)
       type(NLSData), intent(inout)              :: NLS
-      double precision, intent(in)              :: errReldU
-      double precision, intent(in)              :: dUNRMINF
-      double precision, intent(in)              :: ResNRM2
+      double precision, intent(in)              :: SNRMP
+      double precision, intent(in)              :: DSNRMP
+      double precision, intent(in)              :: DSNRMINF
+      double precision, intent(in)              :: ResNRMP
+      double precision, intent(in)              :: Res0NRMP
       integer, intent(in)                       :: iterNb
       integer, intent(in)                       :: maxIter
 
 ! FONCTIONS
       logical                                   :: ISNAN
+      double precision                          :: ResTol
+      double precision                          :: SolTol
+      
+! EVALUATION DES TOLERENCES
+      ResTol = NLS%ResTol*(Res0NRMP + 1.0d0)
+      SolTol = NLS%SolTol*(SNRMP  + 1.0d0)
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-        if (errReldU <= NLS%duTol .and. ResNRM2 <= NLS%resTol .and. 
-     &      iterNb <= maxIter)then
-          write(IOS_STDOUT,'(a)')
+      if (DSNRMP <= SolTol .and. ResNRMP <= ResTol .and. 
+     &   iterNb <= maxIter)then
+         write(IOS_STDOUT,'(a)')
      &   '============================================================='
-          write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
      &   '               CONVERGENCE DES ITERATIONS :-)                '
-          write(IOS_STDOUT,'(a)')
+         write(IOS_STDOUT,'(a)')
      &   '============================================================='
 
-          StatusOfConvergence = CONVERGENCE
-          return
-        endif 
+         StatusOfConvergence = CONVERGENCE
+         return
+      endif 
 
-      if( errReldU >= DIVTOL .or. ResNRM2 >= DIVTOL .or.
-     &    ISNAN(errReldU) .or. ISNAN(ResNRM2)) then
+      SolTol = DSNRMP
+      if(SNRMP > 1.0d-12) SolTol = SolTol/SNRMP
+      
+      if( SolTol >= DIVTOL .or. ResNRMP >= DIVTOL .or.
+     &    ISNAN(SolTol) .or. ISNAN(ResNRMP)) then
          write(IOS_STDOUT,'(a)')
      &   '============================================================='
          write(IOS_STDOUT,'(a)') 
@@ -991,7 +1015,6 @@
          StatusOfConvergence = DIVERGENCE
          return
       endif 
-
 
       StatusOfConvergence = GOON
       return 
@@ -1009,12 +1032,13 @@
       integer                                   :: iterNb
       integer                                   :: SOC 
 
-      double precision                          :: SNRM2
-      double precision                          :: dSNRM2
-      double precision                          :: dUNRMINF 
+      double precision                          :: SNRMP
+      double precision                          :: dSNRMP
+      double precision                          :: dSNRMWRMS
+      double precision                          :: dSNRMINF 
       double precision                          :: errRel
-      double precision                          :: ResNRM2
-      double precision                          :: Res0NRM2
+      double precision                          :: ResNRMP
+      double precision                          :: Res0NRMP
       double precision                          :: resRel
       double precision                          :: ti
       double precision                          :: tf
@@ -1026,6 +1050,8 @@
       character(len=CST_BUFFLEN)                :: message
       character(len=16)                         :: filename ! Debug
       integer                                   :: a
+      
+      double precision, parameter               :: P = 2.0d0
 ! FONCTION(S)
       double precision                          :: DNRM2
       external                                  :: DNRM2
@@ -1034,6 +1060,10 @@
 1000  format
      &  (
      &  'iter     ||duk||      ||duk||/||uk||  ||RHS||      ||duk||inf'
+     &  )
+1002  format
+     &  (
+     &  'iter     ||duk||      ||duk||/||uk||  ||RHS||      ||duk||WRMS'
      &  )
 1001  format(i0,t8,e12.4,1x,e12.4,4x,e12.4,1x,e12.4)
 
@@ -1066,37 +1096,60 @@
       endif
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
+!       
+!       call WriteMat(NLS%AMat,'AMAT')
+!       stop
+      
+! INITIALISATION DES POIDS
+      do a = 1, NLS%nbUnknown
+         SNRMP = ABS(NLS%SOL(1)%DP(a))
+         NLS%SOL(3)%DP(a) = NLS%dtRtol*(SNRMP) + NLS%dtAtol
+         NLS%SOL(3)%DP(a) = 1.0d0/NLS%SOL(3)%DP(a)
+      enddo      
 
-! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES
-      dSNRM2   = 0.0d0
-      dUNRMINF = 0.0d0
-      ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
+! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES 
+      dSNRMP   = 0.0d0
+      dSNRMINF = 0.0d0
+      dSNRMWRMS= 1.0d0
+      ResNRMP  = DNRMP(NLS%nbUnknown, NLS%RHS, P)
       if(NLS%isDG)then
-        ResNRM2       = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-        NLS%DGResNRM2 = 0.0d0        
-        dSNRM2        = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
-        if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
+         ResNRMP       = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
+         NLS%DGResNRMP = 0.0d0        
+         dSNRMP        = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
+         if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
       endif
 
-      Res0NRM2 = ResNRM2
-      SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
+      Res0NRMP = ResNRMP
+      SNRMP    = DNRMP(NLS%nbUnknown, NLS%SOL(1)%DP, P)
 
-      resRel = ResNRM2
-      if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
+      resRel = ResNRMP
+      if(Res0NRMP > 1.0d-12) resRel = resRel/Res0NRMP
 
-      errRel = dSNRM2
-      if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
-
-
+      errRel = dSNRMP
+      if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
+         
+      if(.not. NLS%WRMS)then  
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
-      write(IOS_STDOUT,1000)
-      write(IOS_STDOUT,1001) iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
-
-      SOC = StatusOfConvergence
+         write(IOS_STDOUT,1000)
+         write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
+         
+         SOC = StatusOfConvergence
      &  (
-     &   NLS, errRel, dUNRMINF, ResNRM2, iterNb, 
+     &   NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
      &   NLS%maxPicard + NLS%maxNewton
      &  )
+     
+      else         
+! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
+         write(IOS_STDOUT,1002)
+         write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
+         
+         SOC = StatusOfConvergence
+     &  (
+     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
+     &   NLS%maxPicard + NLS%maxNewton
+     &  )
+      endif
 
       if(SOC == CONVERGENCE)then
          err = STATIONARY
@@ -1112,7 +1165,11 @@
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)') 'Iterations de Picard'
          write(IOS_STDOUT,'(a)') '--------------------'
-         write(IOS_STDOUT,1000)
+         if(.not. NLS%WRMS)then 
+            write(IOS_STDOUT,1000)
+         else
+            write(IOS_STDOUT,1002)
+         endif
 
          do while(SOC == GOON .and. iterNb < NLS%maxPicard)
 ! RESOLUTION DU SYSTEME GLOBAL
@@ -1156,40 +1213,54 @@
             call cpu_time(time=tf)
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
-! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
-            dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
-            ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
+! CALCUL DES ERREURS ABSOLUES ET RELATIVE          
+            dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
+            dSNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
+            dSNRMWRMS= WRMSNRM(NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP)
+            SNRMP    = DNRMP(NLS%nbUnknown, NLS%SOL(1)%DP, P)
+            ResNRMP  = DNRMP(NLS%nbUnknown, NLS%RHS, P)
             if(NLS%isDG)then
-              ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dSNRM2  = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
-              
-              if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
-              NLS%DGResNRM2   = 0.0d0
-              NLS%DGdSNRM2    = 0.0d0
-              NLS%DGdUNRMINF  = 0.0d0
+               ResNRMP = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
+               dSNRMP  = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
+               
+               if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
+               NLS%DGResNRMP   = 0.0d0
+               NLS%DGdSNRMP    = 0.0d0
+               NLS%DGdSNRMINF  = 0.0d0
             endif
+         
+            resRel = ResNRMP
+            if(Res0NRMP > 1.0d-12) resRel = resRel/Res0NRMP
 
-            resRel = ResNRM2
-            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
-
-            errRel = dSNRM2
-            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
+            errRel = dSNRMP
+            if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
             
             iterNb = iterNb + 1
-
-! ECRITURE DES ERREURS ABSOLUES ET DE L'ERREUR RELATIVE
-            write(IOS_STDOUT,1001) 
-     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
-
+               
+            if(.not. NLS%WRMS)then    
+! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
+               write(IOS_STDOUT,1001) 
+     &         iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
+         
+               SOC = StatusOfConvergence
+     &         (
+     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &         NLS%maxPicard
+     &         )
+            else
+! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
+               write(IOS_STDOUT,1001)
+     &         iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
+               
+               SOC = StatusOfConvergence
+     &         (
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
+     &         NLS%maxPicard
+     &         )
+            endif
+         enddo  
+         
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-            SOC = StatusOfConvergence
-     &      (
-     &      NLS, errRel, dUNRMINF, ResNRM2, iterNb, NLS%maxPicard
-     &      )
-         enddo
-
          if(SOC == CONVERGENCE)then
             err = CONVERGENCE
             return
@@ -1209,7 +1280,11 @@
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)') 'Iterations de Newton'
          write(IOS_STDOUT,'(a)') '--------------------'
-         write(IOS_STDOUT,1000)
+         if(.not. NLS%WRMS)then 
+            write(IOS_STDOUT,1000)
+         else
+            write(IOS_STDOUT,1002)
+         endif
 
          do while(SOC == GOON .and. iterNb < NLS%maxNewton)
 ! RESOLUTION DU SYSTEME GLOBAL
@@ -1247,37 +1322,54 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            dSNRM2   = DNRM2(NLS%nbDOF, NLS%dSOL, 1)
-            dUNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
-            SNRM2    = DNRM2(NLS%nbUnknown, NLS%SOL(1)%DP, 1)
-            ResNRM2  = DNRM2(NLS%nbUnknown, NLS%RHS, 1)
+            
+            dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
+            dSNRMINF = DNRMINF(NLS%nbUnknown, NLS%dSOL)
+            dSNRMWRMS= WRMSNRM(NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP)
+            SNRMP    = DNRMP(NLS%nbUnknown, NLS%SOL(1)%DP, P)
+            ResNRMP  = DNRMP(NLS%nbUnknown, NLS%RHS, P)
             if(NLS%isDG)then
-              ResNRM2 = sqrt(NLS%DGResNRM2**2.0d0+ResNRM2**2.0d0)
-              dSNRM2  = sqrt(NLS%DGdSNRM2**2.0d0+dSNRM2**2.0d0)
-              
-              if(dUNRMINF<NLS%DGdUNRMINF) dUNRMINF = NLS%DGdUNRMINF
-              NLS%DGResNRM2   = 0.0d0
-              NLS%DGdSNRM2    = 0.0d0
-              NLS%DGdUNRMINF  = 0.0d0
+               ResNRMP = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
+               dSNRMP  = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
+               
+               if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
+               NLS%DGResNRMP   = 0.0d0
+               NLS%DGdSNRMP    = 0.0d0
+               NLS%DGdSNRMINF  = 0.0d0
             endif
+            
+            resRel = ResNRMP
+            if(Res0NRMP > 1.0d-12) resRel = resRel/Res0NRMP
 
-            resRel = ResNRM2
-            if(Res0NRM2 > 1.0d-12) resRel = resRel/Res0NRM2
-
-            errRel = dSNRM2
-            if(SNRM2 > NLS%duTol) errRel = dSNRM2/SNRM2
+            errRel = dSNRMP
+            if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
             
             iterNb = iterNb + 1
-
+               
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
-            write(IOS_STDOUT,1001) 
-     &      iterNb, dSNRM2, errRel, ResNRM2, dUNRMINF
-            SOC = StatusOfConvergence
-     &      (
-     &       NLS, errRel, dUNRMINF,  ResNRM2, iterNb, NLS%maxNewton
-     &      )
+            if(.not. NLS%WRMS)then
+               write(IOS_STDOUT,1001) 
+     &         iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
+         
+               SOC = StatusOfConvergence
+     &         (
+     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &         NLS%maxNewton
+     &         )            
+            else
+! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
+               write(IOS_STDOUT,1001)
+     &         iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
+               
+               SOC = StatusOfConvergence
+     &         (
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
+     &         NLS%maxNewton
+     &         )
+            endif
          enddo
 
+! VERIFICATION DE L'ETAT DE CONVERGENCE
          if(SOC == CONVERGENCE)then
             err = CONVERGENCE
             return
@@ -1317,10 +1409,8 @@
       double precision                          :: en
       double precision                          :: yn
       double precision                          :: time
-      
- ! FONCTION(S)
-      double precision, external                :: DDOT
-      double precision, external                :: DNRM2     
+      logical                                   :: restart
+      logical                                   :: PredictAgain   
 
       from = 'NLSNLSSolveUnsteady'
       message = ''
@@ -1369,11 +1459,17 @@
             endif
                
 ! APPEL DE LA MISE A JOUR 
-            call NLSTimeStepUpdate(NLS, err)
+            PredictAgain = .false.
+            call NLSTimeStepUpdate(NLS, restart, PredictAgain, err)
 
-! INCREMENTATION DU PAS DE TEMPS
-            NLS%timeStep = NLS%timeStep + 1
-            time         = getTime(NLS%TSD, err)
+! COPIE OU REINITIALISATION DE LA SOLUTION
+            if(.not. restart)then 
+               NLS%timeStep = NLS%timeStep + 1
+               time         = getTime(NLS%TSD, err)
+               call DCOPY(NLS%nbUnknown,NLS%SOL(1)%DP,1,NLS%SOL(2)%DP,1)
+            else
+               call DCOPY(NLS%nbUnknown,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
+            end if
 
             err = OK()
 
@@ -1387,7 +1483,14 @@
             call NLSWriteSolution(NLS, './sol/iter', err)
             err = OK()
             return
+            
+         elseif(NLS%WithRestart)then 
+! APPEL DE LA MISE A JOUR 
+            PredictAgain = .true.
+            call NLSTimeStepUpdate(NLS, restart, PredictAgain, err)
 
+! REINITIALISATION DE LA SOLUTION 
+            call DCOPY(NLS%nbUnknown,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
          else
 ! ECRITURE DE LA SOLUTION ERRONEE
             call NLSWriteSolution(NLS, './sol/error', err)
@@ -1548,10 +1651,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NLSTimeStepUpdate(NLS,err)
+      subroutine NLSTimeStepUpdate(NLS,restart,PredictAgain, err)
       implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
+      logical, intent(out)                      :: restart
+      logical, intent(in)                       :: PredictAgain
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1568,11 +1673,15 @@
 ! MISES A JOUR DES SOLUTIONS
 ! INITIALISATION DE SOL 
       call TimeSchemeUpdate
-     &     (
-     &     NLS%TSD, NLS%SOL(1)%DP, NLS%time, NLS%restart, err
-     &     )
+     &   (
+     &   NLS%TSD, NLS%SOL(1)%DP, NLS%time, restart, PredictAgain, err
+     &   )
+      if(restart)then 
+         err = OK()
+         return
+      endif
+      
       NLS%time = getTime(NLS%TSD,err)
-!       WRITE(*,'(a,e13.6)') "t        = ", NLS%time
           
 ! AIGUILLAGE 
       select case(trim(NLS%equation))

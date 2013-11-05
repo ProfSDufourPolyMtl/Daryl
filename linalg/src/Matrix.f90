@@ -2593,6 +2593,8 @@
       do i = 1, M%rowDim
          do j = M%rowPtr(i), M%rowPtr(i+1) - 1
             M%val(j) = M%val(j)/(LS(i)*RS(M%colInd(j)))
+!             if(ABS(M%val(j)) < epsilon(1.0d0)) M%val(j) = 0.0d0
+!             if(M%val(j)==0.0d0 .and. i==M%colInd(j)) M%val(j) = 1.0d-13
          enddo 
       enddo
       
@@ -2632,6 +2634,8 @@
       do i = 1, M%colDim
          do j = M%colPtr(i), M%colPtr(i+1) - 1
             M%val(j) = M%val(j)/(RS(i)*LS(M%rowInd(j)))
+!             if(ABS(M%val(j)) < epsilon(1.0d0)) M%val(j) = 0.0d0
+!             if(M%val(j)==0.0d0 .and. i==M%rowInd(j)) M%val(j) = 1.0d-13
          enddo 
       enddo
       

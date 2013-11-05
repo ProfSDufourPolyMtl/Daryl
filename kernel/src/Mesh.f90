@@ -24,7 +24,7 @@
 ! CONSTANTES PROPRE AU MODULE                                          !
 !======================================================================!
       integer, parameter, private               :: MAXTAG       = 16
-      integer, parameter, private               :: MAXDEBIT     = 16
+      integer, parameter, private               :: MAXFLUX     = 16
       integer, parameter, private               :: MAXOPTIONAL  = 64
 
 !======================================================================!
@@ -119,11 +119,11 @@
       integer                                   :: nbFace
       integer, dimension(:,:), pointer          :: FaceVert     =>NULL()
 
-! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN DEBIT EN ENTREE
+! MULTIPLICATEURS DE LAGRANGE POUR L'IMPOSITION D'UN Flux EN ENTREE
       integer                                   :: QNbDOF      = 0
       integer, dimension(:), pointer            :: QNumbr      =>NULL()
       integer                                   :: QNbData     = 0
-      logical                                   :: isDebit     =.false.
+      logical                                   :: isFlux     =.false.
       integer, dimension(:), pointer            :: QData       =>NULL()
       integer                                   :: QNbUnknown  = 0
 
@@ -518,10 +518,10 @@
      &   "|       * Initialisation des conditions periodiques         |"
       call PeriodicInitialize(MD, err)
 ! 
-! INITIALISATION DES CONDITIONS DE DEBITS
+! INITIALISATION DES CONDITIONS DE FluxS
       if(message) write(IOS_STDOUT,'(a)') 
-     &   "|       * Initialisation des conditions de debits           |"
-      call DebitInitialize(MD, err)
+     &   "|       * Initialisation des conditions de Fluxs           |"
+      call FluxInitialize(MD, err)
 
 ! CONSTRUCTION DES TABLES NUMER
       if(message) write(IOS_STDOUT,'(a)') 
@@ -1039,7 +1039,7 @@
       enddo
 
 ! GENERALEMENT CA DONNE UNE CHANCE AUX SOLVEURS ITERATIFS.
-      if(MD%isDebit) then
+      if(MD%isFlux) then
          do i = 1, MD%QNbDOF
             SOL(MD%Qnumbr(i)) = 1.0d-6
          enddo
@@ -3118,7 +3118,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DebitInitialize(MD, err)
+      subroutine FluxInitialize(MD, err)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(inout)             :: MD
@@ -3136,13 +3136,13 @@
       
 
 ! COMPTEUR DU NOMBRE DE CONTRAINTES
-      integer, dimension(MAXDEBIT)              :: Counter
+      integer, dimension(MAXFLUX)              :: Counter
       
 ! ALLOCATION
       allocate(MD%QData(MD%nbSurfEL), stat=err)
       if(err /= 0) then 
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'DebitInitialize')
+         call WriteErrMessage(err, 'FluxInitialize')
          stop
       endif      
 
@@ -3150,7 +3150,7 @@
       Counter    = 0
       MD%QNbDOF  = 0
       MD%QNbData = 0
-      MD%isDebit = .false.
+      MD%isFlux = .false.
 
       flag = 0 
       N = (/0.0d0, 0.0d0, 0.0d0/)
@@ -3161,12 +3161,12 @@
          vert(1:3) = MD%SurfElTag(1:3,i)
          el        = MD%SurfElTag(4,i)
          tag       = MD%SurfElTag(5,i)
-         ddum      = Debit(tag, 0.0d0, N, flag)
+         ddum      = Flux(tag, 0.0d0, N, flag)
 
 ! VERIFICATION
-         if(flag > MAXDEBIT)then
+         if(flag > MAXFLUX)then
             WRITE(IOS_STDOUT,'(A)') 
-     &      'DEPASSEMENT DU MAXIMUM DE DEBITS!'
+     &      'DEPASSEMENT DU MAXIMUM DE FluxS!'
             WRITE(IOS_STDOUT,'(A)') 
      &      'IL FAUT CHANGER LA VALEUR MAXIMALE DANS LE MODULE MESH.'
             stop
@@ -3179,7 +3179,7 @@
             MD%QData(MD%QNbData) = i
          endif
       enddo
-      MD%isDebit = (MD%QNbDOF > 0)
+      MD%isFlux = (MD%QNbDOF > 0)
       
 ! TEST DE CONSISTENCE      
       do i = 1, MD%QNbDOF
@@ -3197,33 +3197,33 @@
 
       err = OK()
       return
-      end subroutine DebitInitialize
+      end subroutine FluxInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      logical function isDebit(MD)
+      logical function isFlux(MD)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(in)                :: MD
 
-      isDebit = MD%isDebit
+      isFlux = MD%isFlux
       return
-      end function isDebit
+      end function isFlux
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      integer function GetMeshDebitNbData(MD)
+      integer function GetMeshFluxNbData(MD)
       implicit none 
 ! ARGUMENT
       type(MeshData), intent(in)                :: MD
 
-      GetMeshDebitNbData = MD%QNbData
+      GetMeshFluxNbData = MD%QNbData
       return
-      end function GetMeshDebitNbData
+      end function GetMeshFluxNbData
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine getMeshDebitData(MD, QData, err)
+      subroutine getMeshFluxData(MD, QData, err)
 ! ARGUMENTS
       type(MeshData), intent(in)                      :: MD
       integer, dimension(:), pointer, intent(out)     :: QData
@@ -3233,7 +3233,7 @@
       if(.not. MD%INITIALIZED)then
          nullify(QData)
          err = FAILURE()
-         call WriteErrMessage(err, 'getMeshDebitData')
+         call WriteErrMessage(err, 'getMeshFluxData')
          return 
       endif
 
@@ -3242,7 +3242,7 @@
 
       err = OK()
       return 
-      end subroutine getMeshDebitData           
+      end subroutine getMeshFluxData           
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3673,8 +3673,8 @@
          endif
       enddo
 
-! LES MULTIPLICATEUR DE LAGRANGE (POUR LE DEBIT)
-      if(MD%isDebit)then
+! LES MULTIPLICATEUR DE LAGRANGE (POUR LE Flux)
+      if(MD%isFlux)then
          allocate(MD%Qnumbr(MD%QNbDOF+1), stat=err)
          if(err /= OK()) then 
             err = MEMORY_ERR()
@@ -3899,11 +3899,11 @@
          enddo
       endif      
       
-! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DE DEBIT)
+! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DE Flux)
 ! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
 !          VARIABLES
       MD%QnbUnknown = 0
-      if(MD%isDebit) then
+      if(MD%isFlux) then
 ! Q      
          do i =1, MD%QNbDOF
             MD%nbUnknown  = MD%nbUnknown  + 1
@@ -4215,6 +4215,7 @@
      &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
      &         )
             enddo
+            
             call addTag
      &      (
      &      tag, MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
@@ -4227,7 +4228,8 @@
      &         (
      &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
      &         )
-            enddo            
+            enddo
+            
             call addTag
      &      (
      &      tag,MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
@@ -4241,6 +4243,7 @@
      &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
      &         )
             enddo
+            
             call addTag
      &      (
      &      tag,MD%edgeTag(:,EdgeId), MD%nbEdgeTag(EdgeID), err
@@ -4257,14 +4260,15 @@
      &         (
      &         tag, MD%nodeTag(:,nodeNum), MD%nbNodeTag(nodeNum), err
      &         )
-           enddo
+            enddo
            
-           call addTag
+            call addTag
      &      (
      &      tag,MD%FaceTag(:,FaceId), MD%nbFaceTag(FaceID), err
      &      )
          endif
       enddo
+
       err = OK()
       return
       end subroutine tagAll

@@ -1970,7 +1970,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function WeightNorm(N,G,WT)
+      double precision function WRMSNRM(N,G,WT)
       implicit none 
 ! ARGUMENTS
       integer, intent(in)                          :: N
@@ -1983,7 +1983,7 @@
       double precision                          :: DRATIO
       double precision                          :: DSUM
       
-      DSUM   = 0.0d0
+      DSUM   = 1.0d0
       DSCALE = 0.0d0
  
 ! CETTE VERSION DIFFERE DE CELLE FOURNIE PAR PETZOLD.
@@ -2000,10 +2000,46 @@
          endif
       enddo         
          
-      WeightNorm = DSCALE*SQRT(DSUM/N)
+      WRMSNRM = DSCALE*SQRT(DSUM/N)
       
       return
-      end function WeightNorm
+      end function WRMSNRM
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function DNRMP(N,G,P)
+      implicit none 
+! ARGUMENTS
+      integer, intent(in)                          :: N
+      double precision, dimension(:), intent(in)   :: G
+      double precision, intent(in)                 :: P
+      
+! VARIABLES
+      integer                                   :: i 
+      double precision                          :: DSCALE
+      double precision                          :: DABSGI
+      double precision                          :: DSUM
+      
+      DSUM   = 1.0d0
+      DSCALE = 0.0d0
+ 
+! ICI, J'ADOPTE UNE APPROCHE BLAS DE LA NORME.
+      do i = 1, N
+         if(G(i) /= 0.0d0)then 
+            DABSGI = ABS(G(i))
+            if(DSCALE < DABSGI)then 
+               DSUM   = 1.0d0 + DSUM*(DSCALE/DABSGI)**P
+               DSCALE = DABSGI
+            else
+               DSUM   = DSUM + (DABSGI/DSCALE)**P
+            endif
+         endif
+      enddo         
+         
+      DNRMP = DSCALE*(DSUM)**(1.0d0/P)
+      
+      return
+      end function DNRMP      
 !======================================================================!
 !                                                                      !
 !======================================================================!

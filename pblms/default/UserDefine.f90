@@ -302,7 +302,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function Flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -324,24 +324,24 @@
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
 !       if(tag == 33) then 
-!          Debit = 0.5d0
+!          Flux = 0.5d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
 !          flag = 0!1
 !       endif  
 
 !       if(tag == 35) then 
-!          Debit = 1.0d0
+!          Flux = 1.0d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
 !          flag = 0!2
 !       endif 
 
       return
-      end function Debit
+      end function Flux
 !======================================================================!
 !                                                                      !
 !======================================================================!
