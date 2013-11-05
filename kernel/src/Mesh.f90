@@ -490,20 +490,20 @@
      &   "|       * Completion de la table de connectivite            |"
       call FillConnect(MD, err)
       if(err /= OK()) return
-      filename = 'vara4.test' ! debug
-      open(unit=IOS_VAR, file=filename, action='write')
-      write(IOS_VAR,'(i0)') MD%nbElement
-      write(IOS_VAR,'(a)') 'Connec'
-      do a = 1, size(MD%connect,2)
-      write
-     & (IOS_VAR,
-     &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
-     &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
-     &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
-     &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
-     &       MD%connect(10,a)
-      enddo
-      close(IOS_VAR)
+!       filename = 'vara4.test' ! debug
+!       open(unit=IOS_VAR, file=filename, action='write')
+!       write(IOS_VAR,'(i0)') MD%nbElement
+!       write(IOS_VAR,'(a)') 'Connec'
+!       do a = 1, size(MD%connect,2)
+!       write
+!      & (IOS_VAR,
+!      &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+!      &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
+!      &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
+!      &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
+!      &       MD%connect(10,a)
+!       enddo
+!       close(IOS_VAR)
 !       stop ! debug
 
 ! COMPLETION DE LA TABLE DES COORDONNEES
@@ -2550,22 +2550,22 @@
                enddo
             enddo
          endif 
-         if(i==1)then
-         filename = 'vara12.test' ! debug
-      open(unit=IOS_VAR, file=filename, action='write')
-      write(IOS_VAR,'(i0)') MD%nbElement
-      write(IOS_VAR,'(a)') 'Connec'
-      do a = 1, size(MD%connect,2)
-      write
-     & (IOS_VAR,
-     &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
-     &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
-     &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
-     &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
-     &       MD%connect(10,a)
-      enddo
-      close(IOS_VAR)
-      endif
+!          if(i==1)then
+!          filename = 'vara12.test' ! debug
+!       open(unit=IOS_VAR, file=filename, action='write')
+!       write(IOS_VAR,'(i0)') MD%nbElement
+!       write(IOS_VAR,'(a)') 'Connec'
+!       do a = 1, size(MD%connect,2)
+!       write
+!      & (IOS_VAR,
+!      &  '(i0,1x,i0,1x,i0,1x,i0,1x,I0,1x,i0,1x,i0,1x,i0,1x,i0,1x,i0)') 
+!      &       MD%connect(1,a),MD%connect(2,a),MD%connect(3,a),
+!      &       MD%connect(4,a),MD%connect(5,a),MD%connect(6,a),
+!      &       MD%connect(7,a),MD%connect(8,a),MD%connect(9,a), 
+!      &       MD%connect(10,a)
+!       enddo
+!       close(IOS_VAR)
+!       endif
 ! LES NOEUDS SUR LES EDGES ASSEMBLES DE FACON DISCONTINUE
          if(elNbFaceDNode > 0)then
             do j = 1, elNbFace

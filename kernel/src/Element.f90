@@ -283,7 +283,7 @@
    
       ED%Var(i)%name       = trim(name)
       ED%Var(i)%DOF        = DOF
-      ED%Var(i)%NBELDOF      = NBELDOF
+      ED%Var(i)%NBELDOF    = NBELDOF
       ED%Var(i)%InterpType = trim(InterpType)
       ED%Var(i)%ElNbNode   = ElNbNode
       ED%Var(i)%nbVertNode = nbVertNode
