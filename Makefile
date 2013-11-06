@@ -38,6 +38,9 @@ ns3d:
 pstprc: 
 	(cd postproc/src; make; make install)
 
+test:
+	(cd tests; python DarylTest.py)
+
 clean:
 	(cd dep/Sundials; make clean)
 	(cd dep/mpi; make clean)

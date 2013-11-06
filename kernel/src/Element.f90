@@ -283,7 +283,7 @@
    
       ED%Var(i)%name       = trim(name)
       ED%Var(i)%DOF        = DOF
-      ED%Var(i)%NBELDOF      = NBELDOF
+      ED%Var(i)%NBELDOF    = NBELDOF
       ED%Var(i)%InterpType = trim(InterpType)
       ED%Var(i)%ElNbNode   = ElNbNode
       ED%Var(i)%nbVertNode = nbVertNode
@@ -420,7 +420,7 @@
 
 ! INITIALISATION DE L'ELEMENT DE REFERENCE
       select case(trim(ED%elType))
-      case('N1P1')
+      case('N1-P1')
          call N1P1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic, 

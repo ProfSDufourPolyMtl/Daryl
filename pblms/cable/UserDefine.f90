@@ -269,7 +269,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function Flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -278,49 +278,49 @@
       integer                                   :: flag
 
 ! NOTES:
-! 1) LE DEBIT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
+! 1) LE Flux EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
 !    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
 ! 2) LADITE SURFACE DOIT ETRE PLANE. DE CE FAIT, ON A QUE LA NORMALE 
 !    N EST UN VECTEUR CONSTANT.
 ! 3) ICI LE FLAG PERMET D'IDENTIFIER LE NUMERO DE L'ENTREE ET LA 
 !    PRESENCE D'UNE CONDITION.
-!    0 => PAS DE DEBIT IMPOSE SUR CETTE SURFACE.
-!    I => UN DEBIT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
+!    0 => PAS DE Flux IMPOSE SUR CETTE SURFACE.
+!    I => UN Flux EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
 !         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
 !         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
       if(tag == 3) then 
-         Debit = 1.0d0
+         Flux = 1.0d0
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
 
 !       if(tag == 4) then 
-!          Debit = 1.0d0
+!          Flux = 1.0d0
 !          N = (/0.0d0, 0.0d0, 1.0d0/)
 !          flag = 2
 !       endif 
 !       
 !       if(tag == 5) then 
-!          Debit = 1.0d0
+!          Flux = 1.0d0
 !          N = (/0.0d0, 0.0d0, 1.0d0/)
 !          flag = 3
 !       endif  
 ! 
 !       if(tag == 6) then 
-!          Debit = 1.0d0
+!          Flux = 1.0d0
 !          N = (/0.0d0, 0.0d0, 1.0d0/)
 !          flag = 4
 !       endif 
 
       return
-      end function Debit
+      end function Flux
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -529,171 +529,18 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TransportSpeed(x, nbCoord, U, t, flag)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:,:),intent(in)      :: x
-      integer,intent(in)                               :: nbCoord                               
-      double precision, dimension(:,:),intent(inout)   :: U
-      double precision, intent(in)                     :: t
-      integer, intent(in)                              :: flag
-
-! VARIABLE(S)
-      integer                                          :: k
-! CALCUL DU CHAMP DE VITESSE
-      if(flag==1)then
-        do k = 1, nbCoord
-          U(1,k) = 1.0d0
-          U(2,k) = 1.0d0
-          U(3,k) = 0.0d0
-!           TransportSpeed(3,k) = 0
-        enddo
-      endif
- 
-
-      return
-      end subroutine TransportSpeed
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
+      subroutine DGBoundaryCdn(FlNum, x, U, noeud, t)
       implicit none 
 ! ARGUMENT(S)
       double precision, dimension(:,:,:),intent(inout)       :: FlNum
       double precision, dimension(:),intent(in)              :: x
       double precision, dimension(:),intent(in)              :: U
-      integer,intent(in)                                     :: face
       integer,intent(in)                                     :: noeud
       double precision,intent(in)                            :: t
 
-! VARIABLE(S)
-      double precision,parameter                  :: tol        =1d-8
-      double precision,dimension(:),pointer       :: Mat        =>NULL()   
-      double precision                            :: f        
-
-      allocate(Mat(size(U)))
- 
-! IMPOSITION CONDITION FRONTIERE
-        if(x(2)<x(1))then
-          f = 0.0d0!*x(3)
-        elseif(x(2)>=x(1))then
-          f = 1.0d0
-        endif
-
-        Mat = spread(f,1,3)
-        FlNum(:,face,noeud) = U*Mat
-
-      if(associated(Mat)) deallocate(Mat)
 
       return
       end subroutine DGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function isDGBoundaryCdn(x)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:,:),intent(in)            :: x
-
-! VARIABLE(S)
-      double precision,parameter                  :: tol        =1d-8  
-      isDGBoundaryCdn = 0
-! VERIFICATION SI C EST UNE FACE QU ON VEUT IMPOSER
-      if(abs(x(1,1))<tol.AND.abs(x(1,2))<tol.AND.abs(x(1,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-      if(abs(x(2,1))<tol.AND.abs(x(2,2))<tol.AND.abs(x(2,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-!       if(abs(x(3,1))<tol.AND.abs(x(3,2))<tol.AND.abs(x(3,3))<tol)then
-!         isDGBoundaryCdn = 1
-!       endif
-
-      return
-      end function isDGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function isSlopeLimiter(x)
-      implicit none 
-!     ARGUMENT(S)
-!     argument bidon
-      integer, intent(in)                   :: x
-!     1 : il y en a une  ; 0 : il n'y en a pas
-      isSlopeLimiter = 1
-
-      return
-      end function isSlopeLimiter
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine parameterSL(maxF,minF,alpha)
-      implicit none 
-!     ARGUMENT(S)
-      double precision, intent(inout)                   :: maxF
-      double precision, intent(inout)                   :: minF
-      double precision, intent(inout)                   :: alpha
-
-      maxF = 1.0d0
-      minF = 0.0d0
-      alpha = 0.0d0
-
-      return
-      end subroutine parameterSL
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function minmod(x)
-      implicit none 
-!     ARGUMENT(S)
-      double precision,dimension(:),intent(in)              :: x
-!     VARIABLE(S)
-      double precision,dimension(3)                         :: y
-      integer                                               :: i
-      
-      do i = 1 ,3
-        if(x(i)<0.0d0)    y(i) = -1.0d0
-        if(x(i)==0.0d0)   y(i) = 0.0d0
-        if(x(i)>0.0d0)    y(i) = 1.0d0 
-      enddo
-
-      if(y(1)==y(2) .and. y(1)==y(3))then
-        minmod = minval(abs(x))
-      else
-        minmod = 0.0d0
-      endif
-      return
-      end function minmod
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function computeSol(coor,t,flag)
-      implicit none
-
-!     ARGUMENT(S)
-      double precision,dimension(:), intent(in)           :: coor
-      double precision, intent(in)                        :: t
-      integer, intent(in)                                 :: flag
-
-!     FLAG = 0 -> solution, = 1 -> dx, = 2 -> dy, = 3 -> dz 
-!     COMPUTE THE SOLUTION
-      if(flag==0)then
-        if(coor(2)<coor(1))then
-          computeSol = 0.0d0 !0.5d0
-        elseif(coor(2)>=coor(1))then
-          computeSol = 1.0d0
-        endif
-!         computeSol = EXP(coor(1)-coor(2))!-2.0d0*coor(3))
-      elseif(flag==1)then
-        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      elseif(flag==2)then
-        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      elseif(flag==3)then
-        computeSol = -2.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      endif
-
-      return
-      end function computeSol
 !======================================================================!
 !                                                                      !
 !======================================================================!

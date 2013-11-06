@@ -249,7 +249,7 @@ class DarylDisplay:
 	def initDataFile(self):
 		self.dataFilename   = ''
 		self.equations      = 'MXE'
-		self.elType         = 'N1P1'
+		self.elType         = 'N1-P1'
 		self.problem        = 'VECT_EDDY_CURRENT'
 		self.thermic        = '.false.'
 		self.unsteady       = '.false.'
@@ -442,29 +442,29 @@ class DarylDisplay:
 		ELTYPE = []
 		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT")])
 		
-		elType1 = self.create_radio_button(ELTYPE, 'P1BP1', self.elType=='P1BP1', self.set_elType_event)
+		elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1', self.elType=='P1B-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType1 )
 		
-		elType2 = self.create_radio_button(ELTYPE, 'P1P1', self.elType=='P1P1', self.set_elType_event)
+		elType2 = self.create_radio_button(ELTYPE, 'P1-P1-P1', self.elType=='P1-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType2 )
                 
-                elType3 = self.create_radio_button(ELTYPE, 'H2P1', self.elType=='H2P1', self.set_elType_event)
+                elType3 = self.create_radio_button(ELTYPE, 'H2-P1-P1', self.elType=='H2-P1-P1', self.set_elType_event)
                 self.elType_buttons.append( elType3 )
 		
-		elType4 = self.create_radio_button(ELTYPE, 'P2P1', self.elType=='P2P1', self.set_elType_event)
+		elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P1', self.elType=='P2-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType4 )
 		
-		elType5 = self.create_radio_button(ELTYPE, 'P1PP0', self.elType=='P1PP0', self.set_elType_event)
+		elType5 = self.create_radio_button(ELTYPE, 'P1P-P0-P1', self.elType=='P1P-P0-P1', self.set_elType_event)
 		self.elType_buttons.append( elType5 )
 		
-		elType6 = self.create_radio_button(ELTYPE, 'P2PP1', self.elType=='P2PP1', self.set_elType_event)
+		elType6 = self.create_radio_button(ELTYPE, 'P2P-P1-P1', self.elType=='P2P-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType6 )
 		
-		elType7 = self.create_radio_button(ELTYPE, 'N1P1', self.elType=='N1P1', self.set_elType_event)
+		elType7 = self.create_radio_button(ELTYPE, 'N1-P1', self.elType=='N1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType7 )
 		
-		pile1 = urwid.Pile([elTypeTitle, elType1, elType2, elType3],focus_item=1)
-		pile2 = urwid.Pile([BlankTitle, elType4, elType5, elType6])
+		pile1 = urwid.Pile([elTypeTitle, elType1],focus_item=1)
+		pile2 = urwid.Pile([BlankTitle, elType4])
 		pile3 = urwid.Pile([BlankTitle, elType7])
 		
 		elType = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)

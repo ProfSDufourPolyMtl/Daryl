@@ -253,7 +253,7 @@
         stop
       endif
       
-      if(trim(elType)=='N1P1' .and. 
+      if(trim(elType)=='N1-P1' .and. 
      &   trim(problem) == 'NODAL_EDDY_CURRENT')then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
@@ -265,7 +265,7 @@
          stop
       endif
       
-      if(.not. trim(elType)=='N1P1' .and. 
+      if(.not. trim(elType)=='N1-P1' .and. 
      &   trim(problem) == 'VECT_EDDY_CURRENT')then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
