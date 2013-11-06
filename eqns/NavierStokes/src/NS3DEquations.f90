@@ -1155,24 +1155,25 @@
          call WriteErrMessage(err,from, message)
          return
       endif 
-
 ! CONTOUNEMENT DE LA STRUCTURE DE CONTROLE DE LA MISE-A-JOUR
       bypass = .false.
       if(present(lbypass)) bypass = lbypass
 ! ON RECCUPERE LA TABLE NUMER DE LA PSEUDO-CONCENTRATION
       call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
+
       FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
+
 ! ON VERIFIE SI LA VARIABLE EST DISCONTINUE AU SENS DE DG
       if(isMeshVarDisc(NSE%MD,'F',err))then
             allocate(coord(3,FnbDOF),stat=err)
-            call getMeshDCoord(NSE%MD, coord, err)  
+            call getMeshDCoord(NSE%MD, coord, err) 
+ 
             nbNode = FnbDOF ! on prend pour acquis qu il y a autant de noeud que de DOF
       else
             call getMeshCoord(NSE%MD, coord, err)
             nbNode   = getMeshNbNode(NSE%MD, err)
       endif
       iso = getNSPseudoConcISO()
-
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
      &   (
@@ -1214,7 +1215,7 @@
             enddo
          endif
       endif
-            
+
       call cpu_time(time=tf)
       if(IOS_STATISTICS) 
      &  call runtime('Mise a jour de la surface libre', ti,tf)
@@ -1704,6 +1705,7 @@
       
 ! CONSTRUCTION DE F
       call FreeSurfLocalize(NSE, SOL, err)
+
       call FreeSurfInitialize(NSE, SOL, err)
       
 ! SI IL N'Y A PAS DE TENSION SUPERFICIELLE
@@ -1734,7 +1736,7 @@
 
 ! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
       Barycenter(:,1) = getElBarycenter(NSE%ED, err)
-      
+
 ! LISTE DES POINTS D'ECHANTILLONNAGE
       do e = 1, nbElement
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
@@ -1748,6 +1750,7 @@
      & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%SOLSTAR,
      & NSE%GradFHat, NSE%HesFHat, err
      & )
+
 
 ! ON PASSE EN LINEAIRE
       if(err==OK()) call NewNI(DistNI,Barycenter,1,'P1LAGR',err)
@@ -3845,7 +3848,6 @@
             call WriteErrMessage(err,'NSEAssembly','Probleme inconnu')
             return
          end select
-     
 ! ON ASSEMBLE LE TOUT
 
 ! ASSEMBLAGE POUR LES METHODES PROJETEES
@@ -5001,19 +5003,18 @@
             t(i) = t(i-1) - dt
          enddo
       endif
-   
 ! INITIALISATION DE LA PSEUDO-CONCENTRATION
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
          call FreeSurfLocalize(NSE, SOL(1)%DP, err)
-         
+
          if(.not. RESTART) then 
             call FreeSurfUpdate(NSE, SOL(1)%DP, 0, err,.true.)
          else
             call FreeSurfUpdate(NSE, SOL(1)%DP, 1, err,.true.)
          endif
-      
+
 
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
@@ -5025,7 +5026,6 @@
             call WriteErrMessage(err, from, 'Force capillaire')
             return
          endif
-
 
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 

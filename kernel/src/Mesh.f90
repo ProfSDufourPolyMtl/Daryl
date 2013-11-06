@@ -490,6 +490,7 @@
      &   "|       * Completion de la table de connectivite            |"
       call FillConnect(MD, err)
       if(err /= OK()) return
+
 !       filename = 'vara4.test' ! debug
 !       open(unit=IOS_VAR, file=filename, action='write')
 !       write(IOS_VAR,'(i0)') MD%nbElement
@@ -837,27 +838,15 @@
       k = 0
       do n = 1, MD%nbVar
          ID         = getVarID(MD%VarName(n),err)
-         VarNBELDOF = getVarNBELDOF(MD%ED,MD%VarName(n),err)   
-!          if(MD%VarName(n)=='F')then
-!             write(IOS_STDOUT,'(i0)') MD%nbGeoDNode
-!             write(IOS_STDOUT,'(i0)') VarNBELDOF ! debug
-!             endif     
+         VarNBELDOF = getVarNBELDOF(MD%ED,MD%VarName(n),err)    
          call getVarELDOFIND(MD%ED,MD%VarName(n), VarELDOFIND,err)
          do i = 1, VarNBELDOF
             k = k + 1
             j = VarELDOFIND(i)
             m = MD%connect(j,e) + MD%Var(ID)%Offset(i)
             elNumbr(k) = MD%Var(ID)%numbr(m)
-!             if(MD%VarName(n)=='F')then
-!             write(IOS_STDOUT,'(i0)') j! debug
-!             write(IOS_STDOUT,'(i0)') MD%connect(j,e) 
-!             write(IOS_STDOUT,'(i0)') MD%Var(ID)%Offset(i)
-!             write(IOS_STDOUT,'(i0)') MD%Var(ID)%numbr(m)
-!             endif
          enddo
-!          if(MD%VarName(n)=='F')then
-!            stop! debug
-!                     endif   
+
       enddo 
       nullify(VarELDOFIND)
 
@@ -905,11 +894,6 @@
 ! RECHERCHE DES DDL CONNUS
       do n = MD%nbVar, 1, -1
          ID = getVarID(MD%VarName(n),err)
-!          if(MD%VarName(n)=='F')then
-!           write(IOS_STDOUT,'(i0)') 
-!      &           MD%Var(ID)%nbUnknown ! debug
-!          stop
-!          endif
          if(.not. MD%Var(ID)%disc)then 
             do i = 1, MD%Var(ID)%nbDOF
                if(MD%Var(ID)%numbr(i)>MD%nbUnknown)then 
@@ -2367,16 +2351,19 @@
       elNbEdgeVect = getElVarNbEdgeVect(MD%ED, '', err)
       elNbFaceVect = getElVarNbFaceVect(MD%ED, '', err)
 
-      elNbVertDNode = getElVarNbVertDNode(MD%ED, '', err)
-      elNbEdgeDNode = getElVarNbEdgeDNode(MD%ED, '', err)
-      elNbFaceDNode = getElVarNbFaceDNode(MD%ED, '', err)
-      elNbIntDNode  = getElVarNbIntDNode(MD%ED, '', err)
-
       elNbVert     = getElNbVert(MD%ED, err)
       elNbFaceVert = getElNbFaceVert(MD%ED, err)
 
       elNbEdge     = getElNbEdge(MD%ED, err)
       elNbFace     = getElNbFace(MD%ED, err)
+
+      elNbVertDNode = getElVarNbVertDNode(MD%ED, '', err)
+!       elNbVertDNode = elNbVert*elNbVertDNode
+      elNbEdgeDNode = getElVarNbEdgeDNode(MD%ED, '', err)
+!       elNbEdgeDNode = elNbEdge*elNbEdgeDNode
+      elNbFaceDNode = getElVarNbFaceDNode(MD%ED, '', err)
+!       elNbFaceDNode = elNbFace*elNbFaceDNode
+      elNbIntDNode  = getElVarNbIntDNode(MD%ED, '', err)
 
       call getElEdgeGraph(MD%ED, elEdgeGraph,err)
       call getElFaceGraph(MD%ED, elFaceGraph,err)
@@ -2409,29 +2396,18 @@
 
       elGeoDNodeOffset = elFaceVectOffset + elNbFaceVect*elNbFace
       elEdgeDNodeOffset= elGeoDNodeOffset + elNbVert
-      elFaceDNodeOffset= elEdgeDNodeOffset+ elNbEdgeDNode*elNbEdge
-      elIntDNodeOffset = elFaceDNodeOffset+ elNbFaceDNode*elNbFace
-      
+      elFaceDNodeOffset= elEdgeDNodeOffset+ elNbEdgeDNode!*elNbEdge
+      elIntDNodeOffset = elFaceDNodeOffset+ elNbFaceDNode!*elNbFace
+
       intNodeNum   = 0
 
       do i=1, MD%nbElement
-!       if(i==2) stop
-    
+
 ! LES NOEUDS ET LES VECTEURS SUR LES ARRETES
          if(elNbEdgeNode +elNbEdgeVect > 0)then
             do j = 1, elNbEdge
-	       write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
-               write(IOS_STDOUT,'(i0)') elEdgeGraph(2,j)
-               write(IOS_STDOUT,'(a)') ' connect'
-               do k = 1,10
-               write(IOS_STDOUT,'(i0)') MD%connect(k,i)
-               enddo
-
-               vert1  = MD%connect(elEdgeGraph(1,j),i)
+	            vert1  = MD%connect(elEdgeGraph(1,j),i)
                vert2  = MD%connect(elEdgeGraph(2,j),i)
-               write(IOS_STDOUT,'(i0)') vert1
-               write(IOS_STDOUT,'(i0)') vert2
-               write(IOS_STDOUT,'(i0)') 0
                EdgeId = getGraphEdgeId(MD%EdgeGraph, vert1, vert2, err)
 ! LES NOEUDS
                if(elNbEdgeNode > 0)then
@@ -2531,25 +2507,18 @@
 ! LES NOEUDS SUR LES EDGES ASSEMBLES DE FACON DISCONTINUE
          if(elNbEdgeDNode > 0)then
             do j = 1, elNbEdge
-	       write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
-               write(IOS_STDOUT,'(i0)') elEdgeGraph(1,j)
                vert1  = MD%connect(elEdgeGraph(1,j),i)
                vert2  = MD%connect(elEdgeGraph(2,j),i)
-               write(IOS_STDOUT,'(i0)') vert1
-               write(IOS_STDOUT,'(i0)') vert2
-               write(IOS_STDOUT,'(i0)') 10
                EdgeId = getGraphEdgeId(MD%EdgeGraph, vert1, vert2, err)
                do k = 1, elNbEdgeDNode
                   m = elEdgeDNodeOffset + (j-1)*elNbEdgeDNode + k
                   EdgeNodeId = EdgeDNodeOffset
      &                       + (EdgeId-1)*elNbEdgeDNode+k
-		  write(IOS_STDOUT,'(a)') 'ds boucle'
-		  write(IOS_STDOUT,'(i0)') m
-		  write(IOS_STDOUT,'(i0)') i
                   MD%connect(m,i) = EdgeNodeId
                enddo
             enddo
          endif 
+
 !          if(i==1)then
 !          filename = 'vara12.test' ! debug
 !       open(unit=IOS_VAR, file=filename, action='write')
@@ -2566,6 +2535,7 @@
 !       enddo
 !       close(IOS_VAR)
 !       endif
+
 ! LES NOEUDS SUR LES EDGES ASSEMBLES DE FACON DISCONTINUE
          if(elNbFaceDNode > 0)then
             do j = 1, elNbFace
@@ -3882,23 +3852,6 @@
          MD%nbUnknown = 0
          do n = 1, MD%nbVar
             ID = getVarID(MD%VarName(n),err)
-!          if(MD%VarName(n)=='F')then
-!             do j = 1, MD%Var(ID)%nbDOF
-!                if(MD%Var(ID)%numbr(j)/= 0)then
-!                   write(IOS_STDOUT,'(i0)') j
-!                write(IOS_STDOUT,'(i0)') MD%Var(ID)%numbr(j)
-!                endif
-!                enddo
-!                stop ! debug
-!                endif
-!          if(MD%Var(ID)%disc)then
-!             offSet = MD%nbGeoNode + MD%nbEdgeNode + MD%nbFaceNode + 
-!      &               MD%nbIntNode + MD%nbVect ! pas de + 1 car additionne au nombre d'inconnu
-!          write(IOS_STDOUT,'(a)') 'offSet'
-!          write(IOS_STDOUT,'(i0)') offSet
-!          write(IOS_STDOUT,'(i0)') MD%Var(ID)%nbDOF
-
-!          endif
             do j = 1, MD%Var(ID)%nbDOF
                if(MD%Var(ID)%numbr(j) == 0)then
                   if(MD%Var(ID)%vect)then         
@@ -3907,13 +3860,6 @@
                         MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
                         MD%Var(ID)%numbr(j)  = MD%nbUnknown
                      endif
-!                elseif(MD%Var(ID)%disc)then
-! !                      nbUnknownD           = nbUnknownD         + 1
-!                      MD%nbUnknown         = MD%nbUnknown         + 1
-!                      MD%Var(ID)%nbUnknown = MD%Var(ID)%nbUnknown + 1
-! !                      MD%Var(ID)%numbr(j)  = nbUnknownD + offSet
-!                      MD%Var(ID)%numbr(j)  = MD%nbUnknown
-! !                      write(IOS_STDOUT,'(i0)') MD%Var(ID)%numbr(j)
                   elseif(.not. MD%Var(ID)%disc)then
                      if(MD%MergedNode(j) == j)then
                         MD%nbUnknown         = MD%nbUnknown         + 1
@@ -3923,9 +3869,6 @@
                   endif
                endif
             enddo 
-!          if(MD%Var(ID)%disc)then
-!           write(IOS_STDOUT,'(i0)') MD%Var(ID)%nbUnknown
-!           endif ! debug
          enddo
       endif
       
@@ -4358,7 +4301,7 @@
      &      )
          endif
       enddo
-      
+
       err = OK()
       return
       end subroutine tagAll
@@ -4465,8 +4408,11 @@
 
 ! NOMBRE DE NOEUDS ASSEMBLE INTERIEUREMENT (DG)
       elNbVertDNode = getElVarNbVertDNode(MD%ED, '', err)
+      elNbVertDNode = elNbVert*elNbVertDNode !!!
       elNbEdgeDNode = getElVarNbEdgeDNode(MD%ED, '', err)
+      elNbEdgeDNode = elNbEdgeDNode*elNbEdge!!!
       elNbFaceDNode = getElVarNbFaceDNode(MD%ED, '', err)
+      elNbFaceDNode = elNbFaceDNode*elNbFace!!! A VOIR
       elNbIntDNode  = getElVarNbIntDNode(MD%ED, '', err)
 
 ! ON FIXE LE NOMBRE DE NOEUDS SUR LES ARRETES,SUR LES FACES ET INTERNES.
@@ -4550,10 +4496,11 @@
             MD%Var(ID)%nbDOF = 0
 
             idum = getElVarNbVertDNode(MD%ED,MD%Var(ID)%name,err)
+
             if(idum > 0) then
                MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbGeoDNode
-!                c = c + elNbVert*idum   !!! DEBUG :: ATTENTION IL VA FALLOIR PRENDRE UNE DECISION SI ON FAIT COMME NOEUD CONTINUE OU COMME CA
-               c = c + idum
+               c = c + elNbVert*idum   !!! DEBUG :: ATTENTION IL VA FALLOIR PRENDRE UNE DECISION SI ON FAIT COMME NOEUD CONTINUE OU COMME CA
+!                c = c + idum
 !                write(IOS_STDOUT,'(a)') 'c'
 !                write(IOS_STDOUT,'(i0)') c
 !                write(IOS_STDOUT,'(i0)') VarNBELDOF
@@ -5860,7 +5807,7 @@
 ! ET S'ASSURER QUE P2 PEUT ETRE BIEN CALCULE QUI A ASSEZ DE NOEUDS (SOMMET ET ARRETE)
 ! IL FAUT CHOISIR LE OFFSET DE SORTE QU'IL COMMENCE AU PLUS RICHE
 ! APRES DANS LA FONCTION GETFLUXTABLE, ON AJUSTE LE OFFSET POUR L'AUTRE
-      write(IOS_STDOUT,'(a)') 'allo'
+
 !  ALLOCATION DES TABLES
       allocate(ElFCoordCur(3,elNbFaceVert),stat=err)
       if(err==0) allocate(ElFCoordAss(3,elNbFaceVert),stat=err)

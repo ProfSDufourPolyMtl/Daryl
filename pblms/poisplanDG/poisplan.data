@@ -1,5 +1,5 @@
 NSE
-P1B-P1-P1
+P2P-P1-P1
 STOKES
 .false.
 .false.
@@ -57,7 +57,7 @@ SMAGORINSKY
 SUPG
 .false.
 SUPG
-.false.
+.true.
 SUPG
 .false.
 PSPG
@@ -99,7 +99,7 @@ BDF
 .FALSE.
 .FALSE.
 .FALSE.
-.true.
+.false.
 .true.
 SL1
 .false.
