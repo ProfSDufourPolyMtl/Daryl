@@ -1,17 +1,14 @@
-cl1 = 0.0005;
-cl2 = 0.007;
-r1  = 0.01;
-r2  = 0.04;
-h   = 0.01;
+cl1 = .001;
+cl2 = .005;
 Point(1) = {0, 0, 0, cl1};
-Point(2) = {r1, 0, 0, cl1};
-Point(3) = {r2, 0, 0, cl2};
-Point(4) = {-r2, 0, 0, cl2};
-Point(5) = {-r1, 0, 0, cl1};
-Point(6) = {0, r1, 0, cl1};
-Point(7) = {0, -r1, 0, cl1};
-Point(8) = {0, -r2, 0, cl2};
-Point(9) = {0, r2, 0, cl2};
+Point(2) = {.010, 0, 0, cl1};
+Point(3) = {.040, 0, 0, cl2};
+Point(4) = {-.040, 0, 0, cl2};
+Point(5) = {-.010, 0, 0, cl1};
+Point(6) = {0, .010, 0, cl1};
+Point(7) = {0, -.010, 0, cl1};
+Point(8) = {0, -.040, 0, cl2};
+Point(9) = {0, .040, 0, cl2};
 Circle(1) = {6, 1, 2};
 Circle(2) = {2, 1, 7};
 Circle(3) = {7, 1, 5};
@@ -24,6 +21,6 @@ Line Loop(9) = {8, 5, 6, 7};
 Line Loop(10) = {1, 2, 3, 4};
 Plane Surface(11) = {9, 10};
 Plane Surface(12) = {10};
-Extrude {0, 0, h} {
+Extrude {0, 0, .002} {
   Surface{11, 12};
 }

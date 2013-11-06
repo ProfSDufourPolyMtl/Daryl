@@ -29,70 +29,12 @@
       double precision                          :: ND
 
 ! VARIABLE(S)
-!       logical                                   :: fixed = .false.
+
 
 ! INITIALISATION DES FLAGS
       flag = 0
       ND   = 0.0d0
-
-! CORPS DE LA FONCTION
-! CYLINDRE INTERIEUR
-      if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
-         select case(var)
-         case('H1')
-            ND   = -x(2)/0.01d0
-            flag = 1
-            
-         case('H2')
-            ND   =  x(1)/0.01d0
-            flag = 1
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 1
-            
-         case('L')
-            ND   = 0.0D0
-            flag = 1
-!             if(.not. fixed) flag = 1
-!             fixed = .true.
-         end select
-      endif 
-
-! DESSUS/DESSOUS
-      if(tag==11 .or. tag==53) then
-         select case(var)
-         case('H1')
-            ND   = 0.0d0
-            flag = 0 
-            
-         case('H2')
-            ND   = 0.0d0
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-         end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
-         select case(var)
-         case('H1')
-            ND   = -x(2)/1.6d-1
-            flag = 0 
-            
-         case('H2')
-            ND   =  x(1)/1.6d-1
-            flag = 0
-            
-         case('H3')
-            ND   = 0.0D0
-            flag = 0
-         end select
-      endif 
-
+      
       return
       end subroutine NodalDirichlet
 !======================================================================!
@@ -112,34 +54,6 @@
       flag = 0
       VD   = 0.0d0
       
-! CORPS DE LA FONCTION
-! CYLINDRE INTERIEUR
-      if(tag==24 .or. tag==28 .or. tag==32 .or. tag==36)then
-         select case(var)
-         case('H')
-            VD   = (/-x(2),x(1),0.0d0/)/0.01d0
-            flag = 1
-         end select
-      endif 
-
-! DESSUS/DESSOUS
-      if(tag==11 .or. tag==53) then
-         select case(var)
-         case('H')
-            VD   = 0.0d0
-            flag = 0
-         end select
-      endif 
-
-! CYLINDRE EXTERIEUR
-      if(tag==40 .or. tag==44 .or. tag==48 .or. tag==52) then
-         select case(var)
-         case('H')
-            VD   = (/-x(2),x(1),0.0d0/)/1.6d-1
-            flag = 0
-         end select
-      endif 
-
       return
       end subroutine VectDirichlet      
 !======================================================================!
@@ -176,13 +90,13 @@
 ! INITIALISATION DES FLAGS
       flag = 0
       xT = x
-     
+      
       return
       end subroutine PeriodicCondition
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function Flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -204,11 +118,18 @@
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
+! CORPS DE LA FONCTION
+      if(tag == 20 .or. tag == 24 .or. tag == 28 .or. tag == 32) then 
+         Flux = 0.5d0*sin(120.0d0*CST_PI*t)
+         N = (/0.0d0, 0.0d0, 1.0d0/)
+         flag = 1
+      endif  
+
       return
-      end function Debit
+      end function Flux
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -364,33 +285,6 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine TransportSpeed(x, nbCoord, U, t, flag)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:,:),intent(in)      :: x
-      integer,intent(in)                               :: nbCoord                               
-      double precision, dimension(:,:),intent(inout)   :: U
-      double precision, intent(in)                     :: t
-      integer, intent(in)                              :: flag
-
-! VARIABLE(S)
-      integer                                          :: k
-! CALCUL DU CHAMP DE VITESSE
-      if(flag==1)then
-        do k = 1, nbCoord
-          U(1,k) = 1.0d0
-          U(2,k) = 1.0d0
-          U(3,k) = 0.0d0
-!           TransportSpeed(3,k) = 0
-        enddo
-      endif
- 
-
-      return
-      end subroutine TransportSpeed
-!======================================================================!
-!                                                                      !
-!======================================================================!
       subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
       implicit none 
 ! ARGUMENT(S)
@@ -406,129 +300,8 @@
       double precision,dimension(:),pointer       :: Mat        =>NULL()   
       double precision                            :: f        
 
-      allocate(Mat(size(U)))
- 
-! IMPOSITION CONDITION FRONTIERE
-        if(x(2)<x(1))then
-          f = 0.0d0!*x(3)
-        elseif(x(2)>=x(1))then
-          f = 1.0d0
-        endif
-
-        Mat = spread(f,1,3)
-        FlNum(:,face,noeud) = U*Mat
-
-      if(associated(Mat)) deallocate(Mat)
-
       return
       end subroutine DGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function isDGBoundaryCdn(x)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:,:),intent(in)            :: x
-
-! VARIABLE(S)
-      double precision,parameter                  :: tol        =1d-8  
-      isDGBoundaryCdn = 0
-! VERIFICATION SI C EST UNE FACE QU ON VEUT IMPOSER
-      if(abs(x(1,1))<tol.AND.abs(x(1,2))<tol.AND.abs(x(1,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-      if(abs(x(2,1))<tol.AND.abs(x(2,2))<tol.AND.abs(x(2,3))<tol)then
-        isDGBoundaryCdn = 1
-      endif
-!       if(abs(x(3,1))<tol.AND.abs(x(3,2))<tol.AND.abs(x(3,3))<tol)then
-!         isDGBoundaryCdn = 1
-!       endif
-
-      return
-      end function isDGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function isSlopeLimiter(x)
-      implicit none 
-!     ARGUMENT(S)
-!     argument bidon
-      integer, intent(in)                   :: x
-!     1 : il y en a une  ; 0 : il n'y en a pas
-      isSlopeLimiter = 1
-
-      return
-      end function isSlopeLimiter
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine parameterSL(maxF,minF,alpha)
-      implicit none 
-!     ARGUMENT(S)
-      double precision, intent(inout)                   :: maxF
-      double precision, intent(inout)                   :: minF
-      double precision, intent(inout)                   :: alpha
-
-      maxF = 1.0d0
-      minF = 0.0d0
-      alpha = 0.0d0
-
-      return
-      end subroutine parameterSL
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function minmod(x)
-      implicit none 
-!     ARGUMENT(S)
-      double precision,dimension(:),intent(in)              :: x
-!     VARIABLE(S)
-      double precision,dimension(3)                         :: y
-      integer                                               :: i
-      
-      do i = 1 ,3
-        if(x(i)<0.0d0)    y(i) = -1.0d0
-        if(x(i)==0.0d0)   y(i) = 0.0d0
-        if(x(i)>0.0d0)    y(i) = 1.0d0 
-      enddo
-
-      if(y(1)==y(2) .and. y(1)==y(3))then
-        minmod = minval(abs(x))
-      else
-        minmod = 0.0d0
-      endif
-      return
-      end function minmod
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      double precision function computeSol(coor,t,flag)
-      implicit none
-
-!     ARGUMENT(S)
-      double precision,dimension(:), intent(in)           :: coor
-      double precision, intent(in)                        :: t
-      integer, intent(in)                                 :: flag
-
-!     FLAG = 0 -> solution, = 1 -> dx, = 2 -> dy, = 3 -> dz 
-!     COMPUTE THE SOLUTION
-      if(flag==0)then
-        if(coor(2)<coor(1))then
-          computeSol = 0.0d0 !0.5d0
-        elseif(coor(2)>=coor(1))then
-          computeSol = 1.0d0
-        endif
-!         computeSol = EXP(coor(1)-coor(2))!-2.0d0*coor(3))
-      elseif(flag==1)then
-        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      elseif(flag==2)then
-        computeSol = 1.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      elseif(flag==3)then
-        computeSol = -2.0d0*EXP(coor(1)+coor(2)-2.0d0*coor(3))
-      endif
-
-      return
-      end function computeSol
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -539,27 +312,8 @@
       double precision, dimension(3)            :: x
       double precision                          :: NIS
 
-! VARIABLE(S)
-      double precision                          :: R
-      
 ! CORPS DE LA FONCTION      
-      R   = x(1)*x(1) + x(2)*x(2) 
-      select case(var)
-      case('H1')
-         NIS = -x(2)*0.0d1/R
-         
-      case('H2')
-         NIS = x(1)*0.0d1/R
-         
-      case('H3')
-         NIS = 1.0d-6
-         
-      case('L')
-         NIS = 1.0d0
-         
-      case default
-         NIS = 0.0d0
-      end select
+      NIS = 0.0d0
 
       return
       end subroutine NodalInitialSolution
@@ -572,38 +326,63 @@
       character(len=*)                          :: var
       double precision, dimension(3)            :: x
       double precision, dimension(3)            :: VIS
-
-! VARIABLE(S)
-      double precision                          :: R
       
-! CORPS DE LA FONCTION
+! CORPS DE LA FONCTION      
+      VIS = 0.0d0
       
-      select case(var)
-      case('H')
-         R   = x(1)*x(1) + x(2)*x(2)  
-         VIS = (/-x(2),x(1),0.0d0/)*0.1d0/R
-!         VIS = (/1.0d0,1.0d0,1.0d0/)*1.0d-6
-      case default
-         VIS = 0.0d0
-      end select
       return
-      end subroutine VectInitialSolution        
+      end subroutine VectInitialSolution      
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine PhysicalQuantity(name, material, PQType, PQParam)
+      subroutine PhysicalQuantity(name, tag, PQType, PQParam)
       implicit none 
 ! ARGUMENT
       character(len=*)                          :: name
-      integer                                   :: material
+      integer                                   :: tag
       character(len=*)                          :: PQType
       double precision, dimension(:)            :: PQParam
       
 ! VARIABLES
 
+! MU
+
+
+! RHO
+! CHOIX : 
+! CONSTANT
+! PQPARAM(1) = RHO
+! 
+! POWERLAW
+! PQPARAM(1) = E0
+! PQPARAM(2) = Jc
+! PQPARAM(3) = r ENTRE 1 ET 100
+
+! EPS
+
 ! CORPS DE LA FONCTION 
       PQParam = 1.0d0
       PQType  = 'CONSTANT'
+      
+      select case(trim(name))
+      case('MU')
+         PQParam = 4.0D-7*CST_PI
+         PQType  = 'CONSTANT'
+         
+      case('RHO')
+         if(tag==1 .or. tag==2 .or. tag==3 .or. tag==4)then
+            PQType     = 'CONSTANT'
+            PQParam(1) = 1.0d-4
+            
+         elseif(tag==5 .or. tag==6 .or. tag==7 .or. tag==8)then
+            PQType     = 'POWERLAW'
+            PQParam(1:3) = (/1.0d-4,1.0d0/(CST_PI*1.0d-4),10.0d0/)
+         endif
+      
+      case('EPS')
+         PQType     = 'CONSTANT'
+         PQParam(1) = 1.0d0       
+      end select
       
       return
       end subroutine PhysicalQuantity
