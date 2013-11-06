@@ -24,7 +24,11 @@ ifeq ($(PDS),1)
 			-L../../BLAS/BLAS/ -lblas \
 			-L../../lapack/ -llapack -lgfortran -fopenmp -lpthread -lm 
 	else
-		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		ifeq ($(OS),Darwin)
+			LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		else
+			LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		endif
 	endif 
 else
 		LDFLAGS += -L../../BLAS/BLAS/ -lblas \

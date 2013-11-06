@@ -4375,11 +4375,11 @@
 
 ! NOMBRE DE NOEUDS ASSEMBLE INTERIEUREMENT (DG)
       elNbVertDNode = getElVarNbVertDNode(MD%ED, '', err)
-      elNbVertDNode = elNbVert*elNbVertDNode !!!
+!       elNbVertDNode = elNbVert*elNbVertDNode !!!
       elNbEdgeDNode = getElVarNbEdgeDNode(MD%ED, '', err)
-      elNbEdgeDNode = elNbEdgeDNode*elNbEdge!!!
+!       elNbEdgeDNode = elNbEdgeDNode*elNbEdge!!!
       elNbFaceDNode = getElVarNbFaceDNode(MD%ED, '', err)
-      elNbFaceDNode = elNbFaceDNode*elNbFace!!! A VOIR
+!       elNbFaceDNode = elNbFaceDNode*elNbFace!!! A VOIR
       elNbIntDNode  = getElVarNbIntDNode(MD%ED, '', err)
 
 ! ON FIXE LE NOMBRE DE NOEUDS SUR LES ARRETES,SUR LES FACES ET INTERNES.
@@ -4399,9 +4399,9 @@
 
 ! ON FIXE LE NOMBRE DE NOEUDS SUR LES ARRETES,SUR LES FACES ET INTERNES
 ! QUI SONT ASSEMBLES DE FACON DISCONTINUE (DG)
-      MD%nbGeoDNode = elNbVertDNode*MD%nbElement
-      MD%nbEdgeDNode= elNbEdgeDNode*MD%nbElement
-      MD%nbFaceDNode= elNbFaceDNode*MD%nbElement
+      MD%nbGeoDNode = elNbVertDNode*elNbVert*MD%nbElement
+      MD%nbEdgeDNode= elNbEdgeDNode*elNbEdge*MD%nbElement
+      MD%nbFaceDNode= elNbFaceDNode*elNbFace*MD%nbElement
       MD%nbIntDNode = elNbIntDNode*MD%nbElement
 
       MD%nbNode     = MD%nbGeoNode   + MD%nbEdgeNode 
