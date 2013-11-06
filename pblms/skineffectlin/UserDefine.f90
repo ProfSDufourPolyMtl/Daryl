@@ -282,13 +282,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(FlNum, x, U, face, noeud, t)
+      subroutine DGBoundaryCdn(FlNum, x, U, noeud, t)
       implicit none 
 ! ARGUMENT(S)
       double precision, dimension(:,:,:),intent(inout)       :: FlNum
       double precision, dimension(:),intent(in)              :: x
       double precision, dimension(:),intent(in)              :: U
-      integer,intent(in)                                     :: face
       integer,intent(in)                                     :: noeud
       double precision,intent(in)                            :: t
 
