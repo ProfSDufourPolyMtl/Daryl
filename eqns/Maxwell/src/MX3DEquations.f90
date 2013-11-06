@@ -1893,7 +1893,8 @@ CONTRAITES DE FluxS
       write(IOS_SOL, '(E23.16)')  MXE%ACLOSS
       
       close(IOS_SOL)
-      
+
+! ECRITURE DE LA PERTE AC
       open
      &   (
      &   unit=IOS_ACL,file=trim(IOS_ACLFILE),action='write',

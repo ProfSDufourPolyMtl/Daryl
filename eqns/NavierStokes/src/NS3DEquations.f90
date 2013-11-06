@@ -4724,6 +4724,23 @@
 
       close(IOS_SOL)
       
+! ECRITURE DE LA MASSE ET DU VOLUME 
+      open
+     &   (
+     &   unit=IOS_MASS,file=trim(IOS_MASSFILE),action='write',
+     &   position='append'
+     &   )
+      write(IOS_MASS, '(E23.16,1x,E23.16)') time, NSE%mass
+      close(IOS_MASS)
+      
+      open
+     &   (
+     &   unit=IOS_VOL,file=trim(IOS_VOLFILE),action='write',
+     &   position='append'
+     &   )
+      write(IOS_VOL, '(E23.16,1x,3E23.16)') time, NSE%vols
+      close(IOS_VOL)
+      
       call delNI(PsiNI,err)
 
       err = OK()

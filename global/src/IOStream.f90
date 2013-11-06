@@ -27,6 +27,7 @@
       integer, parameter                  :: IOS_SOL           = 23  
       integer, parameter                  :: IOS_ACL           = 24
       integer, parameter                  :: IOS_MASS          = 25
+      integer, parameter                  :: IOS_VOL           = 26
 
 ! NOMS DES FICHIERS D'ENTREE-SORTIE
       character(len=16), parameter :: IOS_DATAFILE  ='Daryl.data'
@@ -41,5 +42,6 @@
      &                                './quad/Quadrature3D.dat'
       character(len=16), parameter :: IOS_ACLFILE   ='./sol/acloss.m'
       character(len=16), parameter :: IOS_MASSFILE  ='./sol/mass.m'
+      character(len=16), parameter :: IOS_VOLFILE   ='./sol/vols.m'
 
       end module IOStreamMod
