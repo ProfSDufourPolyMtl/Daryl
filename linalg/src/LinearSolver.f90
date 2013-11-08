@@ -1,13 +1,15 @@
-#define PDS_
-#define PDS_MKL_
-! #define PDS_PRJ_
+#include "../../rules.inc"
       module LinearSolverMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
       use BlasAddonsMod
+#ifdef HSL_
       use HSL_ZD11_double, Only : ZD11_type
+#endif
       use KrylovMethodMod
+#ifdef PROJ_KRYLOV_
       use ProjectedKrylovMethodMod
+#endif      
       use MatrixMod
 
       implicit none 
@@ -44,7 +46,7 @@
       integer, intent(out)                            :: err
 
 ! LANCEMENT DU SOLVEUR LINEAIRE
-
+#ifdef PROJ_KRYLOV_
 ! METHODES ITERATIVES PROJETEES
       if(pkrylov) then
          call PKrylovSolve
@@ -55,6 +57,9 @@
 
 ! METHODES ITERATIVES STANDARDS
       elseif(krylov) then
+#else
+      if(krylov)then
+#endif
          call KrylovSolve
      &   (
      &   A, x, b, aTol, maxTol, LPrecond, LPType, RPrecond, RPType,
@@ -100,7 +105,7 @@
 
 ! HERE WE GO!
       select case(trim(solver))
-#ifdef PDS_
+#ifdef PARDISO_
       case('PDS')
 ! CONVERTION LA MATRICE AU BON FORMAT (**CONVERTION DESTRUCTIVE**)
          if(.not. isMatStorage(A,'CRS'))then
@@ -293,7 +298,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-#ifdef PDS_MKL_
+#ifdef PARDISO_MKL_
       subroutine PardisoSolve
      &  (
      &   ARowDim, AVal, ARowPtr, AColInd, x, b, err
@@ -369,7 +374,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-#ifdef PDS_PRJ_
+#ifdef PARDISO_PRJ_
       subroutine PardisoSolve
      &  (
      &   ARowDim, AVal, ARowPtr, AColInd, x, b, err
@@ -629,6 +634,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef PROJ_KRYLOV_
       subroutine PKrylovSolve
      & (
      & A, PI, x, b, aTol, maxTol, LPRECOND, LPtype, RPRECOND, RPType, 
@@ -738,6 +744,7 @@
       err = OK()
       return 
       end subroutine PKrylovSolve    
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!

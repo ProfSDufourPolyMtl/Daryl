@@ -1,5 +1,5 @@
 F90	= gfortran
-FFLAGS	= -O2 -cpp -m64 -ffixed-form
+FFLAGS	= -cpp -O2 -m64 -ffixed-form
 
 CC	= gcc
 CFLAGS	= -O2 -m64

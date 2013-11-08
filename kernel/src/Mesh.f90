@@ -4838,6 +4838,7 @@
       
 ! VARIABLES
       integer                                   :: i
+      integer                                   :: j
       integer                                   :: e
       integer                                   :: n
       integer                                   :: nbElNode
@@ -4940,18 +4941,19 @@
  
       
 ! LES VARIABLES OPTIONELLES
+      idum = MD%nbDOF
       do i = 1, MD%nbOpt
          write(IOS_VAR,'(a)') trim(MD%OptName(i))
          write(IOS_VAR,'(a)') 'P1OPT'
          write(IOS_VAR,'(i0)') 4
          write(IOS_VAR,'(i0,1x,i0,1x,i0,1x,i0)') 1, 2, 3, 4 
          write(IOS_VAR,'(i0)') 4*MD%nbElement
-! TABLE DE NUMEROTATION  
+! TABLE DE NUMEROTATION           
          do e = 1,MD%nbElement
-            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+1
-            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+2
-            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+3
-            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+4
+            do j = 1, 4
+               idum = idum + 1
+               write(IOS_VAR,'(i0)') idum
+            enddo
          enddo           
       enddo
       close(IOS_VAR)
