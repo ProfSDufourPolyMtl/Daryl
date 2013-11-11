@@ -19,6 +19,7 @@
 import sys
 import urwid
 import urwid.raw_display
+import rules
 
 Blank = urwid.Divider()
 BlankTitle = urwid.Text( [('important',"")])
@@ -667,11 +668,18 @@ class DarylDisplay:
 		PGMRES = self.create_radio_button(SOLVER, 'PGMRES', self.solver.upper()=='PGMRES', self.set_solver_event)
 		self.solver_buttons.append( PGMRES )
 		
-		
-		pile1 = urwid.Pile([direct, PDS, UMF], focus_item=1)
+		if(rules.PARDISO_MKL == 1 or rules.PARDISO_PRJ ==1):
+			pile1 = urwid.Pile([direct, PDS, UMF], focus_item=1)
+		else:
+			pile1 = urwid.Pile([direct, UMF], focus_item=1)
+			
 		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
 		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
-		solver = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+		if(rules.PROJ_KRYLOV == 1 and rules.HSL == 1):
+			solver = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+		else:
+			solver = urwid.Columns([pile1, pile2, Blank],0, focus_column=0)
+			
 		
 		return solver
 	

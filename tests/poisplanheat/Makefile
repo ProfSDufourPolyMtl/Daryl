@@ -75,7 +75,7 @@ maxwell: UserDefine.o Daryl.o
 	 @echo "INSTALLATION"	
 	 mkdir -p $(DESTBIN) $(DESTQUAD) sol
 	 cp $(PROGRAM) $(DESTBIN)
-	 cp ../../main/Daryl.py ../../eqns/Maxwell/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
+	 cp ../../main/Daryl.py ../../main/rules.py ../../eqns/Maxwell/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
 	 cp ../../kernel/data/*.dat $(DESTQUAD)
 endif
 	
@@ -88,7 +88,7 @@ stokes: UserDefine.o Daryl.o
 	@echo "INSTALLATION"	
 	mkdir -p $(DESTBIN) $(DESTQUAD) sol
 	cp $(PROGRAM) $(DESTBIN)
-	cp ../../main/Daryl.py ../../eqns/NavierStokes/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
+	cp ../../main/Daryl.py ../../main/rules.py ../../eqns/NavierStokes/src/DarylUI.py ../../postproc/bin/sol2vtk ../../postproc/bin/sol2vu $(DESTBIN)
 	cp ../../kernel/data/*.dat $(DESTQUAD)
 endif 
 

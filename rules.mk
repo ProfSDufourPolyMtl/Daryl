@@ -32,7 +32,7 @@ MAXWELL = 1
 
 # Jeu de compilateurs
 COMPILOS = GNU
-COMPILOS = INTEL
+#COMPILOS = INTEL
 
 ## NOTE :
 # Si vous avez une version restreinte du code ces options doivent demeurer inchangees. 

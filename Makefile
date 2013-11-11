@@ -10,30 +10,53 @@ rules:
 # On genere le fichier de regles de compilation.
 	@rm -f rules.inc
 	@touch rules.inc
+	@rm -f rules.py
+	@touch rules.py
 ifeq ($(PARDISO_MKL),1)
 	@echo "#define PARDISO_"        > rules.inc
 	@echo "#define PARDISO_MKL_"   >> rules.inc
+	@echo "PARDISO_MKL = 1"        >> rules.py
+else
+	@echo "PARDISO_MKL = 0"        >> rules.py
 endif 
 
 ifeq ($(PARDISO_PRJ),1)
 	@echo "#define PARDISO_"        > rules.inc
 	@echo "#define PARDISO_PRJ_"   >> rules.inc
-endif 
+	@echo "PARDISO_PRJ = 1"        >> rules.py
+else
+	@echo "PARDISO_PRJ = 0"        >> rules.py
+endif  
 
 ifeq ($(HSL),1)
 	@echo "#define HSL_"           >> rules.inc
+	@echo "HSL = 1"                >> rules.py
   ifeq ($(PROJ_KRYLOV),1)
 	@echo "#define PROJ_KRYLOV_"   >> rules.inc
+	@echo "PROJ_KRYLOV = 1"        >> rules.py
+  else
+	@echo "PROJ_KRYLOV = 0"        >> rules.py
   endif
+else
+	@echo "HSL = 0"                >> rules.py
+	@echo "PROJ_KRYLOV = 0"        >> rules.py
 endif
 
 ifeq ($(NAVIER_STOKES),1)
 	@echo "#define NAVIER_STOKES_" >> rules.inc
+	@echo "NAVIER_STOKES = 1"      >> rules.py
+else
+	@echo "NAVIER_STOKES = 0"      >> rules.py
 endif
 
 ifeq ($(MAXWELL),1)
 	@echo "#define MAXWELL_"       >> rules.inc
+	@echo "MAXWELL = 1"            >> rules.py
+else
+	@echo "MAXWELL = 0"            >> rules.py
 endif
+	@cp rules.py main/
+	@cp rules.py tests/
 
 deps: 
 ifeq ($(MPI),1)

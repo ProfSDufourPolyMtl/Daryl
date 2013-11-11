@@ -3,6 +3,7 @@
 import os
 import sys
 import time
+import rules
 from math import sqrt, pow, fabs
 
 # Compilation 
@@ -59,9 +60,22 @@ def CompareProblemSolution(problem, res):
 # Programme principal
 def DarylTestMain():
 	#os.remove('compare.res')
+	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat']
+	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      ]
 	
-	problem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'ampere' , 'ampereflux']
-	equation = ['stokes'  , 'stokes'      , 'stokes'      , 'maxwell', 'maxwell'] 
+	MXProblem  = ['ampere' , 'ampereflux']
+	MXEquation = ['maxwell', 'maxwell'   ]
+	
+	problem  = []
+	equation = []
+	
+	if(rules.NAVIER_STOKES == 1):
+		problem  = problem  + NSProblem
+		equation = equation + NSEquation
+		
+	if(rules.MAXWELL == 1):
+		problem  = problem  + MXProblem
+		equation = equation + MXEquation
 	
 	res = open('compare.res','w')
 	
