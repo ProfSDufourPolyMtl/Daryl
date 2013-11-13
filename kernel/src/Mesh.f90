@@ -4950,10 +4950,10 @@
          write(IOS_VAR,'(i0)') 4*MD%nbElement
 ! TABLE DE NUMEROTATION           
          do e = 1,MD%nbElement
-            do j = 1, 4
-               idum = idum + 1
-               write(IOS_VAR,'(i0)') idum
-            enddo
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+1
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+2
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+3
+            write(IOS_VAR,'(i0)') MD%nbDOF+(e-1)*MD%nbOpt*4+(i-1)*4+4
          enddo           
       enddo
       close(IOS_VAR)
