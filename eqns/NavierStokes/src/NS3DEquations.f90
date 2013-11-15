@@ -4238,10 +4238,10 @@
             
 ! PROJECTION            
                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
-               ProjVar(1) = Coeff(1) 
-     &                    - Coeff(2)*0.25d0 
-     &                    - Coeff(3)*0.25d0 
-     &                    - Coeff(4)*0.25d0
+!                ProjVar(1) = Coeff(1) 
+!      &                    - Coeff(2)*0.25d0 
+!      &                    - Coeff(3)*0.25d0 
+!      &                    - Coeff(4)*0.25d0
      
 ! ECRITURE            
                do i = 1,4

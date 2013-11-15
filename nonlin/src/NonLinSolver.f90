@@ -1,3 +1,4 @@
+#include "../../rules.inc"
       module NonLinSolverMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
       use ErrorMod
@@ -13,12 +14,16 @@
       use TransformMod
       use UserDefineMod
       use ServiceFunctionMod
+#ifdef MAXWELL_
       use MX3DEquationsMod
       use MX3DPhysicsMod
       use MX3DDataIOMod
+#endif
+#ifdef NAVIER_STOKES_
       use NS3DEquationsMod
       use NS3DPhysicsMod
       use NS3DDataIOMod
+#endif
       
 
       implicit none 
@@ -50,13 +55,15 @@
       type(TimeSchemeData), pointer             :: TSD         => NULL()   
  
 ! EQUATION DE NAVIER-STOKES
+#ifdef NAVIER_STOKES_
       type(NSEData), pointer                    :: NSE         => NULL()
       type(NSPhysicsData), pointer              :: NSPD        => NULL()
-      
+#endif      
 ! EQUATIONS DE MAXWELL
+#ifdef MAXWELL_
       type(MXEData), pointer                    :: MXE         => NULL()
       type(MXPhysicsData), pointer              :: MXPD        => NULL()
-      
+#endif      
 ! REDEMARRAGE 
       logical                                   :: RESTART      =.false.
 
@@ -197,8 +204,9 @@
       character(len=8)                          :: cdum
       integer                                   :: i
       double precision                          :: ti, tf
-      
-! VARIABLES NAVIER-STOKES            
+
+! VARIABLES NAVIER-STOKES   
+#ifdef NAVIER_STOKES_
       integer                                   :: NSLEVEL
       double precision                          :: NSeps
       double precision                          :: NSFDIFFTOL
@@ -240,19 +248,21 @@
       logical                                   :: isNSTrSL
       character(len=8)                          :: NSTrSLType
       logical                                   :: NSviscoelastic 
-      character(len=16)				:: NSvisModel
-      character(len=16)				:: NSvisForm
+      character(len=16)                         :: NSvisModel
+      character(len=16)                         :: NSvisForm
       logical                                   :: isNSVisSL
       character(len=8)                          :: NSVisSLType 
       integer                                   :: nbUnknowni  
       integer                                   :: nbDOFi
+#endif
       
 ! VARIABLES MAXWELL  
+#ifdef MAXWELL_
       logical                                   :: MXmixed
       logical                                   :: MXregularized
       double precision                          :: MXeps
       logical, dimension(12)                    :: MXOptVar 
-      
+#endif      
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
       character(len=CST_BUFFLEN)                :: message = ''
@@ -292,6 +302,7 @@
       
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
       select case(trim(NLS%equation))     
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSReadDataFile
      &   (
@@ -432,7 +443,8 @@
      &   dtRtol, dtAtol, NLS%nbUnknown, err
      &   )          
          if(err /= 0) stop  
-     
+#endif  
+#ifdef MAXWELL_
       case('MXE')    
 
         call MXReadDataFile
@@ -561,7 +573,7 @@
      &   dtRtol, dtAtol, NLS%nbUnknown, err
      &   )          
          if(err /= 0) stop             
-         
+#endif         
       end select
      
 ! COPIE DES DONNES 
@@ -640,6 +652,7 @@
      &   '|    - Ecriture du fichier Daryl.log                        |'    
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSWriteDataLog
      &   (
@@ -656,6 +669,8 @@
      &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol,  
      &   maxTimeStep, NSOptVar, err
      &   )
+#endif
+#ifdef MAXWELL_
       case('MXE')
          call MXWriteDataLog
      &   (
@@ -666,7 +681,7 @@
      &   TimeScheme, order, adapt, WithRestart, dt, ratio0, dtRtol, 
      &   dtAtol, maxTimeStep, MXOptVar, err
      &   )
-
+#endif
       end select
      
       write(IOS_STDOUT,'(a)') 
@@ -707,14 +722,16 @@
       
 ! APPEL DES DESTRUCTEURS DES MODULES
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSEFinalize(NLS%NSE,err)
          call NSPhysicsFinalize(NLS%NSPD,err)
-         
+#endif       
+#ifdef MAXWELL_
       case('MXE')
          call MXEFinalize(NLS%MXE,err)
          call MXPhysicsFinalize(NLS%MXPD,err)
-               
+#endif               
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, from)
@@ -729,10 +746,14 @@
 ! DESALLOCATION LOCALE
       if(associated(NLS%QD))        deallocate(NLS%QD)
       if(associated(NLS%TSD))       deallocate(NLS%TSD)
+#ifdef MAXWELL_
       if(associated(NLS%MXE))       deallocate(NLS%MXE)
       if(associated(NLS%MXPD))      deallocate(NLS%MXPD)
+#endif
+#ifdef NAVIER_STOKES_      
       if(associated(NLS%NSE))       deallocate(NLS%NSE)
       if(associated(NLS%NSPD))      deallocate(NLS%NSPD)
+#endif
       if(associated(NLS%MD))        deallocate(NLS%MD)
       if(associated(NLS%ED))        deallocate(NLS%ED)
       if(associated(NLS%dSOLdt))    deallocate(NLS%dSOLdt)
@@ -743,10 +764,14 @@
       
       nullify(NLS%QD)
       nullify(NLS%TSD)
+#ifdef NAVIER_STOKES_
       nullify(NLS%NSE)
       nullify(NLS%NSPD)
+#endif
+#ifdef MAXWELL_
       nullify(NLS%MXE)
       nullify(NLS%MXPD)
+#endif
       nullify(NLS%MD)
       nullify(NLS%ED)
       nullify(NLS%dSOLdt)
@@ -796,6 +821,7 @@
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSEAssembly
      &   (
@@ -804,7 +830,8 @@
      &   NLS%PMat, NLS%dSOL, NLS%RHS, NLS%DGResNRMP, NLS%DGdSNRMP, 
      &   NLS%DGdSNRMINF, err
      &   )      
-     
+#endif    
+#ifdef MAXWELL_
       case('MXE')
          call MXEAssembly
      &   (
@@ -812,6 +839,7 @@
      &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
      &   NLS%PMat, NLS%dSOL, NLS%RHS, err
      &   )
+#endif
       case default
          err = INVALID_ARG_ERR()
          message = 'Option d''assemblage inexistante'
@@ -1520,6 +1548,7 @@
 ! AIGUILLAGE 
       dt = getTimeStep(NLS%TSD,err)
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSESolutionInitialize
      &   (
@@ -1531,7 +1560,8 @@
             call setTimeStep(NLS%TSD, dt, err)
          endif 
          if(err /= 0) return
-         
+#endif   
+#ifdef MAXWELL_
       case('MXE')
          call MXESolutionInitialize
      &   (
@@ -1543,7 +1573,7 @@
             call setTimeStep(NLS%TSD, dt, err)
          endif 
          if(err /= 0) return
-         
+#endif         
       case default
          err = INVALID_ARG_ERR()
          message = 'Option de solution initiale inexistante'
@@ -1580,14 +1610,16 @@
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
        case('NSE')
          call NSESolutionUpdate(NLS%NSE, NLS%SOL(1)%DP, err)
          if(err /= 0) return
-      
+#endif   
+#ifdef MAXWELL_
       case('MXE')
          call MXESolutionUpdate(NLS%MXE, NLS%SOL(1)%DP, err)
          if(err /= 0) return
-         
+#endif        
       case default
          err = INVALID_ARG_ERR()
          message = 'Option de solution initiale inexistante'
@@ -1618,20 +1650,22 @@
          
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSETimeStepInitialize
      &   (
      &   NLS%NSE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
      &   )
          if(err /= 0) return
-         
+#endif    
+#ifdef MAXWELL_
       case('MXE')
          call MXETimeStepInitialize
      &   (
      &   NLS%MXE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
      &   )
          if(err /= 0) return
-         
+#endif         
       case default
          err = INVALID_ARG_ERR()
          message = 'Option de mise a jours inexistante'
@@ -1680,6 +1714,7 @@
           
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSETimeStepUpdate
      &   (
@@ -1710,7 +1745,8 @@
             endif        
          endif 
          if(err /= 0) return
-         
+#endif  
+#ifdef MAXWELL_
       case('MXE')
          call MXETimeStepUpdate
      &   (
@@ -1741,7 +1777,7 @@
             endif        
          endif 
          if(err /= 0) return
-         
+#endif         
       case default
          err = INVALID_ARG_ERR()
          message = 'Option de mise a jours inexistante'
@@ -1772,6 +1808,7 @@
 
 ! AIGUILLAGE 
       select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
       case('NSE')
          call NSEWriteSolution
      &   (
@@ -1779,7 +1816,8 @@
      &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
      &   )
          if(err /= 0) return
-         
+#endif   
+#ifdef MAXWELL_
       case('MXE')
          call MXEWriteSolution
      &   (
@@ -1787,7 +1825,7 @@
      &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
      &   )
          if(err /= 0) return
-         
+#endif         
       case default
          err = INVALID_ARG_ERR()
          message = 'Option de mise a jours inexistante'
@@ -1801,6 +1839,5 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-
       end module NonLinSolverMod   
      

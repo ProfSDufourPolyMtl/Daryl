@@ -1,3 +1,4 @@
+#include "../../rules.inc"
 !======================================================================!
 !  Matrix version 2.1                                                  !
 !                                                                      !
@@ -9,8 +10,9 @@
       use ErrorMod
       use IOStreamMod
       use ConstantMod
+#ifdef HSL_
       use HSL_ZD11_double, Only : ZD11_type
-
+#endif
       implicit none
 !----------------------------------------------------------------------!
 !                 VARIABLES, CONSTANTES ET STRUCTURES                  !
@@ -64,7 +66,9 @@
 ! LES MATRICES DYNAMIQUES
          type(prtTbl), dimension(:), pointer     :: dynMat     => NULL()
 ! LES MATRICES COMPATIBLES AVEC LES LIB HSL
+#ifdef HSL_
          type(ZD11_type), pointer                :: ZD11Mat    => NULL()
+#endif
       end type Matrix
 
 !======================================================================!
@@ -76,8 +80,9 @@
       private                                    :: ccsMulVct
       private                                    :: DCCSMULVCT
       private                                    :: DCRSMULVCT
+#ifdef HSL_
       private                                    :: ZD11MulVct
-
+#endif
       contains
 !----------------------------------------------------------------------!
 !                          IMPLEMENTATION                              !
@@ -202,7 +207,7 @@
             err = MEMORY_ERR() ! Memoire insuffisante
             call WriteErrMessage(err, 'newMat')
          endif
-
+#ifdef HSL_
       case('ZD11')
 ! ALLOCATION DE MEMOIRE 
          allocate(M%ZD11Mat, stat=err)
@@ -229,7 +234,7 @@
             err = MEMORY_ERR() ! Memoire insuffisante
             call WriteErrMessage(err, 'newMat')
          endif
-
+#endif
       case default
          err = INVALID_ARG_ERR() ! Format indetermine
          call WriteErrMessage(err, 'newMat')
@@ -278,10 +283,10 @@
 
       case('DCRS')
          call addDCRSMat(M, rowInd, colInd, Val, err)
-
+#ifdef HSL_
       case('ZD11')
          call addZD11Mat(M, rowInd, colInd, Val, err)
-
+#endif
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'addMat')
@@ -433,6 +438,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine addZD11Mat( M, rowInd, colInd, Val, err)
       implicit none
 ! ARGUMENTS
@@ -500,6 +506,7 @@
 
       return
       end subroutine addZD11Mat
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -841,10 +848,10 @@
 
       case('DCRS')
          call setDCRSMat(M, rowInd, colInd, Val, err)
-
+#ifdef HSL_
       case('ZD11')
          call setZD11Mat(M, rowInd, colInd, Val, err)
-
+#endif
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'setMat')
@@ -995,6 +1002,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine setZD11Mat( M, rowInd, colInd, Val, err)
       implicit none
 ! ARGUMENTS
@@ -1062,6 +1070,7 @@
 
       return
       end subroutine setZD11Mat
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1432,6 +1441,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine GetZD11Mat(M, ZD11ptr, err)
       implicit none 
 ! ARGUMENT(S)
@@ -1452,6 +1462,7 @@
 
       return
       end subroutine GetZD11Mat
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1587,6 +1598,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine DCRS2ZD11 (M, err)
       implicit none
 ! ARGUMENTS
@@ -1662,6 +1674,7 @@
 
       return
       end subroutine DCRS2ZD11
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1684,10 +1697,10 @@
       case('DCRS')
          if(trim(storage) == 'CRS')then
             call DCRS2CRS(M, err)
-
+#ifdef HSL_
          elseif(trim(storage) == 'ZD11')then
             call DCRS2ZD11(M, err)
-
+#endif
          else
             err = DOMAIN_ERR()
          endif
@@ -1750,10 +1763,10 @@
 
       case ('CRS')
          call DZEROS(M%nnz, M%Val)
-
+#ifdef HSL_
       case ('ZD11')
          call DZEROS(M%nnz, M%ZD11Mat%val)
-
+#endif
       case default
          call WriteErrMessage(INVALID_ARG_ERR(), 'zerosMat')
       end select
@@ -1876,10 +1889,10 @@
 
       case('DCRS')
          call DCRSMulVct(M, v, w, err)
-
+#ifdef HSL_
       case('ZD11')
          call ZD11MulVct(M, v, w, err)
-
+#endif
       case default
          err = INVALID_ARG_ERR()
          call WriteErrMessage(INVALID_ARG_ERR(), 'matMulVct')
@@ -1890,6 +1903,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine ZD11MulVct(M, v, w, err)
       implicit none
 ! ARGUMENTS
@@ -1927,6 +1941,7 @@
       err = OK()
       return
       end subroutine ZD11MulVct
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2704,7 +2719,7 @@
          nullify(M%dynMat)
       endif 
 
-
+#ifdef HSL_
       if(associated(M%ZD11Mat))then
          if(allocated(M%ZD11Mat%val))then
             deallocate(M%ZD11Mat%val)
@@ -2728,7 +2743,7 @@
          deallocate(M%ZD11Mat)
          nullify(M%ZD11Mat)
       endif
-
+#endif
 
 ! INITIALISATION
       M%storage = '        '
@@ -2756,12 +2771,13 @@
 
 ! APPLICATION DU SHIFT SELON LE FORMAT SI GERE OU EXISTANT
       select case(trim(M%storage))
+#ifdef HSL_
       case ('ZD11')
          do i=1, M%ZD11Mat%ne
             M%ZD11Mat%row(i) = M%ZD11Mat%row(i) + shift
             M%ZD11Mat%col(i) = M%ZD11Mat%col(i) + shift
          enddo
-
+#endif
       case ('CCS')
          do i=1, M%nnz
             M%rowInd(i) = M%rowInd(i) + shift
@@ -2870,7 +2886,7 @@
          do i = 1, M%nnz
             write(MOUTPUT,'(E23.16)') M%Val(i)
          enddo
-
+#ifdef HSL_
       case('ZD11')
 ! TABLE SUPPLEMENTAIRE (POINTEURS SUR LES LIGNES)
          write(MOUTPUT,'(i0)') M%rowDim + 1
@@ -2892,6 +2908,7 @@
          do i = 1, M%nnz
             write(MOUTPUT,'(E23.16)') M%ZD11Mat%Val(i)
          enddo
+#endif
       end select
 
       close(MOUTPUT)
@@ -2976,7 +2993,7 @@
          do i = 1, iTmp
             read(MINPUT,*) M%Val(i)
          enddo
-
+#ifdef HSL_
       case('ZD11')
 ! TABLE SUPPLEMENTAIRE (POINTEURS SUR LES LIGNES)
          read(MINPUT,*) iTmp
@@ -2998,6 +3015,7 @@
          do i = 1, iTmp
             read(MINPUT,*) M%ZD11Mat%Val(i)
          enddo
+#endif
       end select
 
       close(MINPUT)
