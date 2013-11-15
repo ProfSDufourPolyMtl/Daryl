@@ -4,7 +4,7 @@
 |___________________________________________________________|
 |                                                           |
 | Probleme                     :  STOKES                    |
-| Type d'element               :  P1B-P1-P                  |
+| Type d'element               :  H2-P1-P1                  |
 |                                                           |
 | LES EQUATIONS                                             |
 | -------------                                             |
@@ -110,8 +110,8 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  15                        |
-| Iterations de Newton         :  10                        |
+| Iterations de Picard         :  5                         |
+| Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |
 |                                                           |
@@ -130,9 +130,9 @@
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
 | Nombre d'elements            :  40000                     |
-| Nombre de noeuds total       :  209261                    |
-| Nombre de degres de liberte  :  317044                    |
-| Nombre d'inconnues           :  151700                    |
+| Nombre de noeuds total       :  220921                    |
+| Nombre de degres de liberte  :  352024                    |
+| Nombre d'inconnues           :  170940                    |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
 | Nombre d'inconnues F         :  0                         |

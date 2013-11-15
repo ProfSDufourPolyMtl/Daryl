@@ -19,8 +19,8 @@ def SolveProblem(problem):
 
 # Programme principal
 def DarylTestMain():
-	problem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'ampere' , 'ampereflux']
-	equation = ['stokes'  , 'stokes'      , 'stokes'      , 'maxwell', 'maxwell'] 
+	problem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'pois2fluidsDGP1', 'pois2fluidsDGP2' , 'ampere'  ,'ampereflux' ]
+	equation = ['stokes'  , 'stokes'      , 'stokes'      , 'stokes'         , 'stokes'          , 'maxwell' , 'maxwell'] 
 	
 	for i in range(len(problem)):
 		CompileProblem(problem[i], equation[i])

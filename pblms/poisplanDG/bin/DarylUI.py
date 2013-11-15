@@ -563,7 +563,7 @@ class DarylDisplay:
 	def initDataFile(self):
 		self.dataFilename   = ''
 		self.equations      = 'NSE'
-		self.elType         = 'P1BP1'
+		self.elType         = 'P1B-P1-P1'
 		self.problem        = 'STOKES'
 		self.thermic        = '.false.'
 		self.unsteady       = '.false.'
@@ -1547,8 +1547,8 @@ class DarylDisplay:
 		
 		
 		pile1 = urwid.Pile([direct, PDS, UMF], focus_item=1)
-		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, LSQR, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
-		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PLSQR, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
+		pile2 = urwid.Pile([krylov, CG, MINRES, SYMMLQ, CGS, BICG, BICGSTAB, BICGSTAB2, QMR, TFQMR, GMRES, GCR], focus_item=1)
+		pile3 = urwid.Pile([projeted, PCG, PMINRES, PSYMMLQ, PCGS, PBICG, PBICGSTAB, PBICGSTAB2, PQMR, PTFQMR, PGMRES, PGCR], focus_item=1)                      
 		solver = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
 		
 		return solver

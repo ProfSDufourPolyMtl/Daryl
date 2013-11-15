@@ -1,5 +1,5 @@
 NSE
-P1B-P1-P1
+H2-P1-P1
 STOKES
 .false.
 .false.
@@ -73,8 +73,8 @@ ILUO
 1.0d-7
 1.0d-6
 1.0d-1
-15
-10
+5
+0
 1.0d-5
 1.0d-6
 1.0d-6
@@ -101,7 +101,7 @@ BDF
 .FALSE.
 .FALSE.
 .true.
-.false.
+.true.
 SL1
 .false.
 MAXWELL

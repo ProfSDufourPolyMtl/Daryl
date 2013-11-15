@@ -1239,7 +1239,7 @@
          ED%elCoord(3,14) = 1.0d0
          ED%elCoord(1:3,15:20) = ED%elCoord(1:3,5:10)
       endif
-
+   
       err = OK()
       return
       end subroutine P2P1P2
@@ -3820,7 +3820,6 @@
       do i = LBND, UBND
          j        = elNumbr(i)
          k        = i - LBND + 1
-!          coeff(k) = Vect(j)
          Vect(j)  = coeff(k)
       enddo
       
@@ -3830,7 +3829,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      function FaceVectSign(ED,indVert,elFaceGraph,elNbFace) !!!!!!!!!!! A FAIRE!!!!!!!!!!!!
+      function FaceVectSign(ED,indVert,elFaceGraph,elNbFace) 
       implicit none 
 ! SORTIE
       double precision, dimension(4)            :: FaceVectSign

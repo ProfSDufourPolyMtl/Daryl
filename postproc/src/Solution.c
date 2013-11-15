@@ -625,6 +625,45 @@ int WriteVU(sol *solution, char const *filename)
                // }        
             }
          }
+         else if(strcmp(solution->Variable[i].Interp,"P2LAGRDG") == 0)
+         {
+            for(j = 0; j < solution->NbElement; j++)
+            {
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               // fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               // fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*4+3]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4  ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+2]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*4+3]-1]); 
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)  ]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)+1]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)+2]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)+3]-1]);
+               fprintf(fout,"%16.15lE ", solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)+4]-1]);
+               fprintf(fout,"%16.15lE\n",solution->Data[solution->Variable[i].Numbr[j*6+4*(solution->NbElement)+5]-1]);
+           
+
+               // if(solution->Data[solution->Variable[i].Numbr[j*4  ]-1]<-100)
+               // {
+               //    printf("%i %i \n",j,solution->Variable[i].Numbr[j*4]);
+
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4+1 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+1 ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +2 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+2  ]);
+               // }   
+               // if(solution->Data[solution->Variable[i].Numbr[j*4 +3 ]-1]<-100)
+               // {
+               //    printf("%i %i\n",j,solution->Variable[i].Numbr[j*4+3  ]);
+               // }        
+            }
+         }
          else if(solution->Variable[i].NumbrLen > NbNode)
          {
             for(j = 0; j < solution->NbGeoNode; j++)
@@ -668,6 +707,13 @@ int WriteVU(sol *solution, char const *filename)
       else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0)
       {
          fprintf(fout,"VARIABLE %s(LagrTetra04, %s, , Zone1);\n",
+               solution->Variable[i].Name,solution->Variable[i].Name);
+      }
+      else if(strcmp(solution->Variable[i].Interp,"P2LAGRDG") == 0)
+      {
+         // fprintf(fout,"VARIABLE %s(LagrTetra10, %s, , Zone1);\n",
+         //       solution->Variable[i].Name,solution->Variable[i].Name);
+         fprintf(fout,"VARIABLE %s(LagrTetra10, %s, , Zone1);\n",
                solution->Variable[i].Name,solution->Variable[i].Name);
       }
       else if(strcmp(solution->Variable[i].Interp,"P1LAGR") == 0 || 
@@ -884,6 +930,11 @@ int WriteVTK(sol *solution, char const *filename)
          solution->DiscVar[solution->NbDiscVar] = i;
          solution->NbDiscVar++;
       }
+      else if(strcmp(solution->Variable[i].Interp,"P2LAGRDG") == 0) // !!!!!!!!!!
+      {
+         solution->DiscVar[solution->NbDiscVar] = i;
+         solution->NbDiscVar++;
+      }
       else if(strcmp(solution->Variable[i].Interp,"P1OPT") == 0)
       {
 //          solution->DiscVar[solution->NbDiscVar] = i;
@@ -1070,7 +1121,7 @@ int WriteVTK(sol *solution, char const *filename)
             solution->NbVal[solution->Connect[j][3]-1]++;
          }
       }
-      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0) // !!!!!
+      else if(strcmp(solution->Variable[i].Interp,"P1LAGRDG") == 0) // !!!!! pour paraview, ca ne marche pas
       {
          for(j = 0; j < solution->NbElement; j++)
          {

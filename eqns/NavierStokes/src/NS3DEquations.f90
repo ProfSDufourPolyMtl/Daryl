@@ -333,8 +333,6 @@
 ! POINTS DE CONTROL
       private                                   :: NSECtrlPtUpdate  
 
-!   
-
       contains
 
 !----------------------------------------------------------------------!
@@ -564,6 +562,7 @@
      &            (
      &            NSE%UNI2D,NSE%Quad3D,NSE%nbQuad2D,UPhiType,err
      &            )
+
             endif
       end if
 
@@ -1167,8 +1166,8 @@
       if(isMeshVarDisc(NSE%MD,'F',err))then
             allocate(coord(3,FnbDOF),stat=err)
             call getMeshDCoord(NSE%MD, coord, err) 
- 
-            nbNode = FnbDOF ! on prend pour acquis qu il y a autant de noeud que de DOF
+! on prend pour acquis qu il y a autant de noeud que de DOF
+            nbNode = FnbDOF 
       else
             call getMeshCoord(NSE%MD, coord, err)
             nbNode   = getMeshNbNode(NSE%MD, err)
@@ -1263,8 +1262,9 @@
 ! ON VERIFIE SI LA VARIABLE EST DISCONTINUE AU SENS DE DG
       if(isMeshVarDisc(NSE%MD,'F',err))then
             allocate(coord(3,FnbDOF),stat=err)
-            call getMeshDCoord(NSE%MD, coord, err)  
-            nbNode = FnbDOF ! on prend pour acquis qu il y a autant de noeud que de DOF
+            call getMeshDCoord(NSE%MD, coord, err) 
+! on prend pour acquis qu il y a autant de noeud que de DOF             
+            nbNode = FnbDOF 
       else
             call getMeshCoord(NSE%MD, coord, err)
             nbNode   = getMeshNbNode(NSE%MD, err)
@@ -2057,7 +2057,6 @@
          endif
       enddo
 
-!       call delPhi(PhiU, err)
       call delNI(UNI2D, err)
       if(associated(PhiU)) deallocate(PhiU)
       err = OK()
@@ -2480,6 +2479,7 @@
       call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
       call getMeshElVertInd(NSE%MD,e,NSE%elVertInd,err)
 
+
       FELDOF = getVarNBELDOF(NSE%ED,'F',err)
       UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
       ELDOF  = getVarNBELDOF(NSE%ED,'',err)
@@ -2868,7 +2868,6 @@
          if(NSE%isGravity) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) +
      &   NSE%AGravity(k)*Gravity(time)
-! &   NSE%AGravity*Gravity(time)  
          if(NSE%isCentrifugal) 
      &   NSE%Forcek(:,k) = NSE%Forcek(:,k) -
      &   NSE%ACentrifugal(k)*Centrifugal(Omega,NSE%Quad3DK(:,k)) 
@@ -3669,7 +3668,6 @@
       double precision, dimension(:), intent(inout):: dSOL
       double precision, dimension(:), intent(inout):: RHS
       double precision, intent(inout)              :: DGResNRM2
-!       double precision, intent(inout)              :: DGResNRMINF
       double precision, intent(inout)              :: DGdUNRM2
       double precision, intent(inout)              :: DGdUNRMINF
       integer, intent(out)                         :: err
@@ -3716,17 +3714,11 @@
       integer                                   :: NN
       double precision                          :: P1
 
-!       character(len=16)                         :: filename
-! 
-!       filename = 'div.test' ! DG
-!       open(unit=IOS_VAR, file=filename, action='write')
-
       call INIT_RANDOM_SEED()
 
 ! ACQUISITION D'INFORMATION 
 ! MODULE MESH
       nbElement  = getMeshNbElement(NSE%MD, err)
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim = getColDim(AMat)
       PMatDim = 0
       if(pkrylov) PMatDim = getColDim(PMat)
@@ -3770,22 +3762,16 @@
      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )
          
-              ! DEBUG
-!          call testRT
-!      &   (NSE%DGW,NSE%nbPhiF, NSE%nbQuad2D,NSE%weight2D,
-!      &   NSE%Quad2D,NSE%elFaceGraph ,NSE%Quad3D, NSE%elVert, 
-!      &   NSE%elVertInd,NSE%ED,err)
-!          if(e==5) stop ! DEBUG
 ! RESOLUTION DES EQUATIONS PAR DG
 	if(NSE%TrDG)then
 	  call DGSolver
      &         (
      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
-     &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, NSE%elVert,
-     &         NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU, 
-     &         NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, NSE%nbQuad2D,
-     &         NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
+     &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
+     &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
+     &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
+     &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
@@ -3985,7 +3971,6 @@
       if(associated(SOLTemp)) deallocate(SOLTemp)
       nullify(SOLTemp)
       
-!       close(IOS_VAR)
       err = OK()
       return
       end subroutine NSEAssembly 
@@ -4178,9 +4163,6 @@
 
             if(NSE%multiPhase)then
 ! LES COEFFICIENTS
-!!!!! DEBUG  
-!                         NSE%SOLSTAR = SOL
-
                call getElVarCoef
      &         (
      &         NSE%ED,'F',NSE%elNumbr,NSE%SOLSTAR,NSE%Fhat,err
