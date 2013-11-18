@@ -14,8 +14,11 @@ ifeq ($(NAVIER_STOKES),1)
 	LDFLAGS += -L../../eqns/NavierStokes/lib/ -lns3d 
 endif 
 
-LDFLAGS += -L../../tools/lib/ -ltools \
-	-L../../kernel/lib/ -lkernel \
+ifeq ($(HSL),1)
+LDFLAGS += -L../../tools/lib/ -ltools 
+endif
+
+LDFLAGS += -L../../kernel/lib/ -lkernel \
 	-L../../dep/ANN/lib/ -lANN \
 	-lstdc++ -lgcc_eh \
 
@@ -31,6 +34,7 @@ else ifeq ($(PARDISO_MKL),1)
 	ifeq ($(OS),Darwin)
 		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
 	else
+
 		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
 	endif
 else

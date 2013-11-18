@@ -2139,6 +2139,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine MC60Symmetrize(M, err)
       implicit none
 ! ARGUMENTS
@@ -2160,9 +2161,11 @@
       err = OK()
       return
       end subroutine MC60Symmetrize
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine DCCS_MC60Symmetrize(M, err)
       implicit none
 ! ARGUMENTS
@@ -2235,6 +2238,7 @@
       err = OK()
       return
       end subroutine DCCS_MC60Symmetrize
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2248,6 +2252,7 @@
 
 ! AIGUILLAGE   
       select case(trim(ALGO))
+#ifdef HSL_
       case('SLOAN')
          call MC60Reordering(M, ALGO, PERM, err)
          if(err /= 0) return
@@ -2255,7 +2260,7 @@
       case('RCM')
          call MC60Reordering(M, ALGO, PERM, err)
          if(err /= 0) return
-         
+#endif         
       case('METIS')
          call MetisReordering(M, PERM, err)
          if(err /= 0) return
@@ -2272,6 +2277,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+#ifdef HSL_
       subroutine MC60Reordering(M, ALGO, PERM, err)
       implicit none 
 ! ARGUMENT(S)
@@ -2403,7 +2409,8 @@
 
       err = OK()
       return
-      end subroutine MC60Reordering      
+      end subroutine MC60Reordering    
+#endif
 !======================================================================!
 !                                                                      !
 !======================================================================!

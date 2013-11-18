@@ -62,7 +62,7 @@ deps:
 ifeq ($(MPI),1)
 	(cd dep/mpi; make)
 endif
-	(cd dep/ANN; make unix-g++)
+	(cd dep/ANN; rm -f bin lib; mkdir bin lib; make unix-g++)
 ifeq ($(METIS),1)
 	(cd dep/metis; make)
 #	(cd dep/ParMetisSrc; make config; make install)
@@ -80,7 +80,9 @@ daryl:
 	(cd graph/src; make clean; make)
 	(cd pblms/default; make clean; make)
 	(cd kernel/src; make clean; make)
+ifeq ($(HSL),1)
 	(cd tools/src; make clean; make)
+endif
 ifeq ($(NAVIER_STOKES),1)
 	(cd eqns/NavierStokes/src; make clean; make)
 endif
@@ -126,7 +128,10 @@ endif
 	(cd graph/src; make clean)
 	(cd pblms/default; make clean)
 	(cd kernel/src; make clean)
+ifeq ($(HSL),1)
 	(cd tools/src; make clean)
+endif 
+
 ifeq ($(MAXWELL),1)	
 	(cd eqns/Maxwell/src; make clean)
 endif
@@ -156,7 +161,11 @@ endif
 	(cd graph/src; make purge)
 	(cd pblms/default; make purge)
 	(cd kernel/src; make purge)
+	
+ifeq ($(HSL),1)
 	(cd tools/src; make purge)
+endif
+
 ifeq ($(MAXWELL),1)
 	(cd eqns/Maxwell/src; make purge)
 endif

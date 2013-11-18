@@ -1,3 +1,5 @@
+include ../../rules.mk
+
 F90	= gfortran
 FFLAGS	= -cpp -O2 -m64 -ffixed-form
 
@@ -13,17 +15,25 @@ OBJS	=	BlasAddons.o \
 		KrylovMethod.o \
 		LinearSolver.o \
 		Matrix.o \
-		Preconditioner.o \
-		ProjectedKrylovMethod.o \
-		Projection.o \
-		umf4_f77wrapper.o
+		Preconditioner.o 
+ifeq ($(HSL),1)
+  ifeq ($(PROJ_KRYLOV),1)
+OBJS   += ProjectedKrylovMethod.o \
+		Projection.o
+  endif 
+endif 
+OBJS   += umf4_f77wrapper.o
 
 CINCLUDE=	-I ../../dep/SuiteSparse/UMFPACK/Include \
 		-I ../../dep/SuiteSparse/AMD/Include \
 		-I ../../dep/SuiteSparse/UFconfig 
 
-FINCLUDE=	-I ../../dep/HSL/include/ \
-		-I ../../global/include/
+ifeq ($(HSL),1)
+FINCLUDE=       -I ../../dep/HSL/include/ \
+                -I ../../global/include/
+else
+FINCLUDE=       -I ../../global/include/
+endif
 
 INCLUDE = ../include/
 
@@ -39,10 +49,6 @@ BlasAddons.o:./BlasAddons.f90
 
 KrylovMethod.o:./KrylovMethod.f90 BlasAddons.o Preconditioner.o
 	 $(F90) -c $(FFLAGS) ./KrylovMethod.f90 $(FINCLUDE)
-
-LinearSolver.o:./LinearSolver.f90 KrylovMethod.o Matrix.o \
-		ProjectedKrylovMethod.o BlasAddons.o
-	 $(F90) -c $(FFLAGS) ./LinearSolver.f90 $(FINCLUDE)
 	 
 Matrix.o:./Matrix.f90 BlasAddons.o
 	 $(F90) -c $(FFLAGS) ./Matrix.f90 $(FINCLUDE)
@@ -50,12 +56,23 @@ Matrix.o:./Matrix.f90 BlasAddons.o
 Preconditioner.o:./Preconditioner.f90 BlasAddons.o
 	 $(F90) -c $(FFLAGS) ./Preconditioner.f90 $(FINCLUDE)
 	 
+ifeq ($(HSL),1)
+  ifeq ($(PROJ_KRYLOV),1)
 ProjectedKrylovMethod.o:./ProjectedKrylovMethod.f90 BlasAddons.o \
 			Projection.o Preconditioner.o
 	 $(F90) -c $(FFLAGS) ./ProjectedKrylovMethod.f90 $(FINCLUDE)
 	 
 Projection.o:./Projection.f90 BlasAddons.o
 	 $(F90) -c $(FFLAGS) ./Projection.f90 $(FINCLUDE)
+	 
+LinearSolver.o:./LinearSolver.f90 KrylovMethod.o Matrix.o \
+		ProjectedKrylovMethod.o BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./LinearSolver.f90 $(FINCLUDE)
+  endif
+  else
+LinearSolver.o:./LinearSolver.f90 KrylovMethod.o Matrix.o BlasAddons.o
+	 $(F90) -c $(FFLAGS) ./LinearSolver.f90 $(FINCLUDE) 
+endif
 	 
 umf4_f77wrapper.o: ./umf4_f77wrapper.c
 	$(CC) -c $(CFLAGS) ./umf4_f77wrapper.c $(CINCLUDE)

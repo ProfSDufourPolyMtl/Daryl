@@ -47,15 +47,15 @@
 ! DESSUS/DESSOUS
       if(tag==1 .or. tag==2) then
          select case(var)
-         case('U')
+         case('U1')
             ND = 0.0d0
             flag = 0
 
-         case('V')
+         case('U2')
             ND = 0.0d0
             flag = 1
 
-         case('W')
+         case('U3')
             ND = 0.0d0
             flag = 0
 
@@ -68,15 +68,15 @@
 ! PAROIS
       if(tag==5 .or. tag==6) then
          select case(var)
-         case('U')
+         case('U1')
             ND = 0.0d0
             flag = 0
 
-         case('V')
+         case('U2')
             ND = 0.0d0
             flag = 0
 
-         case('W')
+         case('U3')
             ND = 0.0d0
             flag = 1
 
@@ -146,13 +146,13 @@
      & *(cos(8.0d0*Pi*x(1)) + cos(20.0d0*Pi*x(1)))/(s*s)
 
       select case(var)
-      case('U')
+      case('U1')
          val = W*tanh(2.0d0*x(2)/s) + W*cn*dyPhi
           
-      case('V')
+      case('U2')
          val = -W*cn*dxPhi
 
-      case('W')
+      case('U3')
          val = 0.0d0
 
       case('P')

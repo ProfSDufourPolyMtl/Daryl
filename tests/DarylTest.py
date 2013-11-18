@@ -24,8 +24,9 @@ def CompareProblemSolution(problem, res):
 	solution = os.listdir(refpath)
 	
 	for i in range(len(solution)):
+		basename = solution[i].split('.')[0]
 		ref = open(refpath+solution[i],'r')
-		sol = open(solpath+solution[i],'r')
+		sol = open(solpath+basename+'.sol','r')
 		
 		idum = ref.readline()
 		nref = int(ref.readline())
@@ -49,12 +50,10 @@ def CompareProblemSolution(problem, res):
 					else:
 						dsum   = dsum + (dabsx/dscale)*(dabsx/dscale)
 			norm = dscale*sqrt(dsum)
-			res.write('La distance entre les ' + solution[i] + ' est ' + str(norm) + '.\n')
+			res.write('La distance entre les ' + basename + ' est ' + str(norm) + '.\n')
 			
 		ref.close()
 		sol.close()
-		
-      
 		
 
 # Programme principal

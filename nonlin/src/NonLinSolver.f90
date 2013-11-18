@@ -5,7 +5,7 @@
       use IOStreamMod
       use BlasAddonsMod
       use ElementMod
-      use FittingMod
+!       use FittingMod
       use LinearSolverMod
       use MatrixMod
       use MeshMod
@@ -894,9 +894,13 @@
 !          write(IOS_STDOUT,'(a)') 
 !      &   "  -Reordonnement des indices"
 ! OPTION DE RENUMEROTATION A LA COMPILATION
-!          NLS%ALGO = 'METIS'
+#ifdef HSL_
          NLS%ALGO = 'SLOAN'
 !          NLS%ALGO = 'RCM'
+#else
+         NLS%ALGO = 'METIS'
+#endif
+
          cdum = 'DCRS'
          if(trim(NLS%ALGO) /= 'METIS') cdum = 'DCCS'
          

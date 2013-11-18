@@ -1,5 +1,5 @@
       module BlasAddonsMod
-      use HSL_ZD11_double, Only : ZD11_type
+!       use HSL_ZD11_double, Only : ZD11_type
 
       double precision, parameter, private  :: LIMIT = epsilon(1.0d0)
       contains
@@ -1604,149 +1604,149 @@
 
       return
       end subroutine DCRSGEMV
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine APRBTBU(TN,ARowDim,AVal,ARowPtr,AColInd,r,PI,u,v)
-      implicit none
-! ARGUMENT(S)
-      character(len=1), intent(in)                          :: TN
-      integer, intent(in)                                   :: ARowDim
-      double precision, dimension(:), intent(in)            :: AVal
-      integer, dimension(:), intent(in)                     :: ARowPtr
-      integer, dimension(:), intent(in)                     :: AColInd
-      double precision, intent(in)                          :: r
-      type(ZD11_type), intent(in)                           :: PI
-      double precision, dimension(:), intent(in)            :: u
-      double precision, dimension(:), intent(out)           :: v
-
-! VARIABLES
-      integer                                :: i
-      integer                                :: ii
-      integer                                :: jj
-
-! CORPS DE LA FONCTION
-! Calcul de v = (A + rBtB)u
-      call DZEROS(PI%m, v)
-      
-! v = Bu (ici on est dans v(ii) ii > ARowDim) 
-      do i = 1, PI%ne
-         ii = PI%row(i)
-         jj = PI%col(i)
-
-         if(ii /= jj)then
-            v(ii) = v(ii) + u(jj)*PI%val(i)
-         endif
-      enddo
-
-! v = Au
-      call DCRSGEMV(TN, ARowDim, AVal, ARowPtr, AColInd, u, v)
-
-! v = rBtBu (ICI ON EST DANS v(ii), ii<=ARowDim et v(jj), jj>ARowDim) 
-      do i = 1, PI%ne
-         jj = PI%row(i)
-         ii = PI%col(i)
-
-         if(ii /= jj)then
-            v(ii) = v(ii) + r*v(jj)*PI%val(i)
-         endif
-      enddo
-
-      return
-      end subroutine APRBTBU   
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine BUORBTU(TN,PI,u,Bu)
-      implicit none
-! ARGUMENT(S)
-      character(len=1), intent(in)                          :: TN
-      type(ZD11_type), intent(in)                           :: PI
-      double precision, dimension(:), intent(in)            :: u
-      double precision, dimension(:), intent(out)           :: Bu
-
-! VARIABLES
-      integer                                :: i
-      integer                                :: ii
-      integer                                :: jj
- 
-! CORPS DE LA FONCTION
-      call DZEROS(PI%m, Bu)
-      
-      select case(TN)
-      case('T')
-         do i = 1, PI%ne
-            jj = PI%row(i)
-            ii = PI%col(i)
-
-            if(ii /= jj)then
-               Bu(ii) = Bu(ii) + u(jj)*PI%val(i)
-            endif
-         enddo
-
-      case default
-         do i = 1, PI%ne
-            ii = PI%row(i)
-            jj= PI%col(i)
-
-            if(ii /= jj)then
-               Bu(ii) = Bu(ii) + u(jj)*PI%val(i)
-            endif
-         enddo
-      end select
-     
-      return
-      end subroutine BUORBTU  
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine ABTBU(TN,ARowDim,AVal,ARowPtr,AColInd,PI,u,v)
-      implicit none
-! ARGUMENT(S)
-      character(len=1), intent(in)                          :: TN
-      integer, intent(in)                                   :: ARowDim
-      double precision, dimension(:), intent(in)            :: AVal
-      integer, dimension(:), intent(in)                     :: ARowPtr
-      integer, dimension(:), intent(in)                     :: AColInd
-      type(ZD11_type), intent(in)                           :: PI
-      double precision, dimension(:),intent(in)             :: u
-      double precision, dimension(:), intent(out)           :: v
-
-! VARIABLES
-      integer                                :: i
-      integer                                :: ii
-      integer                                :: jj
-
-! CORPS DE LA FONCTION
-! Calcul de [v1] = [A Bt] [u1]
-!           [v2] = [B  0] [u2]
-      call DZEROS(PI%m, v)
-
-! v1 = Au1
-      call DCRSGEMV(TN, ARowDim, AVal, ARowPtr, AColInd, u, v)
-      
-! v1 = v1 + Btv2
-      do i = 1, PI%ne
-         jj = PI%row(i)
-         ii = PI%col(i)
-
-         if(ii /= jj)then
-            v(ii) = v(ii) + u(jj)*PI%val(i)
-         endif
-      enddo
-
-! v2 = Bu1
-      do i = 1, PI%ne
-         ii = PI%row(i)
-         jj = PI%col(i)
-
-         if(ii /= jj)then
-            v(ii) = v(ii) + u(jj)*PI%val(i)
-         endif
-      enddo
-
-      return
-      end subroutine ABTBU  
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine APRBTBU(TN,ARowDim,AVal,ARowPtr,AColInd,r,PI,u,v)
+!       implicit none
+! ! ARGUMENT(S)
+!       character(len=1), intent(in)                          :: TN
+!       integer, intent(in)                                   :: ARowDim
+!       double precision, dimension(:), intent(in)            :: AVal
+!       integer, dimension(:), intent(in)                     :: ARowPtr
+!       integer, dimension(:), intent(in)                     :: AColInd
+!       double precision, intent(in)                          :: r
+!       type(ZD11_type), intent(in)                           :: PI
+!       double precision, dimension(:), intent(in)            :: u
+!       double precision, dimension(:), intent(out)           :: v
+! 
+! ! VARIABLES
+!       integer                                :: i
+!       integer                                :: ii
+!       integer                                :: jj
+! 
+! ! CORPS DE LA FONCTION
+! ! Calcul de v = (A + rBtB)u
+!       call DZEROS(PI%m, v)
+!       
+! ! v = Bu (ici on est dans v(ii) ii > ARowDim) 
+!       do i = 1, PI%ne
+!          ii = PI%row(i)
+!          jj = PI%col(i)
+! 
+!          if(ii /= jj)then
+!             v(ii) = v(ii) + u(jj)*PI%val(i)
+!          endif
+!       enddo
+! 
+! ! v = Au
+!       call DCRSGEMV(TN, ARowDim, AVal, ARowPtr, AColInd, u, v)
+! 
+! ! v = rBtBu (ICI ON EST DANS v(ii), ii<=ARowDim et v(jj), jj>ARowDim) 
+!       do i = 1, PI%ne
+!          jj = PI%row(i)
+!          ii = PI%col(i)
+! 
+!          if(ii /= jj)then
+!             v(ii) = v(ii) + r*v(jj)*PI%val(i)
+!          endif
+!       enddo
+! 
+!       return
+!       end subroutine APRBTBU   
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine BUORBTU(TN,PI,u,Bu)
+!       implicit none
+! ! ARGUMENT(S)
+!       character(len=1), intent(in)                          :: TN
+!       type(ZD11_type), intent(in)                           :: PI
+!       double precision, dimension(:), intent(in)            :: u
+!       double precision, dimension(:), intent(out)           :: Bu
+! 
+! ! VARIABLES
+!       integer                                :: i
+!       integer                                :: ii
+!       integer                                :: jj
+!  
+! ! CORPS DE LA FONCTION
+!       call DZEROS(PI%m, Bu)
+!       
+!       select case(TN)
+!       case('T')
+!          do i = 1, PI%ne
+!             jj = PI%row(i)
+!             ii = PI%col(i)
+! 
+!             if(ii /= jj)then
+!                Bu(ii) = Bu(ii) + u(jj)*PI%val(i)
+!             endif
+!          enddo
+! 
+!       case default
+!          do i = 1, PI%ne
+!             ii = PI%row(i)
+!             jj= PI%col(i)
+! 
+!             if(ii /= jj)then
+!                Bu(ii) = Bu(ii) + u(jj)*PI%val(i)
+!             endif
+!          enddo
+!       end select
+!      
+!       return
+!       end subroutine BUORBTU  
+! !======================================================================!
+! !                                                                      !
+! !======================================================================!
+!       subroutine ABTBU(TN,ARowDim,AVal,ARowPtr,AColInd,PI,u,v)
+!       implicit none
+! ! ARGUMENT(S)
+!       character(len=1), intent(in)                          :: TN
+!       integer, intent(in)                                   :: ARowDim
+!       double precision, dimension(:), intent(in)            :: AVal
+!       integer, dimension(:), intent(in)                     :: ARowPtr
+!       integer, dimension(:), intent(in)                     :: AColInd
+!       type(ZD11_type), intent(in)                           :: PI
+!       double precision, dimension(:),intent(in)             :: u
+!       double precision, dimension(:), intent(out)           :: v
+! 
+! ! VARIABLES
+!       integer                                :: i
+!       integer                                :: ii
+!       integer                                :: jj
+! 
+! ! CORPS DE LA FONCTION
+! ! Calcul de [v1] = [A Bt] [u1]
+! !           [v2] = [B  0] [u2]
+!       call DZEROS(PI%m, v)
+! 
+! ! v1 = Au1
+!       call DCRSGEMV(TN, ARowDim, AVal, ARowPtr, AColInd, u, v)
+!       
+! ! v1 = v1 + Btv2
+!       do i = 1, PI%ne
+!          jj = PI%row(i)
+!          ii = PI%col(i)
+! 
+!          if(ii /= jj)then
+!             v(ii) = v(ii) + u(jj)*PI%val(i)
+!          endif
+!       enddo
+! 
+! ! v2 = Bu1
+!       do i = 1, PI%ne
+!          ii = PI%row(i)
+!          jj = PI%col(i)
+! 
+!          if(ii /= jj)then
+!             v(ii) = v(ii) + u(jj)*PI%val(i)
+!          endif
+!       enddo
+! 
+!       return
+!       end subroutine ABTBU  
 !======================================================================!
 !                                                                      !
 !======================================================================!
