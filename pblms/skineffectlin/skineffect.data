@@ -4,7 +4,7 @@ VECT_EDDY_CURRENT
 .false.
 .true.
 .false.
-.false.
+.true.
 1.0d-13
 PDS
 .false.
