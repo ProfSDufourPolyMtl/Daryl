@@ -308,7 +308,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Debit(tag, t, N, flag)
+      double precision function flux(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -317,37 +317,37 @@
       integer                                   :: flag
 
 ! NOTES:
-! 1) LE DEBIT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
+! 1) LE flux EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
 !    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
 ! 2) LADITE SURFACE DOIT ETRE PLANE. DE CE FAIT, ON A QUE LA NORMALE 
 !    N EST UN VECTEUR CONSTANT.
 ! 3) ICI LE FLAG PERMET D'IDENTIFIER LE NUMERO DE L'ENTREE ET LA 
 !    PRESENCE D'UNE CONDITION.
-!    0 => PAS DE DEBIT IMPOSE SUR CETTE SURFACE.
-!    I => UN DEBIT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
+!    0 => PAS DE flux IMPOSE SUR CETTE SURFACE.
+!    I => UN flux EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
 !         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
 !         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Debit = 0.0d0
+      flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
 !       if(tag == 33) then 
-!          Debit = 0.5d0
+!          flux = 0.5d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
 !          flag = 1
 !       endif  
 ! 
 !       if(tag == 35) then 
-!          Debit = 1.0d0
+!          flux = 1.0d0
 !          N = (/1.0d0, 0.0d0, 0.0d0/)
 !          flag = 2
 !       endif 
 
       return
-      end function Debit
+      end function flux
 !======================================================================!
 !                                                                      !
 !======================================================================!

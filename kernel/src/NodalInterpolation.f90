@@ -3274,6 +3274,11 @@
             call P2LAGRHes(Point(:,k), NI%HesPhi(:,:,:,k), err)
          enddo
 
+      case('P2LAGRDG')
+         do k = 1, nbPoint
+            call P2LAGRHes(Point(:,k), NI%HesPhi(:,:,:,k), err)
+         enddo
+
       case('P1DISC')
          do k = 1, nbPoint
             call P1DISCHes(Point(:,k), NI%HesPhi(:,:,:,k), err)

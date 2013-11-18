@@ -59,9 +59,10 @@ def CompareProblemSolution(problem, res):
 
 # Programme principal
 def DarylTestMain():
+
 	#os.remove('compare.res')
-	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat']
-	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      ]
+	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'pois2fluidsDGP1', 'pois2fluidsDGP2']
+	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      , 'stokes'         , 'stokes'     ]
 	
 	MXProblem  = ['ampere' , 'ampereflux']
 	MXEquation = ['maxwell', 'maxwell'   ]

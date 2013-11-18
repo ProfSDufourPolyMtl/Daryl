@@ -4,7 +4,7 @@
 |___________________________________________________________|
 |                                                           |
 | Probleme                     :  STOKES                    |
-| Type d'element               :  P2P-P1-P                  |
+| Type d'element               :  H2-P1-P1                  |
 |                                                           |
 | LES EQUATIONS                                             |
 | -------------                                             |
@@ -20,7 +20,7 @@
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
 | Equation de transport        :  OUI                       |
-| Stabilisation en temp.       :  OUI                       |
+| Stabilisation en temp.       :  NON                       |
 | Type de stabilisation        :  SUPG                      |
 |                                                           |
 | FORCES APPLIQUEES                                         |
@@ -37,6 +37,7 @@
 | Schema d'integration         :  BDF                       |
 | Ordre                        :  2                         |
 | Adaptation                   :  NON                       |
+| Redemarrage                  :  NON                       |
 | Pas de temps                 :  0.100000E+00              |
 | Ratio initial                :  0.200000E+00              |
 | Tolerance relative           :  0.000000E+00              |
@@ -109,7 +110,7 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  250                       |
+| Iterations de Picard         :  5                         |
 | Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |
@@ -129,13 +130,13 @@
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
 | Nombre d'elements            :  40000                     |
-| Nombre de noeuds total       :  303321                    |
-| Nombre de degres de liberte  :  719224                    |
-| Nombre d'inconnues           :  687740                    |
+| Nombre de noeuds total       :  220921                    |
+| Nombre de degres de liberte  :  352024                    |
+| Nombre d'inconnues           :  170940                    |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
-| Nombre d'inconnues F         :  9261                      |
-| Nombre d'inconnues P         :  160000                    |
+| Nombre d'inconnues F         :  0                         |
+| Nombre d'inconnues P         :  9261                      |
 | Nombre d'inconnues L         :  0                         |
 | Nombre d'inconnues D         :  0                         |
 | Nombre d'inconnues Q         :  0                         |

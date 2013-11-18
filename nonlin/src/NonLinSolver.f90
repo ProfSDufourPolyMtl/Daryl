@@ -865,7 +865,6 @@
       double precision                          :: tf
       integer                                   :: MatDim
       character(len=8)                          :: cdum
-!       integer                                   :: DGnbUnknown
 
 ! VERIFICATION
       if(.not. NLS%INITIALIZED ) then
@@ -1076,7 +1075,6 @@
       
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      character(len=16)                         :: filename ! Debug
       integer                                   :: a
       
       double precision, parameter               :: P = 2.0d0
@@ -1124,9 +1122,6 @@
       endif
       call cpu_time(time=tf)
       if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
-!       
-!       call WriteMat(NLS%AMat,'AMAT')
-!       stop
       
 ! INITIALISATION DES POIDS
       do a = 1, NLS%nbUnknown
