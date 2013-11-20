@@ -2,7 +2,7 @@ NSE
 P1B-P1-P1
 STOKES
 .false.
-.false.
+.true.
 .false.
 2
 0.1d0
@@ -80,14 +80,14 @@ ILUO
 1.0d-6
 7
 BDF
-2
+1
 .false.
 .false.
 1.0d-1
 0.2d0
 0.0d0
 1.0d-3
-10
+1
 .FALSE.
 .FALSE.
 .FALSE.

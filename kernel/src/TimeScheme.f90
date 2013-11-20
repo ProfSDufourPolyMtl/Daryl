@@ -371,6 +371,7 @@
          return
       endif
       
+      adapt = .false.    
       select case(trim(TSD%scheme))
       case('BDF')
          if(TSD%adapt)then

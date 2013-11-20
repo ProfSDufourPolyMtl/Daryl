@@ -320,17 +320,18 @@
       recursive subroutine iqsort(tbl, left, right)
       implicit none  
 ! ARGUMENTS
-      integer, dimension(:)                     :: Tbl
-      integer                                   :: left, right
+      integer, dimension(:)                      :: tbl
+      integer                                    :: left
+      integer                                    :: right
 
 ! VARIABLES
-      integer                                   :: i            = 0
-      integer                                   :: j            = 0
-      integer                                   :: pivot        = 0
-      integer                                   :: itmp         = 0
+      integer                                    :: i           
+      integer                                    :: j           
+      integer                                    :: pivot       
+      integer                                    :: itmp        
 
 ! LE TRI RAPIDE
-      if( left < right) then
+      if( left < right)then
          i = left
          j = right
          pivot = tbl((i+j)/2)
@@ -345,7 +346,7 @@
             enddo
 
 ! PERMUTATIONS
-            if(i <= j) then
+            if(i <= j)then
 ! DES LIGNES
                itmp    = tbl(i)
                tbl(i) = tbl(j)
@@ -358,7 +359,7 @@
          call iqsort(tbl, left, j)
          call iqsort(tbl, i, right)
       endif
-      end subroutine iqsort
+      end subroutine iqsort 
 !======================================================================!
 !                                                                      !
 !======================================================================!
