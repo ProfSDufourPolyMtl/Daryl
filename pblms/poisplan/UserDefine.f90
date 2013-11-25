@@ -7,7 +7,7 @@
       double precision, parameter, private      :: Re    =  1.0d0
       double precision, parameter, private      :: Q     =  0.5d0
       double precision, parameter, private      :: vTop  =  0.0d0     
-      double precision, parameter, private      :: UDeps        = 1.0d0    
+      double precision, parameter, private      :: UDeps = 1.0d0    
  
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
@@ -48,16 +48,10 @@
 ! CORPS DE LA FONCTION
 
 ! ENTREE
-      if(tag == 3 ) then !6
+      if(tag == 6 )then
          select case(var)
          case('U1')
-            ND = 64.0d0*x(3)*(2.0d0-x(3))!x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx)) 
-            flag = 1
-!             if(x(3)<1.0d0)then
-!               ND = 64.0d0*x(3)*(1.0d0-x(3))
-!             else
-!               ND = 64.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
-!             endif
+            ND = x(2)*(0.5d0*dpdx*x(2) + (vTop-0.5d0*dpdx)) 
             flag = 1
 
          case('U2')
@@ -75,7 +69,7 @@
       endif 
 
 ! SORTIE
-      if(tag == 2)then !28
+      if(tag == 28)then
           select case(var)
           case('U1')
              ND = 0.0d0
@@ -95,12 +89,12 @@
           end select
        endif 
 
-! DESSUS/DESSOUS
-      if(tag == 1)then !15
+! COTES
+      if(tag == 15)then
          select case(var)
          case('U1')
             ND = vTop
-            flag = 0
+            flag = 1
 
            case('U2')
             ND = 0.0d0 
@@ -108,7 +102,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('T')
             ND = 1.0d0
@@ -116,11 +110,11 @@
          end select
       endif 
 
-      if(tag == 4)then !23
+      if(tag == 23)then
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('U2')
             ND = 0.0d0 
@@ -128,7 +122,7 @@
 
            case('U3')
             ND = 0.0d0
-            flag = 0
+            flag = 1
 
            case('T')
             ND = 0.0d0
@@ -136,16 +130,16 @@
          end select
       endif 
 
-! COTES
-      if(tag == 5 .or. tag == 6) then ! 19 27
+! DESSUS/DESSOUS
+      if(tag == 19 .or. tag == 27) then ! 19 27
          select case(var)
          case('U1')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U2')
             ND = 0.0d0 
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
@@ -189,17 +183,11 @@
       double precision, dimension(3)            :: x
       double precision                          :: NIS
 
-! VARIABLE(S)
-      double precision                          :: dpdx
-
-      dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
-
 ! CORPS DE LA FONCTION      
       select case(var)
       case('U1')
-!          NIS = 1.0D0
-!          NIS = x(3)*(0.5d0*dpdx*x(3) + (vTop-0.5d0*dpdx))
-          NIS = 0.0d0
+         NIS = 0.0d0
+         
       case('U2')
          NIS = 0.0D0
 
@@ -211,34 +199,6 @@
 
       case('T')
          NIS = 0.0d0
-
-      case('F')
-         if(x(1)<1.0d-5)then
-         if(x(3) > UDeps) then
-            NIS=  1.0d0
-
-!             ND = 1.0d0!2.0d0*x(3) + 0.5d0
-!               ND = 0.5d0
-
-         elseif(x(3) <= UDeps) then
-            NIS = 0.0d0
-         
-         endif
-         else 
-            NIS = 0.0D0
-         endif
-
-
-
-
-!          if(x(2)<1.0d-2)then
-!           NIS = 1.0d0
-
-! !           NIS = 2.0d0*x(3) + 0.5d0
-! !             NIS = 0.5d0
-!          else
-!           NIS = 0.0D0
-!          endif
          
       case default
          NIS = 0.0d0
@@ -297,11 +257,6 @@
 ! INITIALISATION DES FLAGS
       flag = 0
       xT = x
-
-!       if(tag == 4)then
-!          flag = 1
-!          xT(1) = 0.0d0
-!       endif
      
       return
       end subroutine PeriodicCondition
@@ -333,19 +288,6 @@
       Flux = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
-! CORPS DE LA FONCTION
-!       if(tag == 33) then 
-!          Flux = 0.5d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 1
-!       endif  
-! 
-!       if(tag == 35) then 
-!          Flux = 1.0d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 2
-!       endif 
-
       return
       end function Flux
 !======================================================================!
@@ -367,19 +309,6 @@
       flag = 0
       DirectionalCondition = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
-
-! CORPS DE LA FONCTION
-!       if(tag == 19 .or. tag == 27) then 
-!          DirectionalCondition = 0.0d0
-!          N = (/0.0d0, 1.0d0, 0.0d0/)
-!          flag = 1
-!       endif  
-
-!       if(tag == 15 .or. tag == 23) then 
-!          DirectionalCondition = 0.0d0
-!          N = (/0.0d0, 0.0d0, 1.0d0/)
-!          flag = 1
-!       endif 
       
       
       return
@@ -465,14 +394,6 @@
 ! ATTENTION: LE NOMBRE DE POINTS DE CONTROLE DOIT RESTER CONSTANT 
 !            TOUT AU LONG D'UNE SIMULATION. I.E. PAS DE VARIATION 
 !            EN CHANGEANT DE PAS DE TEMPS. SINON, CA VA FAIRE BOUM!
- 
-! VARIABLES
-      integer                                   :: n
-      integer                                   :: m    
-      
-! INITIALISATION
-      n  = 300
-      m  = 200
       
 ! S'IL N'Y A AUCUN POINT DE CONTROLE : RETOURNER 0
       NbControlPoint = 0
@@ -511,52 +432,8 @@
 ! ControlPointsUpdate = .true.
 ! ET 
 ! ControlPointsUpdate = .false., SINON.
-      
-! VARIABLES
-      double precision                          :: pi
-      double precision                          :: r
-      integer                                   :: n
-      integer                                   :: m
-      integer                                   :: i
-      integer                                   :: j
-      integer                                   :: k  
-      
-! INITIALISATION
-      pi = 4.0d0*atan(1.0d0)
-      n  = 300
-      m  = 200
-      r  = 0.15d0      
-      
-! CORPS DE LA FONCTION       
-      if(t == 0.0)then
-! COORDONNEES DES POINTS D'UN CYLINDRE FICTIF
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1 
-               CtrlPtCoord(1:3, k) = 
-     &         (/r*cos(2.0d0*pi*i/(1.0d0*(n+1))) + 1.0d0, 
-     &         -0.25d0 + (1.0d0-j/(1.0d0*m))*0.5d0,
-     &         r*sin(2.0d0*pi*i/(1.0d0*(n+1))) + 0.5d0/)
-            enddo 
-         enddo 
 
-! CONDITION DE DIRICHLET AUX POINTS DE CONTROLE
-         k = 0;
-         do i = 0, n
-            do j = 0,m
-               k = k + 1
-               CtrlPtVel(1:3, k) =  (/0.0d0, 0.0d0, 0.0d0/)
-!      &     -r*sin(2.0d0*pi*i/(1.0d0*(n+1))), 
-!      &      0.0d0,
-!      &      r*cos(2.0d0*pi*i/(1.0d0*(n+1)))
-            enddo 
-         enddo 
-         ControlPointUpdate = .true.
-      else
-         ControlPointUpdate = .false.
-      endif 
-
+      ControlPointUpdate = .false.
       return
       end function ControlPointUpdate      
 !======================================================================!
@@ -568,15 +445,8 @@
       double precision, dimension(:),intent(inout)       :: F
       integer, intent(in)                                :: tag
       double precision, dimension(:),intent(in)          :: x
-!       integer,intent(in)                                 :: face
       integer,intent(in)                                 :: noeud
       double precision,intent(in)                        :: t
-
-! VARIABLE(S)
-      double precision,parameter                  :: tol        =1d-8
-      double precision                            :: ND        
- 
-! INITIALISATION
 
 
       return
@@ -598,45 +468,7 @@
       PQParam = 1.0d0
       PQType  = 'CONSTANT'
       
-      select case(trim(name))
-      case('MU')
-         PQParam = 4.0D-7*CST_PI
-         PQType  = 'CONSTANT'
-!          select case(material)
-!          case(1)
-!             PQType     = 'CONSTANT'
-!             PQParam(1) = 1.0d0
-!             
-!          case(2)
-!             PQType     = 'CONSTANT'
-!             PQParam(1) = 1.0d0
-!          end select
-         
-      case('RHO')
-         select case(material)
-            case(1)
-            PQType     = 'CONSTANT'
-            PQParam(1) = 1.0d0
-            
-         case(2)
-            PQType     = 'CONSTANT'
-            PQParam(1) = 1.7d-7
-         end select
-      
-      case('EPS')
-         select case(material)
-            case(1)
-            PQType     = 'CONSTANT'
-            PQParam(1) = 1.0d0
-            
-         case(2)
-            PQType     = 'CONSTANT'
-            PQParam(1) = 1.0d0
-         end select
-         
-      end select
-      
-      
+      return      
       end subroutine PhysicalQuantity      
 !======================================================================!
 !                                                                      !

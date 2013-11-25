@@ -4186,7 +4186,7 @@
                if(NSE%multiPhase) then
                   call NSViscosity
      &            (
-     &            NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk1,err
+     &            NSE%PD,NSE%nbQuad3D,2,NSE%GammaUk,NSE%muk2,err
      &            )
                   call NSPseudoConcMerge
      &            (

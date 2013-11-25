@@ -268,7 +268,7 @@
       character(len=CST_BUFFLEN)                :: message = ''
 
       from = 'NLSInitialize'
-      
+
 ! VERIFICATION 
       if(NLS%INITIALIZED)then
          err = FAILURE()
@@ -1488,6 +1488,7 @@
 ! APPEL DE LA MISE A JOUR 
             PredictAgain = .false.
             call NLSTimeStepUpdate(NLS, restart, PredictAgain, err)
+           
 
 ! COPIE OU REINITIALISATION DE LA SOLUTION
             if(.not. restart)then 
