@@ -370,7 +370,9 @@
          call WriteErrMessage(err,'TimeSchemeUpdate1')
          return
       endif
-      restart = .false.
+
+      adapt = .false.    
+      
       select case(trim(TSD%scheme))
       case('BDF')
          if(TSD%adapt)then
