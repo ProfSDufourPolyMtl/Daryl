@@ -12,7 +12,8 @@
 !======================================================================!
       type, private :: PhysicalQuantity
       character(len=16)                         :: PQType
-      double precision, dimension(MAXPARAM)     :: PQParam
+! LA DIMENSION DE PQPARAM DOIT ETRE CONSISTANTE AVEC MAXPARAM
+      double precision, dimension(16)           :: PQParam
       end type PhysicalQuantity
 !======================================================================!
 !                                                                      !

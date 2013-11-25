@@ -54,7 +54,7 @@
       character(len=16)                         :: elType       = ''
 
 ! LES VARIABLES
-      type(ElVar), dimension(MAXELVAR)          :: Var        
+      type(ElVar), dimension(:), pointer        :: Var          =>NULL()    
 
 ! ORDRE : (NOEUDS GEOMETRIQUES, NOEUDS SUR LES ARRETES,
 !          NOEUDS SUR LES FACES, NOEUDS INTERIEURS)
@@ -196,12 +196,21 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!  
-      subroutine InitVar(ED)
+      subroutine InitVar(ED,err)
       implicit none 
       type(ElementData)                         :: ED
+      integer, intent(out)                      :: err
       
 ! VARIABLE
       integer                                   :: i
+      
+! ALLOCATION
+      allocate(ED%Var(MAXELVAR), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'InitVar')
+         return
+      endif 
       
 ! INITIALISATION
       do i = 1, MAXELVAR
@@ -347,6 +356,10 @@
          ED%Var(i)%vect       = .false.
          ED%Var(i)%disc       = .false.
       enddo 
+      
+! DESALLOCATION
+      deallocate(ED%Var)
+      nullify(ED%Var)
             
       err = OK()
       return
@@ -413,7 +426,7 @@
       endif
       
 ! MISE A ZEROS DES VARIAVLES
-      call InitVar(ED)
+      call InitVar(ED,err)
 
 ! COPIE DES ENTREES
       ED%elType   = trim(elType)

@@ -24,7 +24,7 @@
 ! CONSTANTES PROPRE AU MODULE                                          !
 !======================================================================!
       integer, parameter, private               :: MAXTAG       = 16
-      integer, parameter, private               :: MAXFLUX     = 16
+      integer, parameter, private               :: MAXFLUX      = 16
       integer, parameter, private               :: MAXOPTIONAL  = 64
 
 !======================================================================!
@@ -107,9 +107,9 @@
       integer, dimension(:,:), pointer          :: SurfElTag    =>NULL()
 
 ! LES DEGRES DE LIBERTE
-      type(MeshVar), dimension(MAXELVAR)        :: Var     
+      type(MeshVar), dimension(:), pointer      :: Var          =>NULL()     
       integer                                   :: nbVar
-      character(len=4), dimension(MAXELVAR)     :: VarName
+      character(len=4), dimension(:), pointer   :: VarName      =>NULL()
       
 ! POUR LES ELEMENTS D'ARRETE (NEDELEC)
       integer                                   :: nbEdge
@@ -180,7 +180,7 @@
       logical                                   :: isCtrlPt     =.false.
 
 ! VARIABLES OPTIONELLES DU SYSTEME
-      character(len=32), dimension(MAXOPTIONAL) :: OptName        = ''
+      character(len=32), dimension(:), pointer  :: OptName      =>NULL()
       integer                                   :: nbOptDOF       = 0
       integer                                   :: nbOpt          = 0 
 
@@ -241,7 +241,16 @@
 ! VARIABLES
       integer                                      :: i 
       integer                                      :: ID
-
+      
+! ALLOCATION 
+      allocate(MD%Var(MAXELVAR),stat=err)
+      if(err==0) allocate(MD%VarName(MAXELVAR),stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'MeshVarInitialize')
+         return
+      endif
+      
 ! MISE A ZERO DE TOUTES LES VARIABLES
       do i = 1, MAXELVAR
          MD%Var(i)%name       = ''
@@ -298,6 +307,11 @@
          MD%Var(ID)%disc = .false.         
          MD%Var(ID)%vect = .false.
       enddo
+      
+      deallocate(MD%Var)
+      deallocate(MD%VarName)
+      nullify(MD%Var)
+      nullify(MD%VarName)
       
       err = OK()
       return 
@@ -552,6 +566,13 @@
 ! FIN DU CHARGEMENT ET COMPLETION DES DONNEES DU MAILLAGE (REVOIR CA)
       close(IOS_MESH)
       
+      allocate(MD%OptName(MAXOPTIONAL), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,'MDInitialize')
+         return
+      endif
+      
       MD%OptName        = ''
       MD%nbOptDOF       = 0
       MD%nbOpt          = 0
@@ -761,6 +782,11 @@
       if(associated(MD%C3numbr)) then 
          deallocate(MD%C3numbr)
          nullify(MD%C3numbr)
+      endif
+      
+      if(associated(MD%OptName)) then 
+         deallocate(MD%OptName)
+         nullify(MD%OptName)
       endif
 
       if(associated(MD%FT%faceNumP1)) deallocate(MD%FT%faceNumP1)
