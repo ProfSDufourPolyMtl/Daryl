@@ -22,7 +22,7 @@ FINCLUDE= 	-I ../../global/include/ \
 		-I ../../graph/include/ \
 		-I ../../eqns/Maxwell/include/ \
 		-I ../../eqns/NavierStokes/include/ \
-		-I ../../dep/HSL/include/
+		-I $(HSL_PATH)/include/
 		
 INCLUDE = ../include/
 

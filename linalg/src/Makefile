@@ -25,12 +25,12 @@ OBJS   += ProjectedKrylovMethod.o \
 endif 
 OBJS   += UmfPackWrapper.o
 
-CINCLUDE=	-I ../../dep/SuiteSparse/UMFPACK/Include \
-		-I ../../dep/SuiteSparse/AMD/Include \
-		-I ../../dep/SuiteSparse/UFconfig 
+CINCLUDE=	-I $(UMFPACK_PATH)/Include \
+		-I $(AMD_PATH)/Include \
+		-I $(UFCONFIG_PATH)
 
 ifeq ($(HSL),1)
-FINCLUDE=       -I ../../dep/HSL/include/ \
+FINCLUDE=       -I $(HSL_PATH)/include/ \
                 -I ../../global/include/
 else
 FINCLUDE=       -I ../../global/include/

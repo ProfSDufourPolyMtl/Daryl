@@ -25,7 +25,7 @@ FINCLUDE=	-I ../../../global/include/ \
 		-I ../../../linalg/include/ \
 		-I ../../../pblms/include/ \
 		-I ../../../tools/include/ \
-		-I ../../../dep/HSL/include/
+		-I $(HSL_PATH)/include/
 
 INCLUDE = ../include/
 

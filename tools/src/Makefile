@@ -11,7 +11,7 @@ FINCLUDE=	-I ../../global/include/ \
 		-I ../../graph/include/ \
 		-I ../../pblms/include/ \
 		-I ../../kernel/include/ \
-		-I ../../dep/HSL/include/
+		-I $(HSL_PATH)/include/
 
 LIBNAME = libtools
 LIBRARY = $(LIBNAME).a

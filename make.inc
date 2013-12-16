@@ -27,6 +27,7 @@ DARYL_CCFLAGS  = -O2 -m64
 # ANN_PATH     = $(HOME)/Project/Daryl/dep/ann_1.1.2/
 # BLAS_PATH    = $(HOME)/Project/Daryl/dep/BLAS/
 # LAPACK_PATH  = $(HOME)/Project/Daryl/dep/lapack-3.5.0/
+# UFCONFIG_PATH= $(HOME)/Project/Daryl/dep/dep/SuiteSparse/SuiteSparse_config/
 # UMFPACK_PATH = $(HOME)/Project/Daryl/dep/SuiteSparse/UMFPACK/
 # AMD_PATH     = $(HOME)/Project/Daryl/dep/SuiteSparse/AMD/
 # CHOLMOD_PATH = $(HOME)/Project/Daryl/dep/SuiteSparse/CHOLMOD/
