@@ -1,6 +1,6 @@
       module UserDefineMod
       use ConstantMod
-      implicit none 
+      i mplicit none 
       
 !======================================================================!
 ! LES INTERFACES (POLYMORPHISME)                                       !
@@ -351,7 +351,7 @@
 ! ControlPointsUpdate = .true.
 ! ET 
 ! ControlPointsUpdate = .false., SINON.
-
+      ControlPointUpdate = .false.
       return
       end function ControlPointUpdate      
 !======================================================================!

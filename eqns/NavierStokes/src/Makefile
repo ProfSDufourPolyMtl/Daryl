@@ -1,5 +1,10 @@
-F90	= gfortran
-FFLAGS	= -O2 -m64 -ffixed-form
+include ../../../make.inc
+
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
 
 LIBNAME = libns3d
 LIBRARY = $(LIBNAME).a
@@ -16,9 +21,11 @@ OBJS	=	NS3DDataIO.o \
 
 FINCLUDE=	-I ../../../global/include/ \
 		-I ../../../kernel/include/ \
+		-I ../../../graph/include/ \
 		-I ../../../linalg/include/ \
 		-I ../../../pblms/include/ \
-		-I ../../../tools/include/
+		-I ../../../tools/include/ \
+		-I ../../../dep/HSL/include/
 
 INCLUDE = ../include/
 

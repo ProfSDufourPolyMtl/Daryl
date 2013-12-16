@@ -3795,7 +3795,7 @@
       write(MFILE,'(a,i0,a)') trim(name)//'Mat = zeros(',ElMatDim,');'
       do i = 1, ElMatDim
          do j = 1, ElMatDim
-            write(MFILE,'(a,i0,a,i0,a,e23.17,a)') 
+            write(MFILE,'(a,i0,a,i0,a,e23.16,a)') 
      &      trim(name)//'Mat(',i,',',j,') = ', ElMat(i,j),';'
          enddo 
       enddo 

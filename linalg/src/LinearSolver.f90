@@ -251,8 +251,7 @@
       double precision, dimension(90)           :: info        = 0.0d0
 
 ! RESOLUTION DU SYSTEME
-      call umf4def (control)
-      call umf4sym 
+      call UmfPack_Initialize
      &  (
      &   AColDim, AColDim, AColPtr, ARowInd, AVal, symbolic, 
      &   control, info
@@ -265,7 +264,7 @@
          return
       endif
 
-      call umf4num 
+      call UmfPack_Factorize 
      &  (
      &   AColPtr, ARowInd, AVal, symbolic, numeric, control, info
      &  )
@@ -277,10 +276,9 @@
          return
       endif
 
-      call umf4fsym (symbolic)
 
       sys = 0
-      call umf4sol (sys, x, b, numeric, control, info)
+      call UmfPack_Solve (sys, x, b, numeric, control, info)
 
       if (info (1) /= 0) then
          WRITE(*,*) '3) SORTIE UMFPACK :',INFO(1)
@@ -289,8 +287,7 @@
          return
       endif
 
-!      call umf4solr (sys, Ap, Ai, Ax, x, b, numeric, control, info)
-      call umf4fnum (numeric)
+      call UmfPack_Finalize (numeric)
 
       err = OK()
       return

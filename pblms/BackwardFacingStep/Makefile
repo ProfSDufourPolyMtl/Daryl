@@ -1,8 +1,24 @@
 include ../../rules.mk
+include ../../make.inc
 
 OS      = $(shell uname)
-F90	= gfortran
-FFLAGS 	= -cpp -O2 -m64 -ffixed-form
+
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
+
+FINCLUDE= -I ../../nonlin/include/ \
+	  -I ../../global/include/ \
+	  -I ../../linalg/include/ \
+	  -I ../../kernel/include/ \
+	  -I ../../graph/include/ \
+	  -I ../../tools/include/ \
+	  -I ../../eqns/Maxwell/include/ \
+	  -I ../../eqns/NavierStokes/include/ \
+	  -I ../../dep/HSL/include/ 
+
 
 LDFLAGS	= -L../../nonlin/lib/ -lnonlin 
 
@@ -21,7 +37,7 @@ LDFLAGS += -L../../tools/lib/ -ltools \
 
 LDFLAGS += -L../../graph/lib/ -lgraph \
 	-L../../linalg/lib/ -llinalg \
-	-L../../global/lib/ -lglobal
+	-L../../global/lib/ -lglobal \
 
 ifeq ($(PARDISO_PRJ),1)
 	LDFLAGS += -L$(PARDISO_LIB_PATH) -lpardiso \
@@ -29,9 +45,9 @@ ifeq ($(PARDISO_PRJ),1)
 		-L../../lapack/ -llapack -lgfortran -fopenmp -lpthread -lm 
 else ifeq ($(PARDISO_MKL),1)
 	ifeq ($(OS),Darwin)
-		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
 	else
-		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
 	endif
 else
 	LDFLAGS += -L../../BLAS/BLAS/ -lblas \
@@ -46,7 +62,7 @@ LDFLAGS +=-L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
 	-L../../dep/SuiteSparse/CAMD/Lib/ -lcamd 
 	
 ifeq ($(HSL),1)
-	LDFLAGS += -L../../dep/HSL/lib/ -lHSL
+	LDFLAGS += -L../../dep/HSL/lib/ -lHSL 
 endif
 
 ifeq ($(METIS),1)
@@ -83,7 +99,7 @@ ifeq ($(NAVIER_STOKES),1)
 stokes: UserDefine.o Daryl.o
 	@echo ""
 	@echo "COMPILATION"
-	$(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS)
+	$(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS) $(FINCLUDE)
 	@echo ""
 	@echo "INSTALLATION"	
 	mkdir -p $(DESTBIN) $(DESTQUAD) sol
@@ -93,10 +109,10 @@ stokes: UserDefine.o Daryl.o
 endif 
 
 Daryl.o:../../main/Daryl.f90 UserDefine.o
-	$(F90) -c $(FFLAGS) ../../main/Daryl.f90 -I ../../global/include/ -I ../../nonlin/include
+	$(F90) -c $(FFLAGS) ../../main/Daryl.f90 $(FINCLUDE)
 	
 UserDefine.o:./UserDefine.f90
-	 $(F90) -c $(FFLAGS) ./UserDefine.f90 -I ../../global/include/
+	 $(F90) -c $(FFLAGS) ./UserDefine.f90 $(FINCLUDE)
 
 clean:
 	rm -f -r *.o *.mod *.exe

@@ -316,7 +316,6 @@
 ! FONCTIONS DE SERVICES INTERNES
       private                                   :: NSEAssemblySetup
       private                                   :: CtrlPtAssembly
-      private                                   :: DirCndAssembly
       private                                   :: FluxAssembly
       private                                   :: NSEReadSolution
 
@@ -403,11 +402,11 @@
       logical, intent(in)                             :: unsteady
       logical, dimension(12), intent(in)              :: OptVar
       integer, intent(out)                            :: ProjDim
-      logical, intent(out)                            :: TrDG
-      logical, intent(out)                            :: isTrSL
+      logical, intent(in)                             :: TrDG
+      logical, intent(in)                             :: isTrSL
       character(len=8)                                :: TrSLType
-      logical, intent(out)                            :: viscoelastic
-      logical, intent(out)                            :: isVisSL
+      logical, intent(in)                             :: viscoelastic
+      logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
 
@@ -2068,174 +2067,6 @@
 
 !                     SOUS ASSEMBLAGES DIVERS                          !
 
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine DirCndAssembly
-     &  (
-     &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
-     &  )
-      implicit none 
-! ARGUMENT(S)
-      type(NSEData), intent(inout)                 :: NSE
-      double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(in)   :: SOL
-      logical, intent(in)                          :: buildMat
-      integer, dimension(:), intent(in)            :: PERM
-      type(Matrix), intent(inout)                  :: AMat
-      type(Matrix), intent(inout)                  :: PMat      
-      double precision, dimension(:), intent(inout):: RHS
-      integer, intent(out)                         :: err
-
-! VARIABLES
-      integer                                   :: i            = 0
-!       integer                                   :: e            = 0
-      integer                                   :: numi         = 0
-      integer                                   :: numj         = 0
-      integer                                   :: pnumi        = 0
-      integer                                   :: pnumj        = 0
-
-      integer, dimension(:), pointer            :: DNumbr      => NULL()
-      integer                                   :: DnbDOF 
-
-      integer, dimension(:), pointer            :: U1numbr     => NULL()
-      integer                                   :: U1nbDOF 
-
-      integer, dimension(:), pointer            :: U2numbr     => NULL()
-      integer                                   :: U2nbDOF 
-
-      integer, dimension(:), pointer            :: U3numbr     => NULL()
-      integer                                   :: U3nbDOF 
-      
-      double precision, dimension(:,:), pointer :: DirCndCoord => NULL()
-      integer, dimension(:), pointer            :: DirCndTag   => NULL()
-      integer, dimension(:), pointer            :: DirCndNodeNb=> NULL()
-
-      integer                                   :: AMatDim     = 0
-
-      integer                                   :: idum
-      integer                                   :: tag
-      integer                                   :: nodeNb
-      double precision                          :: Q
-      double precision, dimension(3)            :: Nx
-      double precision, dimension(3)            :: x
-      logical                                   :: LOZ
-
-
-! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
-! LE MOMENT.
-
-! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
-! GLOBALE.
-
-! RECCUPERATION DE DONNEES DU MAILLAGE
-!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
-      AMatDim = getColDim(AMat)
-
-      DnbDOF = getMeshVarNbDOF(NSE%MD, 'D', err)
-      call getMeshVarNumbr(NSE%MD, 'D', DNumbr, err)
-
-      U1nbDOF = getMeshVarNbDOF(NSE%MD, 'U1', err)
-      call getMeshVarNumbr(NSE%MD, 'U1', U1numbr, err)
-
-      U2nbDOF = getMeshVarNbDOF(NSE%MD, 'U2', err)
-      call getMeshVarNumbr(NSE%MD, 'U2', U2numbr, err)
-
-      U3nbDOF = getMeshVarNbDOF(NSE%MD, 'U3', err)
-      call getMeshVarNumbr(NSE%MD, 'U3', U3numbr, err)
-      
-      call getMeshDirCndCoord(NSE%MD, DirCndCoord, err)
-      call getMeshDirCndTag(NSE%MD, DirCndTag, err)
-      call getMeshDirCndNodeNb(NSE%MD, DirCndNodeNb, err)
-
-! ASSEMBLAGE
-      do i = 1, DnbDOF
-         x      = DirCndCoord(1:3,i)
-         tag    = DirCndTag(i)
-         NodeNb = DirCndNodeNb(i)
-         
-! AQCUISITION DES PARAMETRES DE LA CONTRAINTE
-         Q = DirectionalCondition(tag, x, time, Nx, idum)
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = DNumbr(i)
-         pnumi = PERM(numi)
-         RHS(pnumi) = RHS(pnumi) + Q
-
-! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
-         LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
-
-! COMPOSANTE U
-         numj = U1numbr(nodeNb)
-         if(numj <= AMatDim)then
-            pnumj = PERM(numj)
-
-            if(nx(1)/=0.0D0) LOZ = .false.
-            
-            if(buildMat)then
-               call addMat(AMat, pnumi, pnumj, nx(1), err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, nx(1), err)
-               if(err /= OK()) stop
-            endif 
-
-            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(1)
-         endif
-
-         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(1)
-
-! COMPOSANTE V
-         numj = U2numbr(nodeNb)
-         if(numj <= AMatDim)then
-            pnumj = PERM(numj)
-
-            if(nx(2)/=0.0D0) LOZ = .false.
-            
-            if(buildMat)then
-               call addMat(AMat, pnumi, pnumj, nx(2), err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, nx(2), err)
-               if(err /= OK()) stop
-            endif
-
-            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(2)            
-         endif
-         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(2)
-
-! COMPOSANTE W
-         numj = U3numbr(nodeNb)
-         if(numj <= AMatDim)then
-            pnumj = PERM(numj)
-
-            if(nx(3)/=0.0D0) LOZ = .false.
-            
-            if(buildMat)then
-               call addMat(AMat, pnumi, pnumj, nx(3), err)
-               if(err /= OK()) stop
-               
-               call addMat(AMat, pnumj, pnumi, nx(3), err)
-               if(err /= OK()) stop
-            endif
-
-            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(3)            
-         endif
-         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(3)         
-
-         if(LOZ)then
-            if(buildMat)then
-               call addMat(AMat, pnumi, pnumi, 1.0d0, err)
-               if(err /= OK()) stop
-            endif
-            
-            RHS(pnumi) = 0.0d0
-         endif
-      enddo 
-
-      err = OK()
-      return
-      end subroutine DirCndAssembly
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -3943,14 +3774,6 @@
 ! CAS DES POINTS DE CONTROLES
       if(isCtrlPt(NSE%MD))then
          call CtrlPtAssembly(NSE,SOL,buildMat,PERM,AMat,PMat,RHS,err)
-      endif
-
-! CONTRAITES DE DIRICHET DIRECTIONELLES
-      if(isDirCnd(NSE%MD))then
-         call DirCndAssembly
-     &   (
-     &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
-     &   )
       endif
 
 ! CONTRAITES DE FluxS

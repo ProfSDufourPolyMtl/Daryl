@@ -197,7 +197,7 @@
       logical, intent(in)                             :: regularized
       double precision, intent(in)                    :: rparam
       integer, intent(out)                            :: ProjDim
-      logical, dimension(12), intent(out)             :: OptVar
+      logical, dimension(12), intent(in)              :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -440,7 +440,7 @@
       err = OK()
       return
       end subroutine MXEInitialize
- !======================================================================!
+!======================================================================!
 !                                                                      !
 !======================================================================!
       logical function isMXEInitialize(MXE)

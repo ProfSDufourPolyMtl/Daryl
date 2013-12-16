@@ -1,7 +1,11 @@
 # Make file genere pas fmkmf.sh
 # Complete et modifie par Roland Rivard 2008
-F90 = gfortran
-FFLAGS = -O2 -m64 #-vec-report0 #-warn all -g #
+# F90 = gfortran
+# FFLAGS = -O2 -m64 #-vec-report0 #-warn all -g #
+include ../../../make.inc
+
+F90	= $(DARYL_F90)
+FFLAGS	= -O2 -m64
 
 LDFLAGS = 
 

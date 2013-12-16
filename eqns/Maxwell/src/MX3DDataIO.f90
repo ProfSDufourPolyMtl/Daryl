@@ -331,7 +331,7 @@
       double precision, intent(in)                    :: dtRtol
       double precision, intent(in)                    :: dtAtol
       integer, intent(in)                             :: maxTimeStep
-      logical, dimension(12), intent(out)             :: OptVar
+      logical, dimension(12), intent(in)              :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S) 
