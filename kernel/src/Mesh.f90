@@ -68,6 +68,10 @@
 
 ! TABLE DES TAGS POUR LES FACES
       integer, dimension(:,:), pointer          :: TagFace      =>NULL()
+
+! debug
+      integer, dimension(:), pointer            :: DGelRenum    =>NULL()
+
 ! LA RENUMEROTATION
       integer, dimension(:), pointer            :: renum
       logical                                   :: isRenum      =.false.
@@ -320,7 +324,8 @@
       integer                                   :: elNbFace   = 0
       character(len=8)                          :: elType     = ''
       logical                                   :: message
-      
+      integer, dimension(:), pointer            :: tetraTag ! debug
+
       character(len=CST_BUFFLEN)                :: from
       
       character(len=16)                :: filename
@@ -501,6 +506,7 @@
       if(message) write(IOS_STDOUT,'(a)') 
      &   "|       * Attribution des codes noeuds                      |"
       call tagAll(MD, err)
+
       if(err /= OK()) return
 
 ! INITIALISATION DES POINTS DE CONTROL
@@ -770,6 +776,9 @@
 
 
       if(associated(MD%TagFace)) deallocate(MD%TagFace)
+
+      ! debug
+      if(associated(MD%DGelRenum)) deallocate(MD%DGelRenum)
       
       MD%OptName        = ''
       MD%nbOptDOF       = 0
@@ -3925,7 +3934,6 @@
 
 ! VERIFICATION
 
-
 ! AJOUT DU TAG A LA LISTE
       if(nbTag == 0) then 
          nbTag = nbTag + 1
@@ -4167,7 +4175,7 @@
 
 ! INITIALISATION
       call IZEROS(MD%nbNode, MD%nbNodeTag)
-
+      
 ! RECUPERATION D'INFORMATION SUR L'ELEMENT DE REFERENCE
       elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
       elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
@@ -4175,7 +4183,7 @@
 ! TAGAGE DES NOEUDS
       EdgeNodeOffset = MD%nbGeoNode
       FaceNodeOffset = EdgeNodeOffset + MD%nbEdgeNode
-      do i = 1, MD%nbSurfEL
+      do i = 1,MD%nbSurfEL 
          vert(1:3) = MD%SurfElTag(1:3,i)
          tag       = MD%SurfElTag(5,i)
 
@@ -5987,6 +5995,98 @@
       err = OK()
       return
       end subroutine getMeshTagFace 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+!       subroutine DGElRenum(MD, err)
+!       implicit none 
+! ! ARGUMENTS
+!       type(MeshData), intent(inout)             :: MD
+!       integer, intent(out)                      :: err 
+      
+! ! VARIABLES
+!       integer                                   :: inflowTag
+!       integer, dimension(:), pointer            :: tempVect
+!       integer                                   :: nbInflowTag
+!       integer                                   :: e
+!       integer                                   :: i
+!       integer                                   :: j
+!       integer                                   :: k
+!       integer                                   :: numEl
+!       integer                                   :: nbElFace
+
+! !VERIFICATION
+!       if(.not. MD%INITIALIZED)then
+!          err = FAILURE()
+!          call WriteErrMessage(err, 'DGElRenum')
+!          return 
+!       endif
+
+!       allocate(tempVect(MD%nbElement), stat=err)
+!       if(err==0) allocate(MD%DGelRenum(MD%nbElement), stat=err)
+
+
+!       if(err /= 0)then
+!          err = MEMORY_ERR()
+!          call WriteErrMessage(err, 'DGElRenum')
+!       endif
+
+!       nbElFace = 4 ! A ALLER CHERCHER
+! ! ACQUISITION DES TAGS DE INFLOW
+!       nbInflowTag = getnbInflowTag(err)
+!       call getInflowTag(inflowTag, nbInflowTag, err)
+      
+! ! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW 
+!       k = 1
+!       do e = 1, MD%nbElement
+!          do j = 1, nbElFace
+!             do i = 1, nbInflowTag
+!                if(MD%TagFace(e,j) == inflowTag)then ! inflowTag(i)
+!                   MD%DGelRenum(k) = e
+!                   k = k+1
+!                endif
+!             enddo
+!          enddo
+!       enddo
+! ! ON TROUVE LES ELEMENTS VOISINS AUX ELEMENTS DES INFLOWS
+!       do e = 1, MD%nbElement
+!          do i = 1, nbElFace
+!             numEl = MD%Neighbor(MD%DGelRenum(e),i,1) ! a modifier
+!             if(numEl/=0)then
+!                tempVect = maxloc(MD%DGelRenum,dim=1,
+!      &                                   mask=(MD%DGelRenum==numEl))
+!                if(sum(tempVect)==0)then
+!                   MD%DGelRenum(k) = numEl
+!                   k = k+1
+!                endif
+!             endif
+!          enddo
+!       enddo
+!       k = k -1
+!       if(k/=MD%nbElement)then
+!          write(IOS_STDOUT,'(i0)') k
+!          write(IOS_STDOUT,'(i0)') MD%nbElement
+!          write(IOS_STDOUT,'(a)') 'Probleme avec DGElRenum'
+!          stop 
+!       endif
+!       write(911,*) MD%DGelRenum
+!       if(associated(tempVect)) deallocate(tempVect)
+!       err = OK()
+!       return
+!       end subroutine DGElRenum
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getDGEl(MD, k)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      integer, intent(in)                                :: k
+
+      getDGEl = MD%DGelRenum(k)
+
+      return
+      end function getDGEl
 !======================================================================!
 !                                                                      !
 !======================================================================!

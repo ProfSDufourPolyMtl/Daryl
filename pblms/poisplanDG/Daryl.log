@@ -38,7 +38,7 @@
 | Ordre                        :  1                         |
 | Adaptation                   :  NON                       |
 | Redemarrage                  :  NON                       |
-| Pas de temps                 :  0.100000E-01              |
+| Pas de temps                 :  0.100000E+01              |
 | Ratio initial                :  0.200000E+00              |
 | Tolerance relative           :  0.000000E+00              |
 | Tolerance absolue            :  0.100000E-02              |
@@ -61,12 +61,12 @@
 | Second fluide                                             |
 | -------------                                             |
 | Modele de viscosite          :  CONSTANT                  |
-| Viscosite                    :  0.250000E+00              |
+| Viscosite                    :  0.100000E+01              |
 | Eta                          :  0.100000E+01              |
 | CYm                          :  0.500000E+00              |
 | Lambda                       :  0.158800E+00              |
 | CYn                          :  0.200000E+01              |
-| Densite                      :  0.100000E-02              |
+| Densite                      :  0.100000E+01              |
 | Chaleur specifique           :  0.100000E+01              |
 | Conductivite thermique       :  0.100000E+01              |
 |                                                           |
@@ -110,7 +110,7 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  300                       |
+| Iterations de Picard         :  50                        |
 | Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |

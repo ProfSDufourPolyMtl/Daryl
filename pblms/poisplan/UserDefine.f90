@@ -454,6 +454,23 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine getInflowTag(inflowTag, nbInflowTag, err)
+      implicit none
+      integer, intent(inout)            :: inflowTag
+      integer, intent(inout)                          :: nbInflowTag
+      integer, intent(out)                            :: err
+
+! VARIABLES
+!       integer, dimension(1)                           :: tag
+      nbInflowTag = 1
+!       tag = 3
+      inflowTag = 3
+!       inflowTag => tag !!!!!!
+ 
+      end subroutine getInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine PhysicalQuantity(name, material, PQType, PQParam)
       implicit none 
 ! ARGUMENT

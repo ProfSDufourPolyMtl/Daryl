@@ -28,7 +28,7 @@
       integer, dimension(:,:),pointer                 :: MI     =>NULL()
       double precision, dimension(:,:,:),pointer      :: T      =>NULL()
       integer, dimension(:),pointer                   :: W5     =>NULL()
-      logical, dimension(:),pointer		      :: Lo     =>NULL()
+      logical, dimension(:),pointer		                :: Lo     =>NULL()
       double precision, dimension(:),pointer          :: L      =>NULL()
       double precision, dimension(:),pointer          :: R      =>NULL()
       
@@ -40,9 +40,9 @@
       private                                :: DGAssemblySetUp
       private                                :: DGAssembly
       private                                :: DGSolveMat
-      private				     :: parameterSL
-      private				     :: minmod
-      private				     :: slopeLimiter
+      private				                         :: parameterSL
+      private				                         :: minmod
+      private				                         :: slopeLimiter
       contains
 !----------------------------------------------------------------------!
 !                          IMPLEMENTATION                              !
@@ -139,7 +139,8 @@
      &           weight3D, Jac3D, nbQuad2D, weight2D, Quad2D, W, PhiW3D,      
      &           GradPhiW, V, Vk3D, GradVk3D, WNI2D, VNI2D, SOLTemp,   
      &           SOL, unsteady, time, dt, dWdt, isTrSL, ResNRM2,  
-     &           dSOLNRM2, dSOLNRMINF, err, Quad3D
+     &           dSOLNRM2, dSOLNRMINF, DGindElCheck, DGElCheck, 
+     &           DGElRenum, err, Quad3D
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
 !  	     W LA VARIABLE D'INTERET (EX. POUR L EQUATION DE TRANSPORT
@@ -187,6 +188,9 @@
       double precision, intent(inout)                 :: ResNRM2
       double precision, intent(inout) 		      :: dSOLNRM2
       double precision, intent(inout)		      :: dSOLNRMINF
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
       integer, intent(inout)			      :: err
       double precision, dimension(:,:), intent(in)    :: Quad3D
       
@@ -210,7 +214,7 @@
 	if(abs(V(i+DV))>DGW%W1(1))   DGW%W1(1) = abs(V(i+DV))
 	if(abs(V(i+2*DV))>DGW%W1(1)) DGW%W1(1) = abs(V(i+2*DV))
       enddo
-      
+
 !     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRANDE QUE
 !     LA TOLERANCE, ON RESOUS DG
       if(DGW%W1(1) > tol)then
@@ -219,9 +223,10 @@
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,  
      &           elFaceGraph, TagFace, elVert, Neighbor, DW,  
      &           DV, W, V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
-     &           SOLTemp, SOL, time, err
+     &           SOLTemp, SOL, time, DGindElCheck, DGElCheck, DGElRenum, 
+     &           err
      &           )
-      
+
 
 	call DGAssembly
      &           (
@@ -231,7 +236,7 @@
      &           )
 
 	call DGSolveMat(DGW, DW, DW, tol,err)
-	
+
 	if(ISNAN(DGW%dSOL(1)) .or. ISNAN(DGW%dSOL(2)) .or. 
      &     ISNAN(DGW%dSOL(3)) .or. ISNAN(DGW%dSOL(4)) )then
 	  write(IOS_STDOUT,'(a)') 'dSOL'
@@ -266,7 +271,6 @@
 	call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
 
       endif
-      
       return
       end subroutine DGSolver
 !======================================================================!
@@ -277,7 +281,8 @@
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,
      &           elFaceGraph, TagFace, elVert, Neighbor, DW,
      &           DV, W, V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
-     &           SolTemp, SOL, time, err
+     &           SolTemp, SOL, time, DGindElCheck, DGElCheck, DGElRenum, 
+     &           err
      &           )
       implicit none 
 !     ARGUMENT(S)
@@ -304,6 +309,9 @@
       double precision, dimension(:), intent(in)      :: SOLTemp
       double precision, dimension(:), intent(in)      :: SOL
       double precision, intent(in)		      :: time
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
       integer, intent(inout)			      :: err
       
 !     VARIABLE(S)
@@ -318,7 +326,7 @@
       double precision, dimension(:,:),pointer :: PhiW2Di
       integer              :: nbFaceNod
       integer				       :: a
-      integer              :: b
+!       integer              :: b
       
 !     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
       FaceNod(1:6,1) = (/1,2,3,5,6,7/)
@@ -433,7 +441,7 @@
 	  eA = Neighbor(e,i,1)
 	  if(eA == 0)then 
 ! 	ON IMPOSE LE FLUX. SI CE N'EST PAS UN INFLOW, IL NE SERA PAS 
-!       CONSIDERE A L'ASSEMBLAGE
+!   CONSIDERE A L'ASSEMBLAGE
 
 	    do j = 1, nbFaceNod 
 	      p = DGW%W5(j)
@@ -442,7 +450,7 @@
      &             DGW%M1(1:DW,i), TagFace(e,i), DGW%MC(1:3,p), p, time
      &             )
 	    enddo
-          b =i 
+!           b =i 
 	  else
 ! 	CHERCHE LES NOEUDS CORRESPONDANTS SUR L'ELEMENT ANALOGUE
 	    do j = 1, nbFaceNod 
@@ -452,6 +460,19 @@
 	    enddo
 	  endif
 	endif
+      enddo
+!   ON MARQUE LE OUTFLOW
+      do i = 1, elNbFace
+        write(920,*) DGW%Lo(i)
+        if(.not. DGW%Lo(i))then
+          eA = Neighbor(e,i,1)
+          if(eA /= 0)then
+            call DGElRenumFill
+     &           (
+     &           MD, eA, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+          endif
+        endif
       enddo
       return
       end subroutine DGAssemblySetUp
@@ -499,7 +520,6 @@
 	call DZEROS(D, DGW%Mat(1:D,n))
 
       enddo
-      
       if(unsteady) invdt = 1.0d0/dt
       do n = 1, D
       
@@ -560,7 +580,7 @@
      &         )*weight2D(k)*DGW%T(4+n-1,k,i)*DGW%T(4:4+D-1,k,i)  
 
 	     enddo
-	       
+
 	     DGW%W1(1:D)     = DGW%W1(1:D)*abs(DGW%W4(i)) 
               
 	     DGW%Mat(1:D, n) = DGW%Mat(1:D, n) + DGW%W1(1:D)
@@ -571,7 +591,8 @@
      &       + DGW%W1(1:D)*DGW%M1(n,i)
 	   endif
 	  
-	 enddo
+	 enddo      
+
 	 
       enddo
 
@@ -602,7 +623,6 @@
       
 ! 1) RESCALING DE LA MATRICE
       call RESCALEMAT(D, DGW%Mat(1:D,1:D), DGW%L(1:D), DGW%R(1:D), err)
-
 ! 2) Application sur elRHS => inv(D1_hat)*elRHS
       do i = 1, D
         DGW%RHS(i) = DGW%RHS(i)/DGW%L(i)
@@ -610,6 +630,7 @@
 
 ! 3) Resolution locale
       call DLUFACTORIZE(D, DGW%Mat(1:D,1:D), err)
+
       call DLUITERREF
      &     (
      &     D,DGW%W1(1:D),DGW%W2(1:D),DGW%Mat(1:D,1:D),DGW%dSOL(1:D),
@@ -744,6 +765,208 @@
       return
       
       end subroutine slopeLimiter
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumInit
+     &           (
+     &           MD, ED, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)             :: MD
+      type(ElementData), intent(inout)          :: ED
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+      
+! VARIABLES
+      integer, dimension(:),pointer             :: inflowTag
+      integer                                   :: nbInflowTag
+      integer, dimension(:,:),pointer           :: TagFace
+      integer                                   :: e
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: nbElement
+      integer                                   :: numEl
+      integer                                   :: nbElFace
+
+! ACQUISITION DES INFORMATIONS NECESSAIRES
+      call getMeshTagFace(MD, TagFace, err)
+      nbElement = getMeshNbElement(MD, err)
+      nbElFace = getElNbFace(ED, err)
+
+! ACQUISITION DES TAGS DE INFLOW
+      nbInflowTag = getnbInflowTag(err)
+
+      allocate(inflowTag(nbInflowTag+1), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DGElRenumInit')
+         return
+      endif
+      call getInflowTag(inflowTag, nbInflowTag, err)
+! INITIALISATION 
+      call IZEROS(nbElement,DGelRenum)
+! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW 
+      k = 1
+      do e = 1, nbElement
+         DGElCheck(e) = .false.
+         do j = 1, nbElFace
+            do i = 1, nbInflowTag
+              if(
+     &          (TagFace(e,j) == inflowTag(i)).and.(.not. DGElCheck(e))
+     &          )then 
+                DGelRenum(k) = e
+                DGElCheck(e) = .true.
+                k = k+1
+              endif
+            enddo  
+         enddo
+      enddo
+
+      DGindElCheck(1) = k -1
+      DGindElCheck(2) = 0
+
+      if(associated(inflowTag)) deallocate(inflowTag)
+      err = OK()
+      return
+      end subroutine DGElRenumInit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumFill
+     &           (
+     &           MD, Element, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: Element
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: k
+      integer                                   :: nbElement
+
+      nbElement = getMeshNbElement(MD, err)
+
+      k             = DGindElCheck(2)
+
+      if(.not. DGElCheck(Element))then
+
+        DGindElCheck(2) = DGindElCheck(2) + 1
+        DGElCheck(Element)    = .true.
+        k             = DGindElCheck(2) + DGindElCheck(1)
+        DGElRenum(k)  = Element
+        write(911,*) Element
+        write(912,*) k
+      endif
+
+
+      if(k>nbElement)then
+         write(IOS_STDOUT,'(i0)') k
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err, 'DGElRenumFill')
+         return
+      endif
+
+
+      err = OK()
+      return
+      end subroutine DGElRenumFill
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumCheck
+     &           (
+     &           i, nbElement, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      integer, intent(in)                       :: i
+      integer, intent(in)                       :: nbElement
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: j
+      integer                                   :: k
+
+
+! VERIFICATION QU'IL Y A BEL ET BIEN UN ELEMENT QUI RECOIT DU INFLOW.
+! SI IL N Y EN A PAS (EX. ZONE DE RECIRCULATION), ON REPERE LES 
+! ELEMENTS NON PARCOURUS ET ON LES AJOUTE A LA LISTE.
+      if(DGElRenum(i)==0)then
+        j = i
+        k = 1
+        do 
+          if(.not. DGElCheck(k))then
+            DGElRenum(j) = k
+            DGElCheck(k) = .true.
+            DGindElCheck(2) = DGindElCheck(2) + 1
+            j = j + 1
+          endif
+          write(914,*) DGElCheck(k)
+
+          k = k + 1
+          if( (DGindElCheck(2)+DGindElCheck(1)) == nbElement)then
+           EXIT
+          endif
+          if(k > nbElement)then
+            err = INVALID_ARG_ERR()
+            call WriteErrMessage(err, 'DGElRenumCheck')
+            return
+          endif
+        enddo
+      endif
+
+      err = OK()
+      return
+      end subroutine DGElRenumCheck
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumFinalize
+     &           (
+     &           DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: nbElement
+
+
+! ON REINITIALISE LES TABLES SANS TOUCHER AU INFLOW TAG DU DEPART 
+      nbElement = DGindElCheck(1) + DGindElCheck(2)
+      DGindElCheck(2) = 0 
+      do k = 1, nbElement
+        j = DGElRenum(k) 
+        if(k<=DGindElCheck(1))then
+          DGElCheck(j) = .true.
+        else
+          DGElCheck(j) = .false.
+          DGElRenum(k) = 0
+        endif
+      enddo
+
+      err = OK()
+      return
+      end subroutine DGElRenumFinalize
 !======================================================================!
 !                                                                      !
 !======================================================================!

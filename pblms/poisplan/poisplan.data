@@ -1,9 +1,9 @@
 NSE
-P1B-P1-P1
+P2-P1-P2
 STOKES
 .false.
-.true.
 .false.
+.true.
 2
 0.1d0
 1.0d6
@@ -100,7 +100,7 @@ BDF
 .FALSE.
 .FALSE.
 .FALSE.
-.false.
+.true.
 .false.
 SL1
 .false.
