@@ -355,13 +355,13 @@
       double precision, intent(in)                    :: dtAtol
       integer, intent(inout)                          :: maxTimeStep
       logical, dimension(12), intent(in)              :: OptVar
-      logical, intent(out)                            :: TrDG
-      logical, intent(out)                            :: isTrSL
-      character(len=8), intent(out)                   :: TrSLType
-      logical, intent(out)                            :: viscoelastic
-      character(len=16), intent(out)		      :: visModel
-      character(len=16), intent(out)		      :: visForm
-      logical, intent(out)                            :: isVisSL
+      logical, intent(in)                             :: TrDG
+      logical, intent(in)                             :: isTrSL
+      character(len=8), intent(in)                    :: TrSLType
+      logical, intent(in)                             :: viscoelastic
+      character(len=16), intent(in)		               :: visModel
+      character(len=16), intent(in)		               :: visForm
+      logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
 

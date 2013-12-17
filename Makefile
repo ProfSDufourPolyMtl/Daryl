@@ -59,21 +59,8 @@ endif
 	@cp rules.py tests/
 
 deps: 
-ifeq ($(MPI),1)
-	(cd dep/mpi; make)
-endif
-	(cd dep/ANN; rm -f bin lib; mkdir bin lib; make unix-g++)
-ifeq ($(METIS),1)
-	(cd dep/metis; make)
-#	(cd dep/ParMetisSrc; make config; make install)
-endif
-	(cd dep/SuiteSparse; make library)
-ifeq ($(HSL),1)
-	(cd dep/HSL/src; make)
-endif
-	(cd dep/BLAS/BLAS; make)
-	(cd dep/lapack; make)
-
+	(cd dep; make)
+	
 daryl: 
 	(cd global/src; make clean; make)
 	(cd linalg/src; make clean; make)
@@ -108,26 +95,14 @@ test:
 	(cd tests; python DarylTest.py)
 
 clean:
-ifeq ($(MPI),1)
-	(cd dep/mpi; make clean)
-endif
-	(cd dep/ANN; make clean)
-ifeq ($(METIS),1)
-	(cd dep/metis; make clean)
-#	(cd dep/ParMetisSrc; make distclean)
-endif
-	(cd dep/SuiteSparse; make clean)
-ifeq ($(HSL),1)
-	(cd dep/HSL/src; make clean)
-endif
-	(cd dep/BLAS/BLAS; make clean)
-	(cd dep/lapack; make clean)
+	(cd dep; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make clean)
 	(cd linalg/src; make clean)
 	(cd graph/src; make clean)
 	(cd pblms/default; make clean)
 	(cd kernel/src; make clean)
+	
 ifeq ($(HSL),1)
 	(cd tools/src; make clean)
 endif 
@@ -141,20 +116,7 @@ endif
 	(cd nonlin/src; make clean)
 
 purge:
-ifeq ($(MPI),1)
-	(cd dep/mpi; make purge)
-endif
-	(cd dep/ANN; make realclean)
-ifeq ($(METIS),1)
-	(cd dep/metis; make realclean)
-#	(cd dep/ParMetisSrc; make uninstall; make distclean)
-endif
-	(cd dep/SuiteSparse; make purge)
-ifeq ($(HSL),1)
-	(cd dep/HSL/src; make purge)
-endif
-	(cd dep/BLAS/BLAS; make clean)
-	(cd dep/lapack; make clean)
+	(cd dep; make purge)
 	(cd postproc/src; make clean)
 	(cd global/src; make purge)
 	(cd linalg/src; make purge)

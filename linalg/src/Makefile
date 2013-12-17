@@ -1,10 +1,11 @@
 include ../../rules.mk
+include ../../make.inc
 
-F90	= gfortran
-FFLAGS	= -cpp -O2 -m64 -ffixed-form
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
 
-CC	= gcc
-CFLAGS	= -O2 -m64
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
 
 LIBNAME = liblinalg
 LIBRARY = $(LIBNAME).a
@@ -22,14 +23,14 @@ OBJS   += ProjectedKrylovMethod.o \
 		Projection.o
   endif 
 endif 
-OBJS   += umf4_f77wrapper.o
+OBJS   += UmfPackWrapper.o
 
-CINCLUDE=	-I ../../dep/SuiteSparse/UMFPACK/Include \
-		-I ../../dep/SuiteSparse/AMD/Include \
-		-I ../../dep/SuiteSparse/UFconfig 
+CINCLUDE=	-I $(UMFPACK_PATH)/Include \
+		-I $(AMD_PATH)/Include \
+		-I $(UFCONFIG_PATH)
 
 ifeq ($(HSL),1)
-FINCLUDE=       -I ../../dep/HSL/include/ \
+FINCLUDE=       -I $(HSL_PATH)/include/ \
                 -I ../../global/include/
 else
 FINCLUDE=       -I ../../global/include/
@@ -74,8 +75,11 @@ LinearSolver.o:./LinearSolver.f90 KrylovMethod.o Matrix.o BlasAddons.o
 	 $(F90) -c $(FFLAGS) ./LinearSolver.f90 $(FINCLUDE) 
 endif
 	 
-umf4_f77wrapper.o: ./umf4_f77wrapper.c
-	$(CC) -c $(CFLAGS) ./umf4_f77wrapper.c $(CINCLUDE)
+# umf4_f77wrapper.o ./umf4_f77wrapper.c
+# 	$(CC) -c $(CFLAGS) ./umf4_f77wrapper.c $(CINCLUDE)
+
+UmfPackWrapper.o: ./UmfPackWrapper.c
+	$(CC) -c $(CFLAGS) ./UmfPackWrapper.c $(CINCLUDE)
 
 # This entry allows you to type " make clean " to get rid of
 # all object and module files

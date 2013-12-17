@@ -1,8 +1,33 @@
 include ../../rules.mk
+include ../../make.inc
 
 OS      = $(shell uname)
-F90	= gfortran
-FFLAGS 	= -cpp -O2 -m64 -ffixed-form
+
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
+
+FINCLUDE= -I ../../nonlin/include/ \
+	  -I ../../global/include/ \
+	  -I ../../linalg/include/ \
+	  -I ../../kernel/include/ \
+	  -I ../../graph/include/ \
+	  
+ifeq ($(MAXWELL),1)  
+	  FINCLUDE+=-I ../../eqns/Maxwell/include/ 
+endif
+	  
+ifeq ($(NAVIER_STOKES),1)  
+	  FINCLUDE+=-I ../../eqns/NavierStokes/include/ 
+endif
+
+ifeq ($(HSL),1)  
+	  FINCLUDE+=-I ../../tools/include/ \
+	  -I ../../dep/HSL/include/ 
+endif
+
 
 LDFLAGS	= -L../../nonlin/lib/ -lnonlin 
 
@@ -15,46 +40,37 @@ ifeq ($(NAVIER_STOKES),1)
 endif 
 
 ifeq ($(HSL),1)
-LDFLAGS += -L../../tools/lib/ -ltools 
+	LDFLAGS += -L../../tools/lib/ -ltools 
 endif
 
 LDFLAGS += -L../../kernel/lib/ -lkernel \
-	-L../../dep/ANN/lib/ -lANN \
-	-lstdc++ -lgcc_eh \
+	$(ANN_LIB) -lstdc++ -lgcc_eh \
 
 LDFLAGS += -L../../graph/lib/ -lgraph \
 	-L../../linalg/lib/ -llinalg \
-	-L../../global/lib/ -lglobal
+	-L../../global/lib/ -lglobal \
 
 ifeq ($(PARDISO_PRJ),1)
-	LDFLAGS += -L$(PARDISO_LIB_PATH) -lpardiso \
-		-L../../BLAS/BLAS/ -lblas \
-		-L../../lapack/ -llapack -lgfortran -fopenmp -lpthread -lm 
+	LDFLAGS += $(PARDISO_LIB)
+	
 else ifeq ($(PARDISO_MKL),1)
 	ifeq ($(OS),Darwin)
-		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
 	else
-
-		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread 
+		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
 	endif
 else
-	LDFLAGS += -L../../BLAS/BLAS/ -lblas \
-	-L../../lapack/ -llapack -lgfortran -lm 
+	LDFLAGS += $(BLAS_LIB) $(LAPACK) -lgfortran -lm 
 endif
 
-LDFLAGS +=-L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
-	-L../../dep/SuiteSparse/AMD/Lib/ -lamd \
-	-L../../dep/SuiteSparse/CHOLMOD/Lib/ -lcholmod \
-	-L../../dep/SuiteSparse/COLAMD/Lib/ -lcolamd \
-	-L../../dep/SuiteSparse/CCOLAMD/Lib/ -lccolamd \
-	-L../../dep/SuiteSparse/CAMD/Lib/ -lcamd 
+LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
 	
 ifeq ($(HSL),1)
-	LDFLAGS += -L../../dep/HSL/lib/ -lHSL
+	LDFLAGS += $(HSL_LIB) 
 endif
 
 ifeq ($(METIS),1)
-	LDFLAGS += -L../../dep/metis/ -lmetis  
+	LDFLAGS += $(METIS_LIB)
 endif
 
 DESTBIN	= ./bin
@@ -87,7 +103,7 @@ ifeq ($(NAVIER_STOKES),1)
 stokes: UserDefine.o Daryl.o
 	@echo ""
 	@echo "COMPILATION"
-	$(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS)
+	$(F90) -o $(PROGRAM) Daryl.o UserDefine.o $(LDFLAGS) $(FINCLUDE)
 	@echo ""
 	@echo "INSTALLATION"	
 	mkdir -p $(DESTBIN) $(DESTQUAD) sol
@@ -97,10 +113,10 @@ stokes: UserDefine.o Daryl.o
 endif 
 
 Daryl.o:../../main/Daryl.f90 UserDefine.o
-	$(F90) -c $(FFLAGS) ../../main/Daryl.f90 -I ../../global/include/ -I ../../nonlin/include
+	$(F90) -c $(FFLAGS) ../../main/Daryl.f90 $(FINCLUDE)
 	
 UserDefine.o:./UserDefine.f90
-	 $(F90) -c $(FFLAGS) ./UserDefine.f90 -I ../../global/include/
+	 $(F90) -c $(FFLAGS) ./UserDefine.f90 $(FINCLUDE)
 
 clean:
 	rm -f -r *.o *.mod *.exe

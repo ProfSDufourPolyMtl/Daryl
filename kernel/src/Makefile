@@ -1,8 +1,10 @@
-F90	= gfortran
-FFLAGS	= -O2 -m64 -ffixed-form
+include ../../make.inc
 
-CC	= gcc
-CFLAGS	= -O2 -m64
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
 
 LIBNAME = libkernel
 LIBRARY = $(LIBNAME).a

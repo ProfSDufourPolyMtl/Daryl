@@ -31,8 +31,9 @@ NAVIER_STOKES = 1
 MAXWELL = 1
 
 # Jeu de compilateurs
-COMPILOS = GNU
+COMPILOS =  GNU
 #COMPILOS = INTEL
+
 
 ## NOTE :
 # Si vous avez une version restreinte du code ces options doivent demeurer inchangees. 

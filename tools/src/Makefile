@@ -1,11 +1,17 @@
-F90	= gfortran
-FFLAGS	= -O2 -m64 -ffixed-form
+include ../../make.inc
+
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
+
 FINCLUDE=	-I ../../global/include/ \
 		-I ../../linalg/include/ \
 		-I ../../graph/include/ \
 		-I ../../pblms/include/ \
 		-I ../../kernel/include/ \
-		-I ../../dep/HSL/include/
+		-I $(HSL_PATH)/include/
 
 LIBNAME = libtools
 LIBRARY = $(LIBNAME).a

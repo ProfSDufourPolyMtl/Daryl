@@ -148,7 +148,7 @@
       double precision                          :: absJac1D     = 0      
       
 ! POINTS DE Quad SUR L'ELEMENT COURANT 
-      double precision, dimension(3,MAXQUAD)    :: Quad3DK
+      double precision, dimension(:,:), pointer :: Quad3DK      =>NULL()
       
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
@@ -197,7 +197,7 @@
       logical, intent(in)                             :: regularized
       double precision, intent(in)                    :: rparam
       integer, intent(out)                            :: ProjDim
-      logical, dimension(12), intent(out)             :: OptVar
+      logical, dimension(12), intent(in)              :: OptVar
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -326,7 +326,8 @@
       call MX3DResiduInitialize(MXE%RW,err)
       
 ! ALLOCATION 
-      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      allocate(MXE%Quad3DK(3,MAXQUAD), stat=err)
+      if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
@@ -439,7 +440,7 @@
       err = OK()
       return
       end subroutine MXEInitialize
- !======================================================================!
+!======================================================================!
 !                                                                      !
 !======================================================================!
       logical function isMXEInitialize(MXE)
@@ -497,6 +498,7 @@
       nullify(MXE%BkGradPhiH)
             
 ! DESALLOCATION 
+      deallocate(MXE%Quad3DK)
       deallocate(MXE%muk)
       deallocate(MXE%rhok)
       deallocate(MXE%epsk)
@@ -517,6 +519,7 @@
       deallocate(MXE%elMat)
       deallocate(MXE%elRHS)
       
+      nullify(MXE%Quad3DK)
       nullify(MXE%muk)
       nullify(MXE%muk)
       nullify(MXE%rhok)

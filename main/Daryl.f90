@@ -14,7 +14,7 @@
       write(IOS_STDOUT,*)
 
       call SplashScreen()
-      
+            
 ! INITIALISATION     
       call NLSInitialize(NLS, err)
 
@@ -31,7 +31,7 @@
 
       write(IOS_STDOUT,'(a)') 'DESTRUCTION DU SOLVEUR'
       call NLSFinalize(NLS, err)
- 
+       
       if(err /= 0) stop
 
       write(IOS_STDOUT,*)
@@ -42,6 +42,8 @@
 !                                                                      !
 !======================================================================!
       subroutine SplashScreen()
+      use IOStreamMod
+      implicit none
       write(IOS_STDOUT,'(a)')
      &   '       _____                                                 '
       write(IOS_STDOUT,'(a)')

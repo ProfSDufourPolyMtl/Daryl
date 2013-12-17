@@ -1,5 +1,10 @@
-F90	= gfortran
-FFLAGS 	= -cpp -O2 -m64 -ffixed-form
+include ../../make.inc
+
+F90	= $(DARYL_F90)
+FFLAGS	= $(DARYL_F90FLAGS)
+
+CC	= $(DARYL_CC)
+CFLAGS	= $(DARYL_CFLAGS)
 
 LIBNAME = libnonlin
 LIBRARY = $(LIBNAME).a
@@ -14,8 +19,10 @@ FINCLUDE= 	-I ../../global/include/ \
 		-I ../../tools/include/ \
 		-I ../../pblms/include/ \
 		-I ../../kernel/include/ \
+		-I ../../graph/include/ \
 		-I ../../eqns/Maxwell/include/ \
-		-I ../../eqns/NavierStokes/include/
+		-I ../../eqns/NavierStokes/include/ \
+		-I $(HSL_PATH)/include/
 		
 INCLUDE = ../include/
 
