@@ -139,7 +139,7 @@
      &           weight3D, Jac3D, nbQuad2D, weight2D, Quad2D, W, PhiW3D,      
      &           GradPhiW, V, Vk3D, GradVk3D, WNI2D, VNI2D, SOLTemp,   
      &           SOL, unsteady, time, dt, dWdt, isTrSL, ResNRM2,  
-     &           dSOLNRM2, dSOLNRMINF, DGindElCheck, DGElCheck, 
+     &           dSOLNRM2, dSOLNRMINF, SOLNRM2, DGindElCheck, DGElCheck, 
      &           DGElRenum, err, Quad3D
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
@@ -188,6 +188,7 @@
       double precision, intent(inout)                 :: ResNRM2
       double precision, intent(inout) 		      :: dSOLNRM2
       double precision, intent(inout)		      :: dSOLNRMINF
+      double precision, intent(inout)         :: SOLNRM2
       integer, dimension(:), intent(inout)      :: DGindElCheck
       logical, dimension(:), intent(inout)      :: DGElCheck
       integer, dimension(:), intent(inout)      :: DGElRenum
@@ -257,13 +258,16 @@
 ! 	  CALCUL DE LA NORME DU RESIDU
 	  ResNRM2 = 
      &            sqrt(ResNRM2**2.0d0+DNRM2(DW,DGW%RHS(1:DW),1)**2.0d0)  
+
 	endif
 !       ACTUALISE LA SOLUTION W
 	W(1:DW) = DGW%W1(1:DW)
 	
 !     	CALCUL DES NORMES
 	dSOLNRM2 = 
-     &           sqrt(dSOLNRM2**2.0d0+DNRM2(DW,DGW%dSOL(1:DW),1)**2.0d0)
+     &           sqrt(dSOLNRM2**2.0d0+DNRM2(DW,DGW%dSOL(1:DW),1)**2.0d0) ! ATTENTION POUR AVOIR LE MEME P
+       SOLNRM2 = 
+     &           sqrt(SOLNRM2**2.0d0+DNRM2(DW,DGW%W1(1:DW),1)**2.0d0)
 	DGW%W2(1)    = DNRMINF(DW, DGW%dSOL(1:DW))
 	if(DGW%W2(1)>dSOLNRMINF) dSOLNRMINF = DGW%W2(1)
 	

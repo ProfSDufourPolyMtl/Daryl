@@ -110,7 +110,7 @@
 | Solveur                      :  PDS                       |
 | Tolerance absolue            :  0.100000E-06              |
 | Tolerance maximale           :  0.100000E+00              |
-| Iterations de Picard         :  50                        |
+| Iterations de Picard         :  3                         |
 | Iterations de Newton         :  0                         |
 | Tolerance sur ||duk||/||uk|| :  0.100000E-04              |
 | Tolerance sur ||RHS||        :  0.100000E-05              |
@@ -129,16 +129,16 @@
 |                                                           |
 | QUELQUES STATISTIQUES                                     |
 | ---------------------                                     |
-| Nombre d'elements            :  40000                     |
-| Nombre de noeuds total       :  209261                    |
-| Nombre de degres de liberte  :  317044                    |
-| Nombre d'inconnues           :  151700                    |
+| Nombre d'elements            :  22034                     |
+| Nombre de noeuds total       :  115390                    |
+| Nombre de degres de liberte  :  175118                    |
+| Nombre d'inconnues           :  86610                     |
 | Nombre d'inconnues U         :  0                         |
 | Nombre d'inconnues T         :  0                         |
 | Nombre d'inconnues F         :  0                         |
-| Nombre d'inconnues P         :  9261                      |
+| Nombre d'inconnues P         :  5220                      |
 | Nombre d'inconnues L         :  0                         |
-| Nombre d'inconnues D         :  0                         |
+| Nombre d'inconnues D         :  32767                     |
 | Nombre d'inconnues Q         :  0                         |
 |___________________________________________________________|
 

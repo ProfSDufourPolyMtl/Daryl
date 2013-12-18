@@ -47,10 +47,8 @@
 ! A LA BASE, ON CONSTRUIT TOUJOURS P1
       logical                                   :: isP1       = .true.
       logical                                   :: isP2       = .false.
-      integer, dimension(:,:),pointer           :: faceNumP1  => NULL()
-      integer, dimension(:,:),pointer           :: ElNumP1    => NULL()
-      integer, dimension(:,:),pointer           :: faceNumP2  => NULL()
-      integer, dimension(:,:),pointer           :: ElNumP2    => NULL()
+      integer, dimension(:,:),pointer           :: faceNumP   => NULL()
+      integer, dimension(:,:),pointer           :: ElNumP    => NULL()
       end type FluxTable
 !======================================================================!
 !                                                                      !
@@ -759,11 +757,8 @@
          nullify(MD%OptName)
       endif
 
-      if(associated(MD%FT%faceNumP1))  deallocate(MD%FT%faceNumP1)
-      if(associated(MD%FT%ElNumP1))    deallocate(MD%FT%ElNumP1)
-      if(associated(MD%FT%faceNumP2))  deallocate(MD%FT%faceNumP2)
-      if(associated(MD%FT%ElNumP2))    deallocate(MD%FT%ElNumP2)
-
+      if(associated(MD%FT%faceNumP))  deallocate(MD%FT%faceNumP)
+      if(associated(MD%FT%ElNumP))    deallocate(MD%FT%ElNumP)
 
       if(associated(MD%TagFace)) deallocate(MD%TagFace)
 
@@ -5366,18 +5361,21 @@
       nbElEdge = getElNbEdge(ED,err)
 
 ! ALLOCATION DES TABLES
-      allocate(MD%FT%faceNumP1(nbElVert*MD%nbElement,4),stat=err)
-      if(err==0) allocate(MD%FT%ElNumP1(nbElVert*MD%nbElement,4),
-     &                    stat=err)
-      if(err==0)then
-         if(InterpTypeF=='P2LAGRDG' .OR. InterpTypeTau=='P2LAGRDG')then
+         if(InterpTypeF=='P1LAGRDG' .OR. InterpTypeTau=='P1LAGRDG')then
+            allocate(MD%FT%faceNumP((nbElVert)*MD%nbElement, 4),
+     &            stat=err)
+            allocate(MD%FT%ElNumP((nbElVert)*MD%nbElement,4),
+     &            stat=err)
+         elseif
+     &        (
+     &        InterpTypeF=='P2LAGRDG' .OR. InterpTypeTau=='P2LAGRDG'
+     &        )then
             MD%FT%isP2 = .true.
-            allocate(MD%FT%faceNumP2((nbElVert+nbElEdge)*MD%nbElement,
-     &          4) ,stat=err)
-            allocate(MD%FT%ElNumP2((nbElVert+nbElEdge)*MD%nbElement,4)
-     &           ,stat=err)
+            allocate(MD%FT%faceNumP((nbElVert+nbElEdge)*MD%nbElement,4),
+     &            stat=err)
+            allocate(MD%FT%ElNumP((nbElVert+nbElEdge)*MD%nbElement,4),
+     &           stat=err)
          endif
-      endif
       if(err/=0)then
           err = MEMORY_ERR()
           call WriteErrMessage(err,'AllocFluxTbl')
@@ -5530,11 +5528,21 @@
 !    CECI PERMET DE GERER LES NOEUDS QUI N APPARTIENNENT PAS A LA FACE
 !    PENDANT LE CALCUL DE L INTEGRALE SURFACIQUE, ILS SERONT IGNORES PAR 
 !    CONSTRUCTION
-            MD%FT%faceNumP1((elNbVert*(i-1)+1):  
-     &           (elNbVert*(i-1)+elNbVert),j)=
-     &                   MD%connect(elOffset:elOffSet+elNbVert-1,i) ! (elOffset:,i)
-            MD%FT%ElNumP1((elNbVert*(i-1)+1):  
-     &           (elNbVert*(i-1)+elNbVert),j)= i
+            if(MD%FT%isP2)then
+               MD%FT%faceNumP(((elNbVert+elNbEdge)*(i-1)+1):
+     &                 ((elNbVert+elNbEdge)*(i-1)+elNbVert),j)= 
+     &                     MD%connect(elOffset:elOffSet+elNbVert-1,i)
+
+               MD%FT%ElNumP(((elNbVert+elNbEdge)*(i-1)+1):
+     &            ((elNbVert+elNbEdge)*(i-1)+elNbVert),j)= i
+            else
+
+               MD%FT%faceNumP((elNbVert*(i-1)+1):  
+     &            (elNbVert*(i-1)+elNbVert),j)=
+     &                     MD%connect(elOffset:elOffSet+elNbVert-1,i) ! (elOffset:,i)
+               MD%FT%ElNumP((elNbVert*(i-1)+1):  
+     &            (elNbVert*(i-1)+elNbVert),j)= i
+            endif
 
 ! ATTENTION : SI P2, ON CONSTRUIT P1 ET A PARTIR DE P1 ON TROUVE LES NOEUDS
 !             SUR LES ARRETES CORRESPONDANTS. ON PREND EN CONSIDERATION UN
@@ -5594,16 +5602,12 @@
                   return
                endif
             enddo
-            MD%FT%faceNumP1((elNbVert*(i-1)+1):
-     &                      (elNbVert*(i-1)+elNbVert),j)= vectFace
-            MD%FT%ElNumP1((elNbVert*(i-1)+1):
-     &                      (elNbVert*(i-1)+elNbVert),j)= vectFaceAssEl
-
+           
             if(MD%FT%isP2)then
-               MD%FT%faceNumP2(((elNbVert+elNbEdge)*(i-1)+1):
+               MD%FT%faceNumP(((elNbVert+elNbEdge)*(i-1)+1):
      &                 ((elNbVert+elNbEdge)*(i-1)+elNbVert),j)= vectFace
 
-               MD%FT%ElNumP2(((elNbVert+elNbEdge)*(i-1)+1):
+               MD%FT%ElNumP(((elNbVert+elNbEdge)*(i-1)+1):
      &            ((elNbVert+elNbEdge)*(i-1)+elNbVert),j)= vectFaceAssEl
 
 !              ON COMPLETE POUR LES NOEUDS SUR LES EDGES
@@ -5622,10 +5626,10 @@
                   if(position1 == 0 .or. position2 ==0)then
                      positionNdEdge = 
      &                   MappingMat(elEdgeGraph(1,l),elEdgeGraph(2,l))
-                     MD%FT%faceNumP2
+                     MD%FT%faceNumP
      &                     ((elNbVert+elNbEdge)*(i-1)+elNbVert+l,j) = 
      &                       MD%connect(positionNdEdge+elOffSet-1,i)
-                     MD%FT%ElNumP2
+                     MD%FT%ElNumP
      &                     ((elNbVert+elNbEdge)*(i-1)+elNbVert+l,j) = i
                   else
 
@@ -5638,19 +5642,24 @@
 !                 ON TROUVE LE NOEUD ANALOGUE DANS L'ELEMENT ASSOCIE ET
 !                 ON L'INSERE
 
-                     MD%FT%faceNumP2
+                     MD%FT%faceNumP
      &                       ((elNbVert+elNbEdge)*(i-1)+elNbVert+l,j) = 
      &               MD%connect(positionNdEdge+elOffSet-1,neiE)
-                     MD%FT%ElNumP2
+                     MD%FT%ElNumP
      &                   ((elNbVert+elNbEdge)*(i-1)+elNbVert+l,j) = neiE
 
                   endif
                enddo
+            else
+               MD%FT%faceNumP((elNbVert*(i-1)+1):
+     &                      (elNbVert*(i-1)+elNbVert),j)= vectFace
+               MD%FT%ElNumP((elNbVert*(i-1)+1):
+     &                      (elNbVert*(i-1)+elNbVert),j)= vectFaceAssEl
             endif
           enddo
 
       enddo
-
+!      
 !  DESALLOCATION DES TABLES
       if(associated(ElFCoordCur)) deallocate(ElFCoordCur)
       if(associated(ElFCoordAss)) deallocate(ElFCoordAss)
@@ -5703,13 +5712,13 @@
 
       do i = 1, nbElFace
 !     PASSAGE DES NOEUDS ASSOCIES AUX FACES LOCALEMENT
-         if(nbPhi==4)then
-            W(1:nbPhi) = MD%FT%faceNumP1
+!          if(nbPhi==4)then
+!             W(1:nbPhi) = MD%FT%faceNumP1
+!      &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
+!          elseif(nbPhi==10)then
+            W(1:nbPhi) = MD%FT%faceNumP
      &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
-         elseif(nbPhi==10)then
-            W(1:nbPhi) = MD%FT%faceNumP2
-     &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
-         endif
+!          endif
 
 !     PASSAGE DES NOEUDS ASSOCIES DANS SOL
          indNodFace(:,i) = MD%Var(ID)%numbr(W(1:nbPhi))

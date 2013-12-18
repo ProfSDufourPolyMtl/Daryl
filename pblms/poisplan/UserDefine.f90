@@ -454,20 +454,32 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      integer function getnbInflowTag(err)
+      implicit none
+      integer, intent(out)                            :: err
+
+      getnbInflowTag = 1
+
+      end function getnbInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine getInflowTag(inflowTag, nbInflowTag, err)
       implicit none
-      integer, intent(inout)            :: inflowTag
-      integer, intent(inout)                          :: nbInflowTag
+      integer, dimension(:), intent(inout)            :: inflowTag
+      integer, intent(in)                             :: nbInflowTag
       integer, intent(out)                            :: err
 
 ! VARIABLES
-!       integer, dimension(1)                           :: tag
-      nbInflowTag = 1
-!       tag = 3
-      inflowTag = 3
-!       inflowTag => tag !!!!!!
+! ATTENTION : LE DERNIER INFLOW TAG EST TOUJOURS A -10, CA EVITE DE  
+!             FAIRE LA GESTION ENTRE VECTEUR ET SCALAIRE
+      inflowTag(1) = 3
+      inflowTag(2) = -10
  
       end subroutine getInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
 !======================================================================!
 !                                                                      !
 !======================================================================!

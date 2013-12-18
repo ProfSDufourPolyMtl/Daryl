@@ -3525,7 +3525,10 @@
       integer                                   :: k            = 0
       integer                                   :: numi         = 0
       integer                                   :: numj         = 0
-      double precision, dimension(:),pointer    :: SOLTemp     =>NULL()
+      double precision, dimension(:),pointer    :: SOLTemp      =>NULL()
+      integer                                   :: iterNb       = 0
+      double precision                          :: errRel       = 0.0d0
+      double precision                          :: DGUNRM2      = 0.0d0
 
 ! POUR LA CONDENSATION STATIQUE
       integer                                   :: AELDOF
@@ -3599,44 +3602,107 @@
 ! ALLOCATION POUR DG
       allocate(SOLTemp(size(SOL)), stat=err)
       call dcopy(size(SOL), SOL, 1, SOLTemp, 1)
+
+! RESOLUTION DE DG
+      if(NSE%TrDG)then ! ou viscoelastique
+            iterNb     = 0
+            DGdUNRM2   = 1.0d0
+            DGdUNRMINF = 1.0d0
+            DGUNRM2    = 1.0D0
+            errRel     = 1.0d0
+            do while
+     &             (
+     &             errRel > 1.0d-5 .and.
+     &             iterNb < 50
+     &             ) ! A AJOUTER DANS L'INTERFACE  !! DGdUNRMINF > 1.0d-8 .and. 
+                  DGdUNRM2   = 0.0d0
+                  DGdUNRMINF = 0.0d0
+                  DGUNRM2    = 0.0d0
+                  do k = 1, nbElement
+! VERIFICATION RENUMEROTATION
+                        e = NSE%DGElRenum(k)
+                        call DGElRenumCheck
+     &                       (
+     &                       k, nbElement, NSE%DGindElCheck,  
+     &                       NSE%DGElCheck, NSE%DGElRenum, err
+     &                       )
+                        e = NSE%DGElRenum(k)
+! INITIALISATION DES DONNES LOCALES
+                        call NSEAssemblySetup
+     &                       (
+     &                       NSE, e, time, SOL, dSOLdt, SOLdt, PERM,  
+     &                       diff, dSOL, err
+     &                       )
+                        call DGSolver
+     &                 (
+     &                 NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, 
+     &                 NSE%elNbEdge, NSE%elEdgeGraph, NSE%elNbFace,  
+     &                 NSE%elNbFaceVert, NSE%elNbVert, NSE%elFaceGraph,  
+     &                 NSE%TagFace, NSE%elVert, NSE%elVertInd,  
+     &                 NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU,  
+     &                 NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D,  
+     &                 NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, 
+     &                 NSE%PhiF, NSE%BkGradPhiF, NSE%U, NSE%Uk, 
+     &                 NSE%GradUk, NSE%FNI2D, NSE%UNI2D, SOLTemp, SOL, 
+     &                 NSE%unsteady, time, SOLdt,  NSE%dFdt, NSE%isTrSL, 
+     &                 DGResNRM2, DGdUNRM2, DGdUNRMINF, DGUNRM2,  
+     &                 NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, 
+     &                 err, NSE%Quad3D
+     &                 )
+                  enddo
+                  iterNb = iterNb + 1
+                  if(DGUNRM2==0.0d0) DGUNRM2 = 1.0d0
+                  errRel = DGdUNRM2/DGUNRM2
+                  write(6,*) iterNb, errRel, DGdUNRM2,DGUNRM2,DGdUNRMINF
+
+            enddo
+
+            call DGElRenumFinalize
+     &           (
+     &           NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err
+     &           )
+            write(6,*) iterNb, DGdUNRM2, DGdUNRMINF
+
+      endif
+
 ! ASSEMBLAGE
       do k = 1, nbElement
-        if(NSE%TrDG)then ! ou viscoelastique
-            e = NSE%DGElRenum(k)
+!         if(NSE%TrDG)then ! ou viscoelastique
+!             e = NSE%DGElRenum(k)
 
-            call DGElRenumCheck
-     &           (
-     &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
-     &           NSE%DGElRenum, err
-     &           )
-            e = NSE%DGElRenum(k)
+!             call DGElRenumCheck
+!      &           (
+!      &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
+!      &           NSE%DGElRenum, err
+!      &           )
+!             e = NSE%DGElRenum(k)
     
-        else
+!         else
             e = k
-        endif
+!         endif
 ! INITIALISATION DES DONNES LOCALES
          call NSEAssemblySetup
      &   (
      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
      &   )
   
-! RESOLUTION DES EQUATIONS PAR DG
-	if(NSE%TrDG)then
-	  call DGSolver
-     &         (
-     &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
-     &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
-     &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
-     &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
-     &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
-     &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-     &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-     &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
-     &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
-     &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
-     &         NSE%Quad3D 
-     &         )
-	endif
+! ! RESOLUTION DES EQUATIONS PAR DG
+! 	if(NSE%TrDG)then
+! 	  call DGSolver
+!      &         (
+!      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
+!      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
+!      &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
+!      &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
+!      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
+!      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
+!      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
+!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
+!      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
+!      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
+!      &         NSE%Quad3D 
+!      &         )
+! 	endif
 
 ! CALCUL DE LA MASSE
          do i = 1, NSE%nbQuad3D
@@ -3766,46 +3832,46 @@
       enddo
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      do i = 1, 20
-      do k = 1, nbElement
-        if(NSE%TrDG)then ! ou viscoelastique
-            e = NSE%DGElRenum(k)
+!       do i = 1, 20
+!       do k = 1, nbElement
+!         if(NSE%TrDG)then ! ou viscoelastique
+!             e = NSE%DGElRenum(k)
 
-            call DGElRenumCheck
-     &           (
-     &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
-     &           NSE%DGElRenum, err
-     &           )
-            e = NSE%DGElRenum(k)
+!             call DGElRenumCheck
+!      &           (
+!      &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
+!      &           NSE%DGElRenum, err
+!      &           )
+!             e = NSE%DGElRenum(k)
     
-        else
-            e = k
-        endif
-! INITIALISATION DES DONNES LOCALES
-         call NSEAssemblySetup
-     &   (
-     &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
-     &   )
+!         else
+!             e = k
+!         endif
+! ! INITIALISATION DES DONNES LOCALES
+!          call NSEAssemblySetup
+!      &   (
+!      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+!      &   )
   
-! RESOLUTION DES EQUATIONS PAR DG
-        if(NSE%TrDG)then
-          call DGSolver
-     &         (
-     &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
-     &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
-     &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
-     &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
-     &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
-     &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-     &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-     &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
-     &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
-     &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
-     &         NSE%Quad3D 
-     &         )
-         endif
-      enddo
-      enddo
+! ! RESOLUTION DES EQUATIONS PAR DG
+!         if(NSE%TrDG)then
+!           call DGSolver
+!      &         (
+!      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
+!      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
+!      &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
+!      &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
+!      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
+!      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
+!      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
+!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
+!      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
+!      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
+!      &         NSE%Quad3D 
+!      &         )
+!          endif
+!       enddo
+!       enddo
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
@@ -3842,13 +3908,13 @@
             enddo
          endif
       endif
-! REINITIALISE LA RENUMEROTATION
-      if(NSE%TrDG)then ! ou viscoelastique
-            call DGElRenumFinalize
-     &           (
-     &           NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err
-     &           )
-      endif
+! ! REINITIALISE LA RENUMEROTATION
+!       if(NSE%TrDG)then ! ou viscoelastique
+!             call DGElRenumFinalize
+!      &           (
+!      &           NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err
+!      &           )
+!       endif
 ! ASSEMBLAGE DES CONTRAINTES 
 ! CAS DES POINTS DE CONTROLES
       if(isCtrlPt(NSE%MD))then
