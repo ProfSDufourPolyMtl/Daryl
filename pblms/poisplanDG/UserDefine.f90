@@ -58,6 +58,7 @@
             else
               ND = 188.0d0*(x(3)-1.0d0)*(1.0d0-(x(3)-1.0d0))
             endif
+!             ND = 1.0d0
             flag = 1
 
          case('U2')
@@ -79,6 +80,8 @@
           select case(var)
           case('U1')
              ND = 0.0d0
+!              ND = 1.0d0
+
              flag = 0
  
           case('U2')
@@ -100,6 +103,8 @@
          select case(var)
          case('U1')
             ND = vTop
+!              ND = 1.0d0
+
             flag = 0
 
            case('U2')
@@ -120,6 +125,8 @@
          select case(var)
          case('U1')
             ND = 0.0d0
+!              ND = 1.0d0
+
             flag = 0
 
            case('U2')
@@ -141,6 +148,8 @@
          select case(var)
          case('U1')
             ND = 0.0d0
+!              ND = 1.0d0
+
             flag = 1
 
          case('U2')
@@ -214,16 +223,43 @@
 
       case('F')
          if(x(1)<1.0d-5)then
-         if(x(3) > UDeps) then
+!          if(x(3) > UDeps) then
+!             NIS=  1.0d0
+
+! !             ND = 1.0d0!2.0d0*x(3) + 0.5d0
+! !               ND = 0.5d0
+
+!          elseif(x(3) <= UDeps) then
+!             NIS = 0.0d0
+! !          
+!          endif
+!           if(x(3) > 1.1d0) then
+!             NIS=  1.0d0
+
+! !             ND = 1.0d0!2.0d0*x(3) + 0.5d0
+! !               ND = 0.5d0
+
+!           elseif(x(3) <0.90d0) then
+!             NIS = 0.0d0
+
+!           else
+!             NIS = x(3)/(1.1d0 - 0.9d0) - 4.5d0
+! !          
+!           endif
+
+          if(x(3) > 1.2d0) then
             NIS=  1.0d0
 
 !             ND = 1.0d0!2.0d0*x(3) + 0.5d0
 !               ND = 0.5d0
 
-         elseif(x(3) <= UDeps) then
+          elseif(x(3) <0.8d0) then
             NIS = 0.0d0
+
+          else
+            NIS = x(3)/(1.2d0 - 0.8d0) - 2.0d0
 !          
-         endif
+          endif
          else 
             NIS = 0.0D0
          endif
@@ -589,6 +625,32 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      integer function getnbInflowTag(err)
+      implicit none
+      integer, intent(out)                            :: err
+
+      getnbInflowTag = 1
+
+      end function getnbInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getInflowTag(inflowTag, nbInflowTag, err)
+      implicit none
+      integer, dimension(:), intent(inout)            :: inflowTag
+      integer, intent(in)                             :: nbInflowTag
+      integer, intent(out)                            :: err
+
+! VARIABLES
+! ATTENTION : LE DERNIER INFLOW TAG EST TOUJOURS A -10, CA EVITE DE  
+!             FAIRE LA GESTION ENTRE VECTEUR ET SCALAIRE
+      inflowTag(1) = 3
+      inflowTag(2) = -10
+ 
+      end subroutine getInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine DGBoundaryCdn(F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
@@ -612,20 +674,33 @@
 !          ND = 0.5d0*x(2)/UDeps + 0.5d0
 !       endif
       if(tag==3)then ! 33
-            if(x(3)> UDeps) then
-            ND =  1.0d0
 
-            ND = 1.0d0!2.0d0*x(3) + 0.5d0
+!             if(x(3)> UDeps) then
+!             ND =  1.0d0
+
+!             ND = 1.0d0!2.0d0*x(3) + 0.5d0
+! !               ND = 0.5d0
+
+!          elseif(x(3) <= UDeps) then
+!             ND = 0.0d0
+! ! !          else
+! ! !             ND = 2.0d0*x(3)/UDeps + 2.0d0
+!          endif
+!!!!!!!!!!!!!!!!!!!!!!!!!
+          if(x(3) > 1.2d0) then
+            ND=  1.0d0
+
+!             ND = 1.0d0!2.0d0*x(3) + 0.5d0
 !               ND = 0.5d0
 
-         elseif(x(3) <= UDeps) then
+          elseif(x(3) <0.8d0) then
             ND = 0.0d0
-! !          else
-! !             ND = 2.0d0*x(3)/UDeps + 2.0d0
-         endif
 
-
-
+          else
+            ND = x(3)/(1.2d0 - 0.8d0) - 2.0d0
+!          
+          endif
+!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !          write(6,'(a)') 'allo'
 !          if(x(2) > UDeps) then
 !             ND =  1.0d0

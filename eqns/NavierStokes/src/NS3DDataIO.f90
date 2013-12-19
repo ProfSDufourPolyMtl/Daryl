@@ -654,11 +654,10 @@
       FnbUnknown  = getMeshVarNbUnknown(MD,'F',err)
       PnbUnknown  = getMeshVarNbUnknown(MD,'P',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
-      DnbUnknown  = getMeshVarNbUnknown(MD,'D',err)
+!       DnbUnknown  = getMeshVarNbUnknown(MD,'D',err)
 !       PCnbUnknown = getMeshVarNbUnknown(MD,'PC',err)
       QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
       nbDOF       = getMeshNbDOF(MD,err)
-
 
 ! IMPRESSION A L'ECRAN DES DONNEES RECUEILLIES
       open(unit=IOS_LOG, file=IOS_LOGFILE, action='write')
