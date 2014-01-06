@@ -439,22 +439,9 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
-      implicit none 
-! ARGUMENT(S)
-      double precision, dimension(:),intent(inout)       :: F
-      integer, intent(in)                                :: tag
-      double precision, dimension(:),intent(in)          :: x
-      integer,intent(in)                                 :: noeud
-      double precision,intent(in)                        :: t
-
-
-      return
-      end subroutine DGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
       integer function getnbInflowTag(err)
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
       implicit none
       integer, intent(out)                            :: err
 
@@ -471,15 +458,32 @@
       integer, intent(out)                            :: err
 
 ! VARIABLES
-! ATTENTION : LE DERNIER INFLOW TAG EST TOUJOURS A -10, CA EVITE DE  
-!             FAIRE LA GESTION ENTRE VECTEUR ET SCALAIRE
-      inflowTag(1) = 3
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
+!
+!             LE DERNIER INFLOW TAG EST TOUJOURS A -10 : IL N'EST PAS 
+!             CONSIDERE. CA EVITE DE FAIRE LA GESTION ENTRE VECTEUR ET 
+!             SCALAIRE
+!             
+      inflowTag(1) = 6
       inflowTag(2) = -10
  
       end subroutine getInflowTag
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
+      implicit none 
+! ARGUMENT(S)
+      double precision, dimension(:),intent(inout)       :: F
+      integer, intent(in)                                :: tag
+      double precision, dimension(:),intent(in)          :: x
+      integer,intent(in)                                 :: noeud
+      double precision,intent(in)                        :: t
+
+
+      return
+      end subroutine DGBoundaryCdn
 !======================================================================!
 !                                                                      !
 !======================================================================!

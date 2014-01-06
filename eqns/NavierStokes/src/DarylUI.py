@@ -449,6 +449,15 @@ class DarylDisplay:
 	def edit_lambda0_event(self, w, text):
 		self.lambda0 = text
 		
+	def edit_etaV0_event(self, w, text):
+		self.etaV0 = text
+		
+	def edit_epsV0_event(self, w, text):
+		self.epsV0 = text
+		
+	def edit_lambdaV0_event(self, w, text):
+		self.lambdaV0 = text
+		
 	def edit_rho0_event(self, w, text):
 		self.rho0 = text
 		
@@ -472,6 +481,15 @@ class DarylDisplay:
 		
 	def edit_lambda1_event(self, w, text):
 		self.lambda1 = text
+		
+	def edit_etaV1_event(self, w, text):
+		self.etaV1 = text
+		
+	def edit_epsV1_event(self, w, text):
+		self.epsV1 = text
+		
+	def edit_lambdaV1_event(self, w, text):
+		self.lambdaV1 = text
 		
 	def edit_rho1_event(self, w, text):
 		self.rho1 = text
@@ -560,6 +578,24 @@ class DarylDisplay:
         def edit_A14_event(self, w, text):
                 self.A14 = text
                 
+	def edit_A15_event(self, w, text):
+                self.A15 = text
+                
+	def edit_A16_event(self, w, text):
+                self.A16 = text
+                
+	def edit_A17_event(self, w, text):
+                self.A17 = text
+                
+	def edit_A18_event(self, w, text):
+                self.A18 = text
+                
+	def edit_A19_event(self, w, text):
+                self.A19 = text
+                
+	def edit_A20_event(self, w, text):
+                self.A20 = text
+                
 # INITIALISATION DU CONTENU DU FICHIER DATA
 	def initDataFile(self):
 		self.dataFilename   = ''
@@ -587,12 +623,18 @@ class DarylDisplay:
 		self.CYm0           = '0.5d0'
 		self.CYn0           = '2.0d0'
 		self.lambda0        = '0.1588d0'
+		self.etaV0          = '1.0d0'
+		self.epsV0          = '1.0d0'
+		self.lambdaV0       = '1.0d0'
 		self.viscType1      = 'CONSTANT'
 		self.nu1            = '1.0d0'
 		self.eta1           = '1.0d0'
 		self.CYm1           = '0.5d0'
 		self.CYn1           = '2.0d0'
 		self.lambda1        = '0.1588d0'
+		self.etaV1          = '1.0d0'
+		self.epsV1          = '1.0d0'
+		self.lambdaV1       = '1.0d0'
                 self.LES            = '.false.'
                 self.EddyType       = 'SMAGORINSKY'
 		self.Cs             = '0.1d-1'
@@ -618,6 +660,12 @@ class DarylDisplay:
 		self.A12            = '1.0d0'
 		self.A13            = '1.0d0'
 		self.A14            = '1.0d0'
+		self.A15            = '1.0d0'
+		self.A16            = '1.0d0'
+		self.A17            = '1.0d0'
+		self.A18            = '1.0d0'
+		self.A19            = '1.0d0'
+		self.A20            = '1.0d0'
 		self.UStabilize     = '.false.'
 		self.UStabType      = 'SUPG'
 		self.TStabilize     = '.false.'
@@ -737,12 +785,18 @@ class DarylDisplay:
 		self.CYm0           = dataFile.readline().replace ( "\n", "" )
 		self.CYn0           = dataFile.readline().replace ( "\n", "" )
 		self.lambda0        = dataFile.readline().replace ( "\n", "" )
+		self.etaV0          = dataFile.readline().replace ( "\n", "" )
+		self.epsV0          = dataFile.readline().replace ( "\n", "" )
+		self.lambdaV0       = dataFile.readline().replace ( "\n", "" )
 		self.viscType1      = dataFile.readline().replace ( "\n", "" )
 		self.nu1            = dataFile.readline().replace ( "\n", "" )
 		self.eta1           = dataFile.readline().replace ( "\n", "" )
 		self.CYm1           = dataFile.readline().replace ( "\n", "" )
 		self.CYn1           = dataFile.readline().replace ( "\n", "" )
 		self.lambda1        = dataFile.readline().replace ( "\n", "" )
+		self.etaV1          = dataFile.readline().replace ( "\n", "" )
+		self.epsV1          = dataFile.readline().replace ( "\n", "" )
+		self.lambdaV1       = dataFile.readline().replace ( "\n", "" )
 		self.LES            = dataFile.readline().replace ( "\n", "" )
                 self.EddyType       = dataFile.readline().replace ( "\n", "" )
                 self.Cs             = dataFile.readline().replace ( "\n", "" )
@@ -768,6 +822,12 @@ class DarylDisplay:
 		self.A12            = dataFile.readline().replace ( "\n", "" )
 		self.A13            = dataFile.readline().replace ( "\n", "" )
 		self.A14            = dataFile.readline().replace ( "\n", "" )
+		self.A15            = dataFile.readline().replace ( "\n", "" )
+		self.A16            = dataFile.readline().replace ( "\n", "" )
+		self.A17            = dataFile.readline().replace ( "\n", "" )
+		self.A18            = dataFile.readline().replace ( "\n", "" )
+		self.A19            = dataFile.readline().replace ( "\n", "" )
+		self.A20            = dataFile.readline().replace ( "\n", "" )
 		self.UStabilize     = dataFile.readline().replace ( "\n", "" )
 		self.UStabType      = dataFile.readline().replace ( "\n", "" )
 		self.TStabilize     = dataFile.readline().replace ( "\n", "" )
@@ -891,12 +951,18 @@ class DarylDisplay:
 		dataFile.write(self.CYm0.strip()+'\n')
 		dataFile.write(self.CYn0.strip()+'\n')
 		dataFile.write(self.lambda0.strip()+'\n')
+		dataFile.write(self.etaV0.strip()+'\n')
+		dataFile.write(self.epsV0.strip()+'\n')
+		dataFile.write(self.lambdaV0.strip()+'\n')
 		dataFile.write(self.viscType1.strip().upper()+'\n')
 		dataFile.write(self.nu1.strip()+'\n')
 		dataFile.write(self.eta1.strip()+'\n')
 		dataFile.write(self.CYm1.strip()+'\n')
 		dataFile.write(self.CYn1.strip()+'\n')
 		dataFile.write(self.lambda1.strip()+'\n')
+		dataFile.write(self.etaV1.strip()+'\n')
+		dataFile.write(self.epsV1.strip()+'\n')
+		dataFile.write(self.lambdaV1.strip()+'\n')		
                 dataFile.write(self.LES.strip()+'\n')
                 dataFile.write(self.EddyType.strip()+'\n')
 		dataFile.write(self.Cs.strip()+'\n')
@@ -922,6 +988,12 @@ class DarylDisplay:
 		dataFile.write(self.A12.strip()+'\n')
 		dataFile.write(self.A13.strip()+'\n')
 		dataFile.write(self.A14.strip()+'\n')
+		dataFile.write(self.A15.strip()+'\n')
+		dataFile.write(self.A16.strip()+'\n')
+		dataFile.write(self.A17.strip()+'\n')
+		dataFile.write(self.A18.strip()+'\n')
+		dataFile.write(self.A19.strip()+'\n')
+		dataFile.write(self.A20.strip()+'\n')
 		dataFile.write(self.UStabilize.strip()+'\n')
 		dataFile.write(self.UStabType.strip().upper()+'\n')
 		dataFile.write(self.TStabilize.strip()+'\n')
@@ -989,44 +1061,42 @@ class DarylDisplay:
 	def elType_Option(self):
 		ELTYPE = []
 		
-		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT (U-P-F-Tau)")])
+		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT (U-P-F-T-Tau)")])
 		
-		elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1', self.elType=='P1B-P1-P1', self.set_elType_event)
+		elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1-P1', self.elType=='P1B-P1-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType1 )
                 
-                elType2 = self.create_radio_button(ELTYPE, 'H2-P1-P1', self.elType=='H2-P1-P1', self.set_elType_event)
+                elType2 = self.create_radio_button(ELTYPE, 'H2-P1-P1-P1', self.elType=='H2-P1-P1-P1', self.set_elType_event)
                 self.elType_buttons.append( elType2 )
 		
-		elType3 = self.create_radio_button(ELTYPE, 'P2-P1-P1', self.elType=='P2-P1-P1', self.set_elType_event)
+		elType3 = self.create_radio_button(ELTYPE, 'P2-P1-P1-P1-P1', self.elType=='P2-P1-P1-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType3 )
 		
-		elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P2', self.elType=='P2-P1-P2', self.set_elType_event)
+		elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P2-P1-P1', self.elType=='P2-P1-P2-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType4 )
 		
-		elType5 = self.create_radio_button(ELTYPE, 'H2-P1-H2', self.elType=='H2-P1-H2', self.set_elType_event)
+		elType5 = self.create_radio_button(ELTYPE, 'H2-P1-H2-P1', self.elType=='H2-P1-H2-P1', self.set_elType_event)
 		self.elType_buttons.append( elType5 )
 		
-		elType6 = self.create_radio_button(ELTYPE, 'P1P-P0-P1', self.elType=='P1P-P0-P1', self.set_elType_event)
+		elType6 = self.create_radio_button(ELTYPE, 'P1P-P0-P1-P1', self.elType=='P1P-P0-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType6 )
 		
-		elType7  = self.create_radio_button(ELTYPE, 'P2P-P1-P1', self.elType=='P2P-P1-P1', self.set_elType_event)
+		elType7  = self.create_radio_button(ELTYPE, 'P2P-P1-P1-P1-P2', self.elType=='P2P-P1-P1-P1-P2', self.set_elType_event)
 		self.elType_buttons.append( elType7 )
-		
-		elTypeTitle1=urwid.Text( [('subtitle',"AVEC DG UNIQUEMENT")])
 
-		elType8 = self.create_radio_button(ELTYPE, 'H2-P1-P2', self.elType=='H2-P1-P2', self.set_elType_event)
+		elType8 = self.create_radio_button(ELTYPE, 'H2-P1-P2-P1', self.elType=='H2-P1-P2-P1', self.set_elType_event)
                 self.elType_buttons.append( elType8 )
 		
-		elType9 = self.create_radio_button(ELTYPE, 'P2-P1-P2', self.elType=='P2-P1-P2', self.set_elType_event)
+		elType9 = self.create_radio_button(ELTYPE, 'P2-P1-P2-P1-P1', self.elType=='P2-P1-P2-P1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType9 )
 		
-		elType10  = self.create_radio_button(ELTYPE, 'P2P-P1-P2-P2', self.elType=='P2P-P1-P2-P2', self.set_elType_event)
+		elType10  = self.create_radio_button(ELTYPE, 'P2P-P1-P2-P1-P2', self.elType=='P2P-P1-P2-P1-P2', self.set_elType_event)
 		self.elType_buttons.append( elType10 )
 		
 		pile1 = urwid.Pile([elTypeTitle, elType1, elType2, elType3],focus_item=1)
 		pile2 = urwid.Pile([BlankTitle, elType4, elType5])
-		pile3 = urwid.Pile([BlankTitle, elType6, elType7])
-		pile4 = urwid.Pile([elTypeTitle1, elType8, elType9, elType10])
+		pile3 = urwid.Pile([BlankTitle, elType6, elType7, elType8,])
+		pile4 = urwid.Pile([BlankTitle, elType9, elType10])
 
 		
 		#elType = urwid.Columns([pile1, pile3, Blank],0, focus_column=0)
@@ -1297,6 +1367,9 @@ class DarylDisplay:
 		CYm0    = self.create_edit("CYm0    : ", self.CYm0, self.edit_CYm0_event)
 		CYn0    = self.create_edit("CYn0    : ", self.CYn0, self.edit_CYn0_event)
 		lambda0 = self.create_edit("lambda0 : ", self.lambda0, self.edit_lambda0_event)
+		etaV0   = self.create_edit("etaV0   : ", self.etaV0, self.edit_etaV0_event)
+		epsV0   = self.create_edit("epsV0   : ", self.epsV0, self.edit_epsV0_event)
+		lambdaV0= self.create_edit("lambdaV0: ", self.lambdaV0, self.edit_lambdaV0_event)
 				
 		viscType11 = self.create_radio_button(VISCTYPE1, 'CONSTANT', self.viscType1=='CONSTANT', 
 		self.set_viscType1_event)
@@ -1319,6 +1392,9 @@ class DarylDisplay:
 		CYm1    = self.create_edit("CYm1    : ", self.CYm1, self.edit_CYm1_event)
 		CYn1    = self.create_edit("CYn1    : ", self.CYn1, self.edit_CYn1_event)
 		lambda1 = self.create_edit("lambda1 : ", self.lambda1, self.edit_lambda1_event)
+		etaV1   = self.create_edit("etaV1   : ", self.etaV1, self.edit_etaV1_event)
+		epsV1   = self.create_edit("epsV1   : ", self.epsV1, self.edit_epsV1_event)
+		lambdaV1= self.create_edit("lambdaV1: ", self.lambdaV1, self.edit_lambdaV1_event)
 		
 		
 		domain     = urwid.Text( [('important',"DOMAINE ENTIER")])
@@ -1335,10 +1411,10 @@ class DarylDisplay:
 		epsL = self.create_edit("epsL   : ", self.epsL, self.edit_epsL_event)
 		
 		pile1 = urwid.Pile([fluid1Title, parameter, rho0, Cv0, Ck0, nu0, BlankTitle, eta0, CYm0, CYn0, 
-		lambda0, BlankTitle, Viscosity, viscType01, viscType02, viscType03], focus_item=2)
+		lambda0, BlankTitle, etaV0, epsV0, lambdaV0, BlankTitle, Viscosity, viscType01, viscType02, viscType03], focus_item=2)
 		 
 		pile2 = urwid.Pile([fluid2Title, parameter, rho1, Cv1, Ck1, nu1, BlankTitle, eta1, CYm1, CYn1, 
-		lambda1, BlankTitle,Viscosity, viscType11, viscType12, viscType13], focus_item=2)
+		lambda1, BlankTitle, etaV1, epsV1, lambdaV1, BlankTitle, Viscosity, viscType11, viscType12, viscType13], focus_item=2)
 		
 		pile3 = urwid.Pile([domain, LEStext, Cs, deltaWidth, Prt, BlankTitle, SurfTensTitle, gamma, 
 		BlankTitle, CtrlPtsTitle, epsP, epsL], focus_item=2)
@@ -1647,18 +1723,28 @@ class DarylDisplay:
                 A11 = self.create_edit("force centrifuge      : ", self.A11, self.edit_A11_event)
                 A12 = self.create_edit("force de Coriolis     : ", self.A12, self.edit_A12_event)
                 A13 = self.create_edit("force capillaire      : ", self.A13, self.edit_A13_event)
-                A14 = self.create_edit("dissipation visqueuse : ", self.A14, self.edit_A14_event)                
+                A14 = self.create_edit("dissipation visqueuse : ", self.A14, self.edit_A14_event) 
+                A15 = self.create_edit("dT_ijdt                 : ", self.A15, self.edit_A15_event)
+                A16 = self.create_edit("T_ij                    : ", self.A16, self.edit_A16_event)
+                A17 = self.create_edit("lambda (U grad) T_ij    : ", self.A17, self.edit_A17_event)
+                A18 = self.create_edit("lambda div(U) T_ij      : ", self.A18, self.edit_A18_event)
+                A19 = self.create_edit("lambda T_ij grad(U)^t   : ", self.A19, self.edit_A19_event)
+                A20 = self.create_edit("eta (grad(U)+grad(U)^t) : ", self.A20, self.edit_A20_event)
+
                 
                 EqMouv = urwid.Text( [('important',"EQUATIONS DU MOUVEMENT")])
                 EqChal = urwid.Text( [('important',"EQUATION D'ENERGIE")])
+                EqVis  = urwid.Text( [('important',"EQUATIONS VISCOELASTIQUES")])
                 Forces = urwid.Text( [('important',"FORCES")])
 
                 pile1 = urwid.Pile([EqMouv, A1, A2, A3, A4, A5], focus_item=1)
                 pile2 = urwid.Pile([EqChal, A6, A7, A8, A9], focus_item=1)
                 pile3 = urwid.Pile([Forces, A10, A11, A12, A13, A14], focus_item=1)
-                adimCoef = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
-                
+                pile4 = urwid.Pile([EqVis, A15, A16, A17, A18, A19, A20], focus_item=1)
+                adimCoef = urwid.Columns([pile1, pile2, pile4, pile3],0, focus_column=0)
+
                 return adimCoef
+
 		
 # CHOIX DU FORMAT D'IMPRESSION ET DE SORTIE
 	def print_Option(self):

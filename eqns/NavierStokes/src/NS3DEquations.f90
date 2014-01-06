@@ -68,7 +68,7 @@
       logical                                   :: isViscDiss   =.false.
       
 ! ADIMENSIONALISATION
-      double precision, dimension(16)           :: AdimCoeff    = 1.0d0
+      double precision, dimension(20)           :: AdimCoeff    = 1.0d0
       
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
@@ -349,11 +349,11 @@
      &  NSE, MD, ED, PD, QD, problem, thermic, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-     &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-     &  Fstabilize, FstabType, Pstabilize, PstabType, du, precdeg, 
-     &  unsteady, OptVar, ProjDim, TrDG, isTrSL, TrSLType, viscoelastic,
-     &  isVisSL, VisSLType, err
+     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
+     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize, 
+     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, du,  
+     &  precdeg, unsteady, OptVar, ProjDim, TrDG, isTrSL, TrSLType, 
+     &  viscoelastic, isVisSL, VisSLType, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -381,7 +381,10 @@
       double precision, dimension(2), intent(in)      :: mu         
       double precision, dimension(2), intent(in)      :: eta         
       double precision, dimension(2), intent(in)      :: CYm         
-      double precision, dimension(2), intent(in)      :: lambda      
+      double precision, dimension(2), intent(in)      :: lambda  
+      double precision, dimension(2), intent(in)      :: etaV       
+      double precision, dimension(2), intent(in)      :: epsV        
+      double precision, dimension(2), intent(in)      :: lambdaV    
       double precision, dimension(2), intent(in)      :: CYn        
       logical, intent(in)                             :: LES
       character(len=16), intent(in)                   :: EddyType 
@@ -391,7 +394,7 @@
       double precision, dimension(2), intent(in)      :: rho
       double precision, dimension(2), intent(in)      :: Cv
       double precision, dimension(2), intent(in)      :: Ck
-      double precision, dimension(16), intent(in)     :: AdimCoeff
+      double precision, dimension(20), intent(in)     :: AdimCoeff
       logical, intent(in)                             :: Ustabilize
       character(len=8), intent(in)                    :: UstabType
       logical, intent(in)                             :: Tstabilize
@@ -568,8 +571,6 @@
 
             endif
       end if
-
-!       call DGElRenum(NSE%MD, err) ! debug
 
       if(getVarDOF(NSE%ED,'P',err)>0)then
             PPhiType = getVarInterpType(NSE%ED,'P',err)

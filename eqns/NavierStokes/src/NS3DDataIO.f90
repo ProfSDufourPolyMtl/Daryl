@@ -1,5 +1,6 @@
       module NS3DDataIOMod
 ! BRANCHEMENT AU(X) MODULE(S) NECESSAIRE(S)
+      use NS3DViscoelasticMod
       use IOStreamMod
       use ConstantMod
       use ErrorMod
@@ -34,10 +35,10 @@
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-     &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-     &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  solver, LPrecond, LPType, RPrecond, RPType, 
+     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
+     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize,  
+     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, krylov, 
+     &   pkrylov, solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
@@ -68,7 +69,10 @@
       double precision, dimension(2), intent(out)     :: eta         
       double precision, dimension(2), intent(out)     :: CYm         
       double precision, dimension(2), intent(out)     :: lambda      
-      double precision, dimension(2), intent(out)     :: CYn        
+      double precision, dimension(2), intent(out)     :: etaV
+      double precision, dimension(2), intent(out)     :: epsV
+      double precision, dimension(2), intent(out)     :: lambdaV
+      double precision, dimension(2), intent(out)     :: CYn     
       logical, intent(out)                            :: LES
       character(len=16), intent(out)                  :: EddyType 
       double precision, intent(out)                   :: Cs          
@@ -77,7 +81,7 @@
       double precision, dimension(2), intent(out)     :: rho
       double precision, dimension(2), intent(out)     :: Cv
       double precision, dimension(2), intent(out)     :: Ck
-      double precision, dimension(16), intent(out)    :: AdimCoeff
+      double precision, dimension(20), intent(out)    :: AdimCoeff
       logical, intent(out)                            :: Ustabilize
       character(len=8), intent(out)                   :: UstabType
       logical, intent(out)                            :: Tstabilize
@@ -118,7 +122,7 @@
       logical, intent(out)                            :: isTrSL
       character(len=8)                                :: TrSLType
       logical, intent(out)                            :: viscoelastic
-      character(len=16), intent(out)                  :: visModel
+      character(len=18), intent(out)                  :: visModel
       character(len=16), intent(out)                  :: visForm
       logical, intent(out)                            :: isVisSL
       character(len=8)                                :: VisSLType
@@ -157,12 +161,18 @@
       read(IOS_DATA, *) CYm(1)
       read(IOS_DATA, *) CYn(1)
       read(IOS_DATA, *) lambda(1)
+      read(IOS_DATA, *) etaV(1)
+      read(IOS_DATA, *) epsV(1)
+      read(IOS_DATA, *) lambdaV(1)
       read(IOS_DATA, *) viscType(2)
       read(IOS_DATA, *) mu(2)
       read(IOS_DATA, *) eta(2)
       read(IOS_DATA, *) CYm(2)
       read(IOS_DATA, *) CYn(2)
       read(IOS_DATA, *) lambda(2)
+      read(IOS_DATA, *) etaV(2)
+      read(IOS_DATA, *) epsV(2)
+      read(IOS_DATA, *) lambdaV(2)
       read(IOS_DATA, *) LES
       read(IOS_DATA, *) EddyType
       read(IOS_DATA, *) Cs
@@ -188,6 +198,12 @@
       read(IOS_DATA, *) AdimCoeff(12)
       read(IOS_DATA, *) AdimCoeff(13)
       read(IOS_DATA, *) AdimCoeff(14)
+      read(IOS_DATA, *) AdimCoeff(15)
+      read(IOS_DATA, *) AdimCoeff(16)
+      read(IOS_DATA, *) AdimCoeff(17)
+      read(IOS_DATA, *) AdimCoeff(18)
+      read(IOS_DATA, *) AdimCoeff(19)
+      read(IOS_DATA, *) AdimCoeff(20)
       read(IOS_DATA, *) UStabilize
       read(IOS_DATA, *) UStabType
       read(IOS_DATA, *) TStabilize
@@ -245,7 +261,7 @@
       read(IOS_DATA, *) VisSLType
 
       close(IOS_DATA)
- 
+
 ! VERIFICATION DES DONNEES, CA ARRETE SAUVAGEMENT LE CODE POUR CERTAINES
 ! INCOHERENCES DANS LES DONNEES.
       call NSDataCheckOut
@@ -253,10 +269,10 @@
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-     &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-     &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  solver, LPrecond, LPType, RPrecond, RPType, 
+     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
+     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize,  
+     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, krylov,  
+     &  pkrylov, solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, 
@@ -275,10 +291,10 @@
      &  elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-     &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-     &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  solver, LPrecond, LPType, RPrecond, RPType, 
+     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
+     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize, 
+     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, krylov, 
+     &  pkrylov, solver, LPrecond, LPType, RPrecond, RPType, 
      &  Reordering, Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, 
      &  SolTol, resTol, du, precdeg, TimeScheme, order, adapt, 
      &  WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, OptVar,  
@@ -306,9 +322,12 @@
       character(len=8), intent(in)                    :: RecType
       character(len=16), dimension(2), intent(in)     :: viscType 
       double precision, dimension(2), intent(in)      :: mu         
-      double precision, dimension(2), intent(in)      :: eta         
+      double precision, dimension(2), intent(inout)   :: eta         
       double precision, dimension(2), intent(in)      :: CYm         
       double precision, dimension(2), intent(in)      :: lambda      
+      double precision, dimension(2), intent(out)     :: etaV
+      double precision, dimension(2), intent(out)     :: epsV
+      double precision, dimension(2), intent(out)     :: lambdaV      
       double precision, dimension(2), intent(in)      :: CYn        
       logical, intent(in)                             :: LES
       character(len=16), intent(in)                   :: EddyType 
@@ -359,7 +378,7 @@
       logical, intent(in)                             :: isTrSL
       character(len=8), intent(in)                    :: TrSLType
       logical, intent(in)                             :: viscoelastic
-      character(len=16), intent(in)		               :: visModel
+      character(len=18), intent(in)		               :: visModel
       character(len=16), intent(in)		               :: visForm
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
@@ -378,6 +397,7 @@
       double precision, dimension(3)                  :: N
       double precision                                :: ddum
       integer                                         :: flag
+      logical                                         :: correction
       
       character(len=CST_BUFFLEN)                      :: from
       character(len=CST_BUFFLEN)                      :: message      
@@ -463,10 +483,14 @@
         stop
       endif
 
-      if(viscoelastic .and. (trim(elType) /= 'P2P-P1-P2-P2'))then
+      if(viscoelastic .and. (trim(elType) /= 'P2P-P1-P2-P1-P2') .and. 
+     &  (trim(elType) /= 'P2-P1-P2-P1-P1') .and. 
+     &  (trim(elType) /= 'P2-P1-P1-P1-P1') .and. 
+     &  (trim(elType) /= 'P2P-P1-P1-P1-P2'))then
          write(IOS_STDOUT,'(a)')
          write(IOS_STDOUT,'(a)')
-     & 'Seul l''element P2P-P1-P2-P2 est valide pour la viscoelasticite'
+     & 'Seul les elements Taylor-Hood et Crouzeix-Raviart sont valides'
+         write(IOS_STDOUT,'(a)') 'pour la viscoelasticite!'
          write(IOS_STDOUT,'(a)') 'Make your choice!'
          write(IOS_STDOUT,'(a)')
         stop
@@ -485,17 +509,24 @@
         endif
       endif
 
-!       if ((trim(TrElementType) /= 'P1') .and. TrDG)then
-!          write(IOS_STDOUT,'(a)')
-!          write(IOS_STDOUT,'(a)')
-!      & 'Seulement P1 est fonctionnel avec DG pour le moment'
-!          write(IOS_STDOUT,'(a)') 'Coming soon on computer!'
-!          write(IOS_STDOUT,'(a)')
-!         stop 
-!       endif
+! VERIFICATION DU MODELE VISCOELASTIQUE
+      call NSViscoelasticModelCheck
+     &  (
+     &  visModel, eta, etaV, epsV, lambdaV, correction, err
+     &  )
 
       
 ! MISES EN GARDE
+      if(correction)then
+         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)') 
+     & 'ATTENTION : Il y a un parametre du modele viscoelastique qui a '
+         write(IOS_STDOUT,'(a)') 
+     & '            ete corrige. Assurez vous que les nombres          '
+        write(IOS_STDOUT,'(a)') 
+     & '            adimensionnels sont consistents avec le modele.    '
+      endif
+
       if(Coriolis)then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
@@ -545,18 +576,20 @@
      &  MD, elType, problem, thermic, unsteady, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, CYn, LES, EddyType, Cs, delta, Prt, rho, Cv, Ck,
-     &  AdimCoeff, Ustabilize, UstabType, Tstabilize, TstabType, 
-     &  Fstabilize, FstabType, Pstabilize, PstabType, krylov, pkrylov, 
-     &  solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil, 
-     &  atol, rtol, maxTol, maxPicard, maxNewton, SolTol, resTol, du, 
-     &  precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
-     &  dtRtol, dtAtol, maxTimeStep, OptVar, err
+     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
+     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize,  
+     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, krylov,  
+     &  pkrylov, solver, LPrecond, LPType, RPrecond, RPType, Reordering,  
+     &  Maxfil, atol, rtol, maxTol, maxPicard, maxNewton, SolTol,  
+     &  resTol, du, precdeg, TimeScheme, order, adapt, WithRestart, dt,  
+     &  ratio0, dtRtol, dtAtol, maxTimeStep, OptVar, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, visModel, visForm, isVisSL, VisSLType, 
+     &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MeshData), intent(in)                      :: MD
-      character(len=8), intent(in)                    :: elType
+      character(len=16), intent(in)                   :: elType
       character(len=16), intent(in)                   :: problem
       logical, intent(in)                             :: thermic
       logical, intent(in)                             :: unsteady
@@ -577,7 +610,10 @@
       double precision, dimension(2), intent(in)      :: mu         
       double precision, dimension(2), intent(in)      :: eta         
       double precision, dimension(2), intent(in)      :: CYm         
-      double precision, dimension(2), intent(in)      :: lambda      
+      double precision, dimension(2), intent(in)      :: lambda  
+      double precision, dimension(2), intent(out)     :: etaV
+      double precision, dimension(2), intent(out)     :: epsV
+      double precision, dimension(2), intent(out)     :: lambdaV    
       double precision, dimension(2), intent(in)      :: CYn        
       logical, intent(in)                             :: LES
       character(len=16), intent(in)                   :: EddyType 
@@ -587,7 +623,7 @@
       double precision, dimension(2), intent(in)      :: rho
       double precision, dimension(2), intent(in)      :: Cv
       double precision, dimension(2), intent(in)      :: Ck
-      double precision, dimension(16), intent(in)     :: AdimCoeff
+      double precision, dimension(20), intent(in)     :: AdimCoeff
       logical, intent(in)                             :: Ustabilize
       character(len=8), intent(in)                    :: UstabType
       logical, intent(in)                             :: Tstabilize
@@ -624,6 +660,14 @@
       double precision, intent(in)                    :: dtAtol
       integer, intent(in)                             :: maxTimeStep
       logical, dimension(11), intent(in)              :: OptVar
+      logical, intent(in)                             :: TrDG
+      logical, intent(in)                             :: isTrSL
+      character(len=8), intent(in)                    :: TrSLType
+      logical, intent(in)                             :: viscoelastic
+      character(len=18), intent(in)                  :: visModel
+      character(len=16), intent(in)                  :: visForm
+      logical, intent(in)                             :: isVisSL
+      character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err  
 
 
@@ -734,6 +778,38 @@
      
       write(IOS_LOG,'(a,1x,a,t61,a)') 
      &   "| Type de stabilisation        : ", trim(FstabType),       "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Galerkin discontinu          : ", boolToChar(TrDG),      "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Limiteur de pente            : ", boolToChar(isTrSL),    "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Type de limiteur de pente    : ", trim(TrSLType),        "|"
+
+      write(IOS_LOG,'(a)') 
+     &   '|                                                           |'
+
+      if(viscoelastic) on_off = on
+      
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Equations viscoelastiques    : ", trim(on_off),          "|"
+     
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Modele                       : ", trim(visModel),        "|"
+     
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Formulation                  : ", trim(visForm),         "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Galerkin discontinu          : ", boolToChar(.true.),    "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Limiteur de pente            : ", boolToChar(isVisSL),   "|"
+
+      write(IOS_LOG,'(a,1x,a,t61,a)') 
+     &   "| Type de limiteur de pente    : ", trim(VisSLType),       "|"
      
       write(IOS_LOG,'(a)') 
      &   '|                                                           |'
@@ -843,7 +919,16 @@
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Lambda                       : ", lambda(1),             "|"
- 
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Eta viscoelastique           : ", etaV(1),               "|"
+      
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Eps - parametre adimensionnel: ", epsV(1),               "|"
+      
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Lambda - temps de relaxation : ", lambdaV(1),            "|"
+
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| CYn                          : ", CYn(1),                "|"
 
@@ -879,6 +964,15 @@
      
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Lambda                       : ", lambda(2),             "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Eta viscoelastique           : ", etaV(2),               "|"
+      
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Eps - parametre adimensionnel: ", epsV(2),               "|"
+      
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Lambda - temps de relaxation : ", lambdaV(2),            "|"
  
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| CYn                          : ", CYn(2),                "|"
@@ -1000,6 +1094,24 @@
          
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| dissipation visqueuse        : ", AdimCoeff(14),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| dT_ijdt                      : ", AdimCoeff(15),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| T_ij                         : ", AdimCoeff(16),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| lambda (U grad) T_ij         : ", AdimCoeff(17),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| lambda div(U) T_ij           : ", AdimCoeff(18),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| lambda T_ij grad(U)^t        : ", AdimCoeff(19),         "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| eta (grad(U)+grad(U)^t)      : ", AdimCoeff(20),         "|"
           
       write(IOS_LOG,'(a)') 
      &   '|                                                           |'

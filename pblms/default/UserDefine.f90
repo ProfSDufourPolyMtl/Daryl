@@ -556,6 +556,39 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      integer function getnbInflowTag(err)
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
+      implicit none
+      integer, intent(out)                            :: err
+
+      getnbInflowTag = 1
+
+      end function getnbInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getInflowTag(inflowTag, nbInflowTag, err)
+      implicit none
+      integer, dimension(:), intent(inout)            :: inflowTag
+      integer, intent(in)                             :: nbInflowTag
+      integer, intent(out)                            :: err
+
+! VARIABLES
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
+!
+!             LE DERNIER INFLOW TAG EST TOUJOURS A -10 : IL N'EST PAS 
+!             CONSIDERE. CA EVITE DE FAIRE LA GESTION ENTRE VECTEUR ET 
+!             SCALAIRE
+!             
+      inflowTag(1) = 3
+      inflowTag(2) = -10
+ 
+      end subroutine getInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine DGBoundaryCdn(F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
@@ -573,7 +606,6 @@
 ! IMPOSITION CONDITION FRONTIERE
 !   ENTREE
       if(tag==33)then
-!          write(6,'(a)') 'allo'
          if(x(2) > UDeps) then
             ND =  1.0d0
          elseif(x(2) < -UDeps) then
@@ -593,37 +625,10 @@
          endif
       endif
 
-!       f = EXP(x(1)-t)!+x(2)-2.0d0*x(3))
       F(noeud) = ND 
 
       return
       end subroutine DGBoundaryCdn
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function getnbInflowTag(err)
-      implicit none
-      integer, intent(out)                            :: err
-
-      getnbInflowTag = 1
-
-      end function getnbInflowTag
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine getInflowTag(inflowTag, nbInflowTag, err)
-      implicit none
-      integer, dimension(:), intent(inout)            :: inflowTag
-      integer, intent(in)                             :: nbInflowTag
-      integer, intent(out)                            :: err
-
-! VARIABLES
-! ATTENTION : LE DERNIER INFLOW TAG EST TOUJOURS A -10, CA EVITE DE  
-!             FAIRE LA GESTION ENTRE VECTEUR ET SCALAIRE
-      inflowTag(1) = 3
-      inflowTag(2) = -10
- 
-      end subroutine getInflowTag
 !======================================================================!
 !                                                                      !
 !======================================================================!

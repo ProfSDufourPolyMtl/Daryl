@@ -131,7 +131,7 @@
       endif 
 
 ! DESSUS/DESSOUS
-      if(tag == 19 .or. tag == 27) then ! 19 27
+      if(tag == 19 .or. tag == 27) then 
          select case(var)
          case('U1')
             ND = 0.0d0
@@ -435,7 +435,40 @@
 
       ControlPointUpdate = .false.
       return
-      end function ControlPointUpdate      
+      end function ControlPointUpdate  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      integer function getnbInflowTag(err)
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
+      implicit none
+      integer, intent(out)                            :: err
+
+      getnbInflowTag = 1
+
+      end function getnbInflowTag
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getInflowTag(inflowTag, nbInflowTag, err)
+      implicit none
+      integer, dimension(:), intent(inout)            :: inflowTag
+      integer, intent(in)                             :: nbInflowTag
+      integer, intent(out)                            :: err
+
+! VARIABLES
+! ATTENTION : SI DG N'EST PAS ACTIVE, CETTE FONCTION N'EST PAS 
+!             CONSIDEREE.
+!
+!             LE DERNIER INFLOW TAG EST TOUJOURS A -10 : IL N'EST PAS 
+!             CONSIDERE. CA EVITE DE FAIRE LA GESTION ENTRE VECTEUR ET 
+!             SCALAIRE
+!             
+      inflowTag(1) = 6
+      inflowTag(2) = -10
+
+      end subroutine getInflowTag    
 !======================================================================!
 !                                                                      !
 !======================================================================!

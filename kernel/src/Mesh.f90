@@ -67,9 +67,6 @@
 ! TABLE DES TAGS POUR LES FACES
       integer, dimension(:,:), pointer          :: TagFace      =>NULL()
 
-! debug
-      integer, dimension(:), pointer            :: DGelRenum    =>NULL()
-
 ! LA RENUMEROTATION
       integer, dimension(:), pointer            :: renum
       logical                                   :: isRenum      =.false.
@@ -325,7 +322,6 @@
       integer                                   :: elNbFace   = 0
       character(len=8)                          :: elType     = ''
       logical                                   :: message
-      integer, dimension(:), pointer            :: tetraTag ! debug
 
       character(len=CST_BUFFLEN)                :: from
       
@@ -381,7 +377,7 @@
       MD%INITIALIZED =.true.
 
 ! GESTION DE L'IMPRESSION DES MESSAGES D'ETATS
-      message = .false. 
+      message = .false.
 
 ! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
       elNbNode = getVarElNbNode(MD%ED, '',err)
@@ -761,9 +757,6 @@
       if(associated(MD%FT%ElNumP))    deallocate(MD%FT%ElNumP)
 
       if(associated(MD%TagFace)) deallocate(MD%TagFace)
-
-      ! debug
-      if(associated(MD%DGelRenum)) deallocate(MD%DGelRenum)
       
       MD%nbOptDOF       = 0
       MD%nbOpt          = 0
@@ -4396,7 +4389,7 @@
             endif     
 
 
-         elseif(MD%Var(ID)%disc)then  ! DG debug
+         elseif(MD%Var(ID)%disc)then  ! DG 
             c=0
             MD%Var(ID)%nbDOF = 0
 
@@ -4404,6 +4397,7 @@
 
             if(idum > 0) then
                MD%Var(ID)%nbDOF = MD%Var(ID)%nbDOF + MD%nbGeoDNode
+
                c = c + elNbVert*idum   
             elseif(c < VarNBELDOF) then
                do i = c+1, VarNBELDOF
@@ -4448,7 +4442,6 @@
      &                                 - idum*MD%nbElement
                enddo
             endif
-
          else
             c = 0
             MD%Var(ID)%nbDOF = 0
@@ -4812,7 +4805,6 @@
      
 ! LISTE DES VARIABLES
       write(IOS_VAR,'(i0)') MD%nbVar + MD%nbOpt
-
       do n = 1, MD%nbVar
          ID = getVarID(MD%VarName(n),err)
          VarNBELDOF = getVarNBELDOF(MD%ED,MD%VarName(n),err)
@@ -5751,98 +5743,6 @@
       err = OK()
       return
       end subroutine getMeshTagFace 
-!======================================================================!
-!                                                                      !
-!======================================================================!
-!       subroutine DGElRenum(MD, err)
-!       implicit none 
-! ! ARGUMENTS
-!       type(MeshData), intent(inout)             :: MD
-!       integer, intent(out)                      :: err 
-      
-! ! VARIABLES
-!       integer                                   :: inflowTag
-!       integer, dimension(:), pointer            :: tempVect
-!       integer                                   :: nbInflowTag
-!       integer                                   :: e
-!       integer                                   :: i
-!       integer                                   :: j
-!       integer                                   :: k
-!       integer                                   :: numEl
-!       integer                                   :: nbElFace
-
-! !VERIFICATION
-!       if(.not. MD%INITIALIZED)then
-!          err = FAILURE()
-!          call WriteErrMessage(err, 'DGElRenum')
-!          return 
-!       endif
-
-!       allocate(tempVect(MD%nbElement), stat=err)
-!       if(err==0) allocate(MD%DGelRenum(MD%nbElement), stat=err)
-
-
-!       if(err /= 0)then
-!          err = MEMORY_ERR()
-!          call WriteErrMessage(err, 'DGElRenum')
-!       endif
-
-!       nbElFace = 4 ! A ALLER CHERCHER
-! ! ACQUISITION DES TAGS DE INFLOW
-!       nbInflowTag = getnbInflowTag(err)
-!       call getInflowTag(inflowTag, nbInflowTag, err)
-      
-! ! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW 
-!       k = 1
-!       do e = 1, MD%nbElement
-!          do j = 1, nbElFace
-!             do i = 1, nbInflowTag
-!                if(MD%TagFace(e,j) == inflowTag)then ! inflowTag(i)
-!                   MD%DGelRenum(k) = e
-!                   k = k+1
-!                endif
-!             enddo
-!          enddo
-!       enddo
-! ! ON TROUVE LES ELEMENTS VOISINS AUX ELEMENTS DES INFLOWS
-!       do e = 1, MD%nbElement
-!          do i = 1, nbElFace
-!             numEl = MD%Neighbor(MD%DGelRenum(e),i,1) ! a modifier
-!             if(numEl/=0)then
-!                tempVect = maxloc(MD%DGelRenum,dim=1,
-!      &                                   mask=(MD%DGelRenum==numEl))
-!                if(sum(tempVect)==0)then
-!                   MD%DGelRenum(k) = numEl
-!                   k = k+1
-!                endif
-!             endif
-!          enddo
-!       enddo
-!       k = k -1
-!       if(k/=MD%nbElement)then
-!          write(IOS_STDOUT,'(i0)') k
-!          write(IOS_STDOUT,'(i0)') MD%nbElement
-!          write(IOS_STDOUT,'(a)') 'Probleme avec DGElRenum'
-!          stop 
-!       endif
-!       write(911,*) MD%DGelRenum
-!       if(associated(tempVect)) deallocate(tempVect)
-!       err = OK()
-!       return
-!       end subroutine DGElRenum
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      integer function getDGEl(MD, k)
-      implicit none 
-! ARGUMENTS
-      type(MeshData), intent(in)                         :: MD
-      integer, intent(in)                                :: k
-
-      getDGEl = MD%DGelRenum(k)
-
-      return
-      end function getDGEl
 !======================================================================!
 !                                                                      !
 !======================================================================!

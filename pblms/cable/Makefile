@@ -63,8 +63,14 @@ else
 	LDFLAGS += $(BLAS_LIB) $(LAPACK) -lgfortran -lm 
 endif
 
-LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
-	
+# LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
+LDFLAGS +=-L../../dep/SuiteSparse/UMFPACK/Lib/ -lumfpack \
+	-L../../dep/SuiteSparse/AMD/Lib/ -lamd \
+	-L../../dep/SuiteSparse/CHOLMOD/Lib/ -lcholmod \
+	-L../../dep/SuiteSparse/COLAMD/Lib/ -lcolamd \
+	-L../../dep/SuiteSparse/CCOLAMD/Lib/ -lccolamd \
+	-L../../dep/SuiteSparse/CAMD/Lib/ -lcamd 
+		
 ifeq ($(HSL),1)
 	LDFLAGS += $(HSL_LIB) 
 endif

@@ -17,7 +17,7 @@
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
       integer, parameter                        :: MAXNBELDOF     = 64
       integer, parameter                        :: MAXVARDOF      = 45
-      integer, parameter                        :: MAXELVAR       = 16
+      integer, parameter                        :: MAXELVAR       = 18
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
@@ -404,7 +404,7 @@
       subroutine ElementInitialize
      &  (
      &  ED, elType, equation, mixed, thermic, multiphase, 
-     &  viscoelastic, DG, err
+     &  viscoelastic, transportDG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -415,7 +415,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err 
 
 ! VERIFICATION
@@ -437,70 +437,84 @@
          call N1P1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic, 
-     &        DG, err
+     &        transportDG, err
      &        )
-         
+
       case('P1B-P1-P1')
          call P1BP1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic, 
-     &        DG, err
+     &        transportDG, err
      &        )
-         
-      case('P1P-P0-P1')
-         call P1PP0
-     &        (
-     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
-     &        )   
-         
-      case('P1-P1-P1')
-         call P1P1
-     &        (
-     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
-     &        )
-         
+      
       case('P2-P1-P1')
          call P2P1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
+     &        )
+
+      case('P1B-P1-P1-P1')
+         call P1BP1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic, 
+     &        transportDG, err
+     &        )
+         
+      case('P1P-P0-P1-P1')
+         call P1PP0
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        transportDG, err
+     &        )   
+         
+      case('P1-P1-P1-P1')
+         call P1P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        transportDG, err
+     &        )
+         
+      case('P2-P1-P1-P1-P1')
+         call P2P1
+     &        (
+     &        ED, equation, mixed, thermic, multiphase, viscoelastic,
+     &        transportDG, err
      &        )  
          
-      case('H2-P1-P1')
+      case('H2-P1-P1-P1')
          call H2P1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
      &        )    
          
-      case('P2P-P1-P1')
+      case('P2P-P1-P1-P1-P2')
          call P2PP1
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
      &        )
       
-      case('H2-P1-P2')
+      case('H2-P1-P2-P1')
          call H2P1P2
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
      &        ) 
       
-      case('P2-P1-P2')
+      case('P2-P1-P2-P1-P1')
 	      call P2P1P2
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
      &        )  
      
-      case('P2P-P1-P2-P2')
+      case('P2P-P1-P2-P1-P2')
 	      call P2PP1P2
      &        (
      &        ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &        DG, err
+     &        transportDG, err
      &        ) 
 
          
@@ -647,7 +661,7 @@
       subroutine N1P1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -657,7 +671,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -707,14 +721,14 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
       ED%ElNbVect  = 6
-      if(DG) ED%ElNbDNode  = 4
+      if(transportDG .or. viscoelastic) ED%ElNbDNode  = 4
 
 ! REPARTITION DES NOEUDS ET DES VECTEURS
       ED%nbVertNode = 1
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -738,7 +752,7 @@
       ED%elCoord(2,3) = 1.0d0
       ED%elCoord(3,4) = 1.0d0
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,6) = 1.0d0
          ED%elCoord(2,7) = 1.0d0
          ED%elCoord(3,8) = 1.0d0
@@ -753,7 +767,7 @@
       subroutine P1P1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -763,7 +777,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)		 	:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -836,7 +850,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/5,6,7,8/), 'P1LAGRDG', 0, 0, 0, 0, 0, 0,  
@@ -872,7 +886,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 4
-      if(DG) ED%ElNbDNode  = 4
+      if(transportDG .or. viscoelastic) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -880,7 +894,7 @@
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0 
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -903,7 +917,7 @@
       ED%elCoord(2,3) = 1.0d0
       ED%elCoord(3,4) = 1.0d0
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,6) = 1.0d0
          ED%elCoord(2,7) = 1.0d0
          ED%elCoord(3,8) = 1.0d0
@@ -918,7 +932,7 @@
       subroutine P2P1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -927,8 +941,8 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
-      logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)			               :: viscoelastic
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1001,7 +1015,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
@@ -1014,6 +1028,40 @@
      &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
+         endif
+
+! LA VISCOELASTICITE
+         if(viscoelastic)then
+            call SetVar
+     &         (
+     &         ED, 'T11', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T12', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T13', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T22', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T23', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T33', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
          endif
      
 ! PRESSION
@@ -1037,7 +1085,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbDNode  = 4
+      if(transportDG .or. viscoelastic) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1045,7 +1093,7 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0  
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -1077,7 +1125,7 @@
      &                      )
       enddo      
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,12) = 1.0d0
          ED%elCoord(2,13) = 1.0d0
          ED%elCoord(3,14) = 1.0d0
@@ -1092,7 +1140,7 @@
       subroutine P2P1P2
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1102,7 +1150,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1175,7 +1223,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
@@ -1184,7 +1232,41 @@
      &         ) 
             endif
          endif
-     
+
+! LA VISCOELASTICITE
+         if(viscoelastic)then
+            call SetVar
+     &         (
+     &         ED, 'T11', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T12', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T13', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T22', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T23', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+            call SetVar
+     &         (
+     &         ED, 'T33', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
+     &         0, 0, 0, 0, 4, 1, 0, 0, 0, .false., err
+     &         )
+         endif
+        
 ! PRESSION
          call SetVar
      &   (
@@ -1206,7 +1288,8 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbDNode  = 10
+      if(viscoelastic) ED%ElNbDNode = 4
+      if(transportDG)  ED%ElNbDNode  = 10
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1214,9 +1297,13 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0  
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
-         ED%nbEdgeDNode = 1
+         if(transportDG)then 
+            ED%nbEdgeDNode = 1
+         else
+            ED%nbEdgeDNode = 0
+         endif
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
       endif      
@@ -1246,11 +1333,13 @@
      &                      )
       enddo      
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,12) = 1.0d0
          ED%elCoord(2,13) = 1.0d0
          ED%elCoord(3,14) = 1.0d0
-         ED%elCoord(1:3,15:20) = ED%elCoord(1:3,5:10)
+         if(transportDG)then
+            ED%elCoord(1:3,15:20) = ED%elCoord(1:3,5:10)
+         endif
       endif
    
       err = OK()
@@ -1262,7 +1351,7 @@
       subroutine H2P1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1272,7 +1361,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1346,7 +1435,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/11,12,13,14/), 'P1LAGRDG', 0, 0, 0, 0,    
@@ -1382,7 +1471,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbDNode  = 4
+      if(transportDG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1390,7 +1479,7 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0   
-      if(DG)then
+      if(transportDG)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -1422,7 +1511,7 @@
      &                      )
       enddo      
       
-      if(DG)then
+      if(transportDG)then
          ED%elCoord(1,12) = 1.0d0
          ED%elCoord(2,13) = 1.0d0
          ED%elCoord(3,14) = 1.0d0
@@ -1437,7 +1526,7 @@
       subroutine H2P1P2
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1447,7 +1536,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1521,7 +1610,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 10, (/11,12,13,14,15,16,17,18,19,20/), 
@@ -1552,7 +1641,7 @@
 
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 10
-      if(DG) ED%ElNbDNode  = 10
+      if(transportDG) ED%ElNbDNode  = 10
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1560,7 +1649,7 @@
       ED%nbEdgeNode = 1
       ED%nbFaceNode = 0
       ED%nbIntNode  = 0   
-      if(DG)then
+      if(transportDG)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 1
          ED%nbFaceDNode = 0
@@ -1592,7 +1681,7 @@
      &                      )
       enddo      
       
-      if(DG)then
+      if(transportDG)then
          ED%elCoord(1,12) = 1.0d0
          ED%elCoord(2,13) = 1.0d0
          ED%elCoord(3,14) = 1.0d0
@@ -1608,7 +1697,7 @@
       subroutine P1BP1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1618,7 +1707,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1691,7 +1780,7 @@
 
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/6,7,8,9/), 'P1LAGRDG', 0, 0, 0, 0, 0,   
@@ -1728,7 +1817,7 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 5
       ED%ElNbDNode = 0
-      if(DG) ED%ElNbDNode  = 4
+      if(transportDG) ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1736,7 +1825,7 @@
       ED%nbEdgeNode = 0
       ED%nbFaceNode = 0
       ED%nbIntNode  = 1   
-      if(DG)then
+      if(transportDG)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -1760,7 +1849,7 @@
       ED%elCoord(3,4) = 1.0d0
       ED%elCoord(:,5) = 0.25d0
       
-      if(DG)then
+      if(transportDG)then
          ED%elCoord(1,7) = 1.0d0
          ED%elCoord(2,8) = 1.0d0
          ED%elCoord(3,9) = 1.0d0
@@ -1775,7 +1864,7 @@
       subroutine P1PP0
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1785,7 +1874,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -1862,7 +1951,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/10,11,12,13/), 'P1LAGRDG', 0, 0, 0, 0,    
@@ -1900,7 +1989,7 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 8
       if(switch) ED%ElNbNode  = 9
-      if(DG)     ED%ElNbDNode  = 4
+      if(transportDG)     ED%ElNbDNode  = 4
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS
@@ -1909,7 +1998,7 @@
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 1
-      if(DG)then
+      if(transportDG)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 0
          ED%nbFaceDNode = 0
@@ -1946,7 +2035,7 @@
 ! COORDONNEES DU NOEUD AU BARYCENTRE
       if(switch) ED%elCoord(:,9) = 0.25d0
       
-      if(DG)then
+      if(transportDG)then
          ED%elCoord(1,11) = 1.0d0
          ED%elCoord(2,12) = 1.0d0
          ED%elCoord(3,13) = 1.0d0
@@ -1961,7 +2050,7 @@
       subroutine P2PP1
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -1971,7 +2060,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -2048,7 +2137,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 4, (/19,20,21,22/), 'P1LAGRDG', 0, 0, 0, 0,   
@@ -2061,6 +2150,46 @@
      &         0, 0, 0, 0, 0, 0, 0, .false., err
      &         )
             endif
+         endif
+
+! LA VISCOELASTICITE
+         if(viscoelastic)then
+            call SetVar
+     &         (
+     &         ED, 'T11', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T12', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T13', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T22', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T23', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T33', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
          endif
      
 ! PRESSION     
@@ -2087,7 +2216,8 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 15
       if(switch) ED%ElNbNode  = 18
-      if(DG)     ED%ElNbDNode  = 4
+      if(transportDG)     ED%ElNbDNode  = 4
+      if(viscoelastic)    ED%ElNbDNode  = 10
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS      
@@ -2096,9 +2226,13 @@
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 4
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
-         ED%nbEdgeDNode = 0
+         if(viscoelastic)then
+            ED%nbEdgeDNode = 1
+         else
+            ED%nbEdgeDNode = 0
+         endif
          ED%nbFaceDNode = 0
          ED%nbIntDNode  = 0
       endif      
@@ -2143,10 +2277,11 @@
       ED%elCoord(:,15) = 0.25d0
       if(switch) ED%elCoord(:,16:18) = 0.25d0
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,20) = 1.0d0
          ED%elCoord(2,21) = 1.0d0
          ED%elCoord(3,22) = 1.0d0
+         if(viscoelastic) ED%elCoord(1:3,23:28) = ED%elCoord(1:3,5:10)
       endif
       
       err = OK()
@@ -2158,7 +2293,7 @@
       subroutine P2PP1P2
      &           (
      &           ED, equation, mixed, thermic, multiphase, viscoelastic,
-     &           DG, err
+     &           transportDG, err
      &           )
       implicit none 
 ! ARGUMENT(S)
@@ -2168,7 +2303,7 @@
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
       logical, intent(in)			:: viscoelastic
-      logical, intent(in)                       :: DG
+      logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
@@ -2245,7 +2380,7 @@
          
 ! LA PSEUDO-CONCENTRATION 
          if(multiphase)then
-            if(DG)then
+            if(transportDG)then
                call SetVar
      &         (
      &         ED, 'F', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
@@ -2254,7 +2389,47 @@
      &         ) 
             endif
          endif
-     
+
+! LA VISCOELASTICITE
+         if(viscoelastic)then
+            call SetVar
+     &         (
+     &         ED, 'T11', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T12', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T13', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T22', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T23', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+            call SetVar
+     &         (
+     &         ED, 'T33', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
+     &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
+     &         .false., err
+     &         ) 
+         endif
+
 ! PRESSION     
          call SetVar
      &   (
@@ -2279,7 +2454,7 @@
 ! NOMBRE DE NOEUDS ET DE VECTEURS QUE CONTIENT L'ELEMENT INCLUANT LES SOMMETS.
       ED%ElNbNode  = 15
       if(switch) ED%ElNbNode  = 18
-      if(DG)     ED%ElNbDNode  = 10
+      if(transportDG .or. viscoelastic)     ED%ElNbDNode  = 10
       ED%ElNbVect  = 0
       
 ! REPARTITION DES NOEUDS ET DES VECTEURS      
@@ -2288,7 +2463,7 @@
       ED%nbFaceNode = 1
       ED%nbIntNode  = 0
       if(switch) ED%nbIntNode  = 4
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%nbVertDNode = 1
          ED%nbEdgeDNode = 1
          ED%nbFaceDNode = 0
@@ -2335,7 +2510,7 @@
       ED%elCoord(:,15) = 0.25d0
       if(switch) ED%elCoord(:,16:18) = 0.25d0
       
-      if(DG)then
+      if(transportDG .or. viscoelastic)then
          ED%elCoord(1,20) = 1.0d0
          ED%elCoord(2,21) = 1.0d0
          ED%elCoord(3,22) = 1.0d0

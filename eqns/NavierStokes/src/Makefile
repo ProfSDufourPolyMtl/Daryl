@@ -17,7 +17,8 @@ OBJS	=	NS3DDataIO.o \
 		NS3DPhysics.o \
 		NS3DResidu.o \
 		NS3DDGTools.o \
-		NS3DTurbulence.o 
+		NS3DTurbulence.o \
+		NS3DViscoelastic.o
 
 FINCLUDE=	-I ../../../global/include/ \
 		-I ../../../kernel/include/ \
@@ -35,7 +36,7 @@ lib:  $(OBJS)
 	@ar $(ARFLAGS) $(LIBRARY) $(OBJS)
 	cp *.mod $(INCLUDE); cp $(LIBRARY) $(LIB)
 	
-NS3DDataIO.o:./NS3DDataIO.f90
+NS3DDataIO.o:./NS3DDataIO.f90 NS3DViscoelastic.o
 	 $(F90) -c $(FFLAGS) ./NS3DDataIO.f90 $(FINCLUDE)
 	 
 NS3DEquations.o:./NS3DEquations.f90 NS3DPhysics.o NS3DMultiphase.o \
@@ -56,6 +57,9 @@ NS3DDGTools.o:./NS3DDGTools.f90
 
 NS3DTurbulence.o: ./NS3DTurbulence.f90
 	 $(F90) -c $(FFLAGS) ./NS3DTurbulence.f90 $(FINCLUDE)
+
+NS3DViscoelastic.o: ./NS3DViscoelastic.f90
+	 $(F90) -c $(FFLAGS) ./NS3DViscoelastic.f90 $(FINCLUDE)
 
 clean:
 	 rm -f -r *.o *.mod *.a

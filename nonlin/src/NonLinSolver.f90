@@ -223,7 +223,10 @@
       double precision, dimension(2)            :: NSmu         
       double precision, dimension(2)            :: NSeta         
       double precision, dimension(2)            :: NSCYm         
-      double precision, dimension(2)            :: NSlambda      
+      double precision, dimension(2)            :: NSlambda         
+      double precision, dimension(2)            :: NSetaV          
+      double precision, dimension(2)            :: NSepsV          
+      double precision, dimension(2)            :: NSlambdaV
       double precision, dimension(2)            :: NSCYn        
       logical                                   :: NSLES
       character(len=16)                         :: NSEddyType 
@@ -233,7 +236,7 @@
       double precision, dimension(2)            :: NSrho
       double precision, dimension(2)            :: NSCv
       double precision, dimension(2)            :: NSCk
-      double precision, dimension(16)           :: NSAdimCoeff
+      double precision, dimension(20)           :: NSAdimCoeff
       logical                                   :: NSUstabilize
       character(len=8)                          :: NSUstabType
       logical                                   :: NSTstabilize
@@ -248,7 +251,7 @@
       logical                                   :: isNSTrSL
       character(len=8)                          :: NSTrSLType
       logical                                   :: NSviscoelastic 
-      character(len=16)                         :: NSvisModel
+      character(len=18)                         :: NSvisModel
       character(len=16)                         :: NSvisForm
       logical                                   :: isNSVisSL
       character(len=8)                          :: NSVisSLType 
@@ -309,15 +312,15 @@
      &   elType, problem, thermic, unsteady, NSmultiPhase, NSLEVEL, 
      &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
      &   NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, NSRecType, 
-     &   NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, NSLES, 
-     &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
-     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
-     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
-     &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
-     &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme, 
-     &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, 
-     &   maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, 
+     &   NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSetaV, NSepsV,  
+     &   NSlambdaV, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt,  
+     &   NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, NSUstabType,  
+     &   NSTstabilize, NSTstabType, NSFstabilize, NSFstabType, 
+     &   NSPstabilize, NSPstabType, krylov, pkrylov, solver, LPrecond,  
+     &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
+     &   maxTol, maxPicard, maxNewton, SolTol, resTol, du, precdeg,  
+     &   TimeScheme, order, adapt, WithRestart, dt, ratio0, dtRtol, 
+     &   dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, 
      &   NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, 
      &   err
      &   )
@@ -414,12 +417,12 @@
      &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
      &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
      &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
-     &   NSlambda, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt, 
-     &   NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, NSUstabType, 
-     &   NSTstabilize, NSTstabType, NSFstabilize, NSFstabType, 
-     &   NSPstabilize, NSPstabType, du, precdeg, unsteady, NSOptVar, 
-     &   ProjDim, NSTrDG, isNSTrSL, NSTrSLType, NSviscoelastic,
-     &   isNSVisSL, NSVisSLType, err
+     &   NSlambda, NSetaV, NSepsV, NSlambdaV, NSCYn, NSLES, NSEddyType,
+     &   NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, 
+     &   NSUstabilize, NSUstabType, NSTstabilize, NSTstabType, 
+     &   NSFstabilize, NSFstabType, NSPstabilize, NSPstabType, du,  
+     &   precdeg, unsteady, NSOptVar, ProjDim, NSTrDG, isNSTrSL, 
+     &   NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType, err
      &   )
          if(err /= 0) stop
          
@@ -659,15 +662,17 @@
      &   NLS%MD, elType, problem, thermic, unsteady, NSmultiPhase, 
      &   NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, 
      &   NSCentrifugal, NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, 
-     &   NSRecType, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
-     &   NSLES, NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
-     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
-     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
-     &   NSPstabType, krylov, pkrylov, solver, LPrecond, LPType, 
-     &   RPrecond, RPType, Reordering, Maxfil, atol, rtol, maxTol, 
-     &   maxPicard, maxNewton, SolTol, resTol, du, precdeg, TimeScheme,
-     &   order, adapt, WithRestart, dt, ratio0, dtRtol, dtAtol,  
-     &   maxTimeStep, NSOptVar, err
+     &   NSRecType, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSetaV,   
+     &   NSepsV, NSlambdaV,NSCYn, NSLES, NSEddyType, NSCs, NSdelta, 
+     &   NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, 
+     &   NSUstabType, NSTstabilize, NSTstabType, NSFstabilize,  
+     &   NSFstabType, NSPstabilize, NSPstabType, krylov, pkrylov,
+     &   solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil,
+     &   atol, rtol, maxTol, maxPicard, maxNewton, SolTol, resTol, du, 
+     &   precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
+     &   dtRtol, dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, 
+     &   NSTrSLType, NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, 
+     &   NSVisSLType, err
      &   )
 #endif
 #ifdef MAXWELL_
