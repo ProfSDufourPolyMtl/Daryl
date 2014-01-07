@@ -24,18 +24,18 @@ DARYL_CCFLAGS  = -O2 -m64
 # POUR LA DISTRIBUTION
 # Inscrire le chemin absolu pour les librairies.
 
-ANN_PATH     = $(HOME)/Projects/Daryl/dep/ann_1.1.2/
-BLAS_PATH    = $(HOME)/Projects/Daryl/dep/BLAS/
-LAPACK_PATH  = $(HOME)/Projects/Daryl/dep/lapack-3.5.0/
-UFCONFIG_PATH= $(HOME)/Projects/Daryl/dep/SuiteSparse/SuiteSparse_config/
-UMFPACK_PATH = $(HOME)/Projects/Daryl/dep/SuiteSparse/UMFPACK/
-AMD_PATH     = $(HOME)/Projects/Daryl/dep/SuiteSparse/AMD/
-CHOLMOD_PATH = $(HOME)/Projects/Daryl/dep/SuiteSparse/CHOLMOD/
-COLAMD_PATH  = $(HOME)/Projects/Daryl/dep/SuiteSparse/COLAMD/
-CCOLAMD_PATH = $(HOME)/Projects/Daryl/dep/SuiteSparse/CCOLAMD/
-CAMD_PATH    = $(HOME)/Projects/Daryl/dep/SuiteSparse/CAMD/
-HSL_PATH     = $(HOME)/Projects/Daryl/dep/HSL/
-METIS_PATH   = $(HOME)/Projects/Daryl/dep/metis-4.0.3/
+ANN_PATH     = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/ann_1.1.2/
+BLAS_PATH    = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/BLAS/
+LAPACK_PATH  = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/lapack-3.5.0/
+UFCONFIG_PATH= $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/SuiteSparse_config/
+UMFPACK_PATH = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/UMFPACK/
+AMD_PATH     = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/AMD/
+CHOLMOD_PATH = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/CHOLMOD/
+COLAMD_PATH  = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/COLAMD/
+CCOLAMD_PATH = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/CCOLAMD/
+CAMD_PATH    = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/SuiteSparse/CAMD/
+HSL_PATH     = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/HSL/
+METIS_PATH   = $(HOME)/Prive/masterProject/DarylYMLKC/Daryl/dep/metis-4.0.3/
 PARDISO_PATH = /opt/pardiso/
 
 # Inscrire le nom des lib pour chaque chemin.

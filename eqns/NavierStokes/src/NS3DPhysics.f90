@@ -27,6 +27,14 @@
 ! CONDUCTIVITE THERMIQUE
       double precision, dimension(2)            :: Ck           = 0.0d0
 
+! VISCOELASTICITE
+! VISCOSITE ELASTIQUE
+      double precision, dimension(2)            :: etaV         = 0.0d0
+! TEMPS DE RELAXATION DU FLUIDE
+      double precision, dimension(2)            :: epsV         = 0.0d0
+! PARAMETRE MATERIEL ADIMENSIONNEL
+      double precision, dimension(2)            :: lambdaV      = 0.0d0
+
 ! GESTION D'INITIALISATION 
       logical                          :: INITIALIZED  =.false.
       end type NSPhysicsData
@@ -48,7 +56,7 @@
       subroutine NSPhysicsInitialize
      &  (
      &  PD, cviscType, dmu, deta, dCYm, dlambda, dCYn, drho, dCv, dCk, 
-     &  err
+     &  etaV, epsV, lambdaV, err
      &  )
       implicit none 
 ! ARGUMENTS
@@ -62,6 +70,9 @@
       double precision, dimension(2), intent(in)      :: drho 
       double precision, dimension(2), intent(in)      :: dCv
       double precision, dimension(2), intent(in)      :: dCk
+      double precision, dimension(2), intent(in)      :: etaV
+      double precision, dimension(2), intent(in)      :: epsV
+      double precision, dimension(2), intent(in)      :: lambdaV
       integer, intent(out)                            :: err 
 
 ! INITIALISATION
@@ -74,6 +85,9 @@
       PD%rho         = drho
       PD%Cv          = dCv
       PD%Ck          = dCk
+      PD%etaV        = etaV
+      PD%epsV        = epsV
+      PD%lambdaV     = lambdaV
       PD%INITIALIZED = .true.
       
       err = OK()
@@ -109,6 +123,9 @@
       PD%rho         = 0.0d0
       PD%Cv          = 0.0d0
       PD%Ck          = 0.0d0
+      PD%etaV        = 0.0d0
+      PD%epsV        = 0.0d0
+      PD%lambdaV     = 0.0d0
       PD%INITIALIZED = .false.
 
       err = OK()
@@ -481,6 +498,99 @@
       err = OK()
       return 
       end subroutine NSDensity
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NSVicosityElastic(PD, n, fluidNb, etaVk, err)
+      implicit none
+! ARGUMENTS
+      type(NSPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      integer, intent(in)                             :: fluidNb
+      double precision, dimension(:), intent(out)     :: etaVk
+      integer, intent(out)                            :: err 
+
+! VARIABLE(S)
+      integer                                   :: k
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         etaVk(1:n) = 0.0d0
+         err = FAILURE()
+         call WriteErrMessage(err, 'Viscosity elastic')
+         return
+      endif
+
+! EVALUATION DE LA DENSITE AU POINT DE GAUSS DESIRE
+      do k = 1, n
+         etaVk(k) = PD%etaV(fluidNb)
+      enddo
+
+      err = OK()
+      return 
+      end subroutine NSVicosityElastic
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NSRelaxationTime(PD, n, fluidNb, lambdaVk, err)
+      implicit none
+! ARGUMENTS
+      type(NSPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      integer, intent(in)                             :: fluidNb
+      double precision, dimension(:), intent(out)     :: lambdaVk
+      integer, intent(out)                            :: err 
+
+! VARIABLE(S)
+      integer                                   :: k
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         lambdaVk(1:n) = 0.0d0
+         err = FAILURE()
+         call WriteErrMessage(err, 'Relaxation time')
+         return
+      endif
+
+! EVALUATION DE LA DENSITE AU POINT DE GAUSS DESIRE
+      do k = 1, n
+         lambdaVk(k) = PD%lambdaV(fluidNb)
+      enddo
+
+      err = OK()
+      return 
+      end subroutine NSRelaxationTime
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NSAdimParam(PD, n, fluidNb, epsVk, err)
+      implicit none
+! ARGUMENTS
+      type(NSPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      integer, intent(in)                             :: fluidNb
+      double precision, dimension(:), intent(out)     :: epsVk
+      integer, intent(out)                            :: err 
+
+! VARIABLE(S)
+      integer                                   :: k
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         epsVk(1:n) = 0.0d0
+         err = FAILURE()
+         call WriteErrMessage(err, 'Adimensionnal parameter')
+         return
+      endif
+
+! EVALUATION DE LA DENSITE AU POINT DE GAUSS DESIRE
+      do k = 1, n
+         epsVk(k) = PD%epsV(fluidNb)
+      enddo
+
+      err = OK()
+      return 
+      end subroutine NSAdimParam
 !======================================================================!
 !                                                                      !
 !======================================================================!

@@ -1081,7 +1081,7 @@
      &      )
 
 ! INTERPOLATION DE LA DERIVEE 
-            call VectInterpNI(MXE%HNI,MXE%dHdt,MXE%dHkdt,err)
+            call VectInterpNI(MXE%HNI, MXE%dHdt,MXE%dHkdt,err)
          endif
 
 ! INTERPOLATION DE h EN TOUT POINT DE Quad

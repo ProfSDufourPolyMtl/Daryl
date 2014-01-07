@@ -343,7 +343,7 @@
          call NSPhysicsInitialize
      &   (
      &   NLS%NSPD, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
-     &   NSrho, NSCv, NSCk, err
+     &   NSrho, NSCv, NSCk, NSetaV, NSepsV, NSlambdaV, err 
      &   )
          if(err /= 0) stop   
  

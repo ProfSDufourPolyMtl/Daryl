@@ -3502,6 +3502,51 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine TensInterpNI(NI, C, G, err)
+      implicit none 
+! ARGUMENT(S)
+      type(NodalInterp), intent(in)                   :: NI
+      double precision, dimension(:,:,:), intent(in)  :: C 
+      double precision, dimension(:,:,:), intent(out) :: G
+      integer, intent(out)                            :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+
+! INITIALISATION
+      G(1:3,1:3,1:NI%nbPoint) = 0.0d0
+
+! CALCUL DE U
+      do i = 1, NI%nbPhi
+      ! PREMIERE LIGNE
+         G(1,1,1:NI%nbPoint) = G(1,1,1:NI%nbPoint) 
+     &                     + C(1,1,i)*NI%Phi(i,1:NI%nbPoint)
+         G(1,2,1:NI%nbPoint) = G(1,2,1:NI%nbPoint) 
+     &                     + C(1,2,i)*NI%Phi(i,1:NI%nbPoint)
+         G(1,3,1:NI%nbPoint) = G(1,3,1:NI%nbPoint) 
+     &                     + C(1,3,i)*NI%Phi(i,1:NI%nbPoint)
+      ! DEUXIEME LIGNE
+         G(2,1,1:NI%nbPoint) = G(2,1,1:NI%nbPoint) 
+     &                     + C(2,1,i)*NI%Phi(i,1:NI%nbPoint)
+         G(2,2,1:NI%nbPoint) = G(2,2,1:NI%nbPoint) 
+     &                     + C(2,2,i)*NI%Phi(i,1:NI%nbPoint)
+         G(2,3,1:NI%nbPoint) = G(2,3,1:NI%nbPoint) 
+     &                     + C(2,3,i)*NI%Phi(i,1:NI%nbPoint)
+      ! TROISIEME LIGNE
+         G(3,1,1:NI%nbPoint) = G(3,1,1:NI%nbPoint) 
+     &                     + C(3,1,i)*NI%Phi(i,1:NI%nbPoint)
+         G(3,2,1:NI%nbPoint) = G(3,2,1:NI%nbPoint) 
+     &                     + C(3,2,i)*NI%Phi(i,1:NI%nbPoint)
+         G(3,3,1:NI%nbPoint) = G(3,3,1:NI%nbPoint) 
+     &                     + C(3,3,i)*NI%Phi(i,1:NI%nbPoint)
+      enddo
+
+      err = OK()
+      return
+      end subroutine TensInterpNI
+!======================================================================!
+!                                                                      !
+!======================================================================!
       subroutine InterpNIGrad(NI, C, GradG, err)
       implicit none 
 ! ARGUMENT(S)
@@ -3555,6 +3600,56 @@
       err = OK()
       return
       end subroutine VectInterpNIGrad
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine TensInterpNIGrad(NI, C, GradG, err)
+      implicit none 
+! ARGUMENT(S)
+      type(NodalInterp), intent(in)                     :: NI
+      double precision, dimension(:,:,:), intent(in)    :: C 
+      double precision, dimension(:,:,:,:), intent(out) :: GradG
+      integer, intent(out)                              :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+
+! CALCUL DE GradG
+      GradG(1:3,1:3,1:3,1:NI%nbPoint) = 0.0d0
+
+      do i = 1, NI%nbPhi
+      ! PREMIERE LIGNE
+         GradG(1,1,1:3,1:NI%nbPoint) = GradG(1,1,1:3,1:NI%nbPoint) +
+     &   C(1,1,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(1,2,1:3,1:NI%nbPoint) = GradG(1,2,1:3,1:NI%nbPoint) + 
+     &   C(1,2,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(1,3,1:3,1:NI%nbPoint) = GradG(1,3,1:3,1:NI%nbPoint) + 
+     &   C(1,3,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+      ! DEUXIEME LIGNE
+         GradG(2,1,1:3,1:NI%nbPoint) = GradG(2,1,1:3,1:NI%nbPoint) +
+     &   C(2,1,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(2,2,1:3,1:NI%nbPoint) = GradG(2,2,1:3,1:NI%nbPoint) + 
+     &   C(2,2,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(2,3,1:3,1:NI%nbPoint) = GradG(2,3,1:3,1:NI%nbPoint) + 
+     &   C(2,3,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+      ! TROISIEME LIGNE
+         GradG(3,1,1:3,1:NI%nbPoint) = GradG(3,1,1:3,1:NI%nbPoint) +
+     &   C(3,1,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(3,2,1:3,1:NI%nbPoint) = GradG(3,2,1:3,1:NI%nbPoint) + 
+     &   C(3,2,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(3,3,1:3,1:NI%nbPoint) = GradG(3,3,1:3,1:NI%nbPoint) + 
+     &   C(3,3,i)*NI%GradPhi(i,1:3,1:NI%nbPoint)
+      enddo
+
+      err = OK()
+      return
+      end subroutine TensInterpNIGrad
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -4267,6 +4362,56 @@
       err = OK()
       return
       end subroutine VectInterpBkNIGrad
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine TensInterpBkNIGrad(NI, C, GradG, err)
+      implicit none 
+! ARGUMENT(S)
+      type(NodalInterp), intent(in)                     :: NI
+      double precision, dimension(:,:,:), intent(in)    :: C 
+      double precision, dimension(:,:,:,:), intent(out) :: GradG
+      integer, intent(out)                              :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+
+! CALCUL DE GradG
+      GradG(1:3,1:3,1:3,1:NI%nbPoint) = 0.0d0
+
+      do i = 1, NI%nbPhi
+      ! PREMIERE LIGNE
+         GradG(1,1,1:3,1:NI%nbPoint) = GradG(1,1,1:3,1:NI%nbPoint) +
+     &   C(1,1,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(1,2,1:3,1:NI%nbPoint) = GradG(1,2,1:3,1:NI%nbPoint) + 
+     &   C(1,2,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(1,3,1:3,1:NI%nbPoint) = GradG(1,3,1:3,1:NI%nbPoint) + 
+     &   C(1,3,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+      ! DEUXIEME LIGNE
+         GradG(2,1,1:3,1:NI%nbPoint) = GradG(2,1,1:3,1:NI%nbPoint) +
+     &   C(2,1,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(2,2,1:3,1:NI%nbPoint) = GradG(2,2,1:3,1:NI%nbPoint) + 
+     &   C(2,2,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(2,3,1:3,1:NI%nbPoint) = GradG(2,3,1:3,1:NI%nbPoint) + 
+     &   C(2,3,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+      ! TROISIEME LIGNE
+         GradG(3,1,1:3,1:NI%nbPoint) = GradG(3,1,1:3,1:NI%nbPoint) +
+     &   C(3,1,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(3,2,1:3,1:NI%nbPoint) = GradG(3,2,1:3,1:NI%nbPoint) + 
+     &   C(3,2,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+
+         GradG(3,3,1:3,1:NI%nbPoint) = GradG(3,3,1:3,1:NI%nbPoint) + 
+     &   C(3,3,i)*NI%BkGradPhi(i,1:3,1:NI%nbPoint)
+      enddo
+
+      err = OK()
+      return
+      end subroutine TensInterpBkNIGrad
 !======================================================================!
 !                                                                      !
 !======================================================================!

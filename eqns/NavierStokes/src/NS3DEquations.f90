@@ -108,6 +108,12 @@
       double precision,dimension(:,:,:),pointer :: OmegaUk      =>NULL()
       double precision,dimension(:,:,:),pointer :: DForcek      =>NULL()   
 
+      double precision, dimension(:,:,:), pointer   :: Tijk     =>NULL()
+      double precision,dimension(:,:,:,:),pointer   :: GradTijk =>NULL()
+      double precision,dimension(:,:,:,:),pointer   :: HesTijk  =>NULL() !pour projection...???
+      double precision, dimension(:,:,:), pointer   :: dTijdt   =>NULL() 
+      double precision,dimension(:,:,:),pointer     :: DTijkDt  =>NULL()
+
       double precision,dimension(:,:),pointer   :: dmuk1        =>NULL()
       double precision,dimension(:,:),pointer   :: dmuk2        =>NULL()
       double precision,dimension(:,:),pointer   :: dnuTurbk     =>NULL()
@@ -227,9 +233,20 @@
       double precision, dimension(:,:,:), pointer ::BkGradPhiP => NULL()
 
 ! VISCOELASTICITE
+      double precision,dimension(:,:,:),pointer :: Tij         => NULL()
       logical                                   :: viscoelastic
       logical                                   :: isVisSL
       character(len=8)                          :: VisSLType
+
+! INTERPOLANT NODAL  
+      type(NodalInterp)                           :: TijNI    
+      type(NodalInterp)                           :: TijNI2D
+      integer                                     :: nbPhiTij  = 0
+      double precision,dimension(:,:),pointer     :: PhiTij     =>NULL()
+      double precision,dimension(:,:,:),pointer   :: GradPhiTij =>NULL()
+      double precision,dimension(:,:,:),pointer   ::BkGradPhiTij=>NULL()
+      double precision,dimension(:,:,:,:),pointer ::HesPhiTij   =>NULL()
+      double precision,dimension(:,:,:,:),pointer ::BkHesPhiTij =>NULL()
 
 ! SYSTEME LOCAL
       double precision,dimension(:,:),pointer   :: elMat     => NULL()
@@ -421,6 +438,7 @@
       character(len=16)                         :: TPhiType
       character(len=16)                         :: FPhiType
       character(len=16)                         :: PPhiType
+      character(len=16)                         :: TijPhiType
 
       integer                                   :: nbNode
       integer                                   :: nbGeoNode
@@ -576,6 +594,24 @@
             PPhiType = getVarInterpType(NSE%ED,'P',err)
             call newNI(NSE%PNI, NSE%Quad3D,NSE%nbQuad3D,PPhiType,err)
       end if
+
+! ATTENTION : JE CONSIDERE QUE TOUTES LES COMPSANTES DU TENSEUR DES   
+!             EXTRA-CONTRAINTES ONT LE MEME INTERPOLANT
+      if(getVarDOF(NSE%ED,'T11',err)>0)then
+            TijPhiType = getVarInterpType(NSE%ED,'T11',err)
+            call newNI(NSE%TijNI,NSE%Quad3D,NSE%nbQuad3D,TijPhiType,err)
+            call newNI
+     &            (
+     &            NSE%TijNI2D,NSE%Quad3D,NSE%nbQuad2D,TijPhiType,err
+     &            )            
+            if(.not. TrDG)then
+                  call newNI
+     &                  (
+     &                  NSE%UNI2D,NSE%Quad3D,NSE%nbQuad2D,UPhiType,err
+     &                  )
+            endif
+      end if
+
       
 ! PARAMETRE DU PROBLEME
       NSE%problem    = problem
@@ -851,7 +887,7 @@
          NSE%NBSOLSTAR = nbDOF
          if(err==0) allocate(NSE%SOLSTAR(nbDOF), stat=err)
          if(err==0) allocate(NSE%SignedDist(nbNode), stat=err)
-         
+
 ! PARI
          NSE%maxIsoCoord = nbNode
          if(err==0) allocate(NSE%ISOCoord(3,NSE%maxIsoCoord), stat=err)
@@ -876,6 +912,17 @@
 ! LA PRESSION
       if(err==0) allocate(NSE%P(MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%GradPk(3,MAXQUAD), stat=err)
+
+! LA VISCOELASTICITE
+      NSE%nbPhiTij = 0
+      if(viscoelastic)then
+         if(err==0) allocate(NSE%Tij(3,3,MAXNBELDOF), stat=err)
+         if(err==0) allocate(NSE%Tijk(3,3,MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%GradTijk(3,3,3,MAXQUAD), stat=err)
+         if(err==0) allocate(NSE%HesTijk(3,3,3,MAXQUAD), stat=err) ! pas sur pan toute
+         if(err==0) allocate(NSE%DTijDT(3,3,MAXNBELDOF),stat=err) 
+         if(err==0) allocate(NSE%DTijkDT(3,3,MAXQUAD), stat=err)
+      endif
 
 ! LE SYSTEME ELEMENTAIRE
 ! LA MATRICE
@@ -947,6 +994,8 @@
       call delNI(NSE%PNI,err)
       call delNI(NSE%P1NI,err)
       call delNI(NSE%P2NI,err)
+      call delNI(NSE%TijNI,err)
+      call delNI(NSE%TijNI2D,err)
 
       if(associated(NSE%Cd0))          deallocate(NSE%Cd0)
       if(associated(NSE%Cd1))          deallocate(NSE%Cd1)
@@ -1025,6 +1074,11 @@
       if(associated(NSE%Quad3DK))      deallocate(NSE%Quad3DK)
       if(associated(NSE%DGElCheck))    deallocate(NSE%DGElCheck)
       if(associated(NSE%DGElRenum))    deallocate(NSE%DGElRenum)
+
+      if(associated(NSE%Tijk))         deallocate(NSE%Tijk)
+      if(associated(NSE%GradTijk))     deallocate(NSE%GradTijk)
+      if(associated(NSE%HesTijk))      deallocate(NSE%HesTijk)
+      if(associated(NSE%dTijdt))       deallocate(NSE%dTijdt)
 
       nullify(NSE%Quad3DK)
       nullify(NSE%Quad2D)
@@ -1114,6 +1168,13 @@
       nullify(NSE%AViscDiss)
       nullify(NSE%DGElCheck)
       nullify(NSE%DGElRenum)
+
+      nullify(NSE%Tij)
+      nullify(NSE%PhiTij)
+      nullify(NSE%GradPhiTij)
+      nullify(NSE%BkGradPhiTij)
+      nullify(NSE%HesPhiTij)
+      nullify(NSE%BkHesPhiTij)
 
       NSE%INITIALIZED = .false.
 
@@ -2302,7 +2363,6 @@
       double precision                          :: jac
       integer                                   :: elNbVert
       double precision, dimension(3)            :: Omega
-!       integer                                   :: DGELDOF
       
 ! COEFFICIENTS D'ADIMENSIONALISATION
       double precision, dimension(16)           :: A
@@ -2527,6 +2587,118 @@
 
       endif
 
+!----------------------------------------------------------------------!
+!                       LA VISCOELASTICITE
+      if(getVarDOF(NSE%ED, 'T11', err)>0)then
+            NSE%nbPhiTij = getNbNI(NSE%TijNI)
+
+! LES COEFFICIENTS 
+         i = 1
+         j = NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T11', NSE%elNumbr, SOL,
+     &                     NSE%Tij(1,1,i:j), err
+     &                    )
+         
+!          i =   NSE%nbPhiTij + 1
+!          j = 2*NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T12', NSE%elNumbr, SOL,
+     &                     NSE%Tij(1,2,i:j),err
+     &                    )
+         
+!          i = 2*NSE%nbPhiTij + 1
+!          j = 3*NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T13', NSE%elNumbr, SOL,
+     &                     NSE%Tij(1,3,i:j),err
+     &                    )
+
+!          i = 3*NSE%nbPhiTij + 1
+!          j = 4*NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T22', NSE%elNumbr, SOL, 
+     &                     NSE%Tij(2,2,i:j),err
+     &                    )
+         
+!          i = 4*NSE%nbPhiTij + 1
+!          j = 5*NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T23', NSE%elNumbr, SOL, 
+     &                     NSE%Tij(2,3,i:j),err
+     &                    )
+
+!          i = 5*NSE%nbPhiTij + 1
+!          j = 6*NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T33', NSE%elNumbr, SOL,
+     &                     NSE%Tij(3,3,i:j),err
+     &                    )
+! PAR SYMETRIE
+         NSE%Tij(2,1,i:j) = NSE%Tij(1,2,i:j)
+         NSE%Tij(3,1,i:j) = NSE%Tij(1,3,i:j)
+         NSE%Tij(3,2,i:j) = NSE%Tij(2,3,i:j)
+
+! TRANSFORMATION DES INTERPOLANTS
+         call evalBkNIGrad(NSE%TijNI, NSE%Bk, err)
+         call evalBkNIHes(NSE%TijNI, NSE%Bk, err)
+         call getNI(NSE%TijNI, NSE%PhiTij, err)
+         call getBkNIGrad(NSE%TijNI, NSE%BkGradPhiTij, err)
+         call getBKNIHes(NSE%TijNI, NSE%BkHesPhiTij, err)
+
+! CAS TRANSITOIRE
+      if(NSE%unsteady)then
+            i = 1
+         j = NSE%nbPhiTij
+         call getElVarCoef(
+     &                     NSE%ED, 'T11', NSE%elNumbr, SOL,
+     &                     NSE%dTijdt(1,1,i:j), err
+     &                    )
+         
+         call getElVarCoef(
+     &                     NSE%ED, 'T12', NSE%elNumbr, SOL,
+     &                     NSE%dTijdt(1,2,i:j),err
+     &                    )
+         
+         call getElVarCoef(
+     &                     NSE%ED, 'T13', NSE%elNumbr, SOL,
+     &                     NSE%dTijdt(1,3,i:j),err
+     &                    )
+
+         call getElVarCoef(
+     &                     NSE%ED, 'T22', NSE%elNumbr, SOL, 
+     &                     NSE%dTijdt(2,2,i:j),err
+     &                    )
+
+         call getElVarCoef(
+     &                     NSE%ED, 'T23', NSE%elNumbr, SOL, 
+     &                     NSE%dTijdt(2,3,i:j),err
+     &                    )
+
+         call getElVarCoef(
+     &                     NSE%ED, 'T33', NSE%elNumbr, SOL,
+     &                     NSE%dTijdt(3,3,i:j),err
+     &                    )
+! PAR SYMETRIE
+         NSE%dTijdt(2,1,i:j) = NSE%dTijdt(1,2,i:j)
+         NSE%dTijdt(3,1,i:j) = NSE%dTijdt(1,3,i:j)
+         NSE%dTijdt(3,2,i:j) = NSE%dTijdt(2,3,i:j)
+
+! INTERPOLATION DE LA DERIVEE 
+          call TensInterpNI(NSE%UNI,NSE%dTijdt,NSE%dTijkdt,err)
+      endif
+      
+! INTERPOLATION DE Tij EN TOUT POINT DE GAUSS
+      call TensInterpNI(NSE%TijNI, NSE%Tij, NSE%Tijk, err)
+
+
+! INTERPOLATION DE GRAD Tij EN TOUT POINT DE GAUSS
+      call TensInterpBkNIGrad(NSE%TijNI,NSE%Tij,NSE%GradTijk,err)
+
+! INTERPOLATION DE Heis EN TOUT POINT DE GAUSS ?????
+      endif 
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+      
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 
