@@ -1923,7 +1923,6 @@
       
 ! VARIABLE
       integer                                      :: i 
-      integer                                      :: j 
       double precision                             :: ddum
       double precision                             :: dtmp
       
