@@ -114,6 +114,14 @@
       double precision, dimension(:,:,:), pointer   :: dTijdt   =>NULL() 
       double precision,dimension(:,:,:),pointer     :: DTijkDt  =>NULL()
 
+      double precision,dimension(:),pointer     :: etaVk1       =>NULL()
+      double precision,dimension(:),pointer     :: etaVk2       =>NULL()
+      double precision,dimension(:),pointer     :: epsVk1       =>NULL()
+      double precision,dimension(:),pointer     :: epsVk2       =>NULL()
+      double precision,dimension(:),pointer     :: lambdaVk1    =>NULL()
+      double precision,dimension(:),pointer     :: lambdaVk2    =>NULL()
+
+
       double precision,dimension(:,:),pointer   :: dmuk1        =>NULL()
       double precision,dimension(:,:),pointer   :: dmuk2        =>NULL()
       double precision,dimension(:,:),pointer   :: dnuTurbk     =>NULL()
@@ -811,12 +819,18 @@
       if(err==0) allocate(NSE%rhok1(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%muk1(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%dmuk1(MAXNBELDOF,MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%etaVk1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%epsVk1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%lambdaVk1(MAXQUAD), stat=err) 
       NSE%dmuk1 = 0.0d0
       
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 2
       if(err==0) allocate(NSE%rhok2(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%muk2(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%dmuk2(MAXNBELDOF, MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%etaVk2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%epsVk2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%lambdaVk2(MAXQUAD), stat=err) 
       NSE%dmuk2 = 0.0d0
       
 ! LES PROPRIETES PHYSIQUES GLOBALES
@@ -1079,6 +1093,12 @@
       if(associated(NSE%GradTijk))     deallocate(NSE%GradTijk)
       if(associated(NSE%HesTijk))      deallocate(NSE%HesTijk)
       if(associated(NSE%dTijdt))       deallocate(NSE%dTijdt)
+      if(associated(NSE%etaVk1))       deallocate(NSE%etaVk1) 
+      if(associated(NSE%epsVk1))       deallocate(NSE%epsVk1) 
+      if(associated(NSE%lambdaVk1))    deallocate(NSE%lambdaVk1) 
+      if(associated(NSE%etaVk2))       deallocate(NSE%etaVk2) 
+      if(associated(NSE%epsVk2))       deallocate(NSE%epsVk2) 
+      if(associated(NSE%lambdaVk2))    deallocate(NSE%lambdaVk2) 
 
       nullify(NSE%Quad3DK)
       nullify(NSE%Quad2D)
@@ -1175,6 +1195,12 @@
       nullify(NSE%BkGradPhiTij)
       nullify(NSE%HesPhiTij)
       nullify(NSE%BkHesPhiTij)
+      nullify(NSE%etaVk1)
+      nullify(NSE%epsVk1)
+      nullify(NSE%lambdaVk1)
+      nullify(NSE%etaVk2)
+      nullify(NSE%epsVk2)
+      nullify(NSE%lambdaVk2)
 
       NSE%INITIALIZED = .false.
 
@@ -2722,6 +2748,13 @@
          call NSThermalConductivity(NSE%PD,NSE%nbQuad3D,1,NSE%Ckk1,err)
       endif
 
+! EQUATION VISCOELASTIQUE
+      if(NSE%viscoelastic)then
+         call NSVicosityElastic(NSE%PD, NSE%nbQuad3D, 1, NSE%etaVk1,err)
+         call NSRelaxationTime(NSE%PD, NSE%nbQuad3D,1,NSE%lambdaVk1,err)
+         call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%epsVk1, err)
+      endif
+
 ! FLUIDE 2
       if(NSE%multiPhase) then
          call NSDensity(NSE%PD, NSE%nbQuad3D, 2, NSE%rhok2, err)
@@ -2766,6 +2799,36 @@
      &      NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Cvk1,NSE%Cvk2)
             call 
      &      NSPseudoConcMerge(NSE%nbQuad3D,NSE%FHatk,NSE%Ckk1,NSE%Ckk2)
+         endif
+
+! EQUATION VISCOELASTIQUE
+         if(NSE%viscoelastic)then
+            call NSVicosityElastic
+     &           (
+     &           NSE%PD, NSE%nbQuad3D, 2, NSE%etaVk2, err
+     &           )
+            call NSRelaxationTime
+     &           (
+     &           NSE%PD, NSE%nbQuad3D, 2, NSE%lambdaVk2, err
+     &           )
+            call NSAdimParam
+     &           (
+     &           NSE%PD, NSE%nbQuad3D, 2, NSE%epsVk2, err
+     &           )
+
+! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad3D, NSE%FHatk, NSE%etaVk1, NSE%etaVk2
+     &           )
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad3D, NSE%FHatk, NSE%lambdaVk1, NSE%lambdaVk2
+     &           )
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad3D, NSE%FHatk, NSE%epsVk1, NSE%epsVk2
+     &           ) 
          endif
       endif
 
