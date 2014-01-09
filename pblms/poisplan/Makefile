@@ -64,7 +64,7 @@ else
 endif
 
 LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
-	
+
 ifeq ($(HSL),1)
 	LDFLAGS += $(HSL_LIB) 
 endif
