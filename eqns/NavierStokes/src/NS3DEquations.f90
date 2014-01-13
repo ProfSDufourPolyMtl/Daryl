@@ -3869,7 +3869,7 @@
      &                       NSE, e, time, SOL, dSOLdt, SOLdt, PERM,  
      &                       diff, dSOL, err
      &                       )
-                        call DGSolver
+                        call DGSolverTransport
      &                 (
      &                 NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, 
      &                 NSE%elNbEdge, NSE%elEdgeGraph, NSE%elNbFace,  
@@ -3924,7 +3924,7 @@
   
 ! ! RESOLUTION DES EQUATIONS PAR DG
 ! 	if(NSE%TrDG)then
-! 	  call DGSolver
+! 	  call DGSolverTransport
 !      &         (
 !      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
 !      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
@@ -4065,6 +4065,7 @@
                endif
             enddo
          endif
+
       enddo
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -4091,7 +4092,7 @@
   
 ! ! RESOLUTION DES EQUATIONS PAR DG
 !         if(NSE%TrDG)then
-!           call DGSolver
+!           call DGSolverTransport
 !      &         (
 !      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
 !      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
@@ -4174,7 +4175,7 @@
 
       if(associated(SOLTemp)) deallocate(SOLTemp)
       nullify(SOLTemp)
-      
+
       err = OK()
       return
       end subroutine NSEAssembly 
