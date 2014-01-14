@@ -589,9 +589,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
+      subroutine DGBoundaryCdn(var, F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
+      character(len=*), intent(in)                       :: var
       double precision, dimension(:),intent(inout)       :: F
       integer, intent(in)                                :: tag
       double precision, dimension(:),intent(in)          :: x
@@ -604,26 +605,87 @@
       double precision                            :: ND        
  
 ! IMPOSITION CONDITION FRONTIERE
-!   ENTREE
-      if(tag==33)then
-         if(x(2) > UDeps) then
-            ND =  1.0d0
-         elseif(x(2) < -UDeps) then
-            ND = 0.0d0
-         else
-            ND = 0.5d0*x(2)/UDeps + 0.5d0
+      select case(var)
+      case('F')
+!     ENTREE
+         if(tag==33)then
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
          endif
-      endif
+!     ENTREE
+         if(tag==35)then
+            if(x(2) > UDeps) then
+               ND =  1.0d0
+            elseif(x(2) < -UDeps) then
+               ND = 0.0d0
+            else
+               ND = 0.5d0*x(2)/UDeps + 0.5d0
+            endif
+         endif    
+         
+      case('T11')
 !   ENTREE
-      if(tag==35)then
-         if(x(2) > UDeps) then
-            ND =  1.0d0
-         elseif(x(2) < -UDeps) then
-            ND = 0.0d0
-         else
-            ND = 0.5d0*x(2)/UDeps + 0.5d0
+         if(tag==33)then 
+            ND = 1.0d0      
          endif
-      endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif
+
+      case('T12')
+!   ENTREE
+         if(tag==33)then 
+            ND = 1.0d0      
+         endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif
+
+      case('T13')
+!   ENTREE
+         if(tag==33)then 
+            ND = 1.0d0      
+         endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif
+
+      case('T22')
+!   ENTREE
+         if(tag==33)then 
+            ND = 1.0d0      
+         endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif
+
+      case('T23')
+!   ENTREE
+         if(tag==33)then 
+            ND = 1.0d0      
+         endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif
+
+      case('T33')
+!   ENTREE
+         if(tag==33)then 
+            ND = 1.0d0      
+         endif
+         if(tag==35)then
+            ND = 0.0d0
+         endif         
+
+      case default
+         ND = F(noeud)
+
+      end select
 
       F(noeud) = ND 
 

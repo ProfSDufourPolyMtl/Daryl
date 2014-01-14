@@ -1,11 +1,13 @@
       module NS3DDGToolsMod
-      use ErrorMod
-      use ElementMod
-      use MeshMod
-      use QuadratureMod
-      use NodalInterpolationMod
-      use VectorialInterpolationMod
       use BlasAddonsMod
+      use ElementMod     
+      use ErrorMod
+      use MeshMod
+      use NodalInterpolationMod
+      use QuadratureMod
+      use ServiceFunctionMod
+      use VectorialInterpolationMod
+
       implicit none 
 !----------------------------------------------------------------------!
 !                 VARIABLES, CONSTANTES ET STRUCTURES                  !
@@ -24,6 +26,7 @@
       double precision, dimension(:),pointer          :: W4     =>NULL()
       double precision, dimension(:,:),pointer        :: M      =>NULL()
       double precision, dimension(:,:),pointer        :: M1     =>NULL()
+      double precision, dimension(:,:,:,:), pointer   :: M2     =>NULL()
       double precision, dimension(:,:), pointer       :: MC     =>NULL()
       integer, dimension(:,:),pointer                 :: MI     =>NULL()
       double precision, dimension(:,:,:),pointer      :: T      =>NULL()
@@ -37,13 +40,14 @@
 !======================================================================!
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
-      private                                :: DGAssemblySetUp
-      private                                :: DGAssemblyTransport
-      private                                :: DGAssemblyViscoelastic
-      private                                :: DGSolveMat
-      private				                         :: parameterSL
-      private				                         :: minmod
-      private				                         :: slopeLimiter
+      private                             :: DGAssemblySetUpTransport
+      private                             :: DGAssemblySetUpViscoelastic
+      private                             :: DGAssemblyTransport
+      private                             :: DGAssemblyViscoelastic
+      private                             :: DGSolveMat
+      private				                      :: parameterSL
+      private				                      :: minmod
+      private				                      :: slopeLimiter
       contains
 !----------------------------------------------------------------------!
 !                          IMPLEMENTATION                              !
@@ -75,6 +79,7 @@
       if(err==0) allocate(DGW%W5(MAXELVAR), stat=err)
       if(err==0) allocate(DGW%M(MAXNBELDOF,MAXNBELDOF), stat=err)
       if(err==0) allocate(DGW%M1(MAXELVAR,MAXELVAR), stat=err)
+      if(err==0) allocate(DGW%M2(3,3,MAXELVAR,MAXELVAR), stat=err)
       if(err==0) allocate(DGW%MC(3,MAXELVAR), stat=err)
       if(err==0) allocate(DGW%MI(MAXELVAR,MAXELVAR), stat=err)
       if(err==0) allocate(DGW%T(MAXELVAR,MAXQUAD,MAXELVAR), stat=err)
@@ -118,6 +123,7 @@
       deallocate(DGW%W5)
       deallocate(DGW%M)
       deallocate(DGW%M1)
+      deallocate(DGW%M2)
       deallocate(DGW%MC)
       deallocate(DGW%MI)
       deallocate(DGW%T)
@@ -215,7 +221,7 @@
 !     SI LA PLUS GRANDE VALEUR DU CHAMP DE VITESSE EST PLUS GRANDE QUE
 !     LA TOLERANCE, ON RESOUS DG
       if(DGW%W1(1) > tol)then
-	      call DGAssemblySetUp
+	      call DGAssemblySetUpTransport
      &       (
      &        DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,  
      &        elFaceGraph, TagFace, elVert, Neighbor, DW,  
@@ -364,13 +370,11 @@
       if(DGW%W1(1) > tol)then
 !     ON RESOUS LES COMPOSANTES TRIANGULAIRES SUPERIEURES DU TENSEUR 
 !     SYMETRIQUE
-        do i = 1, 3
-          do j = i, 3
-            call DGAssemblySetUp
+            call DGAssemblySetUpViscoelastic
      &           (
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,  
      &           elFaceGraph, TagFace, elVert, Neighbor, DW, DV, 
-     &           W(i,j,:), V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
+     &           W, V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
      &           SOLTemp, SOL, time, DGindElCheck, DGElCheck, DGElRenum, 
      &           err
      &           )
@@ -414,15 +418,13 @@
 ! !       ON L'INSERE DANS SOL
 !             call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
 
-          enddo
-        enddo
       endif
       return
       end subroutine DGSolverViscoelastic
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGAssemblySetUp
+      subroutine DGAssemblySetUpTransport
      &           (
      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,
      &           elFaceGraph, TagFace, elVert, Neighbor, DW,
@@ -471,7 +473,11 @@
       integer				                           :: ind
       double precision, dimension(:,:),pointer :: PhiW2Di
       integer                                  :: nbFaceNod
+      character(len=5)                         :: var
       integer				                           :: a
+
+!     CHOIX DE LA VARIABLE SCALAIRE
+      var = 'F'
       
 !     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
       FaceNod(1:6,1) = (/1,2,3,5,6,7/)
@@ -503,7 +509,7 @@
 !     indWCorrespondant => MI(1:D,1:elNbFace)
       call getMeshFluxTable
      &           (
-     &           DGW%W5, MD, e, elNbFace, DW,  
+     &           DGW%W5, MD, var, e, elNbFace, DW,  
      &           DGW%MI(1:DW,1:elNbFace), err
      &           )
 
@@ -592,7 +598,8 @@
 	            p = DGW%W5(j)
               call DGBoundaryCdn
      &             (
-     &             DGW%M1(1:DW,i), TagFace(e,i), DGW%MC(1:3,p), p, time
+     &             var, DGW%M1(1:DW,i), TagFace(e,i), DGW%MC(1:3,p), p, 
+     &             time
      &             )
 	          enddo
 !           b =i 
@@ -620,209 +627,229 @@
         endif
       enddo
       return
-      end subroutine DGAssemblySetUp!Transport
+      end subroutine DGAssemblySetUpTransport
 !======================================================================!
 !                                                                      !
 !======================================================================!
-!       subroutine DGAssemblySetUpViscoelastic
-!      &           (
-!      &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,
-!      &           elFaceGraph, TagFace, elVert, Neighbor, DW,
-!      &           DV, W, V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
-!      &           SolTemp, SOL, time, DGindElCheck, DGElCheck, DGElRenum, 
-!      &           err
-!      &           )
-!       implicit none 
-! !     ARGUMENT(S)
-!       type(NS3DDGWorkspace), intent(inout)            :: DGW
-!       type(MeshData), intent(in)                      :: MD
-!       integer, intent(in)                             :: e
-!       integer, intent(in)                             :: elNbFace
-!       integer, intent(in)                             :: elNbFaceVert
-!       integer, intent(in)                             :: elNbVert
-!       integer, intent(in)                             :: elNbEdge
-!       integer, dimension(:,:), intent(in)             :: elFaceGraph
-!       integer, dimension(:,:), intent(in)             :: TagFace
-!       double precision, dimension(:,:), intent(in)    :: elVert
-!       integer, dimension(:,:,:), intent(in)           :: Neighbor
-!       integer, intent(in)                             :: DW
-!       integer, intent(in)                             :: DV
-!       double precision, dimension(:), intent(in)      :: W
-!       double precision, dimension(:), intent(in)      :: V
-!       type(NodalInterp), intent(inout)                :: WNI2D
-!       type(NodalInterp), intent(inout)                :: VNI2D
-!       integer, intent(in)                             :: nbQuad2D
-!       double precision, dimension(:), intent(in)      :: weight2D
-!       double precision, dimension(:,:), intent(in)    :: Quad2D
-!       double precision, dimension(:), intent(in)      :: SOLTemp
-!       double precision, dimension(:), intent(in)      :: SOL
-!       double precision, intent(in)                    :: time
-!       integer, dimension(:), intent(inout)            :: DGindElCheck
-!       logical, dimension(:), intent(inout)            :: DGElCheck
-!       integer, dimension(:), intent(inout)            :: DGElRenum
-!       integer, intent(inout)                          :: err
+      subroutine DGAssemblySetUpViscoelastic
+     &           (
+     &           DGW, MD, e, elNbFace, elNbFaceVert, elNbVert, elNbEdge,
+     &           elFaceGraph, TagFace, elVert, Neighbor, DW,
+     &           DV, W, V, WNI2D, VNI2D, nbQuad2D, weight2D, Quad2D, 
+     &           SolTemp, SOL, time, DGindElCheck, DGElCheck, DGElRenum, 
+     &           err
+     &           )
+      implicit none 
+!     ARGUMENT(S)
+      type(NS3DDGWorkspace), intent(inout)            :: DGW
+      type(MeshData), intent(in)                      :: MD
+      integer, intent(in)                             :: e
+      integer, intent(in)                             :: elNbFace
+      integer, intent(in)                             :: elNbFaceVert
+      integer, intent(in)                             :: elNbVert
+      integer, intent(in)                             :: elNbEdge
+      integer, dimension(:,:), intent(in)             :: elFaceGraph
+      integer, dimension(:,:), intent(in)             :: TagFace
+      double precision, dimension(:,:), intent(in)    :: elVert
+      integer, dimension(:,:,:), intent(in)           :: Neighbor
+      integer, intent(in)                             :: DW
+      integer, intent(in)                             :: DV
+      double precision, dimension(:,:,:), intent(in)  :: W
+      double precision, dimension(:), intent(in)      :: V
+      type(NodalInterp), intent(inout)                :: WNI2D
+      type(NodalInterp), intent(inout)                :: VNI2D
+      integer, intent(in)                             :: nbQuad2D
+      double precision, dimension(:), intent(in)      :: weight2D
+      double precision, dimension(:,:), intent(in)    :: Quad2D
+      double precision, dimension(:), intent(in)      :: SOLTemp
+      double precision, dimension(:), intent(in)      :: SOL
+      double precision, intent(in)                    :: time
+      integer, dimension(:), intent(inout)            :: DGindElCheck
+      logical, dimension(:), intent(inout)            :: DGElCheck
+      integer, dimension(:), intent(inout)            :: DGElRenum
+      integer, intent(inout)                          :: err
       
-! !     VARIABLE(S)
-!       integer, dimension(4), parameter         :: NodExclu = (/4,3,1,2/)
-!       integer, dimension(6,4)                  :: FaceNod 
-!       integer                                  :: i
-!       integer                                  :: j
-!       integer                                  :: k
-!       integer                                  :: p
-!       integer                                  :: eA
-!       integer                                  :: ind
-!       double precision, dimension(:,:),pointer :: PhiW2Di
-!       integer                                  :: nbFaceNod
-!       integer                                  :: a
+!     VARIABLE(S)
+      integer, dimension(4), parameter         :: NodExclu = (/4,3,1,2/)
+      integer, dimension(6,4)                  :: FaceNod 
+      integer                                  :: i
+      integer                                  :: j
+      integer                                  :: k
+      integer                                  :: l
+      integer                                  :: m
+      integer                                  :: p
+      integer                                  :: eA
+      integer                                  :: ind
+      double precision, dimension(:,:),pointer :: PhiW2Di
+      integer                                  :: nbFaceNod
+      character(len=5)                         :: var
+      integer                                  :: a
       
-! !     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
-!       FaceNod(1:6,1) = (/1,2,3,5,6,7/)
-!       FaceNod(1:6,2) = (/1,2,4,5,8,9/)
-!       FaceNod(1:6,3) = (/2,3,4,6,9,10/)
-!       FaceNod(1:6,4) = (/1,3,4,8,7,10/)
+!     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
+      FaceNod(1:6,1) = (/1,2,3,5,6,7/)
+      FaceNod(1:6,2) = (/1,2,4,5,8,9/)
+      FaceNod(1:6,3) = (/2,3,4,6,9,10/)
+      FaceNod(1:6,4) = (/1,3,4,8,7,10/)
 
-! !     ON TROUVE LES COORDONNEES DES NOEUDS DISCONTINUS AU SENS DE DG 
-! !     DANS L'ELEMENT
-!       do i = 1, DW
-!         call DZEROS(DW, DGW%MC(1:3,i))
-!       enddo
+!     ON TROUVE LES COORDONNEES DES NOEUDS DISCONTINUS AU SENS DE DG 
+!     DANS L'ELEMENT
+      do i = 1, DW
+        call DZEROS(DW, DGW%MC(1:3,i))
+      enddo
 
-!       if(DW==4)then
-!         nbFaceNod = 3
-!         DGW%MC(1:3,1:DW) = elVert(1:3,1:4)
-!       endif
+      if(DW==4)then
+        nbFaceNod = 3
+        DGW%MC(1:3,1:DW) = elVert(1:3,1:4)
+      endif
 
-!       if(DW==10)then
-!         nbFaceNod = 6
-!         DGW%MC(1:3,1:elNbVert) = elVert(1:3,1:4)
-!         call getMeshElEdgeNodeCoord
-!      &       (
-!      &       MD, e, DGW%MC(1:3,elNbVert+1:elNbVert+elNbEdge+1), err
-!      &       )
-!       endif
+      if(DW==10)then
+        nbFaceNod = 6
+        DGW%MC(1:3,1:elNbVert) = elVert(1:3,1:4)
+        call getMeshElEdgeNodeCoord
+     &       (
+     &       MD, e, DGW%MC(1:3,elNbVert+1:elNbVert+elNbEdge+1), err
+     &       )
+      endif
 
-! !     ON CHERCHE LES VALEURS DE W DES ELEMENTS PARTAGEANT UNE FACE 
-! !     CORRESPONDANTES AU NOEUD DE L'ELEMENT COURANT
-! !     indWCorrespondant => MI(1:D,1:elNbFace)
-!       call getMeshFluxTable
-!      &           (
-!      &           DGW%W5, MD, e, elNbFace, DW,  
-!      &           DGW%MI(1:DW,1:elNbFace), err
-!      &           )
+      do i = 1, elNbFace
+!     INITIALISATION
+        DGW%W5(1:nbFaceNod) = FaceNod(:,i)
+        call DZEROS(DW, DGW%W3(1:3)) 
+! ON PARCOURT TOUTES LES COMPOSANTES DU TENSEUR
+        do l = 1, 3
+          do m = l, 3
+            call DZEROS(DW, DGW%M2(l,m,1:DW,i))
+          enddo
+        enddo
+        do j = 1, nbFaceNod 
+          p = DGW%W5(j)
+!   ON ATTRIBUE LES VALEURS DE T_ij INITIALEMENT SUR LA FACE
+!       ( Wmoins => M1(1:D,elNbFace) )
+          DGW%M2(1:3,1:3,p,i) = W(1:3,1:3,p)
+!   ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
+          DGW%M(1:3,j) = DGW%MC(1:3,p)
+        enddo
+       
 
-!       do i = 1, elNbFace
-! !     INITIALISATION
-!         DGW%W5(1:nbFaceNod) = FaceNod(:,i)
-!         call DZEROS(DW, DGW%M1(1:DW,i))
-!         call DZEROS(DW, DGW%W3(1:3)) 
-!         do j = 1, nbFaceNod 
+!   TRANSFERT DES POINTS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
+!   TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,MAXELVAR) ) 
+        call coord2DCoord3D
+     &       (
+     &       Quad2D, nbQuad2D, DGW%M(1:3,1:elNbFaceVert), elVert, 
+     &       DGW%T(1:3,1:nbQuad2D,MAXELVAR), err
+     &       )
+!   COORDONNEES DU BARYCENTRE
+        DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
+        DGW%W2(1:3) = DGW%W2(1:3)/3.0d0
 
-!           p = DGW%W5(j)
-! !   ON ATTRIBUE LES VALEURS DE T_ij INITIALEMENT SUR LA FACE
-! !       ( Wmoins => M1(1:D,elNbFace) )
-!           DGW%M1(p,i) = W(p)
-! !   ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
-!           DGW%M(1:3,j) = DGW%MC(1:3,p)
-!         enddo
+!   EVALUATION DU CHAMP SUR LES POINTS DE GAUSS DE LA FACE
+!   ATTENTION: ON CONSIDERE LE CHAMP CONTINU
+        call evalNI(VNI2D, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D,err)
+        call VectInterpNI(VNI2D, V, DGW%T(1:3,1:nbQuad2D,i), err)
 
-! !   TRANSFERT DES POINTS DE GAUSS DU TRIANGLE 2D SUR LA FACE DU
-! !   TETRAEDRE ( QUAD2D3D => T(1:3,1:nbQuad2D,MAXELVAR) ) 
-!         call coord2DCoord3D
-!      &       (
-!      &       Quad2D, nbQuad2D, DGW%M(1:3,1:elNbFaceVert), elVert, 
-!      &       DGW%T(1:3,1:nbQuad2D,MAXELVAR), err
-!      &       )
-! !   COORDONNEES DU BARYCENTRE
-!         DGW%W2(1:3) = DGW%M(1:3,1) + DGW%M(1:3,2) + DGW%M(1:3,3)
-!         DGW%W2(1:3) = DGW%W2(1:3)/3.0d0
+! MOYENNE INTEGRALE DE U 
+        call DZEROS(3, DGW%W3(1:3))
 
-! !   EVALUATION DU CHAMP SUR LES POINTS DE GAUSS DE LA FACE
-! !   ATTENTION: ON CONSIDERE LE CHAMP CONTINU
-!         call evalNI(VNI2D, DGW%T(1:3,1:nbQuad2D,MAXELVAR), nbQuad2D,err)
-!         call VectInterpNI(VNI2D, V, DGW%T(1:3,1:nbQuad2D,i), err)
+! MOYENNE USUELLE
+        do k = 1, nbFaceNod 
+          DGW%W3(1) = DGW%W3(1) + V(FaceNod(k,i))
+          DGW%W3(2) = DGW%W3(2) + V(DV+FaceNod(k,i))
+          DGW%W3(3) = DGW%W3(3) + V(2*DV+FaceNod(k,i))
+        enddo
+        DGW%W3(1:3) = DGW%W3(1:3)/nbFaceNod
 
-! ! MOYENNE INTEGRALE DE U 
-!         call DZEROS(3, DGW%W3(1:3))
+!       CALCUL DU JACOBIEN ET DE LA NORMALE DE LA FACE
+!       JACOBIEN => W4     ET   NORMALE => M(4:6,i)
+        DGW%W4(i)   = AreaJacobian
+     &                (
+     &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
+     &                )
 
-! ! MOYENNE USUELLE
-!         do k = 1, nbFaceNod 
-!           DGW%W3(1) = DGW%W3(1) + V(FaceNod(k,i))
-!           DGW%W3(2) = DGW%W3(2) + V(DV+FaceNod(k,i))
-!           DGW%W3(3) = DGW%W3(3) + V(2*DV+FaceNod(k,i))
-!         enddo
-!         DGW%W3(1:3) = DGW%W3(1:3)/nbFaceNod
+        call DirectionNormal
+     &       (
+     &       DGW%M(4:6,i),DGW%W2(1:3),elVert(1:3,NodExclu(i))
+     &       )
 
-! !       CALCUL DU JACOBIEN ET DE LA NORMALE DE LA FACE
-! !       JACOBIEN => W4     ET   NORMALE => M(4:6,i)
-!         DGW%W4(i)   = AreaJacobian
-!      &                (
-!      &                DGW%M(1:3,1:elNbFaceVert),DGW%M(4:6,i)
-!      &                )
+!       VERIFICATION DU INFLOW
+! (PRODUIT SCALAIRE DU CHAMP ET DE LA NORMALE
+        DGW%Lo(i) = .false.
 
-!         call DirectionNormal
-!      &       (
-!      &       DGW%M(4:6,i),DGW%W2(1:3),elVert(1:3,NodExclu(i))
-!      &       )
+        if(
+     &    DGW%W3(1)*DGW%M(4,i)+
+     &    DGW%W3(2)*DGW%M(5,i)+
+     &    DGW%W3(3)*DGW%M(6,i) < 0.0d0
+     &    )then   
+          DGW%Lo(i) = .true.
+!   EVALUATION DE W SUR LES POINTS DE GAUSS DE LA FACE
+!       ATTENTION: W EST DISCONTINU
+          call evalNI(WNI2D,DGW%T(1:3,1:nbQuad2D,MAXELVAR),nbQuad2D,err)
+          call getNI(WNI2D, PhiW2Di, err)
+!   PhiW2D => T(4:4+D,1:nbQuad2D,i)
+          do j = 1, nbQuad2D
+            do a = 1, DW
+              DGW%T(4+a-1,j,i) = PhiW2Di(a,j)
+            enddo
+          enddo 
 
-! !       VERIFICATION DU INFLOW
-! ! (PRODUIT SCALAIRE DU CHAMP ET DE LA NORMALE
-!         DGW%Lo(i) = .false.
-
-!         if(
-!      &    DGW%W3(1)*DGW%M(4,i)+
-!      &    DGW%W3(2)*DGW%M(5,i)+
-!      &    DGW%W3(3)*DGW%M(6,i) < 0.0d0
-!      &    )then   
-!           DGW%Lo(i) = .true.
-! !   EVALUATION DE W SUR LES POINTS DE GAUSS DE LA FACE
-! !       ATTENTION: W EST DISCONTINU
-!           call evalNI(WNI2D,DGW%T(1:3,1:nbQuad2D,MAXELVAR),nbQuad2D,err)
-!           call getNI(WNI2D, PhiW2Di, err)
-! !   PhiW2D => T(4:4+D,1:nbQuad2D,i)
-!           do j = 1, nbQuad2D
-!             do a = 1, DW
-!               DGW%T(4+a-1,j,i) = PhiW2Di(a,j)
-!             enddo
-!           enddo 
-
-! !   CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
-!           eA = Neighbor(e,i,1)
-!           if(eA == 0)then 
-! !   ON IMPOSE LE FLUX. SI CE N'EST PAS UN INFLOW, IL NE SERA PAS 
-! !   CONSIDERE A L'ASSEMBLAGE
-
-!             do j = 1, nbFaceNod 
-!               p = DGW%W5(j)
-!                call DGBoundaryCdn
-!      &             (
-!      &             DGW%M1(1:DW,i), TagFace(e,i), DGW%MC(1:3,p), p, time
-!      &             )
-!             enddo
-!           else
-! !   CHERCHE LES NOEUDS CORRESPONDANTS SUR L'ELEMENT ANALOGUE
-!             do j = 1, nbFaceNod 
-!               p = DGW%W5(j)
-!               ind = DGW%MI(p,i)
-!               DGW%M1(p,i) = SOL(ind)
-!             enddo
-!           endif
-!         endif
-!       enddo
-! !   ON MARQUE LE OUTFLOW
-!       do i = 1, elNbFace
-!         write(920,*) DGW%Lo(i)
-!         if(.not. DGW%Lo(i))then
-!           eA = Neighbor(e,i,1)
-!           if(eA /= 0)then
-!             call DGElRenumFill
-!      &           (
-!      &           MD, eA, DGindElCheck, DGElCheck, DGElRenum, err
-!      &           )
-!           endif
-!         endif
-!       enddo
-!       return
-!       end subroutine DGAssemblySetUpViscoelastic
+!   CHERCHE L'ELEMENT QUI PARTAGE CETTE FACE AVEC L'ELEMENT COURANT
+          eA = Neighbor(e,i,1)
+          if(eA == 0)then 
+!   ON IMPOSE LE FLUX. SI CE N'EST PAS UN INFLOW, IL NE SERA PAS 
+!   CONSIDERE A L'ASSEMBLAGE
+            do j = 1, nbFaceNod 
+              p = DGW%W5(j)
+              do l = 1, 3
+                do m = l,3
+                  var = trim('T'//itoaF95(l)//itoaF95(m))
+                  call DGBoundaryCdn
+     &                 (
+     &                 var, DGW%M2(l,m,1:DW,i), TagFace(e,i),
+     &                 DGW%MC(1:3,p), p, time
+     &                 )
+                enddo
+              enddo
+            enddo
+          else
+!   CHERCHE LES NOEUDS CORRESPONDANTS SUR L'ELEMENT ANALOGUE
+! ATTENTION: ON PREND POUR ACQUIS QUE TOUS LES T_ij ONT LES MEMES 
+!            INTERPOLANTS ET QU'ILS SONT DANS CET ORDRE DANS LE VECTEUR
+!            SOLUTION : [U T F P T11 T12 T13 T22 T23 T33].
+            do l = 1, 3
+              do m = l,3
+                var = trim('T'//itoaF95(l)//itoaF95(m))
+!     ON CHERCHE LES VALEURS DE W DES ELEMENTS PARTAGEANT UNE FACE 
+!     CORRESPONDANTES AU NOEUD DE L'ELEMENT COURANT
+!     indWCorrespondant => MI(1:D,1:elNbFace)
+                call getMeshFluxTable
+     &               (
+     &                DGW%W5, MD, var, e, elNbFace, DW,  
+     &                DGW%MI(1:DW,1:elNbFace), err
+     &               )
+                do j = 1, nbFaceNod 
+                  p = DGW%W5(j)
+                  ind = DGW%MI(p,i)
+                  DGW%M2(l,m,p,i) = SOL(ind)
+                enddo
+              enddo
+            enddo
+          endif
+        endif
+      enddo
+!   ON MARQUE LE OUTFLOW
+      do i = 1, elNbFace
+        write(920,*) DGW%Lo(i)
+        if(.not. DGW%Lo(i))then
+          eA = Neighbor(e,i,1)
+          if(eA /= 0)then
+            call DGElRenumFill
+     &           (
+     &           MD, eA, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+          endif
+        endif
+      enddo
+      return
+      end subroutine DGAssemblySetUpViscoelastic
 !======================================================================!
 !                                                                      !
 !======================================================================!

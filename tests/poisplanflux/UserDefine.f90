@@ -449,9 +449,10 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
+      subroutine DGBoundaryCdn(var, F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
+      character(len=*), intent(in)                       :: var
       double precision, dimension(:),intent(inout)       :: F
       integer, intent(in)                                :: tag
       double precision, dimension(:),intent(in)          :: x

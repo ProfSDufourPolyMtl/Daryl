@@ -5671,12 +5671,13 @@
 !======================================================================!
       subroutine getMeshFluxTable
      &           (
-     &           W, MD, e, nbElFace, nbPhi, indNodFace, err
+     &           W, MD, var, e, nbElFace, nbPhi, indNodFace, err
      &           ) 
       implicit none 
 ! ARGUMENT(S)
       integer, dimension(:), intent(inout)          :: W
       type(MeshData), intent(in)                    :: MD
+      character(len=*), intent(in)                  :: var
       integer, intent(in)                           :: e
       integer, intent(in)                           :: nbElFace
       integer, intent(in)                           :: nbPhi
@@ -5693,8 +5694,11 @@
          return
       endif
 
-!     FAIRE UN IF POUR TAU OU F
-      ID = getVarID('F',err)
+! ACQUISITION DE L'ID
+! ATTENTION : JE PREND POUR ACQUIS QUE TOUS LES T_ij ONT LES MEMES 
+!             INTERPOLANTS.
+      ID = getVarID(var,err)
+ 
 
       if(err/=0)then
           err = MEMORY_ERR()
@@ -5704,14 +5708,8 @@
 
       do i = 1, nbElFace
 !     PASSAGE DES NOEUDS ASSOCIES AUX FACES LOCALEMENT
-!          if(nbPhi==4)then
-!             W(1:nbPhi) = MD%FT%faceNumP1
-!      &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
-!          elseif(nbPhi==10)then
             W(1:nbPhi) = MD%FT%faceNumP
      &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
-!          endif
-
 !     PASSAGE DES NOEUDS ASSOCIES DANS SOL
          indNodFace(:,i) = MD%Var(ID)%numbr(W(1:nbPhi))
       enddo
