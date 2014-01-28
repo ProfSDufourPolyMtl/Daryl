@@ -12,8 +12,7 @@
 !======================================================================!
       type, private :: PhysicalQuantity
       character(len=16)                         :: PQType
-! LA DIMENSION DE PQPARAM DOIT ETRE CONSISTANTE AVEC MAXPARAM
-      double precision, dimension(16)           :: PQParam
+      double precision, dimension(MAXPARAM)     :: PQParam
       end type PhysicalQuantity
 !======================================================================!
 !                                                                      !
@@ -40,6 +39,8 @@
 ! FONCTIONS PRIVEES                                                    !
 !======================================================================!
       private                                   :: NORM2
+      private                                   :: NORMAL
+      private                                   :: GRADNORMAL
       contains
       
 !----------------------------------------------------------------------!
@@ -165,17 +166,22 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXPermeability(PD, material, n, muk, err)
+      subroutine MXPermeability(PD, material, n, Hk, muk, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
       integer, intent(in)                             :: material
       integer, intent(in)                             :: n
+      double precision, dimension(:,:), intent(in)    :: Hk
       double precision, dimension(:,:,:), intent(out) :: muk
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
-      integer                                   :: k     
+      integer                                   :: k   
+      double precision                          :: mu0
+      double precision                          :: muMax
+      double precision                          :: mean
+      double precision                          :: stddev
 
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
@@ -207,7 +213,15 @@
             muk(3,3,k) = PD%mu(material)%PQParam(1)          
          enddo
          err = OK()
-
+         
+      case('NORMAL')
+         mu0    = PD%mu(material)%PQParam(1)
+         muMax  = PD%mu(material)%PQParam(2)
+         mean   = PD%mu(material)%PQParam(3)
+         stddev = PD%mu(material)%PQParam(4)
+         
+         call NormalMu(PD, n, mu0, muMax, mean, stddev, Hk, muk, err)
+         
       case default
          muk(1:3,1:3,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
@@ -220,16 +234,80 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXDPermeability(PD, material, m, n, dmuk, dU, err)
+      subroutine MXGradPermeability(PD, material, n, Hk, Gradmuk, err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: material
+      integer, intent(in)                             :: n
+      double precision, dimension(:,:), intent(in)    :: Hk
+      double precision, dimension(:,:,:,:), intent(out) :: Gradmuk
+      integer, intent(out)                            :: err
+
+! VARIABLE(S)
+      integer                                   :: k   
+      double precision                          :: mu0
+      double precision                          :: muMax
+      double precision                          :: mean
+      double precision                          :: stddev
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'Permeability')
+         return
+      endif
+      
+      if(material > PD%nbMaterial)then 
+         err = DOMAIN_ERR()
+         call WriteErrMessage(err, 'MXPhysicsSet')
+         return
+      endif
+      
+! EVALUATION DE LA VISCOSITE 
+      select case(trim(PD%mu(material)%PQType))
+      case('CONSTANT')
+         Gradmuk(1:3,1:3,1:3,1:n) = 0.0d0
+         err = OK()
+         
+      case('NORMAL')
+         mu0    = PD%mu(material)%PQParam(1)
+         muMax  = PD%mu(material)%PQParam(2)
+         mean   = PD%mu(material)%PQParam(3)
+         stddev = PD%mu(material)%PQParam(4)
+         
+         call GradNormalMu(PD,n,mu0,muMax,mean,stddev,Hk,Gradmuk,err)
+         
+      case default
+         Gradmuk(1:3,1:3,1:3,1:n) = 0.0d0
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err, 'Permeability')
+        return
+      end select
+
+      return
+      end subroutine MXGradPermeability
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MXDPermeability(PD,material,m,n,HVI,Hk,dmuk,dU,err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
       integer, intent(in)                                :: material
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: Hk
       double precision, dimension(:,:,:,:), intent(out)  :: dmuk
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
+      
+! VARIABLE(S)
+      double precision                          :: mu0
+      double precision                          :: muMax
+      double precision                          :: mean
+      double precision                          :: stddev
 
 ! VERIFICATION
       if(.not. PD%INITIALIZED)then
@@ -249,6 +327,14 @@
       case('CONSTANT')
          dmuk(1:m,1:3,1:3,1:n) = 0.0d0
          err = OK()
+         
+      case('NORMAL')
+         mu0    = PD%mu(material)%PQParam(1)
+         muMax  = PD%mu(material)%PQParam(2)
+         mean   = PD%mu(material)%PQParam(3)
+         stddev = PD%mu(material)%PQParam(4)
+         
+         call DNormalMu(PD,n,mu0,muMax,mean,stddev,HVI,Hk,dmuk,err)
 
       case default 
          dmuk(1:m,1:3,1:3,1:n) = 0.0d0
@@ -259,6 +345,71 @@
 
       return
       end subroutine MXDPermeability
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine MXDGradPermeability
+     &   (
+     &   PD, material, m, n, HVI, Hk, dGradmuk, dU, err
+     &   )
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)                 :: PD
+      integer, intent(in)                                :: material
+      integer, intent(in)                                :: m
+      integer, intent(in)                                :: n
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: Hk
+      double precision, dimension(:,:,:,:,:), intent(out):: dGradmuk
+      double precision, intent(in)                       :: dU
+      integer, intent(out)                               :: err
+
+! VARIABLE(S)
+      integer                                   :: k   
+      double precision                          :: mu0
+      double precision                          :: muMax
+      double precision                          :: mean
+      double precision                          :: stddev
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         err = FAILURE()
+         call WriteErrMessage(err, 'Permeability')
+         return
+      endif
+      
+      if(material > PD%nbMaterial)then 
+         err = DOMAIN_ERR()
+         call WriteErrMessage(err, 'MXPhysicsSet')
+         return
+      endif
+      
+! EVALUATION DE LA VISCOSITE 
+      select case(trim(PD%mu(material)%PQType))
+      case('CONSTANT')
+         DGradmuk(1:3,1:m,1:3,1:3,1:n) = 0.0d0
+         err = OK()
+         
+      case('NORMAL')
+         mu0    = PD%mu(material)%PQParam(1)
+         muMax  = PD%mu(material)%PQParam(2)
+         mean   = PD%mu(material)%PQParam(3)
+         stddev = PD%mu(material)%PQParam(4)
+         
+         call DGradNormalMu
+     &   (
+     &   PD, n, mu0, muMax, mean, stddev, HVI, Hk, DGradmuk, err
+     &   )
+         
+      case default
+         DGradmuk(1:3,1:m,1:3,1:3,1:n) = 0.0d0
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err, 'Permeability')
+        return
+      end select
+
+      return
+      end subroutine MXDGradPermeability      
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -607,6 +758,231 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
+      subroutine NormalMu(PD, n, mu0, muMax, mean, stddev, Hk, muk, err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      double precision, intent(in)                    :: mu0
+      double precision, intent(in)                    :: muMax
+      double precision, intent(in)                    :: mean
+      double precision, intent(in)                    :: stddev      
+      double precision, dimension(:,:), intent(in)    :: Hk
+      double precision, dimension(:,:,:), intent(out) :: muk
+      integer, intent(out)                            :: err
+      
+
+! VARIABLE(S)
+      integer                                   :: k
+      double precision                          :: mu
+
+! INITIALISATION
+
+! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
+      do k = 1, n
+         mu = mu0*muMax*NORMAL(Hk(1:3,k), mean, stddev)
+         
+         muk(1,1,k) = mu
+         muk(2,1,k) = 0.0d0
+         muk(3,1,k) = 0.0d0
+         
+         muk(1,2,k) = 0.0d0
+         muk(2,2,k) = mu
+         muk(3,2,k) = 0.0d0            
+         
+         muk(1,3,k) = 0.0d0
+         muk(2,3,k) = 0.0d0
+         muk(3,3,k) = mu  
+      enddo 
+
+      err = OK()
+      return
+      end subroutine NormalMu
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DNormalMu(PD,n,mu0,muMax,mean,stddev,HVI,Hk,dmuk,err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)                 :: PD
+      integer, intent(in)                                :: n
+      double precision, intent(in)                       :: mu0
+      double precision, intent(in)                       :: muMax
+      double precision, intent(in)                       :: mean
+      double precision, intent(in)                       :: stddev 
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: Hk
+      double precision, dimension(:,:,:,:), intent(out)  :: dmuk
+      integer, intent(out)                               :: err
+
+! VARIABLE(S)
+      integer                                   :: i
+      integer                                   :: k
+      integer                                   :: nbPhiH
+      double precision                          :: invDu
+      double precision, dimension(3)            :: HkdUn
+      double precision                          :: dmu
+      double precision                          :: dmuM
+      double precision                          :: dmuP
+
+! INITIALISATION
+      invDu = 0.5d0/CST_DU
+      
+! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
+      nbPhiH = getNbVI(HVI)
+
+      do k = 1, n
+         do i = 1, nbPhiH
+! ON SHIFT A DROITE DE dU 
+            call ShiftBkVI
+     &      (
+     &      HVI, CST_DU, Hk(1:3,k), i, k, HkdUn(1:3), err
+     &      )
+            dmuP = mu0*muMax*NORMAL(HkdUn(1:3), mean, stddev)
+
+! ON SHIFT A GAUCHE DE dU 
+            call ShiftBkVI
+     &      (
+     &      HVI, -CST_DU, Hk(1:3,k), i, k, HkdUn(1:3), err
+     &      )
+            dmuM = mu0*muMax*NORMAL(HkdUn(1:3), mean, stddev)
+
+! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE           
+            dmu = (dmuP - dmuM)*invDu          
+            dmuk(i,1,1,k) = dmu
+            dmuk(i,2,1,k) = 0.0d0
+            dmuk(i,3,1,k) = 0.0d0
+            
+            dmuk(i,1,2,k) = 0.0d0
+            dmuk(i,2,2,k) = dmu
+            dmuk(i,3,2,k) = 0.0d0            
+            
+            dmuk(i,1,3,k) = 0.0d0
+            dmuk(i,2,3,k) = 0.0d0
+            dmuk(i,3,3,k) = dmu  
+         enddo 
+      enddo 
+
+      err = OK()
+      return
+      end subroutine DNormalMu   
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine GradNormalMu(PD,n,mu0,muMax,mean,stddev,Hk,Gradmuk,err)
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)                 :: PD
+      integer, intent(in)                                :: n
+      double precision, intent(in)                       :: mu0
+      double precision, intent(in)                       :: muMax
+      double precision, intent(in)                       :: mean
+      double precision, intent(in)                       :: stddev      
+      double precision, dimension(:,:), intent(in)       :: Hk
+      double precision, dimension(:,:,:,:), intent(out)  :: Gradmuk
+      integer, intent(out)                               :: err
+      
+! VARIABLE(S)
+      integer                                   :: k
+      double precision, dimension(3)            :: Gradmu
+      
+! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
+      do k = 1, n
+         
+         Gradmu = mu0*muMax*GRADNORMAL(Hk(1:3,k), mean, stddev)
+         
+         GradMuk(1:3,1,1,k) = GradMu    
+         GradMuk(1:3,2,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+         GradMuk(1:3,3,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)           
+     
+         GradMuk(1:3,1,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+         GradMuk(1:3,2,2,k) = GradMu
+         GradMuk(1:3,3,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)                                 
+         
+         GradMuk(1:3,1,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+         GradMuk(1:3,2,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+         GradMuk(1:3,3,3,k) = GradMu
+      enddo 
+
+      err = OK()
+      return
+      end subroutine GradNormalMu   
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGradNormalMu
+     &   (
+     &   PD,n,mu0,muMax,mean,stddev,HVI,Hk,DGradmuk,err
+     &   )
+      implicit none 
+! ARGUMENTS
+      type(MXPhysicsData), intent(inout)                 :: PD
+      integer, intent(in)                                :: n
+      double precision, intent(in)                       :: mu0
+      double precision, intent(in)                       :: muMax
+      double precision, intent(in)                       :: mean
+      double precision, intent(in)                       :: stddev  
+      type(VectInterp), intent(in)                       :: HVI
+      double precision, dimension(:,:), intent(in)       :: Hk
+      double precision, dimension(:,:,:,:,:), intent(out):: DGradmuk
+      integer, intent(out)                               :: err
+      
+
+! VARIABLE(S)
+      integer                                   :: i 
+      integer                                   :: nbPhiH
+      integer                                   :: j
+      integer                                   :: k
+      double precision, dimension(3)            :: DGradmu
+      double precision, dimension(3)            :: HkPdUn
+      double precision, dimension(3)            :: HkMdUn
+      double precision                          :: invDu
+      
+! INITIALISATION
+      invDu = 0.5d0/CST_DU
+      
+! RECCUPERATION DU NB DE FONCTIONS D'INTERPOLATIONS
+      nbPhiH = getNbVI(HVI)
+
+      do k = 1, n
+         do i = 1, nbPhiH
+! ON SHIFT A DROITE DE dU 
+            call ShiftBkVI
+     &      (
+     &      HVI, CST_DU, Hk(1:3,k), i, k, HkPdUn(1:3), err
+     &      )
+
+! ON SHIFT A GAUCHE DE dU 
+            call ShiftBkVI
+     &      (
+     &      HVI, -CST_DU, Hk(1:3,k), i, k, HkMdUn(1:3), err
+     &      )
+     
+            DGradmu = mu0*muMax*invDu*
+     &                (GRADNORMAL(HkPdUn(1:3), mean, stddev)
+     &              -  GRADNORMAL(HkMdUn(1:3), mean, stddev))
+
+! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE      
+            DGradMuk(1:3,i,1,1,k) = DGradmu
+            DGradMuk(1:3,i,2,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+            DGradMuk(1:3,i,3,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+            
+            DGradMuk(1:3,i,1,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+            DGradMuk(1:3,i,2,2,k) = DGradmu
+            DGradMuk(1:3,i,3,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)            
+            
+            DGradMuk(1:3,i,1,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+            DGradMuk(1:3,i,2,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
+            DGradMuk(1:3,i,3,3,k) = DGradmu  
+         enddo 
+      enddo 
+
+      err = OK()
+      return
+      end subroutine DGradNormalMu       
+!======================================================================!
+!                                                                      !
+!======================================================================!
       double precision function NORM2(V)
       implicit none 
 ! ARGUMENT
@@ -615,6 +991,41 @@
       NORM2 = DSQRT(V(1)*V(1) + V(2)*V(2) + V(3)*V(3))
       return 
       end function NORM2
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function NORMAL(x, mu, sigma)
+      implicit none 
+! ARGUMENT
+      double precision, dimension(3), intent(in)   :: x
+      double precision, intent(in)                 :: mu
+      double precision, intent(in)                 :: sigma
+      
+      
+      NORMAL = EXP(-0.5d0*((NORM2(x)-mu)/sigma)**2.0d0)
+      return 
+      end function NORMAL  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      function GRADNORMAL(x, mu, sigma)
+      implicit none 
+      double precision, dimension(3)               :: GRADNORMAL
+! ARGUMENT
+      double precision, dimension(3), intent(in)   :: x
+      double precision, intent(in)                 :: mu
+      double precision, intent(in)                 :: sigma
+      
+! VARIABLE
+      double precision                             :: nrm2x
+      
+! CORPS DE LA FONCTION    
+      nrm2x = NORM2(x)
+      
+      GRADNORMAL = -x*(nrm2x-mu)*NORMAL(x,mu,sigma)/(sigma*sigma*nrm2x)
+      
+      return 
+      end function GRADNORMAL 
 !======================================================================!
 !                                                                      !
 !======================================================================!

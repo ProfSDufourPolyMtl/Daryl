@@ -30,11 +30,6 @@ NAVIER_STOKES = 1
 # Compilation des equations de Maxwell (non incluse version dans la version Navier-Stokes)
 MAXWELL = 1
 
-# Jeu de compilateurs
-COMPILOS =  GNU
-#COMPILOS = INTEL
-
-
 ## NOTE :
 # Si vous avez une version restreinte du code ces options doivent demeurer inchangees. 
 # Le cas echeant la compilation ne se terminera pas correctement. A moins d'ajouter 

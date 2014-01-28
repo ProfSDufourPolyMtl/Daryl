@@ -14,10 +14,19 @@ FINCLUDE= -I ../../nonlin/include/ \
 	  -I ../../linalg/include/ \
 	  -I ../../kernel/include/ \
 	  -I ../../graph/include/ \
-	  -I ../../tools/include/ \
-	  -I ../../eqns/Maxwell/include/ \
-	  -I ../../eqns/NavierStokes/include/ \
-	  -I ../../dep/HSL/include/ 
+	  
+ifeq ($(MAXWELL),1)  
+	  FINCLUDE+=-I ../../eqns/Maxwell/include/ 
+endif
+	  
+ifeq ($(NAVIER_STOKES),1)  
+	  FINCLUDE+=-I ../../eqns/NavierStokes/include/ 
+endif
+
+ifeq ($(HSL),1)  
+	  FINCLUDE+=-I ../../tools/include/ \
+	  -I $(HSL_PATH)/include/ 
+endif
 
 
 LDFLAGS	= -L../../nonlin/lib/ -lnonlin 
@@ -30,19 +39,20 @@ ifeq ($(NAVIER_STOKES),1)
 	LDFLAGS += -L../../eqns/NavierStokes/lib/ -lns3d 
 endif 
 
-LDFLAGS += -L../../tools/lib/ -ltools \
-	-L../../kernel/lib/ -lkernel \
-	-L../../dep/ANN/lib/ -lANN \
-	-lstdc++ -lgcc_eh \
+ifeq ($(HSL),1)
+	LDFLAGS += -L../../tools/lib/ -ltools 
+endif
+
+LDFLAGS += -L../../kernel/lib/ -lkernel \
+	$(ANN_LIB) -lstdc++ -lgcc_eh \
 
 LDFLAGS += -L../../graph/lib/ -lgraph \
 	-L../../linalg/lib/ -llinalg \
 	-L../../global/lib/ -lglobal \
 
 ifeq ($(PARDISO_PRJ),1)
-	LDFLAGS += -L$(PARDISO_LIB_PATH) -lpardiso \
-		-L../../BLAS/BLAS/ -lblas \
-		-L../../lapack/ -llapack -lgfortran -fopenmp -lpthread -lm 
+	LDFLAGS += $(PARDISO_LIB)
+	
 else ifeq ($(PARDISO_MKL),1)
 	ifeq ($(OS),Darwin)
 		LDFLAGS += -L$(MKLROOT)/lib/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
@@ -50,18 +60,21 @@ else ifeq ($(PARDISO_MKL),1)
 		LDFLAGS += -L$(MKLROOT)/lib/intel64/ -lmkl_intel_lp64 -lmkl_sequential -lmkl_lapack95_lp64 -lmkl_core -lpthread -lgfortran -lm
 	endif
 else
-	LDFLAGS += -L../../BLAS/BLAS/ -lblas \
-	-L../../lapack/ -llapack -lgfortran -lm 
+	LDFLAGS += $(BLAS_LIB) $(LAPACK) -lgfortran -lm 
 endif
 
-LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
-	
+ifeq ($(OS),Darwin)
+	LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK)
+else
+	LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK) -lrt
+endif
+
 ifeq ($(HSL),1)
-	LDFLAGS += -L../../dep/HSL/lib/ -lHSL 
+	LDFLAGS += $(HSL_LIB) 
 endif
 
 ifeq ($(METIS),1)
-	LDFLAGS += -L../../dep/metis/ -lmetis  
+	LDFLAGS += $(METIS_LIB)
 endif
 
 DESTBIN	= ./bin

@@ -56,6 +56,7 @@
       
 ! PERTE AC
       double precision                          :: ACLOSS       = 0.0D0
+      double precision                          :: current      = 0.0d0
       
 ! IMPRESSION      
 !       logical, dimension(12)                    :: OptVar       =.false.      
@@ -67,7 +68,9 @@
       double precision,dimension(:,:,:), pointer   :: epsk      =>NULL()
       double precision,dimension(:,:,:,:), pointer :: dmuk      =>NULL() 
       double precision,dimension(:,:,:,:), pointer :: drhok     =>NULL()
-      double precision,dimension(:,:,:,:), pointer :: depsk     =>NULL()      
+      double precision,dimension(:,:,:,:), pointer :: depsk     =>NULL()   
+      double precision,dimension(:,:,:,:), pointer :: gradmuk   =>NULL()
+      double precision,dimension(:,:,:,:,:),pointer:: dgradmuk  =>NULL()
 ! 
 ! ! INTERPOLATION
 ! ! LE CHAMP MAGNETIQUE
@@ -93,13 +96,6 @@
       double precision,dimension(:,:,:,:),pointer :: BkGradPsiH =>NULL()
       
 ! INTERPOLANT NODALE 
-      type(NodalInterp)                           :: HNI      
-      integer                                     :: nbPhiH     = 0
-
-      double precision, dimension(:,:), pointer   :: PhiH       =>NULL()
-      double precision,dimension(:,:,:),pointer   :: GradPhiH   =>NULL()
-      double precision,dimension(:,:,:),pointer   :: BkGradPhiH =>NULL()
-
 ! LES MULTIPLICATEURS DE LAGRANGE
       double precision, dimension(:), pointer     :: L          =>NULL()
       
@@ -148,7 +144,7 @@
       double precision                          :: absJac1D     = 0      
       
 ! POINTS DE Quad SUR L'ELEMENT COURANT 
-      double precision, dimension(:,:), pointer :: Quad3DK      =>NULL()
+      double precision, dimension(3,MAXQUAD)    :: Quad3DK
       
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
@@ -326,14 +322,16 @@
       call MX3DResiduInitialize(MXE%RW,err)
       
 ! ALLOCATION 
-      allocate(MXE%Quad3DK(3,MAXQUAD), stat=err)
-      if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
+      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%muk(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%dmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%drhok(MAXNBELDOF,3,3,MAXQUAD),stat=err)
       if(err==0) allocate(MXE%depsk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%gradmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      if(err==0) 
+     &      allocate(MXE%dgradmuk(3,MAXNBELDOF,3,3,MAXQUAD),stat=err)
       
       if(err==0) allocate(MXE%H(MAXNBELDOF),stat=err)
       if(err==0) allocate(MXE%Hk(3,MAXQUAD),stat=err)
@@ -406,12 +404,6 @@
       endif
       
 ! INITIALISATION DE L'INTERPOLANT
-      if(getVarDOF(MXE%ED,'H1',err) > 0)then 
-         HPhiType = getVarInterpType(MXE%ED,'H1',err)
-         call newNI(MXE%HNI, MXE%Quad3D, MXE%nbQuad3D, HPhiType, err) 
-      endif
-
-! INITIALISATION DE L'INTERPOLANT
       if(getVarDOF(MXE%ED,'L',err) > 0)then 
          LPhiType = getVarInterpType(MXE%ED,'L',err)
          call newNI(MXE%LNI, MXE%Quad3D, MXE%nbQuad3D, LPhiType, err)
@@ -434,13 +426,19 @@
          call AddMeshOptional(MXE%MD,'CURLH2',err)
          call AddMeshOptional(MXE%MD,'CURLH3',err)
       endif
+      
+      if(MXE%OptVar(2))then 
+         call AddMeshOptional(MXE%MD,'B1',err)
+         call AddMeshOptional(MXE%MD,'B2',err)
+         call AddMeshOptional(MXE%MD,'B3',err)
+      endif
      
       MXE%INITIALIZED   = .true.     
      
       err = OK()
       return
       end subroutine MXEInitialize
-!======================================================================!
+ !======================================================================!
 !                                                                      !
 !======================================================================!
       logical function isMXEInitialize(MXE)
@@ -469,7 +467,6 @@
       
       call delVI(MXE%HVI, err)
       call delNI(MXE%LNI, err)
-      call delNI(MXE%HNI, err)
       
       nullify(MXE%ED)
       nullify(MXE%MD)
@@ -492,17 +489,14 @@
       
       nullify(MXE%GradPhiL)
       nullify(MXE%BkGradPhiL)
-      
-      nullify(MXE%PhiH)
-      nullify(MXE%GradPhiH)
-      nullify(MXE%BkGradPhiH)
-            
+
 ! DESALLOCATION 
-      deallocate(MXE%Quad3DK)
       deallocate(MXE%muk)
       deallocate(MXE%rhok)
       deallocate(MXE%epsk)
       deallocate(MXE%dmuk)
+      deallocate(MXE%gradmuk)
+      deallocate(MXE%dgradmuk)
       deallocate(MXE%drhok)
       deallocate(MXE%depsk)   
       deallocate(MXE%H)
@@ -519,14 +513,14 @@
       deallocate(MXE%elMat)
       deallocate(MXE%elRHS)
       
-      nullify(MXE%Quad3DK)
-      nullify(MXE%muk)
       nullify(MXE%muk)
       nullify(MXE%rhok)
       nullify(MXE%epsk)
       nullify(MXE%dmuk)
       nullify(MXE%drhok)
-      nullify(MXE%depsk)   
+      nullify(MXE%depsk)  
+      nullify(MXE%gradmuk)
+      nullify(MXE%dgradmuk)
       nullify(MXE%H)
       nullify(MXE%Hk)
       nullify(MXE%GradHk)
@@ -549,193 +543,6 @@
       err = OK()
       return
       end subroutine MXEFinalize    
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine NodalFluxAssembly
-     &  (
-     &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
-     &  )
-      implicit none 
-! ARGHMENT(S)
-      type(MXEData), intent(inout)                 :: MXE
-      double precision, intent(in)                 :: time
-      double precision, dimension(:), intent(in)   :: SOL
-      logical, intent(in)                          :: buildMat
-      integer, dimension(:), intent(in)            :: PERM
-      type(Matrix), intent(inout)                  :: AMat
-      type(Matrix), intent(inout)                  :: PMat
-      double precision, dimension(:), intent(inout):: RHS
-      integer, intent(out)                         :: err
-
-! VARIABLES
-      integer                                   :: i            = 0
-      integer                                   :: e            = 0
-      integer                                   :: k            = 0
-      integer                                   :: m            = 0
-      integer                                   :: n            = 0
-      integer                                   :: numi         = 0
-      integer                                   :: numj         = 0
-      integer                                   :: pnumi        = 0
-      integer                                   :: pnumj        = 0
-
-      integer, dimension(5)                     :: QData       = 0
-      integer, dimension(:), pointer            :: Qnumbr      => NULL()
-      integer                                   :: QNbNode     = 0 
-      integer                                   :: QNbData     = 0
-
-      integer                                   :: AMatDim     = 0
-      
-      integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
-      integer, dimension(:), pointer            :: QDataList   => NULL()
-
-      type(NodalInterp)                         :: HNI
-      double precision,dimension(:,:,:),pointer :: BkGradPhiH  => NULL()
-      double precision, dimension(:,:), pointer :: Coord       => NULL()
-      double precision, dimension(:,:), pointer :: Quad2D3D    => NULL()
-      double precision, dimension(:,:), pointer :: NxCurlH     => NULL()
-      double precision, dimension(3,3)          :: triaVert
-      double precision, dimension(3,4)          :: tetraVert
-      double precision                          :: AreaJac
-      character(len=16)                         :: HPhiType
-      integer                                   :: nbPhiH
-      integer                                   :: tag
-      integer                                   :: flag
-      double precision                          :: Qx
-      double precision, dimension(16)           :: Q
-      double precision, dimension(3)            :: Nx
-      double precision                          :: jac
-
-! CE N'EST PAS SHPER SEXY, MAIS C'EST LA MEILLEHRE IDEE QHE J'AI POHR 
-! LE MOMENT.
-
-! AJout DES TERMES LIES AHX MHLTIPLICATEHRS DE LAGRANGE DANS LA MATRICE 
-! GLOBALE.
-
-! RECCHPERATION DE DONNEES DH MAILLAGE
-!       nbHnknown  = getMeshVarNbHnknown(MXE%MD,'',err)
-      AMatDim    = getColDim(AMat)
-      QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
-      QNbData    = GetMeshFluxNbData(MXE%MD)
-
-      call getMeshVarnumbr(MXE%MD, 'Q', Qnumbr, err)
-      call getMeshCoord(MXE%MD, Coord, err)
-      
-      call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-      call getMeshFluxData(MXE%MD, QDataList, err)
-
-! ALLOCATION
-      HPhiType = getVarInterpType(MXE%ED,'H1',err)
-
-      allocate(Quad2D3D(3,MXE%nbQuad2D), stat=err)
-      if(err==0) call newNI(HNI, Quad2D3D, MXE%nbQuad2D, HPhiType, err)
-      nbPhiH = getNbNi(HNI)
-      if(err == 0) allocate(NxCurlH(nbPhiH,3), stat=err)
-      if(err/=0)then
-         err = MEMORY_ERR()
-         call WriteErrMessage(err, 'FluxAssembly')
-         return
-      endif
-
-
-      Q      = 0.0d0
-
-      do m = 1, QNbData
-! LECTHRE DES DONNEES 
-         QData = SurfElTag(1:5,QDataList(m))
-         triaVert(:,1) = Coord(:,QData(1))
-         triaVert(:,2) = Coord(:,QData(2))
-         triaVert(:,3) = Coord(:,QData(3))
-         e    = QData(4)
-         tag  = QData(5)
-
-! RECCHPERATION DES INFORMATIONS DE L'ELEMENT E
-         call getMeshElnumbr(MXE%MD, e, MXE%elnumbr, err)
-         call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
-         call BkMat(MXE%elVert, MXE%Bk, jac, err)
-
-! PREPARATION DE L'INTEGRATION
-         tetraVert = MXE%elVert(:,1:4)
-         AreaJac   = AreaJacobian(triaVert)
-
-! TRANSFERE DES POINTS DE QHad DH TRIANGLE DE REFERENCE DANS LE 
-! TETRAEDRE DE REFERENCE ET EVALHATION DES FONCTIONS TESTS EN CES 
-! POINTS.
-         call coord2DCoord3D
-     &   (
-     &   MXE%Quad2D, MXE%nbQuad2D, triaVert, tetraVert, Quad2D3D, err
-     &   )
-         call evalNIGrad(HNI, Quad2D3D, MXE%nbQuad2D, err)
-         call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
-         call getBkNIGrad(MXE%HNI, BkGradPhiH, err)
-         
-         Qx = Flux(tag, time, Nx, flag)
-         Q(flag) = Qx
-
-! INTEGRATION
-         NxCurlH = 0.0d0
-         do k = 1, MXE%nbQuad2D
-            NxCurlH(1:nbPhiH,1) = NxCurlH(1:nbPhiH,1)
-     &                          + (Nx(2)*BkGradPhiH(1:nbPhiH,3,k)
-     &                          -  Nx(3)*BkGradPhiH(1:nbPhiH,2,k))
-     &                          *  MXE%Weight2D(k)
-
-            NxCurlH(1:nbPhiH,2) = NxCurlH(1:nbPhiH,2)
-     &                          + (Nx(3)*BkGradPhiH(1:nbPhiH,1,k)
-     &                          -  Nx(1)*BkGradPhiH(1:nbPhiH,3,k))
-     &                          *  MXE%Weight2D(k)
-
-            NxCurlH(1:nbPhiH,3) = NxCurlH(1:nbPhiH,3)
-     &                          + (Nx(1)*BkGradPhiH(1:nbPhiH,2,k)
-     &                          -  Nx(2)*BkGradPhiH(1:nbPhiH,1,k))
-     &                          *  MXE%Weight2D(k)
-         enddo
-         NxCurlH(1:nbPhiH,:) = NxCurlH(1:nbPhiH,:)*AreaJac 
-
-! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = Qnumbr(flag)
-         pnumi = PERM(numi)
-
-! AJout DE KDH ET KDHT AH SYSTEME GLOBAL
-         do n = 1, nbPhiH
-            do i = 1, 3
-               numj  = MXE%elnumbr((i-1)*nbPhiH + n)
-
-               if(numj <= AMatDim)then
-                  pnumj = PERM(numj)
-                  if(buildMat)then
-                     call addMat(AMat, pnumi, pnumj, NxCurlH(n,i), err)
-                     if(err /= OK()) stop
-                     
-                     call addMat(AMat, pnumj, pnumi, NxCurlH(n,i), err)
-                     if(err /= OK()) stop
-                  endif
-
-                  RHS(pnumj) = RHS(pnumj) - SOL(numi)*NxCurlH(n,i)
-               endif
-               RHS(pnumi) = RHS(pnumi) - SOL(numj)*NxCurlH(n,i)
-            enddo
-         enddo         
-      enddo 
-
-      do m = 1, QNbNode
-! IMPOSITION DES FluxS
-         numi  = Qnumbr(m)
-         pnumi = PERM(numi)
-         RHS(pnumi) = RHS(pnumi) + Q(m)
-      enddo
-
-      deallocate(Quad2D3D)
-      nullify(Quad2D3D)
-
-      deallocate(NxCurlH)
-      nullify(NxCurlH)
-
-      call delNI(HNI, err)
-
-      err = OK()
-      return
-      end subroutine NodalFluxAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -899,12 +706,13 @@
          enddo 
       enddo 
 
+      MXE%current = 0.0d0
       do m = 1, QNbNode
 ! IMPOSITION DES FluxS
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
-         WRITE(*,*) 'Courant = ', Q(m)
+         MXE%current = MXE%current + Q(m)
       enddo
 
       deallocate(Quad2D3D)
@@ -1033,65 +841,6 @@
       endif
       
 !----------------------------------------------------------------------!
-!                       LE CHAMP MAGNETIQUE (NODALE)
-      if(getVarDOF(MXE%ED, 'H1', err) > 0)then  
-         HNBELDOF = getVarNBELDOF(MXE%ED,'H1',err)
-         MXE%nbPhiH = getNbNI(MXE%HNI)
-         
-! LES COEFFICIENTS 
-         i = 1
-         j = MXE%nbPhiH
-         call getElVarCoef(MXE%ED,'H1',MXE%elNumbr,SOL,MXE%H(i:j),err)
-         
-         i =   MXE%nbPhiH + 1
-         j = 2*MXE%nbPhiH
-         call getElVarCoef(MXE%ED,'H2',MXE%elNumbr,SOL,MXE%H(i:j),err)
-         
-         i = 2*MXE%nbPhiH + 1
-         j = 3*MXE%nbPhiH
-         call getElVarCoef(MXE%ED,'H3',MXE%elNumbr,SOL,MXE%H(i:j),err)
-
-
-! TRANSFORMATION DES INTERPOLANTS
-         call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
-         call getNI(MXE%HNI, MXE%PhiH, err)
-         call getBkNIGrad(MXE%HNI, MXE%BkGradPhiH, err)
-
-! CAS TRANSITOIRE
-         if(MXE%unsteady)then
-            i = 1
-            j = MXE%nbPhiH
-            call getElVarCoef
-     &      (
-     &      MXE%ED, 'H1', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
-     &      )
-         
-            i =   MXE%nbPhiH + 1
-            j = 2*MXE%nbPhiH
-            call getElVarCoef
-     &      (
-     &      MXE%ED, 'H2', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
-     &      )
-         
-            i = 2*MXE%nbPhiH + 1
-            j = 3*MXE%nbPhiH
-            call getElVarCoef
-     &      (
-     &      MXE%ED, 'H3', MXE%elNumbr, dSOLdt, MXE%dHdT(i:j), err
-     &      )
-
-! INTERPOLATION DE LA DERIVEE 
-            call VectInterpNI(MXE%HNI, MXE%dHdt,MXE%dHkdt,err)
-         endif
-
-! INTERPOLATION DE h EN TOUT POINT DE Quad
-         call VectInterpNI(MXE%HNI, MXE%H, MXE%Hk, err)
-
-! INTERPOLATION DE CURLH EN TOUT POINT DE Quad
-         call VectInterpBkNIGrad(MXE%HNI, MXE%H, MXE%GradHk, err)            
-      endif
-      
-!----------------------------------------------------------------------!
 !                   LES MULTIPLICATEURS DE LAGRANGE
       if(getVarDOF(MXE%ED, 'L', err) > 0)then           
          LNBELDOF = getVarNBELDOF(MXE%ED,'L',err)
@@ -1110,22 +859,38 @@
 
       material = getMeshMaterial(MXE%MD,e,err)
 
-      call MXPermeability(MXE%PD, material, MXE%nbQuad3D, MXE%muk, err)
+      call MXPermeability
+     &     (
+     &     MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%muk, err
+     &     )
+      
+      call MXGradPermeability
+     &     (
+     &     MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%gradmuk, err
+     &     )
+     
       call MXResistivity
      &     (
      &     MXE%PD, material, MXE%nbQuad3D, MXE%CurlHk, MXE%rhok, err
      &     )
 
       if(diff)then
-         idum = MAX(MXE%nbPsiH, MXE%nbPhiH)
          call MXDPermeability
      &   (
-     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%dmuk, MXE%dU, err
+     &   MXE%PD, material, MXE%nbPsiH, MXE%nbQuad3D, MXE%HVI, MXE%Hk, 
+     &   MXE%dmuk, MXE%dU, err
      &   )
+     
+         call MXDGradPermeability
+     &   (
+     &   MXE%PD, material, MXE%nbPsiH, MXE%nbQuad3D, MXE%HVI, MXE%Hk, 
+     &   MXE%dGradmuk, MXE%dU, err
+     &   )
+     
          call MXDResistivity
      &   (
-     &   MXE%PD, material, idum, MXE%nbQuad3D, MXE%HVI, MXE%CurlHk, 
-     &   MXE%drhok, MXE%dU, err
+     &   MXE%PD, material, MXE%nbPsiH, MXE%nbQuad3D, MXE%HVI, 
+     &   MXE%CurlHk, MXE%drhok, MXE%dU, err
      &   )
       endif
       
@@ -1198,70 +963,20 @@
      &   MXE%RW, MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH,
      &   dt, MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D,  
      &   MXE%absJac3D, buildMat, diff, MXE%elMat, MXE%elRHS, err
-     &   )      
+     &   )   
+
+         call VectGradMuMass
+     &   (
+     &   MXE%RW, MXE%ED, MXE%H, MXE%dHdt, MXE%BkPsiH, MXE%Hk, MXE%DHkDt, 
+     &   MXE%nbPsiH, dt, MXE%gradmuk, MXE%dgradmuk, MXE%nbQuad3D, 
+     &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &   MXE%elRHS, err
+     &   )    
       endif
 
       err = OK()
       return
       end subroutine VectEddyCurrent
-!======================================================================!
-!                                                                      !
-!======================================================================!
-      subroutine  NodalEddyCurrent(MXE, time, dt, buildmat, diff, err)
-      implicit none 
-! ARGUMENT(S)
-      type(MXEData), intent(inout)              :: MXE
-      double precision, intent(in)              :: time
-      double precision, intent(in)              :: dt
-      logical, intent(in)                       :: buildMat
-      logical, intent(in)                       :: diff
-      integer, intent(out)                      :: err
-
-
-! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
-      call NodalCurlCurlH
-     &  (
-     &  MXE%RW, MXE%ED, MXE%H, MXE%BkGradPhiH, MXE%GradHk, MXE%nbPhiH, 
-     &  MXE%rhok, MXE%drhok, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D,  
-     &  buildMat, diff, MXE%elMat, MXE%elRHS, err
-     &  )
-     
-! STABILISATIONS
-      if(MXE%mixed)then
-         call NodalMixedH
-     &   (
-     &   MXE%RW, MXE%ED, MXE%H, MXE%PhiH, MXE%Hk, MXE%nbPhiH, MXE%L, 
-     &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk, MXE%nbQuad3D, 
-     &   MXE%weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
-     &   MXE%elRHS, err
-     &   )
-      endif
-      
-      if(MXE%regularized)then
-         call NodalRegularizedH
-     &   (
-     &   MXE%RW, MXE%ED, MXE%H, MXE%PhiH, MXE%nbPhiH, MXE%rparam, 
-     &   MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, buildMat, diff, 
-     &   MXE%elMat, MXE%elRHS, err
-     &   )
-      endif
-
-! LE TERME TRANSITOIRE
-      if(MXE%unsteady) then
-         call NodalMassH
-     &   (
-     &   MXE%RW, MXE%ED, MXE%dHdt, MXE%PhiH, MXE%DHkDt, MXE%nbPhiH, dt, 
-     &   MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%weight3D, MXE%absJac3D, 
-     &   buildMat, diff, MXE%elMat, MXE%elRHS, err
-     &   )   
-      endif
-      
-!       call WriteElMat(MXE%Elmat, MXE%NBELDOF, 'mat')
-!       stop
-
-      err = OK()
-      return
-      end subroutine NodalEddyCurrent
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1338,9 +1053,6 @@
          case ('VECT_EDDY_CURRENT')
             call VectEddyCurrent(MXE, time, SOLdt, buildmat, diff, err)
             
-         case ('NODAL_EDDY_CURRENT')   
-            call NodalEddyCurrent(MXE, time, SOLdt, buildmat, diff, err)
-
          case default 
             err = INVALID_ARG_ERR()
             call WriteErrMessage(err,'MXEAssembly','Probleme inconnu')
@@ -1466,12 +1178,6 @@ CONTRAITES DE FluxS
      &      (
      &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &      )
-            
-         case ('NODAL_EDDY_CURRENT')   
-            call NodalFluxAssembly
-     &      (
-     &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
-     &      )
          end select
       endif
 
@@ -1481,7 +1187,7 @@ CONTRAITES DE FluxS
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-
+      
       err = OK()
       return
       end subroutine MXEAssembly
@@ -1535,6 +1241,7 @@ CONTRAITES DE FluxS
       double precision, dimension(4,4)          :: PsiVert
       double precision, dimension(4)            :: Coeff
       double precision                          :: a,b,c
+      integer                                   :: material
  
 ! ALLOCATION
       call newNI(P1DNI,MXE%Quad3D,MXE%nbQuad3D,'P1DISC',err)
@@ -1638,6 +1345,10 @@ CONTRAITES DE FluxS
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
             call BkMat(MXE%elVert, MXE%Bk, jac, err)
+            
+! RECUPERATION DU MATERIAUX
+            material = getMeshMaterial(MXE%MD, e, err)
+            
 !----------------------------------------------------------------------!
 !                       LE CHAMP MAGNETIQUE (VECTORIEL)
             if(getVarDOF(MXE%ED, 'H', err) > 0)then      
@@ -1662,43 +1373,10 @@ CONTRAITES DE FluxS
 ! INTERPOLATION DE CURLH EN TOUT POINT DE Quad
                call InterpBkVICurl(MXE%HVI,MXE%H,MXE%CurlHk,err)
             endif
-      
-!----------------------------------------------------------------------!
-!                       LE CHAMP MAGNETIQUE (NODALE)
-            if(getVarDOF(MXE%ED, 'H1', err) > 0)then  
-               MXE%nbPhiH = getNbNI(MXE%HNI)
-! LES COEFFICIENTS 
-               i = 1
-               j = MXE%nbPhiH
-               call 
-     &         getElVarCoef(MXE%ED,'H1',MXE%elNumbr,SOL,MXE%H(i:j),err)
-               
-               i =   MXE%nbPhiH + 1
-               j = 2*MXE%nbPhiH
-               call 
-     &         getElVarCoef(MXE%ED,'H2',MXE%elNumbr,SOL,MXE%H(i:j),err)
-               
-               i = 2*MXE%nbPhiH + 1
-               j = 3*MXE%nbPhiH
-               call 
-     &         getElVarCoef(MXE%ED,'H3',MXE%elNumbr,SOL,MXE%H(i:j),err)
-
-
-! TRANSFORMATION DES INTERPOLANTS
-               call evalBkNIGrad(MXE%HNI, MXE%Bk, err)
-!                call getNI(MXE%HNI, MXE%PhiH, err)
-!                call getBkNIGrad(MXE%HNI, MXE%BkGradPhiH, err)
-
-! INTERPOLATION DE h EN TOUT POINT DE Quad
-               call VectInterpNI(MXE%HNI, MXE%H, MXE%Hk, err)
-
-! INTERPOLATION DE CURLH EN TOUT POINT DE Quad
-               call VectInterpBkNICurl(MXE%HNI, MXE%H, MXE%CurlHk, err)            
-            endif
 ! 
 !          
 ! PROJECTION ET ECRITURE DES VARIABLES OPTIONNELLES            
-! LA VORTICITE
+! LA DENSITE DE COURANT
             if(MXE%OptVar(1))then 
 ! COMPOSANTE 1            
 ! INTEGRATION
@@ -1763,127 +1441,87 @@ CONTRAITES DE FluxS
                   write(IOS_SOL, '(E23.16)') ProjVar(i)
                enddo                          
             endif                    
-!             
-! !  LE TEMXEUR DU TAUX DES DEFORMATIONS
-!             if(MXE%OptVar(10))then 
-! ! COMPOSANTE 12            
-! ! INTEGRATION
-!                RHS = 0.0d0
-!                do k = 1,MXE%nbQuad3D
-!                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(MXE%gradUk(1,2,k)+MXE%gradUk(2,1,k))
-!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
-!                enddo
-!             
-! ! PROJECTION            
-!                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
-!             
-! ! ECRITURE            
-!                do i = 1,4
-!                   ProjVar(i) = Coeff(1)*PsiVert(1,i)
-!      &                       + Coeff(2)*PsiVert(2,i)
-!      &                       + Coeff(3)*PsiVert(3,i)
-!      &                       + Coeff(4)*PsiVert(4,i)
-!                
-!                   write(IOS_SOL, '(E23.16)') ProjVar(i)
-!                enddo
-!                
-! ! COMPOSANTE 13            
-! ! INTEGRATION
-!                RHS = 0.0d0
-!                do k = 1,MXE%nbQuad3D
-!                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(MXE%gradUk(1,3,k)+MXE%gradUk(3,1,k))
-!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
-!                enddo
-!             
-! ! PROJECTION            
-!                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
-!             
-! ! ECRITURE            
-!                do i = 1,4
-!                   ProjVar(i) = Coeff(1)*PsiVert(1,i)
-!      &                       + Coeff(2)*PsiVert(2,i)
-!      &                       + Coeff(3)*PsiVert(3,i)
-!      &                       + Coeff(4)*PsiVert(4,i)
-!                
-!                   write(IOS_SOL, '(E23.16)') ProjVar(i)
-!                enddo
-!                
-! ! COMPOSANTE 23            
-! ! INTEGRATION
-!                RHS = 0.0d0
-!                do k = 1,MXE%nbQuad3D
-!                   RHS(1:4) = RHS(1:4) 
-!      &          + 0.5d0*(MXE%gradUk(2,3,k)+MXE%gradUk(3,2,k))
-!      &          *  Psi(1:4,k)*MXE%Weight3D(k)
-!                enddo
-!             
-! ! PROJECTION            
-!                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
-!             
-! ! ECRITURE            
-!                do i = 1,4
-!                   ProjVar(i) = Coeff(1)*PsiVert(1,i)
-!      &                       + Coeff(2)*PsiVert(2,i)
-!      &                       + Coeff(3)*PsiVert(3,i)
-!      &                       + Coeff(4)*PsiVert(4,i)
-!                
-!                   write(IOS_SOL, '(E23.16)') ProjVar(i)
-!                enddo                          
-!             endif  
-!             
-! !  LA DIVERGENCE
-!             if(MXE%OptVar(11))then            
-! ! INTEGRATION
-!                RHS = 0.0d0
-!                do k = 1,MXE%nbQuad3D
-!                   RHS(1:4) = RHS(1:4) 
-!      &          +(MXE%gradUk(1,1,k)+MXE%gradUk(2,2,k)+MXE%gradUk(3,3,k))
-!      &          * Psi(1:4,k)*MXE%Weight3D(k)
-!                enddo
-!             
-! ! PROJECTION            
-!                call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
-!             
-! ! ECRITURE            
-!                do i = 1,4
-!                   ProjVar(i) = Coeff(1)*PsiVert(1,i)
-!      &                       + Coeff(2)*PsiVert(2,i)
-!      &                       + Coeff(3)*PsiVert(3,i)
-!      &                       + Coeff(4)*PsiVert(4,i)
-!                
-!                   write(IOS_SOL, '(E23.16)') ProjVar(i)
-!                enddo
-!             endif  
-!             
-! ! L'ENVELOPPE DES POINTS DE CONTROL
-!             if(MXE%OptVar(12))then
-!                call getMeshCtrlPtHull(MXE%MD,CtrlPtHull,err)
-!                idum = getMeshNbGeoNode(MXE%MD,err)
-! ! INTERPOLATION 
-!                idum = 0
-!                do i = 1, elNbVert
-!                   k = MXE%elVertInd(i)
-!                   if(CtrlPtHull(k))then
-!                      idum = idum + 1
-!                   endif
-!                enddo 
-! 
-! ! EVALUATION 
-!                idum = idum/elNbVert
-!            
-! ! ECRITURE       
-!                if(idum == 1)then
-!                   do i = 1,4
-!                      write(IOS_SOL, '(E23.16)') 1.0d0
-!                   enddo
-!                else
-!                   do i = 1,4
-!                      write(IOS_SOL, '(E23.16)') 0.0d0
-!                   enddo
-!                endif
-!             endif                            
+            
+! LA DENSITE DE FLUX MAGNETIQUE
+            if(MXE%OptVar(2))then 
+            
+               call MXPermeability
+     &         (
+     &         MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%muk, err
+     &         )
+! COMPOSANTE 1            
+! INTEGRATION
+               RHS = 0.0d0
+               do k = 1,MXE%nbQuad3D
+                  RHS(1:4) = RHS(1:4) 
+     &          + (MXE%Muk(1,1,k)*MXE%Hk(1,k)
+     &          +  MXE%Muk(1,2,k)*MXE%Hk(2,k)
+     &          +  MXE%Muk(1,3,k)*MXE%Hk(3,k))
+     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+               enddo
+            
+! PROJECTION            
+               call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
+            
+! ECRITURE            
+               do i = 1,4
+                  ProjVar(i) = Coeff(1)*PsiVert(1,i)
+     &                       + Coeff(2)*PsiVert(2,i)
+     &                       + Coeff(3)*PsiVert(3,i)
+     &                       + Coeff(4)*PsiVert(4,i)
+               
+                  write(IOS_SOL, '(E23.16)') ProjVar(i)
+               enddo
+               
+! COMPOSANTE 2            
+! INTEGRATION
+               RHS = 0.0d0
+               do k = 1,MXE%nbQuad3D
+                  RHS(1:4) = RHS(1:4) 
+     &          + (MXE%Muk(2,1,k)*MXE%Hk(1,k)
+     &          +  MXE%Muk(2,2,k)*MXE%Hk(2,k)
+     &          +  MXE%Muk(2,3,k)*MXE%Hk(3,k))
+     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+               enddo
+            
+! PROJECTION            
+               call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
+            
+! ECRITURE            
+               do i = 1,4
+                  ProjVar(i) = Coeff(1)*PsiVert(1,i)
+     &                       + Coeff(2)*PsiVert(2,i)
+     &                       + Coeff(3)*PsiVert(3,i)
+     &                       + Coeff(4)*PsiVert(4,i)
+               
+                  write(IOS_SOL, '(E23.16)') ProjVar(i)
+               enddo
+               
+! COMPOSANTE 3            
+! INTEGRATION
+               RHS = 0.0d0
+              do k = 1,MXE%nbQuad3D
+                  RHS(1:4) = RHS(1:4) 
+     &          + (MXE%Muk(3,1,k)*MXE%Hk(1,k)
+     &          +  MXE%Muk(3,2,k)*MXE%Hk(2,k)
+     &          +  MXE%Muk(3,3,k)*MXE%Hk(3,k))
+     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+               enddo
+            
+! PROJECTION            
+               call DLLTSOLVE(4, ProjMat, Coeff, RHS, err)
+            
+! ECRITURE            
+               do i = 1,4
+                  ProjVar(i) = Coeff(1)*PsiVert(1,i)
+     &                       + Coeff(2)*PsiVert(2,i)
+     &                       + Coeff(3)*PsiVert(3,i)
+     &                       + Coeff(4)*PsiVert(4,i)
+               
+                  write(IOS_SOL, '(E23.16)') ProjVar(i)
+               enddo                          
+            endif           
+                          
          enddo         
       endif    
 
@@ -1894,17 +1532,18 @@ CONTRAITES DE FluxS
       write(IOS_SOL, '(E23.16)')  time
       write(IOS_SOL, '(E23.16)')  dt
       write(IOS_SOL, '(E23.16)')  MXE%ACLOSS
+      write(IOS_SOL, '(E23.16)')  MXE%current
       
       close(IOS_SOL)
 
 ! ECRITURE DE LA PERTE AC
-      open
-     &   (
-     &   unit=IOS_ACL,file=trim(IOS_ACLFILE),action='write',
-     &   position='append'
-     &   )
-      write(IOS_ACL, '(E23.16,1x,E23.16)') time, MXE%ACLOSS
-      close(IOS_ACL)
+!       open
+!      &   (
+!      &   unit=IOS_ACL,file=trim(IOS_ACLFILE),action='write',
+!      &   position='append'
+!      &   )
+!       write(IOS_ACL, '(E23.16,1x,E23.16)') time, MXE%ACLOSS
+!       close(IOS_ACL)
       
       call delNI(P1DNI,err)
 
