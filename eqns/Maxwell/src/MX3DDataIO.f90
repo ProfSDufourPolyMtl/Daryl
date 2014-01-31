@@ -339,9 +339,6 @@
       integer                                   :: nbNode           
       integer                                   :: nbUnknown
       integer                                   :: HnbUnknown
-      integer                                   :: H1nbUnknown
-      integer                                   :: H2nbUnknown
-      integer                                   :: H3nbUnknown
       integer                                   :: LnbUnknown
       integer                                   :: QnbUnknown
       integer                                   :: nbDOF
@@ -355,9 +352,6 @@
       nbNode      = getMeshNbNode(MD,err) 
       nbUnknown   = getMeshVarNbUnknown(MD,'',err)
       HnbUnknown  = getMeshVarNbUnknown(MD,'H',err)
-      H1nbUnknown  = getMeshVarNbUnknown(MD,'H1',err)
-      H2nbUnknown  = getMeshVarNbUnknown(MD,'H2',err)
-      H3nbUnknown  = getMeshVarNbUnknown(MD,'H3',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
       QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
       nbDOF       = getMeshNbDOF(MD,err)
@@ -512,15 +506,6 @@
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues H         : ", HnbUnknown,            "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H1        : ", H1nbUnknown,           "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H2        : ", H2nbUnknown,           "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H3        : ", H3nbUnknown,           "|"
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"

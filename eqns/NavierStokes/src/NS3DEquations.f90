@@ -267,10 +267,10 @@
       double precision, dimension(3,3)          :: Bk        = 0.0d0
       
 ! DG
-      integer					:: elNbEdge
-      integer 					:: elNbFace
-      integer					:: elNbFaceVert
-      integer					:: elNbVert
+      integer                                   :: elNbEdge
+      integer                                   :: elNbFace
+      integer                                   :: elNbFaceVert
+      integer                                   :: elNbVert
       integer, dimension(:,:), pointer		:: elFaceGraph => NULL()
       integer, dimension(:,:), pointer		:: TagFace     => NULL()
       integer, dimension(:,:,:), pointer	:: Neighbor    => NULL()
@@ -2198,9 +2198,11 @@
       integer                                   :: numj         = 0
       integer                                   :: pnumi        = 0
       integer                                   :: pnumj        = 0
+      integer                                   :: idum
 
       integer, dimension(5)                     :: QData       = 0
       integer, dimension(:), pointer            :: QNumbr      => NULL()
+      integer, dimension(:), pointer            :: QFlag       => NULL()
       integer                                   :: QNbNode     = 0 
       integer                                   :: QNbData     = 0
 
@@ -2243,6 +2245,7 @@
       
       call getMeshSurfElTag(NSE%MD, SurfElTag, err)
       call getMeshFluxData(NSE%MD, QDataList, err)
+      call getMeshFluxFlag(NSE%MD, QFlag, err)
 
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
@@ -2268,6 +2271,7 @@
          triaVert(:,3) = Coord(:,QData(3))
          e    = QData(4)
          tag  = QData(5)
+         flag = QFlag(m)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
          call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
@@ -2288,7 +2292,7 @@
          call evalNI(UNI2D, Quad2D3D, NSE%nbQuad2D, err)
          call getNI(UNI2D, PhiU, err)
 
-         Qx = Flux(tag, time, Nx, flag)
+         Qx = Flux(tag, time, Nx, idum)
          Q(flag) = Qx
 
 ! INTEGRATION

@@ -5,9 +5,6 @@
 include rules.mk
 
 default: rules pstprc daryl
-
-deps: 
-	(cd dep; make)
 	
 daryl: 
 	(cd global/src; make clean; make)

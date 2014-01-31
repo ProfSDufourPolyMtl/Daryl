@@ -571,9 +571,11 @@
       integer                                   :: numj         = 0
       integer                                   :: pnumi        = 0
       integer                                   :: pnumj        = 0
+      integer                                   :: idum
 
       integer, dimension(5)                     :: QData       = 0
       integer, dimension(:), pointer            :: QNumbr      => NULL()
+      integer, dimension(:), pointer            :: QFlag       => NULL()
       integer                                   :: QNbNode     = 0 
       integer                                   :: QNbData     = 0
 
@@ -616,6 +618,7 @@
       
       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
       call getMeshFluxData(MXE%MD, QDataList, err)
+      call getMeshFluxFlag(MXE%MD, QFlag, err)
 
 ! ALLOCATION
       HPsiType = getVarInterpType(MXE%ED,'H',err)
@@ -640,6 +643,7 @@
          triaVert(:,3) = Coord(:,QData(3))
          e    = QData(4)
          tag  = QData(5)
+         flag = QFlag(m)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
          call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
@@ -668,7 +672,7 @@
          call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
          call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
          
-         Qx = Flux(tag, time, Nx, flag)
+         Qx = Flux(tag, time, Nx, idum)
          Q(flag) = Qx
 ! INTEGRATION
          NxCurlH = 0.0d0

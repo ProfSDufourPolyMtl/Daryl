@@ -124,6 +124,7 @@
       integer                                   :: QNbData     = 0
       logical                                   :: isFlux     =.false.
       integer, dimension(:), pointer            :: QData       =>NULL()
+      integer, dimension(:), pointer            :: QFlag       =>NULL()
       integer                                   :: QNbUnknown  = 0
 
 ! NOMBRE DE DEGRES DE LIBERTE
@@ -676,6 +677,11 @@
       if(associated(MD%QData)) then 
          deallocate(MD%QData)
          nullify(MD%QData)
+      endif
+      
+      if(associated(MD%QFlag)) then 
+         deallocate(MD%QFlag)
+         nullify(MD%QFlag)
       endif
       
       if(associated(MD%EdgeVert)) then 
@@ -3105,6 +3111,7 @@
       
 ! ALLOCATION
       allocate(MD%QData(MD%nbSurfEL), stat=err)
+      if(err == 0) allocate(MD%QFlag(MD%nbSurfEL), stat=err)
       if(err /= 0) then 
          err = MEMORY_ERR()
          call WriteErrMessage(err, 'FluxInitialize')
@@ -3142,6 +3149,7 @@
             Counter(flag) = Counter(flag) + 1
             MD%QNbData    = MD%QNbData + 1
             MD%QData(MD%QNbData) = i
+            MD%QFlag(MD%QNbData) = flag
          endif
       enddo
       MD%isFlux = (MD%QNbDOF > 0)
@@ -3207,7 +3215,30 @@
 
       err = OK()
       return 
-      end subroutine getMeshFluxData           
+      end subroutine getMeshFluxData      
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshFluxFlag(MD, QFlag, err)
+! ARGUMENTS
+      type(MeshData), intent(in)                      :: MD
+      integer, dimension(:), pointer, intent(out)     :: QFlag
+      integer, intent(out)                            :: err
+      
+! VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(QFlag)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshFluxFlag')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      QFlag => MD%QFlag
+
+      err = OK()
+      return 
+      end subroutine getMeshFluxFlag       
 !======================================================================!
 !                                                                      !
 !======================================================================!
