@@ -390,7 +390,7 @@
       logical                                         :: isCtrlPt
       logical                                         :: isDirCnd
       logical                                         :: isPerCnd
-      logical                                         :: isFlux
+      logical                                         :: isDebit
       logical                                         :: isCnd
       double precision, dimension(3)                  :: x
       double precision, dimension(3)                  :: xT
@@ -409,7 +409,7 @@
       isCtrlPt = .false.
       isDirCnd = .false.
       isPerCnd = .false.
-      isFlux  = .false.
+      isDebit  = .false.
       isCnd    = .false.
       x        = 0.0d0
       N        = 1.0d0
@@ -434,19 +434,19 @@
          isPerCnd = (flag > 0)
      
          flag = 0
-         ddum = Flux(tag, 0.0d0, N, flag)
-         isFlux = (flag > 0)
+         ddum = Debit(tag, 0.0d0, N, flag)
+         isDebit = (flag > 0)
          
          flag = NbControlPoint()
          isCtrlPt = (flag > 0)
          
-         isCnd = (isDirCnd .or. isPerCnd .or. isFlux .or. isCtrlPt)
+         isCnd = (isDirCnd .or. isPerCnd .or. isDebit .or. isCtrlPt)
       enddo 
      
       if(isCnd .and. (pkrylov))then 
          write(IOS_STDOUT,'(a)') 
          write(IOS_STDOUT,'(a)') 
-     & 'Les conditions directionnelles, periodiques, de Flux et les'
+     & 'Les conditions directionnelles, periodiques, de Debit et les'
          write(IOS_STDOUT,'(a)') 
      & 'points de controles sont incompatibles avec les methodes'
          write(IOS_STDOUT,'(a)') 
@@ -680,7 +680,6 @@
       integer                                   :: TnbUnknown
       integer                                   :: FnbUnknown
       integer                                   :: LnbUnknown
-      integer                                   :: DnbUnknown
       integer                                   :: PCnbUnknown
       integer                                   :: QnbUnknown
       integer                                   :: nbDOF
@@ -698,8 +697,6 @@
       FnbUnknown  = getMeshVarNbUnknown(MD,'F',err)
       PnbUnknown  = getMeshVarNbUnknown(MD,'P',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
-!       DnbUnknown  = getMeshVarNbUnknown(MD,'D',err)
-!       PCnbUnknown = getMeshVarNbUnknown(MD,'PC',err)
       QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
       nbDOF       = getMeshNbDOF(MD,err)
 
@@ -1220,8 +1217,8 @@
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"
 
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
+!       write(IOS_LOG,'(a,1x,i0,t61,a)')
+!      &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
 
 !       write(IOS_LOG,'(a,1x,i0,t61,a)')
 !      &   "| Nombre d'inconnues PC        : ", PCnbUnknown,           "|"

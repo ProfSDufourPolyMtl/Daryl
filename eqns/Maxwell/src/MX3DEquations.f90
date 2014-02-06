@@ -546,7 +546,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine VectFluxAssembly
+      subroutine VectCurrentAssembly
      &  (
      &  MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err)
       implicit none 
@@ -563,6 +563,7 @@
 
 ! VARIABLES
       integer                                   :: i            = 0
+      integer                                   :: idum         = 0 
       integer                                   :: e            = 0
       integer                                   :: k            = 0
       integer                                   :: m            = 0
@@ -571,18 +572,17 @@
       integer                                   :: numj         = 0
       integer                                   :: pnumi        = 0
       integer                                   :: pnumj        = 0
-      integer                                   :: idum
 
-      integer, dimension(5)                     :: QData       = 0
-      integer, dimension(:), pointer            :: QNumbr      => NULL()
-      integer, dimension(:), pointer            :: QFlag       => NULL()
-      integer                                   :: QNbNode     = 0 
-      integer                                   :: QNbData     = 0
+      integer, dimension(5)                     :: IData       = 0
+      integer, dimension(:), pointer            :: INumbr      => NULL()
+      integer                                   :: INbNode     = 0 
+      integer                                   :: INbData     = 0
 
       integer                                   :: AMatDim     = 0
       
       integer, dimension(:,:), pointer          :: SurfElTag   => NULL()
-      integer, dimension(:), pointer            :: QDataList   => NULL()
+      integer, dimension(:), pointer            :: IDataList   => NULL()
+      integer, dimension(:), pointer            :: IFlag       => NULL()
 
       type(VectInterp)                          :: HVI
       double precision,dimension(:,:,:),pointer :: BkCurlPsiH  => NULL()
@@ -597,8 +597,8 @@
       integer                                   :: nbPsiH
       integer                                   :: tag
       integer                                   :: flag
-      double precision                          :: Qx
-      double precision, dimension(16)           :: Q
+      double precision                          :: Ix
+      double precision, dimension(16)           :: Ic
       double precision, dimension(3)            :: Nx
 
 ! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
@@ -610,15 +610,15 @@
 ! RECCUPERATION DE DONNEES DU MAILLAGE
 !       nbUnknown  = getMeshVarNbUnknown(MXE%MD,'',err)
       AMatDim    = getColDim(AMat)
-      QNbNode    = getMeshVarNbDOF(MXE%MD, 'Q', err)
-      QNbData    = GetMeshFluxNbData(MXE%MD)
+      INbNode    = getMeshVarNbDOF(MXE%MD, 'I', err)
+      INbData    = GetMeshCurrentNbData(MXE%MD)
 
-      call getMeshVarNumbr(MXE%MD, 'Q', QNumbr, err)
+      call getMeshVarNumbr(MXE%MD, 'I', INumbr, err)
       call getMeshCoord(MXE%MD, Coord, err)
       
       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
-      call getMeshFluxData(MXE%MD, QDataList, err)
-      call getMeshFluxFlag(MXE%MD, QFlag, err)
+      call getMeshCurrentData(MXE%MD, IDataList, err)
+      call getMeshCurrentFlag(MXE%MD, IFlag, err)      
 
 ! ALLOCATION
       HPsiType = getVarInterpType(MXE%ED,'H',err)
@@ -630,20 +630,20 @@
       if(err == 0) allocate(NxCurlH(nbPsiH), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'FluxAssembly')
+         call WriteErrMessage(err, 'CurrentAssembly')
          return
       endif
-      Q      = 0.0d0
+      Ic      = 0.0d0
 
-      do m = 1, QNbData
+      do m = 1, INbData
 ! LECTURE DES DONNEES 
-         QData = SurfElTag(1:5,QDataList(m))
-         triaVert(:,1) = Coord(:,QData(1))
-         triaVert(:,2) = Coord(:,QData(2))
-         triaVert(:,3) = Coord(:,QData(3))
-         e    = QData(4)
-         tag  = QData(5)
-         flag = QFlag(m)
+         IData = SurfElTag(1:5,IDataList(m))
+         triaVert(:,1) = Coord(:,IData(1))
+         triaVert(:,2) = Coord(:,IData(2))
+         triaVert(:,3) = Coord(:,IData(3))
+         e    = IData(4)
+         tag  = IData(5)
+         flag = IFlag(m)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
          call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
@@ -672,8 +672,8 @@
          call evalBkVICurl(MXE%HVI, MXE%Bk, MXE%elEdgeSign, err)
          call getBkVICurl(MXE%HVI, BkCurlPsiH, err)        
          
-         Qx = Flux(tag, time, Nx, idum)
-         Q(flag) = Qx
+         Ix = Current(tag, time, Nx, idum)
+         Ic(flag) = Ix
 ! INTEGRATION
          NxCurlH = 0.0d0
          do k = 1, MXE%nbQuad2D
@@ -686,7 +686,7 @@
          NxCurlH(1:nbPsiH) = NxCurlH(1:nbPsiH)*AreaJac
                   
 ! IMPOSITION DES CONDITIONS DIRECTIONNELLES
-         numi  = QNumbr(flag)
+         numi  = INumbr(flag)
          pnumi = PERM(numi)
 
 ! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
@@ -711,12 +711,12 @@
       enddo 
 
       MXE%current = 0.0d0
-      do m = 1, QNbNode
-! IMPOSITION DES FluxS
-         numi  = QNumbr(m)
+      do m = 1, INbNode
+! IMPOSITION DES COURRANTS
+         numi  = INumbr(m)
          pnumi = PERM(numi)
-         RHS(pnumi) = RHS(pnumi) + Q(m)
-         MXE%current = MXE%current + Q(m)
+         RHS(pnumi) = RHS(pnumi) + Ic(m)
+         MXE%current = MXE%current + Ic(m)
       enddo
 
       deallocate(Quad2D3D)
@@ -730,7 +730,7 @@
       err = OK()
 
       return
-      end subroutine VectFluxAssembly  
+      end subroutine VectCurrentAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -868,10 +868,10 @@
      &     MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%muk, err
      &     )
       
-      call MXGradPermeability
-     &     (
-     &     MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%gradmuk, err
-     &     )
+!       call MXGradPermeability
+!      &     (
+!      &     MXE%PD, material, MXE%nbQuad3D, MXE%Hk, MXE%gradmuk, err
+!      &     )
      
       call MXResistivity
      &     (
@@ -885,11 +885,11 @@
      &   MXE%dmuk, MXE%dU, err
      &   )
      
-         call MXDGradPermeability
-     &   (
-     &   MXE%PD, material, MXE%nbPsiH, MXE%nbQuad3D, MXE%HVI, MXE%Hk, 
-     &   MXE%dGradmuk, MXE%dU, err
-     &   )
+!          call MXDGradPermeability
+!      &   (
+!      &   MXE%PD, material, MXE%nbPsiH, MXE%nbQuad3D, MXE%HVI, MXE%Hk, 
+!      &   MXE%dGradmuk, MXE%dU, err
+!      &   )
      
          call MXDResistivity
      &   (
@@ -968,7 +968,8 @@
      &   dt, MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D,  
      &   MXE%absJac3D, buildMat, diff, MXE%elMat, MXE%elRHS, err
      &   )   
-
+         
+         if(diff)then 
          call VectGradMuMass
      &   (
      &   MXE%RW, MXE%ED, MXE%H, MXE%dHdt, MXE%BkPsiH, MXE%Hk, MXE%DHkDt, 
@@ -976,6 +977,7 @@
      &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
      &   MXE%elRHS, err
      &   )    
+         endif
       endif
 
       err = OK()
@@ -1174,11 +1176,11 @@
          endif
       endif
 
-CONTRAITES DE FluxS
-      if(isFlux(MXE%MD))then
+CONTRAITES DE COURRANTS
+      if(isCurrent(MXE%MD))then
          select case(trim(MXE%problem))
          case ('VECT_EDDY_CURRENT')
-            call VectFluxAssembly
+            call VectCurrentAssembly
      &      (
      &      MXE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &      )

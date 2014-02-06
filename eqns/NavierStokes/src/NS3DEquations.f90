@@ -344,7 +344,7 @@
 ! FONCTIONS DE SERVICES INTERNES
       private                                   :: NSEAssemblySetup
       private                                   :: CtrlPtAssembly
-      private                                   :: FluxAssembly
+      private                                   :: DebitAssembly
       private                                   :: NSEReadSolution
 
 ! DEFINITION DES PROBLEMES DE LA DYNAMIQUE DES FLUIDES
@@ -2172,7 +2172,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FluxAssembly
+      subroutine DebitAssembly
      &  (
      &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &  )
@@ -2238,14 +2238,14 @@
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(NSE%MD, 'Q', err)
-      QNbData    = GetMeshFluxNbData(NSE%MD)
+      QNbData    = GetMeshDebitNbData(NSE%MD)
 
       call getMeshVarNumbr(NSE%MD, 'Q', QNumbr, err)
       call getMeshCoord(NSE%MD, Coord, err)
       
       call getMeshSurfElTag(NSE%MD, SurfElTag, err)
-      call getMeshFluxData(NSE%MD, QDataList, err)
-      call getMeshFluxFlag(NSE%MD, QFlag, err)
+      call getMeshDebitData(NSE%MD, QDataList, err)
+      call getMeshDebitFlag(NSE%MD, QFlag, err)
 
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
@@ -2257,7 +2257,7 @@
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'FluxAssembly')
+         call WriteErrMessage(err, 'DebitAssembly')
          return
       endif
 
@@ -2292,7 +2292,7 @@
          call evalNI(UNI2D, Quad2D3D, NSE%nbQuad2D, err)
          call getNI(UNI2D, PhiU, err)
 
-         Qx = Flux(tag, time, Nx, idum)
+         Qx = Debit(tag, time, Nx, idum)
          Q(flag) = Qx
 
 ! INTEGRATION
@@ -2337,7 +2337,7 @@
       enddo 
 
       do m = 1, QNbNode
-! IMPOSITION DES FluxS
+! IMPOSITION DES DEBITS
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
@@ -2353,7 +2353,7 @@
 
       err = OK()
       return
-      end subroutine FluxAssembly  
+      end subroutine DebitAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -4162,9 +4162,9 @@
          call CtrlPtAssembly(NSE,SOL,buildMat,PERM,AMat,PMat,RHS,err)
       endif
 
-! CONTRAITES DE FluxS
-      if(isFlux(NSE%MD))then
-         call FluxAssembly
+! CONTRAITES DE DEBITS
+      if(isDebit(NSE%MD))then
+         call DebitAssembly
      &   (
      &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &   )

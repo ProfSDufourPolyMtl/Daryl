@@ -1,6 +1,5 @@
 #------------------------------------------------------
-# Makefile : Construction complete de Daryl et de ses
-# 	     dependences.
+# Makefile : Construction complete de Daryl
 #------------------------------------------------------
 include rules.mk
 
@@ -40,7 +39,6 @@ test:
 	(cd tests; python DarylTest.py)
 
 clean:
-	(cd dep; make clean)
 	(cd postproc/src; make clean)
 	(cd global/src; make clean)
 	(cd linalg/src; make clean)
@@ -61,7 +59,6 @@ endif
 	(cd nonlin/src; make clean)
 
 purge:
-	(cd dep; make purge)
 	(cd postproc/src; make clean)
 	(cd global/src; make purge)
 	(cd linalg/src; make purge)
