@@ -51,15 +51,15 @@
          select case(var)
          case('U1')
             ND = 64.0d0*x(2)*(0.25-x(2))
-            flag = 1
+            flag = 0
 
          case('U2')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('F')
             if(x(2) > UDeps) then
@@ -82,15 +82,15 @@
          select case(var)
          case('U1')
             ND = -192.0d0*x(2)*(0.25+x(2))
-            flag = 1
+            flag = 0
 
          case('U2')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('U3')
             ND = 0.0d0
-            flag = 1
+            flag = 0
 
          case('F')
             if(x(2) > UDeps) then
@@ -322,17 +322,17 @@
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
-!       if(tag == 33) then 
-!          Debit = 0.5d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 1
-!       endif  
-! 
-!       if(tag == 35) then 
-!          Debit = 1.0d0
-!          N = (/1.0d0, 0.0d0, 0.0d0/)
-!          flag = 2
-!       endif 
+      if(tag == 33) then 
+         Debit = 0.5d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 1
+      endif  
+
+      if(tag == 35) then 
+         Debit = 1.0d0
+         N = (/1.0d0, 0.0d0, 0.0d0/)
+         flag = 2
+      endif 
 
       return
       end function Debit
@@ -348,14 +348,14 @@
       integer                                   :: flag
 
 ! NOTES:
-! 1) LE Current EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
+! 1) LE COURRANT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
 !    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
 ! 2) LADITE SURFACE DOIT ETRE PLANE. DE CE FAIT, ON A QUE LA NORMALE 
 !    N EST UN VECTEUR CONSTANT.
 ! 3) ICI LE FLAG PERMET D'IDENTIFIER LE NUMERO DE L'ENTREE ET LA 
 !    PRESENCE D'UNE CONDITION.
-!    0 => PAS DE Current IMPOSE SUR CETTE SURFACE.
-!    I => UN Current EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
+!    0 => PAS DE COURRANT IMPOSE SUR CETTE SURFACE.
+!    I => UN COURRANT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
 !         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
 !         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
 
@@ -364,9 +364,9 @@
       Current = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
-
       return
-      end function Current           
+      end function Current
+
 !======================================================================!
 !                                                                      !
 !======================================================================!
