@@ -150,6 +150,12 @@ class DarylDisplay:
                         self.PrintCurlH = '.true.'
                 else:
                         self.PrintCurlH = '.false.'
+                        
+	def set_PrintB_event(self, rb, state):
+                if state:
+                        self.PrintB = '.true.'
+                else:
+                        self.PrintB = '.false.'
 			
 	def set_solver_event(self, rb, state):
 		if state:
@@ -285,7 +291,7 @@ class DarylDisplay:
 		self.dtAtol         = '1.0d-3'
 		self.nbTimeStep     = '10'
 		self.PrintCurlH     = '.false.'
-		self.Print2         = '.false.'
+		self.PrintB         = '.false.'
 		self.Print3         = '.false.'
 		self.Print4         = '.false.'
 		self.Print5         = '.false.'
@@ -350,7 +356,7 @@ class DarylDisplay:
 		self.dtAtol         = dataFile.readline().replace ( "\n", "" )
 		self.nbTimeStep     = dataFile.readline().replace ( "\n", "" )
 		self.PrintCurlH     = dataFile.readline().replace ( "\n", "" )
-		self.Print2         = dataFile.readline().replace ( "\n", "" )
+		self.PrintB         = dataFile.readline().replace ( "\n", "" )
 		self.Print3         = dataFile.readline().replace ( "\n", "" )
 		self.Print4         = dataFile.readline().replace ( "\n", "" )
 		self.Print5         = dataFile.readline().replace ( "\n", "" )
@@ -419,7 +425,7 @@ class DarylDisplay:
 		dataFile.write(self.dtAtol.strip()+'\n')
 		dataFile.write(self.nbTimeStep.strip()+'\n')
 		dataFile.write(self.PrintCurlH.strip().upper()+'\n') 
-		dataFile.write(self.Print2.strip().upper()+'\n')     
+		dataFile.write(self.PrintB.strip().upper()+'\n')     
 		dataFile.write(self.Print3.strip().upper()+'\n')     
 		dataFile.write(self.Print4.strip().upper()+'\n')     
 		dataFile.write(self.Print5.strip().upper()+'\n')     
@@ -443,32 +449,32 @@ class DarylDisplay:
 		ELTYPE = []
 		elTypeTitle=urwid.Text( [('subtitle',"TYPE D'ELEMENT")])
 		
-		elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1', self.elType=='P1B-P1-P1', self.set_elType_event)
-		self.elType_buttons.append( elType1 )
+		#elType1 = self.create_radio_button(ELTYPE, 'P1B-P1-P1', self.elType=='P1B-P1-P1', self.set_elType_event)
+		#self.elType_buttons.append( elType1 )
 		
-		elType2 = self.create_radio_button(ELTYPE, 'P1-P1-P1', self.elType=='P1-P1-P1', self.set_elType_event)
-		self.elType_buttons.append( elType2 )
+		#elType2 = self.create_radio_button(ELTYPE, 'P1-P1-P1', self.elType=='P1-P1-P1', self.set_elType_event)
+		#self.elType_buttons.append( elType2 )
                 
-                elType3 = self.create_radio_button(ELTYPE, 'H2-P1-P1', self.elType=='H2-P1-P1', self.set_elType_event)
-                self.elType_buttons.append( elType3 )
+                #elType3 = self.create_radio_button(ELTYPE, 'H2-P1-P1', self.elType=='H2-P1-P1', self.set_elType_event)
+                #self.elType_buttons.append( elType3 )
 		
-		elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P1', self.elType=='P2-P1-P1', self.set_elType_event)
-		self.elType_buttons.append( elType4 )
+		#elType4 = self.create_radio_button(ELTYPE, 'P2-P1-P1', self.elType=='P2-P1-P1', self.set_elType_event)
+		#self.elType_buttons.append( elType4 )
 		
-		elType5 = self.create_radio_button(ELTYPE, 'P1P-P0-P1', self.elType=='P1P-P0-P1', self.set_elType_event)
-		self.elType_buttons.append( elType5 )
+		#elType5 = self.create_radio_button(ELTYPE, 'P1P-P0-P1', self.elType=='P1P-P0-P1', self.set_elType_event)
+		#self.elType_buttons.append( elType5 )
 		
-		elType6 = self.create_radio_button(ELTYPE, 'P2P-P1-P1', self.elType=='P2P-P1-P1', self.set_elType_event)
-		self.elType_buttons.append( elType6 )
+		#elType6 = self.create_radio_button(ELTYPE, 'P2P-P1-P1', self.elType=='P2P-P1-P1', self.set_elType_event)
+		#self.elType_buttons.append( elType6 )
 		
 		elType7 = self.create_radio_button(ELTYPE, 'N1-P1', self.elType=='N1-P1', self.set_elType_event)
 		self.elType_buttons.append( elType7 )
 		
-		pile1 = urwid.Pile([elTypeTitle, elType1],focus_item=1)
-		pile2 = urwid.Pile([BlankTitle, elType4])
-		pile3 = urwid.Pile([BlankTitle, elType7])
+		pile1 = urwid.Pile([elTypeTitle, elType7],focus_item=1)
+		#pile2 = urwid.Pile([BlankTitle, elType4])
+		#pile3 = urwid.Pile([BlankTitle, elType7])
 		
-		elType = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+		elType = urwid.Columns([pile1, Blank, Blank],0, focus_column=0)
 		
 		return elType
 		
@@ -487,13 +493,14 @@ class DarylDisplay:
 	def problem_Option(self):
 		PROBLEM=[]
 		problemTitle=urwid.Text( [('subtitle',"PROBLEME A RESOUDRE")])
-		problemNEC = self.create_radio_button(PROBLEM, 'NODAL_EDDY_CURRENT', self.problem=='NODAL_EDDY_CURRENT', self.set_problem_event)
-		self.problem_buttons.append( problemNEC )
+		#problemNEC = self.create_radio_button(PROBLEM, 'NODAL_EDDY_CURRENT', self.problem=='NODAL_EDDY_CURRENT', self.set_problem_event)
+		#self.problem_buttons.append( problemNEC )
 		
 		problemVEC = self.create_radio_button(PROBLEM, 'VECT_EDDY_CURRENT', self.problem=='VECT_EDDY_CURRENT', self.set_problem_event)
 		self.problem_buttons.append( problemVEC )
 				
-		pile1   = urwid.Pile([problemTitle, problemNEC, problemVEC], focus_item=1)
+		#pile1   = urwid.Pile([problemTitle, problemNEC, problemVEC], focus_item=1)
+		pile1   = urwid.Pile([problemTitle, problemVEC], focus_item=1)
 
 		problem = urwid.Columns([pile1, Blank, Blank], 0, focus_column=0)
 		
@@ -748,8 +755,13 @@ class DarylDisplay:
 		on_state_change=self.set_PrintCurlH_event)
 		PrintCurlH=urwid.AttrWrap(PrintCurlH, 'important', 'important')
 		
+		PrintB=urwid.CheckBox("B", self.PrintB.upper()=='.TRUE.', False,
+		on_state_change=self.set_PrintB_event)
+		PrintB=urwid.AttrWrap(PrintB, 'important', 'important')
+		
 		pile1 = urwid.Pile([PrintCurlH],focus_item=0)
-		printOption = urwid.Columns([pile1, Blank, Blank], 0, focus_column=0)
+		pile2 = urwid.Pile([PrintB],focus_item=0)
+		printOption = urwid.Columns([pile1, pile2, Blank], 0, focus_column=0)
 		
 		return printOption
 		

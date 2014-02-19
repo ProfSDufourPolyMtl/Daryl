@@ -533,7 +533,7 @@
          return
       endif
      
-      i = getMeshNbMaterial(NLS%MD,err)      
+      i = getMeshNbElTag(NLS%MD,err)      
       call MXPhysicsInitialize(NLS%MXPD, i, err)
       if(err /= 0) stop          
 
@@ -1178,7 +1178,7 @@
          
          SOC = StatusOfConvergence
      &  (
-     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
+     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
      &   NLS%maxPicard + NLS%maxNewton
      &  )
       endif
@@ -1286,8 +1286,8 @@
                
                SOC = StatusOfConvergence
      &         (
-     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
-     &         NLS%maxPicard
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &         iterNb, NLS%maxPicard
      &         )
             endif
          enddo  
@@ -1395,8 +1395,8 @@
                
                SOC = StatusOfConvergence
      &         (
-     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
-     &         NLS%maxNewton
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &         iterNb, NLS%maxNewton
      &         )
             endif
          enddo

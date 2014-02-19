@@ -2902,8 +2902,9 @@
       STOPTOL = RTOL*STOPTOL
       STOPTOL = STOPTOL + IMD%ATOL 
       nrm2r   = eta + STOPTOL
+      k       = 0 
       
-    ! BOUCLE PRINCIPALE
+! BOUCLE PRINCIPALE
       do while(k < IMD%MAXITER .and. nrm2r > STOPTOL)
          k = k + 1  
          

@@ -517,49 +517,49 @@
 
       
 ! MISES EN GARDE
-      if(correction)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'ATTENTION : Il y a un parametre du modele viscoelastique qui a '
-         write(IOS_STDOUT,'(a)') 
-     & '            ete corrige. Assurez vous que les nombres          '
-        write(IOS_STDOUT,'(a)') 
-     & '            adimensionnels sont consistents avec le modele.    '
-      endif
-
-      if(Coriolis)then 
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'ATTENTION : La gestion de la force de Coriolis est partielle.'
-         write(IOS_STDOUT,'(a)') 
-     & '            Il y a du travail a faire...'
-      endif
-     
-      if(Centrifugal)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'ATTENTION : La gestion de la force centrifuge est partielle.'
-         write(IOS_STDOUT,'(a)') 
-     & '            Il y a du travail a faire...'
-      endif
-     
-      if(SurfTens)then
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'ATTENTION : Les iterations de Newton ne tiennent pas compte de '
-         write(IOS_STDOUT,'(a)') 
-     & '            la force capillaire, il faut coder sa derivee...'
-         write(IOS_STDOUT,'(a)') 
-     & '            Il y a du travail a faire...'
-      endif
-     
-      if(ViscDiss)then 
-         write(IOS_STDOUT,'(a)') 
-         write(IOS_STDOUT,'(a)') 
-     & 'ATTENTION : La dissipation visqueuse est geree partiellement.'     
-         write(IOS_STDOUT,'(a)') 
-     & '            Il y a du travail a faire...'
-      endif 
+!       if(correction)then
+!          write(IOS_STDOUT,'(a)') 
+!          write(IOS_STDOUT,'(a)') 
+!      & 'ATTENTION : Il y a un parametre du modele viscoelastique qui a '
+!          write(IOS_STDOUT,'(a)') 
+!      & '            ete corrige. Assurez vous que les nombres          '
+!         write(IOS_STDOUT,'(a)') 
+!      & '            adimensionnels sont consistents avec le modele.    '
+!       endif
+! 
+!       if(Coriolis)then 
+!          write(IOS_STDOUT,'(a)') 
+!          write(IOS_STDOUT,'(a)') 
+!      & 'ATTENTION : La gestion de la force de Coriolis est partielle.'
+!          write(IOS_STDOUT,'(a)') 
+!      & '            Il y a du travail a faire...'
+!       endif
+!      
+!       if(Centrifugal)then
+!          write(IOS_STDOUT,'(a)') 
+!          write(IOS_STDOUT,'(a)') 
+!      & 'ATTENTION : La gestion de la force centrifuge est partielle.'
+!          write(IOS_STDOUT,'(a)') 
+!      & '            Il y a du travail a faire...'
+!       endif
+!      
+!       if(SurfTens)then
+!          write(IOS_STDOUT,'(a)') 
+!          write(IOS_STDOUT,'(a)') 
+!      & 'ATTENTION : Les iterations de Newton ne tiennent pas compte de '
+!          write(IOS_STDOUT,'(a)') 
+!      & '            la force capillaire, il faut coder sa derivee...'
+!          write(IOS_STDOUT,'(a)') 
+!      & '            Il y a du travail a faire...'
+!       endif
+!      
+!       if(ViscDiss)then 
+!          write(IOS_STDOUT,'(a)') 
+!          write(IOS_STDOUT,'(a)') 
+!      & 'ATTENTION : La dissipation visqueuse est geree partiellement.'     
+!          write(IOS_STDOUT,'(a)') 
+!      & '            Il y a du travail a faire...'
+!       endif 
 
       if(.not. unsteady)then
          maxTimeStep = 1

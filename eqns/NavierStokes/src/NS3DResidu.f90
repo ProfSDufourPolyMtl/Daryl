@@ -4591,8 +4591,8 @@
       do k = 1, nbGauss
 ! PREPARATION DE UGradPhiU
          RW%ETA(1:nbPhiF,k) = Uk(1,k)*GradPhiF(1:nbPhiF,1,k) 
-     &                   + Uk(2,k)*GradPhiF(1:nbPhiF,2,k)
-     &                   + Uk(3,k)*GradPhiF(1:nbPhiF,3,k) 
+     &                      + Uk(2,k)*GradPhiF(1:nbPhiF,2,k)
+     &                      + Uk(3,k)*GradPhiF(1:nbPhiF,3,k) 
 
 ! EVALUATION DE RW%TAU
          RW%TAU(k) = evalTau(Uk(1:3,k), elDim, 0.0d0,err)
@@ -4649,7 +4649,7 @@
      &         RW%RESIDU(1:nbPhiF) +
      &         ((UkpdUn(1)*GradFk(1,k) +
      &           UkpdUn(2)*GradFk(2,k) +
-     &           UkpdUn(3)*GradFk(2,k)
+     &           UkpdUn(3)*GradFk(3,k)
      &          )*
      &          (UkpdUn(1)*GradPhiF(1:nbPhiF,1,k) + 
      &           UkpdUn(2)*GradPhiF(1:nbPhiF,2,k) +
@@ -4657,7 +4657,7 @@
      &          )-
      &          (UkmdUn(1)*GradFk(1,k) +
      &           UkmdUn(2)*GradFk(2,k) +
-     &           UkmdUn(3)*GradFk(2,k)
+     &           UkmdUn(3)*GradFk(3,k)
      &          )*
      &          (UkmdUn(1)*GradPhiF(1:nbPhiF,1,k) + 
      &           UkmdUn(2)*GradPhiF(1:nbPhiF,2,k) +

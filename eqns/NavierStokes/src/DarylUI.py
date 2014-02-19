@@ -600,7 +600,7 @@ class DarylDisplay:
 	def initDataFile(self):
 		self.dataFilename   = ''
 		self.equations      = 'NSE'
-		self.elType         = 'P1B-P1-P1'
+		self.elType         = 'P1B-P1-P1-P1'
 		self.problem        = 'STOKES'
 		self.thermic        = '.false.'
 		self.unsteady       = '.false.'
@@ -1203,9 +1203,9 @@ class DarylDisplay:
 
 		pile1 = urwid.Pile([multiphase], focus_item=0)
 		pile2 = urwid.Pile([stabilize, stabType], focus_item=0)
-		pile3 = urwid.Pile([discontinuousGalerkin] ,focus_item=0)	
-		pile4 = urwid.Pile([slopeLimiter1, sl1, sl2] ,focus_item=0)		
-		multiphase = urwid.Columns([pile1, pile2, pile3, pile4], 0, focus_column=0)				
+		#pile3 = urwid.Pile([discontinuousGalerkin] ,focus_item=0)	
+		pile3 = urwid.Pile([discontinuousGalerkin, slopeLimiter1, sl1, sl2] ,focus_item=0)		
+		multiphase = urwid.Columns([pile1, pile2, pile3], 0, focus_column=0)				
 		return multiphase
 
 # LOI DE COMPORTEMENT
@@ -1741,8 +1741,11 @@ class DarylDisplay:
                 pile2 = urwid.Pile([EqChal, A6, A7, A8, A9], focus_item=1)
                 pile3 = urwid.Pile([Forces, A10, A11, A12, A13, A14], focus_item=1)
                 pile4 = urwid.Pile([EqVis, A15, A16, A17, A18, A19, A20], focus_item=1)
-                adimCoef = urwid.Columns([pile1, pile2, pile4, pile3],0, focus_column=0)
-
+                col1  = urwid.Columns([pile1, pile2,  pile3],0, focus_column=0)
+                col2  = urwid.Columns([pile4, Blank, Blank],0, focus_column=0)
+                
+                adimCoef = urwid.Pile([col1,BlankTitle, col2],focus_item=0)
+                
                 return adimCoef
 
 		

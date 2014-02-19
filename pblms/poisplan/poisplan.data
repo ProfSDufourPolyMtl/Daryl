@@ -73,12 +73,12 @@ SUPG
 SUPG
 .false.
 PSPG
-PDS
-.false.
+GMRES
+.true.
 .false.
 .false.
 ILUO
-.false.
+.true.
 ILUO
 .false.
 5
