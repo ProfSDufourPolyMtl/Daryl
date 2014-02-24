@@ -160,6 +160,18 @@
       logical                                   :: isPeriodic   =.false.
       integer, dimension(:), pointer            :: MergedNode   =>NULL()
       integer, dimension(:), pointer            :: MergedVect   =>NULL()
+      
+! MULTIPLICATEURS DE LAGRANGE POUR LES CONDITIONS DIRECTIONNELLES
+      integer                                   :: DNbDOF       = 0
+      integer                                   :: DnbUnknown   =0
+      integer, dimension(:), pointer            :: Dnumbr       =>NULL()
+            
+      double precision, dimension(:,:), pointer :: DirCndCoord  =>NULL()
+      double precision, dimension(:,:), pointer :: DirCndNormal =>NULL()
+      integer, dimension(:), pointer            :: DirCndTag    =>NULL()
+      integer, dimension(:), pointer            :: DirCndNodeNb =>NULL()
+
+      logical                                   :: isDirCnd     =.false.
 
 ! MULTIPLICATEURS DE LAGRANGE POUR LES DOMAINES FICTIFS
       integer                                   :: CNbDOF       = 0
@@ -388,7 +400,7 @@
       MD%INITIALIZED =.true.
 
 ! GESTION DE L'IMPRESSION DES MESSAGES D'ETATS
-      message = .false.
+      message = .true.
 
 ! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
       elNbNode = getVarElNbNode(MD%ED, '',err)
@@ -526,6 +538,12 @@
       if(message) write(IOS_STDOUT,'(a)') 
      &   "|       * Initialisation des conditions periodiques         |"
       call PeriodicInitialize(MD, err)
+      
+! INITIALISATION DES CONDITIONS DIRECTIONNELLES
+      if(message) write(IOS_STDOUT,'(a)') 
+     &   "|       * Initialisation des conditions directionnelles     |"
+      call DirCndInitialize(MD,err)
+      
 ! 
 ! INITIALISATION DES CONDITIONS DE FluxS
       if(message) write(IOS_STDOUT,'(a)') 
@@ -782,6 +800,31 @@
       if(associated(MD%C3numbr)) then 
          deallocate(MD%C3numbr)
          nullify(MD%C3numbr)
+      endif
+      
+      if(associated(MD%Dnumbr)) then 
+         deallocate(MD%Dnumbr)
+         nullify(MD%Dnumbr)
+      endif
+      
+      if(associated(MD%DirCndCoord)) then 
+         deallocate(MD%DirCndCoord)
+         nullify(MD%DirCndCoord)
+      endif
+      
+      if(associated(MD%DirCndNormal)) then 
+         deallocate(MD%DirCndNormal)
+         nullify(MD%DirCndNormal)
+      endif
+
+      if(associated(MD%DirCndTag)) then 
+         deallocate(MD%DirCndTag)
+         nullify(MD%DirCndTag)
+      endif
+
+      if(associated(MD%DirCndNodeNb)) then 
+         deallocate(MD%DirCndNodeNb)
+         nullify(MD%DirCndNodeNb)
       endif
       
       if(associated(MD%OptName)) then 
@@ -1433,6 +1476,9 @@
 
       case('C3')
          varNumbr  => MD%C3numbr
+         
+      case('D')
+         varNumbr  => MD%Dnumbr
 
       case('Q')
          varNumbr  => MD%Qnumbr
@@ -1486,6 +1532,9 @@
 
       case('C3')
          getMeshVarNbDOF = MD%CNbDOF
+         
+      case('D')
+         getMeshVarNbDOF = MD%DNbDOF
          
       case('Q')
          getMeshVarNbDOF = MD%QNbDOF   
@@ -1541,6 +1590,9 @@
          
       case('C3')
          getMeshVarNbUnknown = MD%CnbUnknown 
+         
+      case('D')
+         getMeshVarNbUnknown = MD%DnbUnknown
 
       case('Q')
          getMeshVarNbUnknown = MD%QnbUnknown  
@@ -1991,14 +2043,24 @@
          UBND = LBND + MD%CnbUnknown 
          LBND = LBND + 1
          err = OK()   
+         
+      case('D')
+         LBND = 0        
+         do i = 1, MAXELVAR
+            LBND = LBND + MD%Var(i)%nbUnknown
+         enddo
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown
+         LBND = LBND + MD%CnbUnknown + 1
+         
+         err = OK()
       
       case('Q')
          LBND = 0        
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
-         UBND = LBND + MD%CnbUnknown + MD%QnbUnknown
-         LBND = LBND + MD%CnbUnknown + 1
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown + MD%QnbUnknown
+         LBND = LBND + MD%CnbUnknown + MD%DnbUnknown + 1
          
          err = OK()  
          
@@ -2007,8 +2069,10 @@
          do i = 1, MAXELVAR
             LBND = LBND + MD%Var(i)%nbUnknown
          enddo
-         UBND = LBND + MD%CnbUnknown + MD%QnbUnknown + MD%InbUnknown
-         LBND = LBND + MD%CnbUnknown + MD%QnbUnknown + 1
+         UBND = LBND + MD%CnbUnknown + MD%DnbUnknown 
+     &               + MD%QnbUnknown + MD%InbUnknown
+         LBND = LBND + MD%CnbUnknown + MD%DnbUnknown 
+     &               + MD%QnbUnknown + 1
          
          err = OK()
       
@@ -3874,6 +3938,29 @@
             return 
          endif
       enddo
+           
+! LES MULTIPLICATEUR DE LAGRANGE (DOMAINES FICTIFS)
+      if(MD%isCtrlPt)then
+         allocate(MD%C1numbr(MD%CNbDOF), stat=err)
+         if(err==0) allocate(MD%C2numbr(MD%CNbDOF), stat=err)
+         if(err==0) allocate(MD%C3numbr(MD%CNbDOF), stat=err)
+
+         if(err /= OK()) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+      endif    
+      
+! LES MULTIPLICATEUR DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
+      if(MD%isDirCnd)then
+         allocate(MD%Dnumbr(MD%DNbDOF), stat=err)
+         if(err /= OK()) then 
+            err = MEMORY_ERR()
+            call WriteErrMessage(err, 'AllocNumbrTbl')
+            return 
+         endif
+      endif
 
 ! LES MULTIPLICATEUR DE LAGRANGE (POUR LE DEBIT)
       if(MD%isDebit)then
@@ -3895,20 +3982,7 @@
             return 
          endif
          MD%Inumbr = 0
-      endif
-      
-! LES MULTIPLICATEUR DE LAGRANGE (DOMAINES FICTIFS)
-      if(MD%isCtrlPt)then
-         allocate(MD%C1numbr(MD%CNbDOF), stat=err)
-         if(err==0) allocate(MD%C2numbr(MD%CNbDOF), stat=err)
-         if(err==0) allocate(MD%C3numbr(MD%CNbDOF), stat=err)
-
-         if(err /= OK()) then 
-            err = MEMORY_ERR()
-            call WriteErrMessage(err, 'AllocNumbrTbl')
-            return 
-         endif
-      endif        
+      endif    
 
       err = OK()
       return
@@ -3958,7 +4032,8 @@
          enddo 
          MD%nbDOF =  MD%nbDOF
       endif
-      MD%nbDOF = MD%nbDOF + 3*MD%CnbDOF + MD%QNbDOF + MD%INbDOF            
+      MD%nbDOF = MD%nbDOF + 3*MD%CnbDOF + MD%DnbDOF 
+     &                    +   MD%QNbDOF + MD%INbDOF            
       currDOF  = MD%nbDOF
 
 ! INITIALISATION ET RECHERCHE DES DDL CONNUS
@@ -4083,6 +4158,19 @@
             MD%nbUnknown  = MD%nbUnknown  + 1
             MD%CnbUnknown = MD%CnbUnknown + 1
             MD%C3numbr(i) = MD%nbUnknown
+         enddo
+      endif    
+      
+! MULTIPLICATEURS DE LAGRANGE (CONDITIONS DIRECTIONNELLES)
+! RAPPEL : PAR CONSTRUCTION, IL N'Y A PAS DE DDLS CONNUS POUR CETTE 
+!          VARIABLES
+      MD%DnbUnknown = 0
+      if(MD%isDirCnd .and. getVarDOF(MD%ED, 'U1', err) > 0) then
+! D      
+         do i =1, MD%DNbDOF
+            MD%nbUnknown  = MD%nbUnknown  + 1
+            MD%DnbUnknown = MD%DnbUnknown + 1
+            MD%Dnumbr(i)  = MD%nbUnknown
          enddo
       endif    
       
@@ -5593,6 +5681,244 @@
       err = OK()
       return
       end subroutine getMeshCtrlPtHull
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DirCndInitialize(MD,err)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(inout)             :: MD
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: n
+      integer                                   :: idum
+      integer                                   :: counter
+      double precision                          :: ddum
+
+      integer, dimension(3)                     :: vert
+      integer                                   :: tag
+      integer                                   :: flag
+      integer                                   :: el
+
+      integer, dimension(:), pointer            :: UELDOFIND=>NULL()
+      integer                                   :: UnbElNode
+
+      logical, dimension(:), pointer            :: unused   =>NULL()
+      double precision, dimension(3)            :: x
+      double precision, dimension(3)            :: u
+      double precision, dimension(3)            :: v
+      double precision, dimension(3)            :: NN
+
+! INITIALISATION
+      MD%DNbDOF  = 0
+      MD%isDirCnd = .false.
+
+      UnbElNode = getVarNBELDOF(MD%ED, 'U1', err)
+      call getVarELDOFIND(MD%ED,'U1',UELDOFIND,err)
+
+      flag = 0 
+      NN   = (/0.0d0, 0.0d0, 0.0d0/)
+
+! ALLOCATIONS    
+! SUREVALUATION DU NOMBRE DE CONDITIONS
+      idum = MD%nbSurfEL*UnbElNode
+      allocate(unused(MD%nbNode), stat=err)
+      if(err==0) allocate(MD%DirCndCoord(3,idum), stat=err)
+      if(err==0) allocate(MD%DirCndNormal(3,idum), stat=err)
+      if(err==0) allocate(MD%DirCndTag(idum), stat=err)
+      if(err==0) allocate(MD%DirCndNodeNb(idum), stat=err)
+      if(err /= 0)then 
+         err = MEMORY_ERR()
+         call WriteErrMessage(err,  'DirCndInitialize')
+         return
+      endif
+      unused = .true.
+
+! CALCUL DU NOMBRE DE CONDITIONS DIRECTIONNELLES
+      do i = 1 , MD%nbSurfEL
+         vert(1:3) = MD%SurfElTag(1:3,i)
+         el        = MD%SurfElTag(4,i)
+         tag       = MD%SurfElTag(5,i)
+         
+! EVALUATION DE LA NORMALE EXTERIEURE
+         u  = MD%coord(:,vert(2))-MD%coord(:,vert(1))
+         v  = MD%coord(:,vert(3))-MD%coord(:,vert(1))
+         NN = CrossProduct(u,v)
+         NN = NN/DSQRT(NN(1)*NN(1) + NN(2)*NN(2) + NN(3)*NN(3))
+
+! BARYCENTRE DE L'ELEMENT
+         u = MD%coord(1:3,MD%connect(1,el))
+     &     + MD%coord(1:3,MD%connect(2,el))
+     &     + MD%coord(1:3,MD%connect(3,el))
+     &     + MD%coord(1:3,MD%connect(4,el))
+         u = 0.25d0*u
+         
+! BARYCENTRE DE LA FACE
+         x = MD%coord(:,vert(1))
+     &     + MD%coord(:,vert(2))
+     &     + MD%coord(:,vert(3))
+         x = x/3.0d0
+         
+! VECTEUR EN DIRECTION EXTERIEUR
+         v = x - u
+         
+! VERIFICATION ET CORRECTION DE LA DIRECTION DE LA NORMALE
+         ddum = 1.0d0
+         ddum = sign(1.0d0,NN(1)*v(1)+NN(2)*v(2)+NN(3)*v(3))
+         NN   = ddum*NN
+         v    = NN
+
+! CONDITION DIRECTIONNELLE         
+         ddum = DirectionalCondition(tag, x, 0.0d0, NN, flag)
+
+         if(flag > 0)then
+            do j = 1,UnbElNode 
+               k = MD%connect(UELDOFIND(j),el)
+               x = MD%coord(:,k)
+               if(unused(k)) then
+                  n = 1
+                  flag = 0
+                  do while(n <= MD%nbNodeTag(k) .and. flag==0) 
+                     tag = MD%nodeTag(n,k)
+                     ddum = DirectionalCondition(tag,x,0.0d0,v,flag)
+                     n = n + 1
+                  enddo
+
+                  if(flag > 0)then
+                     unused(k) = .false.
+                     MD%DNbDOF = MD%DNbDOF + 1
+                     MD%DirCndCoord(1:3,MD%DNbDOF)  = x
+                     MD%DirCndTag(MD%DNbDOF)        = tag
+                     MD%DirCndNodeNb(MD%DNbDOF)     = k
+                     MD%DirCndNormal(1:3,MD%DNbDOF) = NN 
+                  endif
+               endif
+            enddo
+         endif
+      enddo
+      MD%isDirCnd = (MD%DNbDOF > 0) 
+      
+! DESALLOCATION
+      deallocate(unused)
+      nullify(unused)
+
+! NOTE : PAR CONSTRUCTION, IL N'Y AURA AUCUN DEGRE DE LIBERTE CONNU POUR
+! LE MULTIPLICATEUR DE LAGRANGE D.
+
+      err = OK()
+      return
+      end subroutine DirCndInitialize
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndCoord(MD, DirCndCoord, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      double precision,dimension(:,:),pointer,intent(out):: DirCndCoord
+      integer, intent(out)                               :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndCoord)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndCoord')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndCoord => MD%DirCndCoord
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndCoord  
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndNormal(MD, DirCndNormal, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                         :: MD
+      double precision,dimension(:,:),pointer,intent(out):: DirCndNormal
+      integer, intent(out)                               :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndNormal)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndNormal')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndNormal => MD%DirCndNormal
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndNormal 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndTag(MD, DirCndTag, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer,dimension(:),pointer,intent(out)  :: DirCndTag
+      integer, intent(out)                      :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndTag)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndTag')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndTag => MD%DirCndTag
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndTag 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine getMeshDirCndNodeNb(MD, DirCndNodeNb, err)
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer,dimension(:),pointer,intent(out)  :: DirCndNodeNb
+      integer, intent(out)                      :: err 
+      
+!VERIFICATION
+      if(.not. MD%INITIALIZED)then
+         nullify(DirCndNodeNb)
+         err = FAILURE()
+         call WriteErrMessage(err, 'getMeshDirCndNodeNb')
+         return 
+      endif
+
+! PASSAGE DU TABLEAU PAR REFERENCE
+      DirCndNodeNb => MD%DirCndNodeNb
+
+      err = OK()
+      return
+      end subroutine getMeshDirCndNodeNb 
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      logical function isDirCnd(MD)
+      implicit none 
+! ARGUMENT
+      type(MeshData), intent(in)                :: MD
+
+      isDirCnd = MD%isDirCnd
+      return
+      end function isDirCnd
 !======================================================================!
 !                                                                      !
 !======================================================================! 

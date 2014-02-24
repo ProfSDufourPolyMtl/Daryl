@@ -2975,6 +2975,7 @@
 !  
          eta = -sigma1*eta;
          nrm2r = ABS(eta)
+!          write(*,*) nrm2r
 !          nrm2r = MAX(ABS(gamma1*eta)*DNRM2(ARowDim, vwdx(:,4), 1),nrm2r)
       enddo
       

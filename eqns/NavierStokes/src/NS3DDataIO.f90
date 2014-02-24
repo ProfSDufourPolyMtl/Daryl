@@ -680,6 +680,7 @@
       integer                                   :: TnbUnknown
       integer                                   :: FnbUnknown
       integer                                   :: LnbUnknown
+      integer                                   :: DnbUnknown
       integer                                   :: PCnbUnknown
       integer                                   :: QnbUnknown
       integer                                   :: nbDOF
@@ -692,12 +693,15 @@
       nbElement   = getMeshNbElement(MD,err) 
       nbNode      = getMeshNbNode(MD,err) 
       nbUnknown   = getMeshVarNbUnknown(MD,'',err)
-      UnbUnknown  = getMeshVarNbUnknown(MD,'U',err)
+      UnbUnknown  = getMeshVarNbUnknown(MD,'U1',err)
+      UnbUnknown  = UnbUnknown + getMeshVarNbUnknown(MD,'U2',err)
+      UnbUnknown  = UnbUnknown + getMeshVarNbUnknown(MD,'U3',err)
       TnbUnknown  = getMeshVarNbUnknown(MD,'T',err)
       FnbUnknown  = getMeshVarNbUnknown(MD,'F',err)
       PnbUnknown  = getMeshVarNbUnknown(MD,'P',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
       QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
+      DnbUnknown  = getMeshVarNbUnknown(MD,'D',err)
       nbDOF       = getMeshNbDOF(MD,err)
 
 ! IMPRESSION A L'ECRAN DES DONNEES RECUEILLIES
@@ -1217,8 +1221,8 @@
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"
 
-!       write(IOS_LOG,'(a,1x,i0,t61,a)')
-!      &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
+      write(IOS_LOG,'(a,1x,i0,t61,a)')
+     &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
 
 !       write(IOS_LOG,'(a,1x,i0,t61,a)')
 !      &   "| Nombre d'inconnues PC        : ", PCnbUnknown,           "|"
