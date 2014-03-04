@@ -5795,6 +5795,8 @@
                      MD%DirCndTag(MD%DNbDOF)        = tag
                      MD%DirCndNodeNb(MD%DNbDOF)     = k
                      MD%DirCndNormal(1:3,MD%DNbDOF) = NN 
+!                      write(911,*) NN
+!                      write(912,*) v
                   endif
                endif
             enddo

@@ -1842,7 +1842,12 @@
 ! LISTE DES POINTS D'ECHANTILLONNAGE
       do e = 1, nbElement
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
-         call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
+!          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
+         SamplePt(:,e) = NSE%elVert(1:3,1)*0.23d0
+     &                 + NSE%elVert(1:3,2)*0.24d0
+     &                 + NSE%elVert(1:3,3)*0.27d0
+     &                 + NSE%elVert(1:3,4)*0.26d0
+!          SamplePt(:,e) = 0.25d0*SamplePt(:,e)
       enddo   
 
 ! RECONSTRUCTION DES DERIVEES A PARTIR DE F
