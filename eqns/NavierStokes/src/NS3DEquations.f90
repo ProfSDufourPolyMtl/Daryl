@@ -1797,6 +1797,8 @@
       double precision                          :: ISO
       integer                                   :: FnbDOF
       integer, dimension(:), pointer            :: FNumbr     =>NULL()
+      double precision, dimension(4)            :: CC
+      
 
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
@@ -1836,45 +1838,41 @@
          call WriteErrMessage(err,from, message)
       endif
 
-! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
-      Barycenter(:,1) = getElBarycenter(NSE%ED, err)
-
-! LISTE DES POINTS D'ECHANTILLONNAGE
-      do e = 1, nbElement
-         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
-!          call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
-         SamplePt(:,e) = NSE%elVert(1:3,1)*0.23d0
-     &                 + NSE%elVert(1:3,2)*0.24d0
-     &                 + NSE%elVert(1:3,3)*0.27d0
-     &                 + NSE%elVert(1:3,4)*0.26d0
-!          SamplePt(:,e) = 0.25d0*SamplePt(:,e)
-      enddo   
-
 ! RECONSTRUCTION DES DERIVEES A PARTIR DE F
-
       call LinearDerivativeRecovery
      & (
      & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%SOLSTAR,
      & NSE%GradFHat, NSE%HesFHat, err
      & )
 
-
 ! ON PASSE EN LINEAIRE
+! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
+      Barycenter(:,1) = getElBarycenter(NSE%ED, err)
       if(err==OK()) call NewNI(DistNI,Barycenter,1,'P1LAGR',err)
-
       if(err /= OK())then 
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
          call WriteErrMessage(err,from, message)
       endif
-      call getNI(DistNI, Phi, err)
       nbPhi = getNbNI(DistNi)
+
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
          call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
          GradF = 0.0d0
          HesF  = 0.0d0
+         
+! POINT D'ECHANTILLONNAGE SUR L'ELEMENT DE REFERENCE      
+         call ConvexCombination(4,CC)
+         Barycenter(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
+     &                     + (/1.0d0,0.0d0,0.0d0/)*CC(2)
+     &                     + (/0.0d0,1.0d0,0.0d0/)*CC(3)
+     &                     + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
 
+! PREPARATION DE L'INTERPOLANT     
+         call evalNI(DistNI, Barycenter, 1, err)
+         call getNI(DistNI, Phi, err)
+         
 ! EVALUATION DES DERIVEES AU BARYCENTRE (A LA MAIN)
          do i = 1, nbPhi
             k = NSE%elVertInd(i)
@@ -1882,7 +1880,11 @@
             HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i,1)
          enddo
 
-         Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
+         Dist(e) = NSCurvature(NSE%PD, GradF, HesF, NSE%eps)
+
+! POINT D'ECHANTILLONNAGE SUR L'ELEMENT COURANT
+         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+         call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)         
       enddo 
 
       call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
