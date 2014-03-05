@@ -1778,7 +1778,7 @@
       integer                                   :: err
 
 ! VARIABLE 
-      double precision, dimension(:), pointer   :: Dist      => NULL()
+      double precision, dimension(:), pointer   :: Curv      => NULL()
       double precision, dimension(:,:), pointer :: SamplePt  => NULL()
       integer                                   :: nbElement
       integer                                   :: nbGeoNode
@@ -1789,11 +1789,11 @@
       double precision                          :: FBary
       double precision, dimension(3)            :: GradF
       double precision, dimension(3,3)          :: HesF
-      type(NodalInterp)                         :: DistNI
+      type(NodalInterp)                         :: CurvNI
       double precision, dimension(:,:), pointer :: Phi
       integer                                   :: nbPhi
       character(len=16)                         :: PhiType
-      double precision, dimension(3,2)          :: Barycenter
+      double precision, dimension(3,2)          :: points
       double precision                          :: ISO
       integer                                   :: FnbDOF
       integer, dimension(:), pointer            :: FNumbr     =>NULL()
@@ -1830,7 +1830,7 @@
       FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
 
 ! ALLOCATION 
-      if(err==0) allocate(Dist(nbElement), stat=err)
+      if(err==0) allocate(Curv(nbElement), stat=err)
       if(err==0) allocate(SamplePt(3,nbElement),stat=err)
       if(err /= OK())then 
          err = MEMORY_ERR()
@@ -1847,14 +1847,14 @@
 
 ! ON PASSE EN LINEAIRE
 ! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
-      Barycenter(:,1) = getElBarycenter(NSE%ED, err)
-      if(err==OK()) call NewNI(DistNI,Barycenter,1,'P1LAGR',err)
+      points(:,1) = getElBarycenter(NSE%ED, err)
+      if(err==OK()) call NewNI(CurvNI,points,1,'P1LAGR',err)
       if(err /= OK())then 
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
          call WriteErrMessage(err,from, message)
       endif
-      nbPhi = getNbNI(DistNi)
+      nbPhi = getNbNI(CurvNI)
 
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
@@ -1864,14 +1864,14 @@
          
 ! POINT D'ECHANTILLONNAGE SUR L'ELEMENT DE REFERENCE      
          call ConvexCombination(4,CC)
-         Barycenter(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
-     &                     + (/1.0d0,0.0d0,0.0d0/)*CC(2)
-     &                     + (/0.0d0,1.0d0,0.0d0/)*CC(3)
-     &                     + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
+         points(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
+     &                 + (/1.0d0,0.0d0,0.0d0/)*CC(2)
+     &                 + (/0.0d0,1.0d0,0.0d0/)*CC(3)
+     &                 + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
 
 ! PREPARATION DE L'INTERPOLANT     
-         call evalNI(DistNI, Barycenter, 1, err)
-         call getNI(DistNI, Phi, err)
+         call evalNI(CurvNI, points, 1, err)
+         call getNI(CurvNI, Phi, err)
          
 ! EVALUATION DES DERIVEES AU BARYCENTRE (A LA MAIN)
          do i = 1, nbPhi
@@ -1880,14 +1880,14 @@
             HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i,1)
          enddo
 
-         Dist(e) = NSCurvature(NSE%PD, GradF, HesF, NSE%eps)
+         Curv(e) = NSCurvature(NSE%PD, GradF, HesF, NSE%eps)
 
 ! POINT D'ECHANTILLONNAGE SUR L'ELEMENT COURANT
          call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
-         call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)         
+         call El2ElK(points(:,1), NSE%elVert, SamplePt(:,e), err)   
       enddo 
 
-      call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
+      call LinearRegression(NSE%MD,NSE%ED,Curv,SamplePt,NSE%kappa,err)
 
 ! EVALUATION DE LA FORCE CAPILLAIRE
       do i = 1, nbGeoNode
@@ -1897,14 +1897,14 @@
 
 
 ! LIBERATION DE LA MEMOIRE
-      deallocate(Dist)
-      nullify(Dist)
+      deallocate(Curv)
+      nullify(Curv)
 
       deallocate(SamplePt)
       nullify(SamplePt)
 
-      call delNI(DistNI,err)
-
+      call delNI(CurvNI,err)
+      
       err = OK()
       return
       end subroutine CapForceLinFitting       
