@@ -605,7 +605,8 @@
       NLS%dtAtol         = dtAtol
       
 ! CORRECTIONS 
-      NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
+!       NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
+      NLS%WRMS = adapt .and. unsteady 
       NLS%WithRestart = NLS%WRMS
       if(adapt .and. unsteady) NLS%maxTimeStep = 1000000000
       if(NLS%pkrylov)          NLS%ProjDim     = ProjDim

@@ -1227,6 +1227,12 @@
      &         'P2LAGRDG', 0, 0, 0, 0,    
      &         0, 0, 0, 0, 10, 1, 1, 0, 0, .false., err
      &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 
+     &         1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &         ) 
             endif
          endif
 
@@ -1614,7 +1620,13 @@
      &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
      &         .false., err
      &         ) 
-	    endif
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 
+     &         1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &         ) 
+            endif
          endif
      
 ! PRESSION
