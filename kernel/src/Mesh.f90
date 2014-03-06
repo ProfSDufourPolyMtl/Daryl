@@ -5712,6 +5712,8 @@
       double precision, dimension(3)            :: u
       double precision, dimension(3)            :: v
       double precision, dimension(3)            :: NN
+      integer                                   :: maxTag
+      integer                                   :: maxFlag
 
 ! INITIALISATION
       MD%DNbDOF  = 0
@@ -5780,23 +5782,25 @@
                k = MD%connect(UELDOFIND(j),el)
                x = MD%coord(:,k)
                if(unused(k)) then
-                  n = 1
-                  flag = 0
-                  do while(n <= MD%nbNodeTag(k) .and. flag==0) 
+                  flag    = 0
+                  maxTag  = 0
+                  maxFlag = 0
+                  do n = 1, MD%nbNodeTag(k)
                      tag = MD%nodeTag(n,k)
                      ddum = DirectionalCondition(tag,x,0.0d0,v,flag)
-                     n = n + 1
+                     if(flag > maxFlag)then 
+                        maxTag  = tag
+                        maxFlag = flag
+                     endif
                   enddo
 
-                  if(flag > 0)then
+                  if(maxFlag > 0)then
                      unused(k) = .false.
                      MD%DNbDOF = MD%DNbDOF + 1
                      MD%DirCndCoord(1:3,MD%DNbDOF)  = x
-                     MD%DirCndTag(MD%DNbDOF)        = tag
+                     MD%DirCndTag(MD%DNbDOF)        = maxTag
                      MD%DirCndNodeNb(MD%DNbDOF)     = k
                      MD%DirCndNormal(1:3,MD%DNbDOF) = NN 
-!                      write(911,*) NN
-!                      write(912,*) v
                   endif
                endif
             enddo

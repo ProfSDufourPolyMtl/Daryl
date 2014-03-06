@@ -36,7 +36,7 @@
 !======================================================================!
       double precision, parameter, private      :: DIVTOL       = 1.0d20
       integer, parameter, private               :: CONVERGENCE  = 100
-      integer, parameter, private               :: DIVERGENCE   = 101
+      integer, parameter, private               :: DIVERGENCE   = 100
       integer, parameter, private               :: GOON         = 102
       integer, parameter, private               :: STATIONARY   = 103
 
