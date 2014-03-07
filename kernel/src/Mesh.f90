@@ -23,7 +23,7 @@
 !======================================================================!
 ! CONSTANTES PROPRE AU MODULE                                          !
 !======================================================================!
-      integer, parameter, private               :: MAXTAG       = 16
+      integer, parameter, private               :: MAXTAG       = 25! 16 ! DEBUG
       integer, parameter, private               :: MAXFLUX      = 16
       integer, parameter, private               :: MAXOPTIONAL  = 64
 
@@ -48,7 +48,7 @@
       logical                                   :: isP1       = .true.
       logical                                   :: isP2       = .false.
       integer, dimension(:,:),pointer           :: faceNumP   => NULL()
-      integer, dimension(:,:),pointer           :: ElNumP    => NULL()
+      integer, dimension(:,:),pointer           :: ElNumP     => NULL()
       end type FluxTable
 !======================================================================!
 !                                                                      !
@@ -377,7 +377,7 @@
       MD%INITIALIZED =.true.
 
 ! GESTION DE L'IMPRESSION DES MESSAGES D'ETATS
-      message = .false.
+      message = .true.
 
 ! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
       elNbNode = getVarElNbNode(MD%ED, '',err)
@@ -3884,7 +3884,7 @@
             endif
          enddo 
 
-         if( .not. isTag ) then 
+         if( .not. isTag ) then  
             if(size(tagList) <= nbTag) then
                err = RANGE_ERR()
                call WriteErrMessage(err, 'addTag')
@@ -4110,7 +4110,9 @@
 
 ! INITIALISATION
       call IZEROS(MD%nbNode, MD%nbNodeTag)
-      
+      call IZEROS(MD%nbEdge, MD%nbEdgeTag)
+      call IZEROS(MD%nbFace, MD%nbFaceTag)
+
 ! RECUPERATION D'INFORMATION SUR L'ELEMENT DE REFERENCE
       elNbEdgeNode = getElVarNbEdgeNode(MD%ED, '', err)
       elNbFaceNode = getElVarNbFaceNode(MD%ED, '', err)
@@ -4139,7 +4141,8 @@
          endif
 
 ! TAGAGE DES NOEUDS SUR LES ARRETES
-         if(.not. isEmptyEdgeGraph(MD%EdgeGraph) .and. tag /= 0)then
+!          if( elNbEdgeNode > 0 .and. tag /= 0)then
+         if(.not. isEmptyEdgeGraph(MD%EdgeGraph)  .and. tag /= 0)then
             EdgeId = getGraphEdgeId(MD%EdgeGraph, vert(1), vert(2), err)
             do k = 1, elNbEdgeNode
                nodeNum = EdgeNodeOffset + (EdgeId-1)*elNbEdgeNode + k
@@ -4184,7 +4187,8 @@
          endif
 
 ! TAGAGE DES NOEUDS SUR LES FACES
-         if(.not. isEmptyFaceGraph(MD%FaceGraph) .and. tag /= 0)then
+!          if( elNbFaceNode > 0 .and. tag /= 0)then
+         if( .not. isEmptyFaceGraph(MD%FaceGraph) .and. tag /= 0)then
             FaceId = getGraphFaceId(MD%FaceGraph, vert, err)
 
             do k = 1, elNbFaceNode
@@ -5651,7 +5655,11 @@
           enddo
 
       enddo
-!      
+
+!       do i = 1 , size(MD%FT%faceNumP,1)
+!       write(933,*) MD%FT%faceNumP(i,1), ' ', MD%FT%faceNumP(i,2), ' ',
+!      &             MD%FT%faceNumP(i,3), ' ', MD%FT%faceNumP(i,4)
+!       enddo
 !  DESALLOCATION DES TABLES
       if(associated(ElFCoordCur)) deallocate(ElFCoordCur)
       if(associated(ElFCoordAss)) deallocate(ElFCoordAss)
@@ -5675,7 +5683,7 @@
      &           ) 
       implicit none 
 ! ARGUMENT(S)
-      integer, dimension(:), intent(inout)          :: W
+      integer, dimension(:,:), intent(inout)        :: W
       type(MeshData), intent(in)                    :: MD
       character(len=*), intent(in)                  :: var
       integer, intent(in)                           :: e
@@ -5707,11 +5715,13 @@
       endif
 
       do i = 1, nbElFace
+            call IZEROS(nbPhi,W(1:nbPhi,i))
+
 !     PASSAGE DES NOEUDS ASSOCIES AUX FACES LOCALEMENT
-            W(1:nbPhi) = MD%FT%faceNumP
+            W(1:nbPhi,i) = MD%FT%faceNumP
      &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
 !     PASSAGE DES NOEUDS ASSOCIES DANS SOL
-         indNodFace(:,i) = MD%Var(ID)%numbr(W(1:nbPhi))
+         indNodFace(1:nbPhi,i) = MD%Var(ID)%numbr(W(1:nbPhi,i))
       enddo
 
       err = OK()

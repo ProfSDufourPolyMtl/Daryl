@@ -422,7 +422,8 @@
      &   NSUstabilize, NSUstabType, NSTstabilize, NSTstabType, 
      &   NSFstabilize, NSFstabType, NSPstabilize, NSPstabType, du,  
      &   precdeg, unsteady, NSOptVar, ProjDim, NSTrDG, isNSTrSL, 
-     &   NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType, err
+     &   NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType, NSvisModel,
+     &   err
      &   )
          if(err /= 0) stop
          
@@ -1122,7 +1123,7 @@
 
 ! ASSEMBLAGE INITIAL
       call cpu_time(time=ti)
-      NLS%dSOL = 0.0d0
+      call DZEROS(NLS%nbDOF, NLS%dSOL)
       call NLSAssembly(NLS, err)
       if(err /= OK())then
          err = FAILURE()
@@ -1148,7 +1149,9 @@
          ResNRMP       = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
          NLS%DGResNRMP = 0.0d0        
          dSNRMP        = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
+         NLS%DGdSNRMP  = 0.0d0
          if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
+         NLS%DGdSNRMINF = 0.0d0
       endif
 
       Res0NRMP = ResNRMP
@@ -1207,7 +1210,8 @@
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)
             
-            NLS%dSOL = 0.0d0
+            call DZEROS(NLS%nbDOF, NLS%dSol)
+
             call LinSolve
      &      (
      &      NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
@@ -1215,7 +1219,9 @@
      &      NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
      &      NLS%krylov, err
      &      )
-
+               do a = 1, size(NLS%dSOL) ! debug
+               write(1001+iterNb,*) NLS%dSOL(a)
+               enddo
             if(err /= OK())then
                err = FAILURE()
                call WriteErrMessage(err, from, 'linsolve')
@@ -1246,11 +1252,14 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE          
-            dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
-            dSNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
+!             dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
+!             dSNRMINF = DNRMINF(NLS%nbDOF, NLS%dSOL)
+            dSNRMP   = DNRMP(NLS%nbUnknown, NLS%dSOL, P)
+            dSNRMINF = DNRMINF(NLS%nbUnknown, NLS%dSOL)
             dSNRMWRMS= WRMSNRM(NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP)
             SNRMP    = DNRMP(NLS%nbUnknown, NLS%SOL(1)%DP, P)
             ResNRMP  = DNRMP(NLS%nbUnknown, NLS%RHS, P)
+
             if(NLS%isDG)then
                ResNRMP = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
                dSNRMP  = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
@@ -1263,7 +1272,6 @@
          
             resRel = ResNRMP
             if(Res0NRMP > 1.0d-12) resRel = resRel/Res0NRMP
-
             errRel = dSNRMP
             if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
             
@@ -1321,7 +1329,9 @@
          do while(SOC == GOON .and. iterNb < NLS%maxNewton)
 ! RESOLUTION DU SYSTEME GLOBAL
             call cpu_time(time=ti)         
-            NLS%dSOL = 0.0d0
+!             NLS%dSOL = 0.0d0
+            call DZEROS(NLS%nbDOF, NLS%dSol)
+
             call LinSolve
      &        (
      &        NLS%AMat, NLS%PMat, NLS%dSOL, NLS%RHS, NLS%aTol,
@@ -1355,7 +1365,8 @@
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
             
-            dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
+!             dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
+            dSNRMP   = DNRMP(NLS%nbUnknown, NLS%dSOL, P)
             dSNRMINF = DNRMINF(NLS%nbUnknown, NLS%dSOL)
             dSNRMWRMS= WRMSNRM(NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP)
             SNRMP    = DNRMP(NLS%nbUnknown, NLS%SOL(1)%DP, P)

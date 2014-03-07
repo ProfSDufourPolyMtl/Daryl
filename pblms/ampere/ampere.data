@@ -6,8 +6,8 @@ VECT_EDDY_CURRENT
 .true.
 .false.
 1.0d-5
-UMF
-.false.
+SYMMLQ
+.true.
 .false.
 .false.
 ILUO
@@ -18,8 +18,8 @@ ILUO
 1.0d-7
 1.0d-6
 1.0d-5
-15
 10
+0
 1.0d-5
 1.0d-6
 1.0d-6

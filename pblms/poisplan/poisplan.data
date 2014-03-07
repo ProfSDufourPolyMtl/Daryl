@@ -1,5 +1,5 @@
 NSE
-P1B-P1-P1-P1
+P2-P1-P1-P1-P1
 STOKES
 .false.
 .false.
@@ -73,8 +73,8 @@ SUPG
 SUPG
 .false.
 PSPG
-PDS
-.false.
+MINRES
+.true.
 .false.
 .false.
 ILUO

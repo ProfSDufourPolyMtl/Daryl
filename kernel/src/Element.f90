@@ -15,7 +15,7 @@
 !                 VARIABLES, CONSTANTES ET STRUCTURES                  !
 !----------------------------------------------------------------------!
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
-      integer, parameter                        :: MAXNBELDOF     = 64
+      integer, parameter                        :: MAXNBELDOF     = 128
       integer, parameter                        :: MAXVARDOF      = 45
       integer, parameter                        :: MAXELVAR       = 18
 
@@ -2302,7 +2302,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
-      logical, intent(in)			:: viscoelastic
+      logical, intent(in)			               :: viscoelastic
       logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 

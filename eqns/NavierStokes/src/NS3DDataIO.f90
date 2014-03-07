@@ -378,8 +378,8 @@
       logical, intent(in)                             :: isTrSL
       character(len=8), intent(in)                    :: TrSLType
       logical, intent(in)                             :: viscoelastic
-      character(len=18), intent(in)		               :: visModel
-      character(len=16), intent(in)		               :: visForm
+      character(len=18), intent(in)		                :: visModel
+      character(len=16), intent(in)		                :: visForm
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
       integer, intent(out)                            :: err
@@ -1220,8 +1220,8 @@
       write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"
 
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
+!       write(IOS_LOG,'(a,1x,i0,t61,a)')
+!      &   "| Nombre d'inconnues D         : ", DnbUnknown,            "|"
 
 !       write(IOS_LOG,'(a,1x,i0,t61,a)')
 !      &   "| Nombre d'inconnues PC        : ", PCnbUnknown,           "|"

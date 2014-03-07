@@ -34,6 +34,8 @@
       double precision, dimension(2)            :: epsV         = 0.0d0
 ! PARAMETRE MATERIEL ADIMENSIONNEL
       double precision, dimension(2)            :: lambdaV      = 0.0d0
+! PARAMETRE DE MOBILITE
+      double precision, dimension(2)            :: alphaV       = 0.0d0
 
 ! GESTION D'INITIALISATION 
       logical                          :: INITIALIZED  =.false.

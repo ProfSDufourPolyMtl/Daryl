@@ -600,7 +600,7 @@ class DarylDisplay:
 	def initDataFile(self):
 		self.dataFilename   = ''
 		self.equations      = 'NSE'
-		self.elType         = 'P1B-P1-P1'
+		self.elType         = 'P1B-P1-P1-P1'
 		self.problem        = 'STOKES'
 		self.thermic        = '.false.'
 		self.unsteady       = '.false.'
