@@ -68,7 +68,7 @@
       logical                                   :: isViscDiss   =.false.
       
 ! ADIMENSIONALISATION
-      double precision, dimension(20)           :: AdimCoeff    = 1.0d0
+      double precision, dimension(22)           :: AdimCoeff    = 1.0d0
       
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
@@ -257,7 +257,7 @@
       logical                                   :: viscoelastic
       logical                                   :: isVisSL
       character(len=8)                          :: VisSLType
-      character(len=32)                         :: VisFormType
+      character(len=32)                         :: VisForm
       character(len=18)                         :: VisModel
 
 ! INTERPOLANT NODAL  
@@ -361,7 +361,8 @@
 ! FONCTIONS DE SERVICES INTERNES
       private                                   :: NSEAssemblySetup
       private                                   :: CtrlPtAssembly
-      private                                   :: FluxAssembly
+      private                                   :: DirCndAssembly
+      private                                   :: DebitAssembly
       private                                   :: NSEReadSolution
 
 ! DEFINITION DES PROBLEMES DE LA DYNAMIQUE DES FLUIDES
@@ -391,11 +392,12 @@
      &  NSE, MD, ED, PD, QD, problem, thermic, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
-     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize, 
-     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, du,  
-     &  precdeg, unsteady, OptVar, ProjDim, TrDG, isTrSL, TrSLType, 
-     &  viscoelastic, isVisSL, VisSLType, VisModel, err
+     &  CYm, lambda, etaV, epsV, lambdaV, alphaV, CYn, LES, EddyType,  
+     &  Cs, delta, Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, 
+     &  Tstabilize, TstabType, Fstabilize, FstabType, Pstabilize,  
+     &  PstabType, du, precdeg, unsteady, OptVar, ProjDim, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, isVisSL, VisSLType, VisModel, VisForm, 
+     &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -426,7 +428,8 @@
       double precision, dimension(2), intent(in)      :: lambda  
       double precision, dimension(2), intent(in)      :: etaV       
       double precision, dimension(2), intent(in)      :: epsV        
-      double precision, dimension(2), intent(in)      :: lambdaV    
+      double precision, dimension(2), intent(in)      :: lambdaV 
+      double precision, dimension(2), intent(in)      :: alphaV   
       double precision, dimension(2), intent(in)      :: CYn        
       logical, intent(in)                             :: LES
       character(len=16), intent(in)                   :: EddyType 
@@ -436,7 +439,7 @@
       double precision, dimension(2), intent(in)      :: rho
       double precision, dimension(2), intent(in)      :: Cv
       double precision, dimension(2), intent(in)      :: Ck
-      double precision, dimension(20), intent(in)     :: AdimCoeff
+      double precision, dimension(22), intent(in)     :: AdimCoeff
       logical, intent(in)                             :: Ustabilize
       character(len=8), intent(in)                    :: UstabType
       logical, intent(in)                             :: Tstabilize
@@ -457,6 +460,7 @@
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
       character(len=18)                               :: VisModel
+      character(len=32)                               :: VisForm
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -800,7 +804,7 @@
       NSE%isVisSL      = isVisSL
       NSE%VisSLType    = VisSLType
       NSE%VisModel     = VisModel
-
+      NSE%VisForm  = trim(VisForm)
       if(NSE%viscoelastic .OR. NSE%TrDG) NSE%isDG = .true.
       
       NSE%elNbEdge     = getElNbEdge(NSE%ED, err)
@@ -1838,7 +1842,7 @@
       integer                                   :: err
 
 ! VARIABLE 
-      double precision, dimension(:), pointer   :: Dist      => NULL()
+      double precision, dimension(:), pointer   :: Curv      => NULL()
       double precision, dimension(:,:), pointer :: SamplePt  => NULL()
       integer                                   :: nbElement
       integer                                   :: nbGeoNode
@@ -1849,14 +1853,16 @@
       double precision                          :: FBary
       double precision, dimension(3)            :: GradF
       double precision, dimension(3,3)          :: HesF
-      type(NodalInterp)                         :: DistNI
+      type(NodalInterp)                         :: CurvNI
       double precision, dimension(:,:), pointer :: Phi
       integer                                   :: nbPhi
       character(len=16)                         :: PhiType
-      double precision, dimension(3,2)          :: Barycenter
+      double precision, dimension(3,2)          :: points
       double precision                          :: ISO
       integer                                   :: FnbDOF
       integer, dimension(:), pointer            :: FNumbr     =>NULL()
+      double precision, dimension(4)            :: CC
+      
 
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: message      = ''
@@ -1888,7 +1894,7 @@
       FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
 
 ! ALLOCATION 
-      if(err==0) allocate(Dist(nbElement), stat=err)
+      if(err==0) allocate(Curv(nbElement), stat=err)
       if(err==0) allocate(SamplePt(3,nbElement),stat=err)
       if(err /= OK())then 
          err = MEMORY_ERR()
@@ -1896,40 +1902,41 @@
          call WriteErrMessage(err,from, message)
       endif
 
-! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
-      Barycenter(:,1) = getElBarycenter(NSE%ED, err)
-
-! LISTE DES POINTS D'ECHANTILLONNAGE
-      do e = 1, nbElement
-         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
-         call El2ElK(Barycenter(:,1), NSE%elVert, SamplePt(:,e), err)
-      enddo   
-
 ! RECONSTRUCTION DES DERIVEES A PARTIR DE F
-
       call LinearDerivativeRecovery
      & (
      & NSE%QD, NSE%MD,NSE%ED,'F',NSE%RecType,NSE%SOLSTAR,
      & NSE%GradFHat, NSE%HesFHat, err
      & )
 
-
 ! ON PASSE EN LINEAIRE
-      if(err==OK()) call NewNI(DistNI,Barycenter,1,'P1LAGR',err)
-
+! EVALUATION DE PHI AU BARYCENTRE DE L'ELEMENT DE REFERENCE
+      points(:,1) = getElBarycenter(NSE%ED, err)
+      if(err==OK()) call NewNI(CurvNI,points,1,'P1LAGR',err)
       if(err /= OK())then 
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
          call WriteErrMessage(err,from, message)
       endif
-      call getNI(DistNI, Phi, err)
-      nbPhi = getNbNI(DistNi)
+      nbPhi = getNbNI(CurvNI)
+
 ! REGRESSION LINEAIRE DE LA COURBURE
       do e = 1, nbElement
          call getMeshElVertInd(NSE%MD, e, NSE%elVertInd, err)
          GradF = 0.0d0
          HesF  = 0.0d0
+         
+! POINT D'ECHANTILLONNAGE SUR L'ELEMENT DE REFERENCE      
+         call ConvexCombination(4,CC)
+         points(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
+     &                 + (/1.0d0,0.0d0,0.0d0/)*CC(2)
+     &                 + (/0.0d0,1.0d0,0.0d0/)*CC(3)
+     &                 + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
 
+! PREPARATION DE L'INTERPOLANT     
+         call evalNI(CurvNI, points, 1, err)
+         call getNI(CurvNI, Phi, err)
+         
 ! EVALUATION DES DERIVEES AU BARYCENTRE (A LA MAIN)
          do i = 1, nbPhi
             k = NSE%elVertInd(i)
@@ -1937,10 +1944,14 @@
             HesF  = HesF  + NSE%HesFHat(:,:,k)*Phi(i,1)
          enddo
 
-         Dist(e) = NSCurvature(NSE%PD, GradF,HesF,NSE%eps)
+         Curv(e) = NSCurvature(NSE%PD, GradF, HesF, NSE%eps)
+
+! POINT D'ECHANTILLONNAGE SUR L'ELEMENT COURANT
+         call getMeshElVertex(NSE%MD, e, NSE%elVert, err)
+         call El2ElK(points(:,1), NSE%elVert, SamplePt(:,e), err)   
       enddo 
 
-      call LinearRegression(NSE%MD,NSE%ED,Dist,SamplePt,NSE%kappa,err)
+      call LinearRegression(NSE%MD,NSE%ED,Curv,SamplePt,NSE%kappa,err)
 
 ! EVALUATION DE LA FORCE CAPILLAIRE
       do i = 1, nbGeoNode
@@ -1950,14 +1961,14 @@
 
 
 ! LIBERATION DE LA MEMOIRE
-      deallocate(Dist)
-      nullify(Dist)
+      deallocate(Curv)
+      nullify(Curv)
 
       deallocate(SamplePt)
       nullify(SamplePt)
 
-      call delNI(DistNI,err)
-
+      call delNI(CurvNI,err)
+      
       err = OK()
       return
       end subroutine CapForceLinFitting       
@@ -2233,7 +2244,183 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine FluxAssembly
+      subroutine DirCndAssembly
+     &  (
+     &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &  )
+      implicit none 
+! ARGUMENT(S)
+      type(NSEData), intent(inout)                 :: NSE
+      double precision, intent(in)                 :: time
+      double precision, dimension(:), intent(in)   :: SOL
+      logical, intent(in)                          :: buildMat
+      integer, dimension(:), intent(in)            :: PERM
+      type(Matrix), intent(inout)                  :: AMat
+      type(Matrix), intent(inout)                  :: PMat      
+      double precision, dimension(:), intent(inout):: RHS
+      integer, intent(out)                         :: err
+
+! VARIABLES
+      integer                                   :: i            = 0
+!       integer                                   :: e            = 0
+      integer                                   :: numi         = 0
+      integer                                   :: numj         = 0
+      integer                                   :: pnumi        = 0
+      integer                                   :: pnumj        = 0
+
+      integer, dimension(:), pointer            :: DNumbr      => NULL()
+      integer                                   :: DnbDOF 
+
+      integer, dimension(:), pointer            :: U1numbr     => NULL()
+      integer                                   :: U1nbDOF 
+
+      integer, dimension(:), pointer            :: U2numbr     => NULL()
+      integer                                   :: U2nbDOF 
+
+      integer, dimension(:), pointer            :: U3numbr     => NULL()
+      integer                                   :: U3nbDOF 
+      
+      double precision, dimension(:,:), pointer :: DirCndCoord => NULL()
+      double precision, dimension(:,:), pointer :: DirCndNormal=> NULL()
+      integer, dimension(:), pointer            :: DirCndTag   => NULL()
+      integer, dimension(:), pointer            :: DirCndNodeNb=> NULL()
+
+      integer                                   :: AMatDim     = 0
+
+      integer                                   :: idum
+      integer                                   :: tag
+      integer                                   :: nodeNb
+      double precision                          :: Q
+      double precision, dimension(3)            :: Nx
+      double precision, dimension(3)            :: x
+      logical                                   :: LOZ
+
+
+! CE N'EST PAS SUPER SEXY, MAIS C'EST LA MEILLEURE IDEE QUE J'AI POUR 
+! LE MOMENT.
+
+! AJOUT DES TERMES LIES AUX MULTIPLICATEURS DE LAGRANGE DANS LA MATRICE 
+! GLOBALE.
+
+! RECCUPERATION DE DONNEES DU MAILLAGE
+!       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
+      AMatDim = getColDim(AMat)
+
+      DnbDOF = getMeshVarNbDOF(NSE%MD, 'D', err)
+      call getMeshVarNumbr(NSE%MD, 'D', DNumbr, err)
+
+      U1nbDOF = getMeshVarNbDOF(NSE%MD, 'U1', err)
+      call getMeshVarNumbr(NSE%MD, 'U1', U1numbr, err)
+
+      U2nbDOF = getMeshVarNbDOF(NSE%MD, 'U2', err)
+      call getMeshVarNumbr(NSE%MD, 'U2', U2numbr, err)
+
+      U3nbDOF = getMeshVarNbDOF(NSE%MD, 'U3', err)
+      call getMeshVarNumbr(NSE%MD, 'U3', U3numbr, err)
+      
+      call getMeshDirCndCoord(NSE%MD, DirCndCoord, err)
+      call getMeshDirCndNormal(NSE%MD, DirCndNormal, err)
+      call getMeshDirCndTag(NSE%MD, DirCndTag, err)
+      call getMeshDirCndNodeNb(NSE%MD, DirCndNodeNb, err)
+
+! ASSEMBLAGE
+      do i = 1, DnbDOF
+         x      = DirCndCoord(1:3,i)
+         tag    = DirCndTag(i)
+         NodeNb = DirCndNodeNb(i)
+         Nx     = DirCndNormal(1:3,i)
+         
+! AQCUISITION DES PARAMETRES DE LA CONTRAINTE
+         Q = DirectionalCondition(tag, x, time, Nx, idum)
+
+! IMPOSITION DES CONDITIONS DIRECTIONNELLES
+         numi  = DNumbr(i)
+         pnumi = PERM(numi)
+         RHS(pnumi) = RHS(pnumi) + Q
+
+! AJOUT DE KDU ET KDUT AU SYSTEME GLOBAL
+         LOZ = .true.  ! POUR LA DETECTION DES LIGNES DE ZEROS
+
+! COMPOSANTE U
+         numj = U1numbr(nodeNb)
+         if(numj <= AMatDim)then
+            pnumj = PERM(numj)
+
+            if(nx(1)/=0.0D0) LOZ = .false.
+            
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(1), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(1), err)
+               if(err /= OK()) stop
+            endif 
+
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(1)
+         endif
+
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(1)
+
+! COMPOSANTE V
+         numj = U2numbr(nodeNb)
+         if(numj <= AMatDim)then
+            pnumj = PERM(numj)
+
+            if(nx(2)/=0.0D0) LOZ = .false.
+            
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(2), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(2), err)
+               if(err /= OK()) stop
+            endif
+
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(2)            
+         endif
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(2)
+
+! COMPOSANTE W
+         numj = U3numbr(nodeNb)
+         if(numj <= AMatDim)then
+            pnumj = PERM(numj)
+
+            if(nx(3)/=0.0D0) LOZ = .false.
+            
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumj, nx(3), err)
+               if(err /= OK()) stop
+               
+               call addMat(AMat, pnumj, pnumi, nx(3), err)
+               if(err /= OK()) stop
+            endif
+
+            RHS(pnumj) = RHS(pnumj) - SOL(numi)*nx(3)            
+         endif
+         RHS(pnumi) = RHS(pnumi) - SOL(numj)*nx(3)         
+
+         if(LOZ)then
+            if(buildMat)then
+               call addMat(AMat, pnumi, pnumi, 1.0d0, err)
+               if(err /= OK()) stop
+            endif
+            
+            RHS(pnumi) = 0.0d0
+         endif
+      enddo 
+      
+      nullify(DirCndCoord)
+      nullify(DirCndNodeNb)
+      nullify(DirCndTag)
+      nullify(DirCndNormal)
+
+      err = OK()
+      return
+      end subroutine DirCndAssembly
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DebitAssembly
      &  (
      &  NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &  )
@@ -2259,9 +2446,11 @@
       integer                                   :: numj         = 0
       integer                                   :: pnumi        = 0
       integer                                   :: pnumj        = 0
+      integer                                   :: idum
 
       integer, dimension(5)                     :: QData       = 0
       integer, dimension(:), pointer            :: QNumbr      => NULL()
+      integer, dimension(:), pointer            :: QFlag       => NULL()
       integer                                   :: QNbNode     = 0 
       integer                                   :: QNbData     = 0
 
@@ -2297,13 +2486,14 @@
 !       nbUnknown  = getMeshVarNbUnknown(NSE%MD,'',err)
       AMatDim    = getColDim(AMat)
       QNbNode    = getMeshVarNbDOF(NSE%MD, 'Q', err)
-      QNbData    = GetMeshFluxNbData(NSE%MD)
+      QNbData    = GetMeshDebitNbData(NSE%MD)
 
       call getMeshVarNumbr(NSE%MD, 'Q', QNumbr, err)
       call getMeshCoord(NSE%MD, Coord, err)
       
       call getMeshSurfElTag(NSE%MD, SurfElTag, err)
-      call getMeshFluxData(NSE%MD, QDataList, err)
+      call getMeshDebitData(NSE%MD, QDataList, err)
+      call getMeshDebitFlag(NSE%MD, QFlag, err)
 
 ! ALLOCATION
       UPhiType = getNIType(NSE%UNI)
@@ -2315,7 +2505,7 @@
       if(err == 0) allocate(NxPhiU(nbPhiU,3), stat=err)
       if(err/=0)then
          err = MEMORY_ERR()
-         call WriteErrMessage(err, 'FluxAssembly')
+         call WriteErrMessage(err, 'DebitAssembly')
          return
       endif
 
@@ -2329,6 +2519,7 @@
          triaVert(:,3) = Coord(:,QData(3))
          e    = QData(4)
          tag  = QData(5)
+         flag = QFlag(m)
 
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
          call getMeshElNumbr(NSE%MD, e, NSE%elNumbr, err)
@@ -2349,7 +2540,7 @@
          call evalNI(UNI2D, Quad2D3D, NSE%nbQuad2D, err)
          call getNI(UNI2D, PhiU, err)
 
-         Qx = Flux(tag, time, Nx, flag)
+         Qx = Debit(tag, time, Nx, idum)
          Q(flag) = Qx
 
 ! INTEGRATION
@@ -2394,7 +2585,7 @@
       enddo 
 
       do m = 1, QNbNode
-! IMPOSITION DES FluxS
+! IMPOSITION DES DEBITS
          numi  = QNumbr(m)
          pnumi = PERM(numi)
          RHS(pnumi) = RHS(pnumi) + Q(m)
@@ -2410,7 +2601,7 @@
 
       err = OK()
       return
-      end subroutine FluxAssembly  
+      end subroutine DebitAssembly  
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -2825,6 +3016,12 @@
      &        (
      &        NSE%PD, NSE%nbPhiTij, 1, NSE%epsVDDL1, err
      &        )
+
+         call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%alphaVk1, err)
+         call NSAdimParamMobility
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%alphaVDDL1, err
+     &        )
          do i = 1, NSE%elNbFace  
           call NSRelaxationTime
      &        (
@@ -2911,6 +3108,11 @@
      &             (
      &              NSE%PD, NSE%nbQuad2D, 2, NSE%lambdaVk2_2D, err
      &             )
+            call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%alphaVk2, err)
+            call NSAdimParamMobility
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%alphaVDDL2, err
+     &        )
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
             call NSPseudoConcMerge
      &           (
@@ -2935,6 +3137,14 @@
             call NSPseudoConcMerge
      &           (
      &           NSE%nbPhiTij, NSE%Fhat, NSE%epsVDDL1, NSE%epsVDDL2
+     &           )
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad3D, NSE%FHatk, NSE%alphaVk1, NSE%alphaVk2
+     &           ) 
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbPhiTij, NSE%Fhat, NSE%alphaVDDL1, NSE%alphaVDDL2
      &           )
 
             do i = 1, NSE%elNbFace  
@@ -3208,7 +3418,7 @@
      &     (
      &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU,  
      &  NSE%Uk, NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,  
-     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat,  
+     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%etaVk1, buildmat,  
      &  diff, NSE%elMat,NSE%elRHS, err
      &     )
          call ViscousViscoelastic
@@ -3216,7 +3426,8 @@
      &  NSE%RW, NSE%ED, NSE%TijNI, NSE%Tij, NSE%nbPhiTij, NSE%PhiTij,  
      &  NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, NSE%GradUk, 
      &  NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,NSE%nbQuad3D, 
-     &  NSE%Weight3D, NSE%absJac3D, buildmat, diff, NSE%elMat,NSE%elRHS, 
+     &  NSE%Weight3D, NSE%absJac3D, NSE%etaVk1, buildmat, diff, 
+     &  NSE%elMat, NSE%elRHS, 
      &  err
      &     )
       endif
@@ -4186,10 +4397,18 @@
       if(isCtrlPt(NSE%MD))then
          call CtrlPtAssembly(NSE,SOL,buildMat,PERM,AMat,PMat,RHS,err)
       endif
+      
+! CONTRAITES DE DIRICHET DIRECTIONELLES
+      if(isDirCnd(NSE%MD))then
+         call DirCndAssembly
+     &   (
+     &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
+     &   )
+      endif
 
-! CONTRAITES DE FluxS
-      if(isFlux(NSE%MD))then
-         call FluxAssembly
+! CONTRAITES DE DEBITS
+      if(isDebit(NSE%MD))then
+         call DebitAssembly
      &   (
      &   NSE, time, SOL, buildMat, PERM, AMat, PMat, RHS, err
      &   )
@@ -5464,10 +5683,7 @@
 ! INITIALISATION
       from = 'NSEDGSOLVER'      
 
-          NSE%VisFormType = 'EQUATIONCONSTITUTIVE'
-!       NSE%VisFormType = 'LOGCONFORMATION'
-
-      if(NSE%viscoelastic .and. NSE%VisFormType=='LOGCONFORMATION')then
+      if(NSE%viscoelastic .and. NSE%VisForm=='LOG-CONFORMATION')then
 ! CHANGEMENT DE VARIABLE DE Tij A Sij
 ! ALLOCATION 
         nbDOFTij = getMeshVarNbDOF(NSE%MD, 'T11', err)
@@ -5510,9 +5726,12 @@
             errRel     = 1.0d0
             do while
      &             (
-     &             DGdUNRM2 > 1.0d-6  .and.
-     &             iterNb < 100 
+     &             errRel > 1.0d-6  .and.
+     &             iterNb < 100
      &             ) 
+!      &             DGdUNRM2 > 1.0d-6  .and.
+!      &             iterNb < 100
+!      &             ) 
                   DGdUNRM2   = 0.0d0
                   DGdUNRMINF = 0.0d0
                   DGUNRM2    = 0.0d0
@@ -5553,7 +5772,7 @@
      &                 NSE%epsVk1, NSE%lambdaVk1, NSE%alphaVk1,  
      &                 NSE%lambdaVk1_2D, NSE%etaVDDL1, NSE%epsVDDL1,  
      &                 NSE%lambdaVDDL1, NSE%alphaVDDL1, NSE%AdimCoeff, 
-     &                 NSE%VisFormType, NSE%VisModel, err, NSE%Quad3D
+     &                 NSE%VisForm, NSE%VisModel, err, NSE%Quad3D
      &                        )
                        endif
                        
@@ -5584,6 +5803,9 @@
                   iterNb = iterNb + 1
                   if(DGUNRM2==0.0d0) DGUNRM2 = 1.0d0
                   errRel = DGdUNRM2/DGUNRM2
+!                   write(IOS_STDOUT,1001)
+!             write(IOS_STDOUT,1002) iterNb,DGdUNRM2,DGResNRM2,DGdUNRMINF
+!             write(IOS_STDOUT,*) errRel
             enddo
 
           
@@ -5596,11 +5818,12 @@
             write(IOS_STDOUT,'(a)') '--------------------'
             write(IOS_STDOUT,1001)
             write(IOS_STDOUT,1002) iterNb,DGdUNRM2,DGResNRM2,DGdUNRMINF
+            write(IOS_STDOUT,e12.4) 'Erreur Relative en NRM2 :', errRel
             write(IOS_STDOUT,*)
 
       endif
        
-      if(NSE%viscoelastic .and. NSE%VisFormType=='LOGCONFORMATION')then
+      if(NSE%viscoelastic .and. NSE%VisForm=='LOG-CONFORMATION')then
 ! CHANGEMENT DE VARIABLE DE Sij A Tij
         do k = 1, nbElement
           call NSEAssemblySetup

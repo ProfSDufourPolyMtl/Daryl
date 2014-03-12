@@ -280,7 +280,7 @@
      &       (
      &        DGW, DW, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
      &        weight2D, Vk3D, GradVk3D, GradPhiW, PhiW3D, W,  
-     &        unsteady, dt, dWdt, err
+     &        unsteady, dt, dWdt, err, e
      &       )
 
 	      call DGSolveMat(DGW, DW, DW, tol,err)
@@ -320,7 +320,8 @@
 	
 !   ON L'INSERE DANS SOL
 	      call putElVarCoef(ED,'F', elNumbr, SOL, W(1:DW), err)
-
+!         if(maxval(W(1:DW))>1.001d0) write(6,*) 'element ', e, 
+!      &              maxval(W(1:DW))
       endif
       return
       end subroutine DGSolverTransport
@@ -411,7 +412,7 @@
       double precision, dimension(:,:), intent(in)      :: Quad3D
       
       select case(trim(FormType))
-        case('EQUATIONCONSTITUTIVE')
+        case('CONSTITUTIVE')
           call DGSolverViscoelasticEC
      &           (
      &           DGW, ED, MD, e, elNumbr, elNbEdge, elEdgeGraph,     
@@ -426,7 +427,7 @@
      &           alphaVDDL1, AdimCoeff, Model, err, Quad3D
      &           )
 
-        case('LOGCONFORMATION')
+        case('LOG-CONFORMATION')
           call DGSolverViscoelasticLC
      &           (
      &           DGW, ED, MD, NITij, e, elNumbr, elNbEdge, elEdgeGraph,     
@@ -1695,7 +1696,7 @@
      &           (
      &           DGW, D, elNbFace, nbQuad3D, weight3D, Jac3D, nbQuad2D,
      &           weight2D, Vk3D, GradVk3D, GradPhiW, PhiW3D, W, 
-     &           unsteady, dt, dWdt, err
+     &           unsteady, dt, dWdt, err,e
      &           )
 ! ATTENTION: ON NOTE V LE CHAMP DE VITESSE OU CE QUI FAIT OFFICE DE ET
 !  	     W LA VARIABLE D'INTERET (POUR L EQUATION DE TRANSPORT
@@ -1719,6 +1720,7 @@
       double precision, intent(in)			                :: dt
       double precision, dimension(:), intent(in)	      :: dWdt
       integer, intent(inout)				                    :: err
+      integer, intent(in)                               :: e
 !     VARIABLE(S)
       integer                                           :: i
       integer                                           :: k    
@@ -1975,10 +1977,10 @@
      &        DGW%M1((i-1)*3+j+9,1:D) +
      &        etaVk1(k)*AdimCoeff(20)*DGW%TC(i,j,n)*weight3D(k)*
      &        PhiW3D(n,k)*PhiW3D(1:D,k) 
-              DGW%M1((i-1)*3+j+19,1:D) =
-     &        DGW%M1((i-1)*3+j+19,1:D) +
-     &        (alphaVk1(k)*lambdaVk1(k)/etaVk1(k))*AdimCoeff(16)*
-     &        W(i,j,k)*weight3D(k)*PhiW3D(1:D,k) ! ATTENTION METTRE UN COEFF DE PLUS POUR GEISEKUS
+              DGW%M1(indL,1:D) =
+     &        DGW%M1(indL,1:D) +
+     &        (alphaVk1(k)*lambdaVk1(k)/etaVk1(k))*AdimCoeff(21)*
+     &        W(i,j,k)*weight3D(k)*PhiW3D(1:D,k) 
             enddo
           enddo
 
@@ -2361,7 +2363,7 @@
 
       maxW = 1.0d0
       minW = 0.0d0
-      alpha = 1.0d0
+      alpha = 0.0d0
 
       return
       end subroutine parameterSL

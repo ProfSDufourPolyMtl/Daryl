@@ -96,7 +96,7 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      double precision function Flux(tag, t, N, flag)
+      double precision function Debit(tag, t, N, flag)
       implicit none 
 ! ARGUMENT(S)
       integer                                   :: tag
@@ -118,18 +118,48 @@
 
 ! INITIALISATION DES FLAGS
       flag = 0
-      Flux = 0.0d0
+      Debit = 0.0d0
+      N = (/0.0d0, 0.0d0, 0.0d0/)
+
+      return
+      end function Debit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      double precision function Current(tag, t, N, flag)
+      implicit none 
+! ARGUMENT(S)
+      integer                                   :: tag
+      double precision                          :: t
+      double precision, dimension(3)            :: N
+      integer                                   :: flag
+
+! NOTES:
+! 1) LE DEBIT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
+!    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
+! 2) LADITE SURFACE DOIT ETRE PLANE. DE CE FAIT, ON A QUE LA NORMALE 
+!    N EST UN VECTEUR CONSTANT.
+! 3) ICI LE FLAG PERMET D'IDENTIFIER LE NUMERO DE L'ENTREE ET LA 
+!    PRESENCE D'UNE CONDITION.
+!    0 => PAS DE DEBIT IMPOSE SUR CETTE SURFACE.
+!    I => UN DEBIT EST IMPOSE SUR CETTE SURFACE ET CELLE-CI APPARTIENT
+!         A L'ENTREE I. CETTE ASTUCE PERMET DE GERER LES ENTREES FORMEES
+!         DE PLUS D'UNE SURFACE. E.G. UN CERCLE FORME DE 4 QUARTS.
+
+! INITIALISATION DES FLAGS
+      flag = 0
+      Current = 0.0d0
       N = (/0.0d0, 0.0d0, 0.0d0/)
 
 ! CORPS DE LA FONCTION
       if(tag == 20 .or. tag == 24 .or. tag == 28 .or. tag == 32) then 
-         Flux = 0.5d0*sin(120.0d0*CST_PI*t)
+         Current = 0.5d0*sin(120.0d0*CST_PI*t)
          N = (/0.0d0, 0.0d0, 1.0d0/)
          flag = 1
       endif  
 
       return
-      end function Flux
+      end function Current
 !======================================================================!
 !                                                                      !
 !======================================================================!

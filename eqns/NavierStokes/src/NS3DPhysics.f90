@@ -58,7 +58,7 @@
       subroutine NSPhysicsInitialize
      &  (
      &  PD, cviscType, dmu, deta, dCYm, dlambda, dCYn, drho, dCv, dCk, 
-     &  etaV, epsV, lambdaV, err
+     &  etaV, epsV, lambdaV, alphaV, err
      &  )
       implicit none 
 ! ARGUMENTS
@@ -74,7 +74,8 @@
       double precision, dimension(2), intent(in)      :: dCk
       double precision, dimension(2), intent(in)      :: etaV
       double precision, dimension(2), intent(in)      :: epsV
-      double precision, dimension(2), intent(in)      :: lambdaV
+      double precision, dimension(2), intent(in)      :: lambdaV      
+      double precision, dimension(2), intent(in)      :: alphaV
       integer, intent(out)                            :: err 
 
 ! INITIALISATION
@@ -90,6 +91,7 @@
       PD%etaV        = etaV
       PD%epsV        = epsV
       PD%lambdaV     = lambdaV
+      PD%alphaV      = alphaV
       PD%INITIALIZED = .true.
       
       err = OK()
@@ -593,6 +595,37 @@
       err = OK()
       return 
       end subroutine NSAdimParam
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine NSAdimParamMobility(PD, n, fluidNb, alphaVk, err)
+      implicit none
+! ARGUMENTS
+      type(NSPhysicsData), intent(inout)              :: PD
+      integer, intent(in)                             :: n
+      integer, intent(in)                             :: fluidNb
+      double precision, dimension(:), intent(out)     :: alphaVk
+      integer, intent(out)                            :: err 
+
+! VARIABLE(S)
+      integer                                   :: k
+
+! VERIFICATION
+      if(.not. PD%INITIALIZED)then
+         alphaVk(1:n) = 0.0d0
+         err = FAILURE()
+         call WriteErrMessage(err, 'Adimensionnal parameter')
+         return
+      endif
+
+! EVALUATION DE LA DENSITE AU POINT DE GAUSS DESIRE
+      do k = 1, n
+         alphaVk(k) = PD%alphaV(fluidNb)
+      enddo
+
+      err = OK()
+      return 
+      end subroutine NSAdimParamMobility
 !======================================================================!
 !                                                                      !
 !======================================================================!

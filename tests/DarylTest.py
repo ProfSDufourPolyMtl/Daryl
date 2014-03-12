@@ -8,12 +8,12 @@ from math import sqrt, pow, fabs
 
 # Compilation 
 def CompileProblem(problem, equation):
-	command = 'cd ' + problem + '; make ' + equation + '> ' + problem + '.out'
+	command = 'cd ' + problem + '; make ' + equation 
 	os.system(command)
 
 # Résolution
 def SolveProblem(problem):
-	command = 'cd ' + problem + '; nohup ./bin/Daryl.py ' + problem + '.data ' + problem + '.mesh' + '>> ' + problem + '.out'
+	command = 'cd ' + problem + '; ./bin/Daryl.py ' + problem + '.data ' + problem + '.mesh'
 	os.system(command)
 
 # Comparaison
@@ -55,6 +55,9 @@ def CompareProblemSolution(problem, res):
 		ref.close()
 		sol.close()
 		
+# On efface les solutions 
+	os.system('rm -rf ' + solpath)
+	
 
 # Programme principal
 def DarylTestMain():

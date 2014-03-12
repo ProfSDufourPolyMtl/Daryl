@@ -36,7 +36,7 @@
 !======================================================================!
       double precision, parameter, private      :: DIVTOL       = 1.0d20
       integer, parameter, private               :: CONVERGENCE  = 100
-      integer, parameter, private               :: DIVERGENCE   = 101
+      integer, parameter, private               :: DIVERGENCE   = 100
       integer, parameter, private               :: GOON         = 102
       integer, parameter, private               :: STATIONARY   = 103
 
@@ -227,6 +227,7 @@
       double precision, dimension(2)            :: NSetaV          
       double precision, dimension(2)            :: NSepsV          
       double precision, dimension(2)            :: NSlambdaV
+      double precision, dimension(2)            :: NSalphaV
       double precision, dimension(2)            :: NSCYn        
       logical                                   :: NSLES
       character(len=16)                         :: NSEddyType 
@@ -236,7 +237,7 @@
       double precision, dimension(2)            :: NSrho
       double precision, dimension(2)            :: NSCv
       double precision, dimension(2)            :: NSCk
-      double precision, dimension(20)           :: NSAdimCoeff
+      double precision, dimension(22)           :: NSAdimCoeff
       logical                                   :: NSUstabilize
       character(len=8)                          :: NSUstabType
       logical                                   :: NSTstabilize
@@ -252,7 +253,7 @@
       character(len=8)                          :: NSTrSLType
       logical                                   :: NSviscoelastic 
       character(len=18)                         :: NSvisModel
-      character(len=16)                         :: NSvisForm
+      character(len=32)                         :: NSvisForm
       logical                                   :: isNSVisSL
       character(len=8)                          :: NSVisSLType 
       integer                                   :: nbUnknowni  
@@ -313,16 +314,16 @@
      &   NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, NSCentrifugal, 
      &   NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, NSRecType, 
      &   NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSetaV, NSepsV,  
-     &   NSlambdaV, NSCYn, NSLES, NSEddyType, NSCs, NSdelta, NSPrt,  
-     &   NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, NSUstabType,  
-     &   NSTstabilize, NSTstabType, NSFstabilize, NSFstabType, 
-     &   NSPstabilize, NSPstabType, krylov, pkrylov, solver, LPrecond,  
-     &   LPType, RPrecond, RPType, Reordering, Maxfil, atol, rtol,  
-     &   maxTol, maxPicard, maxNewton, SolTol, resTol, du, precdeg,  
-     &   TimeScheme, order, adapt, WithRestart, dt, ratio0, dtRtol, 
-     &   dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, NSTrSLType, 
-     &   NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, NSVisSLType, 
-     &   err
+     &   NSlambdaV, NSalphaV, NSCYn, NSLES, NSEddyType, NSCs, NSdelta,  
+     &   NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize,  
+     &   NSUstabType, NSTstabilize, NSTstabType, NSFstabilize, 
+     &   NSFstabType, NSPstabilize, NSPstabType, krylov, pkrylov,  
+     &   solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil, 
+     &   atol, rtol, maxTol, maxPicard, maxNewton, SolTol, resTol, du,  
+     &   precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
+     &   dtRtol, dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, 
+     &   NSTrSLType, NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, 
+     &   NSVisSLType, err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -343,7 +344,7 @@
          call NSPhysicsInitialize
      &   (
      &   NLS%NSPD, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSCYn, 
-     &   NSrho, NSCv, NSCk, NSetaV, NSepsV, NSlambdaV, err 
+     &   NSrho, NSCv, NSCk, NSetaV, NSepsV, NSlambdaV, NSalphaV, err 
      &   )
          if(err /= 0) stop   
  
@@ -417,13 +418,13 @@
      &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
      &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
      &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
-     &   NSlambda, NSetaV, NSepsV, NSlambdaV, NSCYn, NSLES, NSEddyType,
-     &   NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, 
-     &   NSUstabilize, NSUstabType, NSTstabilize, NSTstabType, 
-     &   NSFstabilize, NSFstabType, NSPstabilize, NSPstabType, du,  
-     &   precdeg, unsteady, NSOptVar, ProjDim, NSTrDG, isNSTrSL, 
-     &   NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType, NSvisModel,
-     &   err
+     &   NSlambda, NSetaV, NSepsV, NSlambdaV, NSalphaV, NSCYn, NSLES, 
+     &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
+     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
+     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
+     &   NSPstabType, du, precdeg, unsteady, NSOptVar, ProjDim, NSTrDG,
+     &   isNSTrSL, NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType,
+     &   NSvisModel, NSVisForm, err
      &   )
          if(err /= 0) stop
          
@@ -534,7 +535,7 @@
          return
       endif
      
-      i = getMeshNbMaterial(NLS%MD,err)      
+      i = getMeshNbElTag(NLS%MD,err)      
       call MXPhysicsInitialize(NLS%MXPD, i, err)
       if(err /= 0) stop          
 
@@ -606,7 +607,8 @@
       NLS%dtAtol         = dtAtol
       
 ! CORRECTIONS 
-      NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
+!       NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
+      NLS%WRMS = adapt .and. unsteady 
       NLS%WithRestart = NLS%WRMS
       if(adapt .and. unsteady) NLS%maxTimeStep = 1000000000
       if(NLS%pkrylov)          NLS%ProjDim     = ProjDim
@@ -664,8 +666,8 @@
      &   NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, NSepsL, NSGravity, 
      &   NSCentrifugal, NSCoriolis, NSSurfTens, NSViscDiss, NSgamma, 
      &   NSRecType, NSviscType, NSmu, NSeta, NSCYm, NSlambda, NSetaV,   
-     &   NSepsV, NSlambdaV,NSCYn, NSLES, NSEddyType, NSCs, NSdelta, 
-     &   NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, 
+     &   NSepsV, NSlambdaV, NSalphaV, NSCYn, NSLES, NSEddyType, NSCs, 
+     &   NSdelta, NSPrt, NSrho, NSCv, NSCk, NSAdimCoeff, NSUstabilize, 
      &   NSUstabType, NSTstabilize, NSTstabType, NSFstabilize,  
      &   NSFstabType, NSPstabilize, NSPstabType, krylov, pkrylov,
      &   solver, LPrecond, LPType, RPrecond, RPType, Reordering, Maxfil,
@@ -1181,7 +1183,7 @@
          
          SOC = StatusOfConvergence
      &  (
-     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
+     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
      &   NLS%maxPicard + NLS%maxNewton
      &  )
       endif
@@ -1294,8 +1296,8 @@
                
                SOC = StatusOfConvergence
      &         (
-     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
-     &         NLS%maxPicard
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &         iterNb, NLS%maxPicard
      &         )
             endif
          enddo  
@@ -1406,8 +1408,8 @@
                
                SOC = StatusOfConvergence
      &         (
-     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, 0.0d0, iterNb, 
-     &         NLS%maxNewton
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &         iterNb, NLS%maxNewton
      &         )
             endif
          enddo

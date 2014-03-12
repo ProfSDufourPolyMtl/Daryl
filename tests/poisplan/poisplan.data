@@ -1,5 +1,5 @@
 NSE
-P2-P1-P1-P1-P1
+P1B-P1-P1-P1
 STOKES
 .false.
 .false.
@@ -100,7 +100,7 @@ BDF
 0.0d0
 1.0d-3
 10
-.TRUE.
+.FALSE.
 .FALSE.
 .FALSE.
 .FALSE.
@@ -117,7 +117,11 @@ BDF
 SL1
 .false.
 MAXWELL
-MARCHAL-CROCHET
+CONSTITUTIVE
 .false.
 SL1
+1.0d0
+1.0d0
+1.0d0
+1.0d0
 END

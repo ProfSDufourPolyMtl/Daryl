@@ -25,7 +25,7 @@ endif
 
 ifeq ($(HSL),1)  
 	  FINCLUDE+=-I ../../tools/include/ \
-	  -I ../../dep/HSL/include/ 
+	  -I $(HSL_PATH)/include/ 
 endif
 
 
@@ -62,6 +62,7 @@ else ifeq ($(PARDISO_MKL),1)
 else
 	LDFLAGS += $(BLAS_LIB) $(LAPACK) -lgfortran -lm 
 endif
+
 ifeq ($(OS),Darwin)
 	LDFLAGS += $(UMFPACK_LIB) $(AMD_LIB) $(CHOLMOD_LIB) $(COLAMD_LIB) $(CCOLAMD_LIB) $(CAMD_LIB) $(UFCONFIG_LIB) $(BLAS_LIB) $(LAPACK)
 else

@@ -1,11 +1,84 @@
 #------------------------------------------------------
-# Makefile : Construction complete de Daryl et de ses
-# 	     dependences.
+# Makefile : Construction complete de Daryl
 #------------------------------------------------------
 include rules.mk
 
-default: rules deps pstprc daryl
+default: rules pstprc daryl
+	
+daryl: 
+	(cd global/src; make clean; make)
+	(cd linalg/src; make clean; make)
+	(cd graph/src; make clean; make)
+	(cd pblms/default; make clean; make)
+	(cd kernel/src; make clean; make)
+ifeq ($(HSL),1)
+	(cd tools/src; make clean; make)
+endif
+ifeq ($(NAVIER_STOKES),1)
+	(cd eqns/NavierStokes/src; make clean; make)
+endif
+ifeq ($(MAXWELL),1)
+	(cd eqns/Maxwell/src; make clean; make)	
+endif
+	(cd nonlin/src; make clean; make)
 
+mx3d:
+	(cd eqns/Maxwell/src; make clean; make)
+	(cd nonlin/src; make clean; make)
+	
+ns3d:
+ifeq ($(NAVIER_STOKES),1)
+	(cd eqns/NavierStokes/src; make clean; make)
+endif
+	(cd nonlin/src; make clean; make)
+	
+pstprc: 
+	(cd postproc/src; make; make install)
+
+test:
+	(cd tests; python DarylTest.py)
+
+clean:
+	(cd postproc/src; make clean)
+	(cd global/src; make clean)
+	(cd linalg/src; make clean)
+	(cd graph/src; make clean)
+	(cd pblms/default; make clean)
+	(cd kernel/src; make clean)
+	
+ifeq ($(HSL),1)
+	(cd tools/src; make clean)
+endif 
+
+ifeq ($(MAXWELL),1)	
+	(cd eqns/Maxwell/src; make clean)
+endif
+ifeq ($(NAVIER_STOKES),1)
+	(cd eqns/NavierStokes/src; make clean)
+endif
+	(cd nonlin/src; make clean)
+
+purge:
+	(cd postproc/src; make clean)
+	(cd global/src; make purge)
+	(cd linalg/src; make purge)
+	(cd graph/src; make purge)
+	(cd pblms/default; make purge)
+	(cd kernel/src; make purge)
+	
+ifeq ($(HSL),1)
+	(cd tools/src; make purge)
+endif
+
+ifeq ($(MAXWELL),1)
+	(cd eqns/Maxwell/src; make purge)
+endif
+ifeq ($(NAVIER_STOKES),1)
+	(cd eqns/NavierStokes/src; make purge)
+endif
+	(cd nonlin/src; make purge)
+	
+	
 rules:
 # On genere le fichier de regles de compilation.
 	@rm -f rules.inc
@@ -57,81 +130,3 @@ else
 endif
 	@cp rules.py main/
 	@cp rules.py tests/
-
-deps: 
-	(cd dep; make)
-	
-daryl: 
-	(cd global/src; make clean; make)
-	(cd linalg/src; make clean; make)
-	(cd graph/src; make clean; make)
-	(cd pblms/default; make clean; make)
-	(cd kernel/src; make clean; make)
-ifeq ($(HSL),1)
-	(cd tools/src; make clean; make)
-endif
-ifeq ($(NAVIER_STOKES),1)
-	(cd eqns/NavierStokes/src; make clean; make)
-endif
-ifeq ($(MAXWELL),1)
-	(cd eqns/Maxwell/src; make clean; make)	
-endif
-	(cd nonlin/src; make clean; make)
-
-mx3d:
-	(cd eqns/Maxwell/src; make clean; make)
-	(cd nonlin/src; make clean; make)
-	
-ns3d:
-ifeq ($(NAVIER_STOKES),1)
-	(cd eqns/NavierStokes/src; make clean; make)
-endif
-	(cd nonlin/src; make clean; make)
-	
-pstprc: 
-	(cd postproc/src; make; make install)
-
-test:
-	(cd tests; python DarylTest.py)
-
-clean:
-	(cd dep; make clean)
-	(cd postproc/src; make clean)
-	(cd global/src; make clean)
-	(cd linalg/src; make clean)
-	(cd graph/src; make clean)
-	(cd pblms/default; make clean)
-	(cd kernel/src; make clean)
-	
-ifeq ($(HSL),1)
-	(cd tools/src; make clean)
-endif 
-
-ifeq ($(MAXWELL),1)	
-	(cd eqns/Maxwell/src; make clean)
-endif
-ifeq ($(NAVIER_STOKES),1)
-	(cd eqns/NavierStokes/src; make clean)
-endif
-	(cd nonlin/src; make clean)
-
-purge:
-	(cd dep; make purge)
-	(cd postproc/src; make clean)
-	(cd global/src; make purge)
-	(cd linalg/src; make purge)
-	(cd graph/src; make purge)
-	(cd pblms/default; make purge)
-	(cd kernel/src; make purge)
-	
-ifeq ($(HSL),1)
-	(cd tools/src; make purge)
-endif
-
-ifeq ($(MAXWELL),1)
-	(cd eqns/Maxwell/src; make purge)
-endif
-ifeq ($(NAVIER_STOKES),1)
-	(cd eqns/NavierStokes/src; make purge)
-endif
-	(cd nonlin/src; make purge)

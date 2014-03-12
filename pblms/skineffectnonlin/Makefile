@@ -25,7 +25,7 @@ endif
 
 ifeq ($(HSL),1)  
 	  FINCLUDE+=-I ../../tools/include/ \
-	  -I ../../dep/HSL/include/ 
+	  -I $(HSL_PATH)/include/ 
 endif
 
 

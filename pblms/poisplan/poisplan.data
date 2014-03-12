@@ -78,7 +78,7 @@ MINRES
 .false.
 .false.
 ILUO
-.false.
+.true.
 ILUO
 .false.
 5
@@ -120,4 +120,8 @@ MAXWELL
 MARCHAL-CROCHET
 .false.
 SL1
+1.0d0
+1.0d0
+1.0d0
+1.0d0
 END

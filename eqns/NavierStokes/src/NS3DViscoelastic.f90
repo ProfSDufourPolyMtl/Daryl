@@ -12,7 +12,7 @@
 !======================================================================! 
       subroutine NSViscoelasticModelCheck
      &  (
-     &  ModelType, eta, etaV, epsV, lambdaV, correction, err
+     &  ModelType, eta, etaV, epsV, lambdaV, alphaV, correction, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -21,6 +21,7 @@
       double precision, dimension(2), intent(inout)   :: etaV
       double precision, dimension(2), intent(inout)   :: lambdaV
       double precision, dimension(2), intent(inout)   :: epsV
+      double precision, dimension(2), intent(inout)   :: alphaV
       logical, intent(inout)                          :: correction
       integer, intent(out)                            :: err
 
@@ -37,6 +38,8 @@
          if(etaV(2)< 0.0d0)    flag = .true.
          if(lambdaV(1)< 0.0d0) flag = .true.
          if(lambdaV(2)< 0.0d0) flag = .true.
+         if(alphaV(1)< 0.0d0)  flag = .true.
+         if(alphaV(2)< 0.0d0)  flag = .true.
 
          if(epsV(1) /= 0.0d0)then
           epsV(1) = 0.0d0
@@ -54,12 +57,22 @@
           eta(2)  = 0.0d0
           correction = .true.
          endif
+         if(alphaV(1) /= 0.0d0)then
+          alphaV(1)  = 0.0d0
+          correction = .true.
+         endif
+         if(alphaV(2) /= 0.0d0)then
+          alphaV(2)  = 0.0d0
+          correction = .true.
+         endif
 
       case('OLDROYD-B')
          if(etaV(1)< 0.0d0)    flag = .true.
          if(etaV(2)< 0.0d0)    flag = .true.
          if(lambdaV(1)< 0.0d0) flag = .true.
          if(lambdaV(2)< 0.0d0) flag = .true.
+         if(alphaV(1)< 0.0d0)  flag = .true.
+         if(alphaV(2)< 0.0d0)  flag = .true.
 
          if(epsV(1) /= 0.0d0)then
           epsV(1) = 0.0d0
@@ -69,7 +82,14 @@
           epsV(2) = 0.0d0
           correction = .true.
          endif
-
+         if(alphaV(1) /= 0.0d0)then
+          alphaV(1)  = 0.0d0
+          correction = .true.
+         endif
+         if(alphaV(2) /= 0.0d0)then
+          alphaV(2)  = 0.0d0
+          correction = .true.
+         endif
 
       case('PHAN-THIEN-TANNER')
          if(etaV(1)< 0.0d0)    flag = .true.
@@ -78,7 +98,36 @@
          if(epsV(2) < 0.0d0)   flag = .true.
          if(lambdaV(1)< 0.0d0) flag = .true.
          if(lambdaV(2)< 0.0d0) flag = .true.
-         
+         if(alphaV(1)< 0.0d0)  flag = .true.
+         if(alphaV(2)< 0.0d0)  flag = .true.
+
+         if(alphaV(1) /= 0.0d0)then
+          alphaV(1)  = 0.0d0
+          correction = .true.
+         endif
+         if(alphaV(2) /= 0.0d0)then
+          alphaV(2)  = 0.0d0
+          correction = .true.
+         endif
+
+      case('GEISEKUS')
+         if(etaV(1)< 0.0d0)    flag = .true.
+         if(etaV(2)< 0.0d0)    flag = .true.
+         if(epsV(1) < 0.0d0)   flag = .true.
+         if(epsV(2) < 0.0d0)   flag = .true.
+         if(lambdaV(1)< 0.0d0) flag = .true.
+         if(lambdaV(2)< 0.0d0) flag = .true.
+         if(alphaV(1)< 0.0d0)  flag = .true.
+         if(alphaV(2)< 0.0d0)  flag = .true.
+
+         if(epsV(1) /= 0.0d0)then
+          epsV(1) = 0.0d0
+          correction = .true.
+         endif
+         if(epsV(2) /= 0.0d0)then
+          epsV(2) = 0.0d0
+          correction = .true.
+         endif
 
       case default
          err = INVALID_ARG_ERR()
@@ -206,7 +255,7 @@
         trace = W(1,1) + W(2,2) + W(3,3)
         compute_ModelEC = 1.0d0 + (lambda*eps/eta)*trace
 
-      case('GIESEKUS')
+      case('GEISEKUS')
         compute_ModelEC = 1.0d0
 
       case default

@@ -17,7 +17,7 @@
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
       integer, parameter                        :: MAXNBELDOF     = 128
       integer, parameter                        :: MAXVARDOF      = 45
-      integer, parameter                        :: MAXELVAR       = 18
+      integer, parameter                        :: MAXELVAR       = 16
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
@@ -127,18 +127,21 @@
       integer, intent(out)                      :: err
       
 ! CORPS DE LA FUNCTION
+! ATTENTION : IL NE FAUT METTRE AUCUNE VARIABLE AVANT U1 I.E. IL FAUT 
+! LAISSER U1, U2 ET U3 AUX ID 1, 2 ET 3. SINON, NAVIER-STOKES ET 
+! LE MHD VONT FAIRE BOUM!!!
       select case (trim(var))
-      case('U')
+      case('U1')
          getVarID = 1
          
-      case('U1')
+      case('U2')
          getVarID = 2
          
-      case('U2')
-         getVarID = 3
-         
       case('U3')
-         getVarID = 4   
+         getVarID = 3 
+         
+      case('U')
+         getVarID = 4
          
       case('T')
          getVarID = 5
@@ -148,39 +151,33 @@
          
       case('P')
          getVarID = 7   
-         
+                  
       case('H')
          getVarID = 8
          
-      case('H1')
+      case('E')
          getVarID = 9
          
-      case('H2')
-         getVarID = 10
-         
-      case('H3')
-         getVarID = 11
-         
       case('L')
-         getVarID = 12
+         getVarID = 10
 
       case('T11')
-         getVarID = 13
+         getVarID = 11
 
       case('T12') 
-         getVarID = 14
+         getVarID = 12
 
       case('T13')
-         getVarID = 15
+         getVarID = 13
 
       case('T22')
-         getVarID = 16
+         getVarID = 14
 
       case('T23')
-         getVarID = 17
+         getVarID = 15
 
       case('T33')
-         getVarID = 18
+         getVarID = 16      
          
       case default
          getVarID = -1
@@ -1230,6 +1227,12 @@
      &         'P2LAGRDG', 0, 0, 0, 0,    
      &         0, 0, 0, 0, 10, 1, 1, 0, 0, .false., err
      &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 
+     &         1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &         ) 
             endif
          endif
 
@@ -1617,7 +1620,13 @@
      &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
      &         .false., err
      &         ) 
-	    endif
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 
+     &         1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
+     &         ) 
+            endif
          endif
      
 ! PRESSION

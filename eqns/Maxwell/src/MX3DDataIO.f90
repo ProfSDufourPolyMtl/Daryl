@@ -203,7 +203,7 @@
 ! VARIABLES
       integer                                         :: tag
       logical                                         :: isPeriodic
-      logical                                         :: isFlux
+      logical                                         :: isCurrent
       logical                                         :: isCnd
       double precision, dimension(3)                  :: x
       double precision, dimension(3)                  :: xT
@@ -219,7 +219,7 @@
       message = '' 
       
       isPeriodic = .false.
-      isFlux    = .false.
+      isCurrent  = .false.
       isCnd      = .false.
       x          = 0.0d0
       N          = 1.0d0
@@ -236,10 +236,10 @@
          tag = tag + 1
      
          flag = 0
-         ddum = Flux(tag, 0.0d0, N, flag)
-         isFlux = (flag > 0)
+         ddum = Current(tag, 0.0d0, N, flag)
+         isCurrent = (flag > 0)
    
-         isCnd = isCnd .or. isFlux
+         isCnd = isCnd .or. isCurrent
       enddo 
      
       if(isCnd .and. pkrylov)then 
@@ -339,11 +339,8 @@
       integer                                   :: nbNode           
       integer                                   :: nbUnknown
       integer                                   :: HnbUnknown
-      integer                                   :: H1nbUnknown
-      integer                                   :: H2nbUnknown
-      integer                                   :: H3nbUnknown
       integer                                   :: LnbUnknown
-      integer                                   :: QnbUnknown
+      integer                                   :: InbUnknown
       integer                                   :: nbDOF
       
       character(len=8)                         :: on_off = ''
@@ -355,11 +352,8 @@
       nbNode      = getMeshNbNode(MD,err) 
       nbUnknown   = getMeshVarNbUnknown(MD,'',err)
       HnbUnknown  = getMeshVarNbUnknown(MD,'H',err)
-      H1nbUnknown  = getMeshVarNbUnknown(MD,'H1',err)
-      H2nbUnknown  = getMeshVarNbUnknown(MD,'H2',err)
-      H3nbUnknown  = getMeshVarNbUnknown(MD,'H3',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
-      QnbUnknown  = getMeshVarNbUnknown(MD,'Q',err)
+      InbUnknown  = getMeshVarNbUnknown(MD,'I',err)
       nbDOF       = getMeshNbDOF(MD,err)
 
 
@@ -514,19 +508,10 @@
      &   "| Nombre d'inconnues H         : ", HnbUnknown,            "|"
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H1        : ", H1nbUnknown,           "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H2        : ", H2nbUnknown,           "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues H3        : ", H3nbUnknown,           "|"
-
-      write(IOS_LOG,'(a,1x,i0,t61,a)')
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues Q         : ", QnbUnknown,            "|"
+     &   "| Nombre d'inconnues I         : ", InbUnknown,            "|"
 
       write(IOS_LOG,'(a)')
      &   '|___________________________________________________________|'

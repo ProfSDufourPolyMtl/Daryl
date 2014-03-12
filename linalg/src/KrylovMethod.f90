@@ -2902,8 +2902,9 @@
       STOPTOL = RTOL*STOPTOL
       STOPTOL = STOPTOL + IMD%ATOL 
       nrm2r   = eta + STOPTOL
+      k       = 0 
       
-    ! BOUCLE PRINCIPALE
+! BOUCLE PRINCIPALE
       do while(k < IMD%MAXITER .and. nrm2r > STOPTOL)
          k = k + 1  
          
@@ -2974,6 +2975,7 @@
 !  
          eta = -sigma1*eta;
          nrm2r = ABS(eta)
+!          write(*,*) nrm2r
 !          nrm2r = MAX(ABS(gamma1*eta)*DNRM2(ARowDim, vwdx(:,4), 1),nrm2r)
       enddo
       
