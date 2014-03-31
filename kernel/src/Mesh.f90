@@ -400,7 +400,7 @@
       MD%INITIALIZED =.true.
 
 ! GESTION DE L'IMPRESSION DES MESSAGES D'ETATS
-      message = .true.
+      message = .false.
 
 ! RECCUPERATION DES DONNEES NECESSAIRES DANS LE MODULE ELEMENT
       elNbNode = getVarElNbNode(MD%ED, '',err)
@@ -552,7 +552,7 @@
       
 ! INITIALISATION DES CONDITIONS DE FluxS
       if(message) write(IOS_STDOUT,'(a)') 
-     &   "|       * Initialisation des conditions de courrants        |"
+     &   "|       * Initialisation des conditions de courants         |"
       call CurrentInitialize(MD, err)
 
 ! CONSTRUCTION DES TABLES NUMER
@@ -1362,16 +1362,20 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine getMeshDCoord(MD, coord, err)
+      subroutine getMeshDCoord(MD, coord, var, err)
       implicit none 
 ! ARGUMENT(S)
       type(MeshData), intent(in)                                :: MD
       double precision, dimension(:,:), pointer, intent(inout)  :: coord
+      character(len=*), intent(in)                              :: var
       integer, intent(out)                                      :: err
 
 ! VARIABLES
-      integer                                               :: elNbDNode
-      integer                                               :: offSet
+      integer                                            :: elNbDNode
+      integer                                            :: elNbDNodeTot
+      integer                                            :: offSet
+      integer                                            :: indU
+
 ! VERIFICATION
       if(.not. MD%INITIALIZED)then
          nullify(coord)
@@ -1384,10 +1388,15 @@
 ! POUR LE MOMENT ON GERE SEULEMENT LE CAS OU UNE VARIABLE EST DG
 
 ! RECUPERATION DES DONNEES NECESSAIRES
-      elNbDNode = getVarElNbDNode(MD%ED,'',err)
-      offSet = MD%nbNode - MD%nbElement*elNbDNode + 1
+! NOTE : ON ENVOIE SEULEMENT LA PARTIE DE COOR LIEE A LA VARIABLE SINON
+!        ANN ENVOIE UNE ERREUR DE DEPASSEMENT
+      elNbDNodeTot = getVarElNbDNode(MD%ED,'',err)
+      elNbDNode    = getVarElNbDNode(MD%ED,var,err)
+      offSet       = MD%nbNode - MD%nbElement*elNbDNodeTot + 1
+      indU         = offSet + MD%nbElement*elNbDNode  
 ! PASSAGE DE LA TABLE DES COORDONNEES DES NOEUDS DISCONTINUS
-      coord(1:3,1:MD%nbElement*elNbDNode)=MD%coord(1:3,offSet:MD%nbNode)
+      coord(1:3,1:MD%nbElement*elNbDNode)=MD%coord(1:3,offSet:indU)
+!       coord(1:3,1:MD%nbElement*elNbDNode)=MD%coord(1:3,offSet:MD%nbNode)
 
       err = OK()
       return
@@ -5942,6 +5951,7 @@
       character(len=16)                         :: InterpTypeTau
       integer                                   :: nbElVert
       integer                                   :: nbElEdge
+      logical                                   :: ldum
 
 ! CHERCHE LE TYPE D'INTERPOLANT DE TAU ET F
       InterpTypeF   = getVarInterpType(ED, 'F', err)
@@ -5951,22 +5961,25 @@
       nbElVert = getElNbVert(ED,err)
       nbElEdge = getElNbEdge(ED,err)
 
+      ldum = .false.
+      if(InterpTypeF=='P2LAGRDG' .OR. InterpTypeTau=='P2LAGRDG') 
+     &   ldum = .true.
+
 ! ALLOCATION DES TABLES
-         if(InterpTypeF=='P1LAGRDG' .OR. InterpTypeTau=='P1LAGRDG')then
-            allocate(MD%FT%faceNumP((nbElVert)*MD%nbElement, 4),
-     &            stat=err)
-            allocate(MD%FT%ElNumP((nbElVert)*MD%nbElement,4),
-     &            stat=err)
-         elseif
-     &        (
-     &        InterpTypeF=='P2LAGRDG' .OR. InterpTypeTau=='P2LAGRDG'
-     &        )then
-            MD%FT%isP2 = .true.
+      if(ldum)then 
+         MD%FT%isP2 = .true.
             allocate(MD%FT%faceNumP((nbElVert+nbElEdge)*MD%nbElement,4),
      &            stat=err)
             allocate(MD%FT%ElNumP((nbElVert+nbElEdge)*MD%nbElement,4),
      &           stat=err)
-         endif
+
+      else
+         allocate(MD%FT%faceNumP((nbElVert)*MD%nbElement, 4),
+     &            stat=err)
+         allocate(MD%FT%ElNumP((nbElVert)*MD%nbElement,4),
+     &            stat=err)
+      endif
+
       if(err/=0)then
           err = MEMORY_ERR()
           call WriteErrMessage(err,'AllocFluxTbl')
@@ -6289,7 +6302,9 @@
 
 ! VARIABLE(S)
       integer                                   :: ID
+      integer                                   :: nbPhiMax
       integer                                   :: i
+
 ! VERIFICATION
       if(.not. MD%INITIALIZED)then
          err = FAILURE()
@@ -6301,7 +6316,12 @@
 ! ATTENTION : JE PREND POUR ACQUIS QUE TOUS LES T_ij ONT LES MEMES 
 !             INTERPOLANTS.
       ID = getVarID(var,err)
- 
+
+! ATTENTION : CALCUL DU SAUT DANS LA TABLE DES FLUX. ON GERE SEULEMENT 
+!             P1 ET P2
+
+      nbPhiMax = 4
+      if(MD%FT%isP2) nbPhiMax = 10 
 
       if(err/=0)then
           err = MEMORY_ERR()
@@ -6314,7 +6334,8 @@
 
 !     PASSAGE DES NOEUDS ASSOCIES AUX FACES LOCALEMENT
             W(1:nbPhi,i) = MD%FT%faceNumP
-     &                    (nbPhi*(e-1)+1:(nbPhi*(e-1)+nbPhi),i) 
+     &                    (nbPhiMax*(e-1)+1:(nbPhiMax*(e-1)+nbPhi),i) 
+
 !     PASSAGE DES NOEUDS ASSOCIES DANS SOL
          indNodFace(1:nbPhi,i) = MD%Var(ID)%numbr(W(1:nbPhi,i))
       enddo

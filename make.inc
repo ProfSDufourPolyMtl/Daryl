@@ -14,11 +14,10 @@ DARYL_CCFLAGS  = -O2 -m64
 # DARYL_CCFLAGS  = -O2 -m64
 
 # DEBUGGAGE
-# DARYL_F90 = ifort
-# DARYL_CC  = icc
-
-# DARYL_F90FLAGS = -cpp -O2 -FI -m64 -assume realloc_lhs -check all -traceback -warn all -fstack-protector -assume protect_parens -implicitnone -nofor-main
-# DARYL_CCFLAGS  = -O2 -m64
+#DARYL_F90 = ifort
+#DARYL_CC  = icc
+#DARYL_F90FLAGS = -cpp -O2 -FI -m64 -assume realloc_lhs -check all -traceback -warn all -fstack-protector -assume protect_parens -implicitnone -nofor-main -lgfortran
+#DARYL_CCFLAGS  = -O2 -m64
 
 
 # POUR LA DISTRIBUTION

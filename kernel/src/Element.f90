@@ -411,7 +411,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
-      logical, intent(in)			:: viscoelastic
+      logical, intent(in)			               :: viscoelastic
       logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err 
 
@@ -2068,7 +2068,7 @@
       logical, intent(in)                       :: mixed
       logical, intent(in)                       :: thermic
       logical, intent(in)                       :: multiphase
-      logical, intent(in)			:: viscoelastic
+      logical, intent(in)			               :: viscoelastic
       logical, intent(in)                       :: transportDG
       integer, intent(out)                      :: err
 
@@ -2395,6 +2395,12 @@
      &         ED, 'F', 1, 10, (/19,20,21,22,23,24,25,26,27,28/), 
      &         'P2LAGRDG', 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 1, 0, 0, 
      &         .false., err
+     &         ) 
+            else
+               call SetVar
+     &         (
+     &         ED, 'F', 1, 10, (/1,2,3,4,5,6,7,8,9,10/), 'P2LAGR', 10, 
+     &         1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .false., err
      &         ) 
             endif
          endif

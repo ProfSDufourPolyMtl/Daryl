@@ -43,7 +43,7 @@
      &  maxNewton, SolTol, resTol, du, precdeg, TimeScheme, order, 
      &  adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
      &  OptVar, TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
-     &  isVisSL, VisSLType, err
+     &  isVisSL, VisSLType, SolTolDG, resTolDG, maxIterDG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -127,6 +127,9 @@
       character(len=32), intent(out)                  :: visForm
       logical, intent(out)                            :: isVisSL
       character(len=8)                                :: VisSLType
+      double precision, intent(inout)                 :: SolTolDG
+      double precision, intent(inout)                 :: resTolDG 
+      integer, intent(inout)                          :: maxIterDG
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -264,6 +267,9 @@
       read(IOS_DATA, *) alphaV(2)
       read(IOS_DATA, *) AdimCoeff(21)
       read(IOS_DATA, *) AdimCoeff(22)
+      read(IOS_DATA, *) SolTolDG
+      read(IOS_DATA, *) resTolDG 
+      read(IOS_DATA, *) maxIterDG
 
       close(IOS_DATA)
 
@@ -282,7 +288,7 @@
      &  maxNewton, SolTol, resTol, du, precdeg, TimeScheme, order,  
      &  adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
      &  OptVar, TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
-     &  isVisSL, VisSLType, err
+     &  isVisSL, VisSLType, SolTolDG, resTolDG, maxIterDG, err
      &  )
      
       err = OK()
@@ -304,7 +310,7 @@
      &  maxNewton, SolTol, resTol, du, precdeg, TimeScheme, order, 
      &  adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep,  
      &  OptVar, TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
-     &  isVisSL, VisSLType, err
+     &  isVisSL, VisSLType, SOLTOLDG, resTolDG, maxIterDG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -388,6 +394,9 @@
       character(len=32), intent(in)		                :: visForm
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
+      double precision, intent(in)                    :: SOLTOLDG
+      double precision, intent(in)                    :: resTolDG 
+      integer, intent(in)                             :: maxIterDG
       integer, intent(out)                            :: err
 
       
@@ -502,19 +511,6 @@
          write(IOS_STDOUT,'(a)')
         stop
       endif
-      
-      if(Fstabilize)then
-	if((trim(elType) == 'P2P-P1-P2-P2') .OR. 
-     &     (trim(elType) == 'P2-P1-P2') .OR. 
-     &     (trim(elType) == 'H2-P1-P2') )then
-         write(IOS_STDOUT,'(a)')
-         write(IOS_STDOUT,'(a)')
-     &   'Cet element n''est pas valide avec SUPG! Vive DG! :P'
-         write(IOS_STDOUT,'(a)') 'Make your choice!'
-         write(IOS_STDOUT,'(a)')
-	  stop
-        endif
-      endif
 
 ! VERIFICATION DU MODELE VISCOELASTIQUE
       if(viscoelastic)then
@@ -594,7 +590,7 @@
      &  maxNewton, SolTol, resTol, du, precdeg, TimeScheme, order,  
      &  adapt, WithRestart, dt, ratio0, dtRtol, dtAtol, maxTimeStep, 
      &  OptVar, TrDG, isTrSL, TrSLType, viscoelastic, visModel, visForm, 
-     &  isVisSL, VisSLType, err
+     &  isVisSL, VisSLType, SolTolDG, resTolDG, maxIterDG, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -675,10 +671,13 @@
       logical, intent(in)                             :: isTrSL
       character(len=8), intent(in)                    :: TrSLType
       logical, intent(in)                             :: viscoelastic
-      character(len=18), intent(in)                  :: visModel
-      character(len=16), intent(in)                  :: visForm
+      character(len=18), intent(in)                   :: visModel
+      character(len=16), intent(in)                   :: visForm
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
+      double precision, intent(in)                    :: SolTolDG
+      double precision, intent(in)                    :: resTolDG 
+      integer, intent(in)                             :: maxIterDG
       integer, intent(out)                            :: err  
 
 
@@ -1166,6 +1165,20 @@
 
       write(IOS_LOG,'(a,e13.6,t61,a)') 
      &   "| Tolerance sur ||RHS||        : ", resTol,                "|"
+
+
+         
+      write(IOS_LOG,'(a)') 
+     &   "| DG SOLVEURS                                               |"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Tolerance sur ||duk||/||uk|| : ", SolTolDG,              "|"
+
+      write(IOS_LOG,'(a,e13.6,t61,a)') 
+     &   "| Tolerance sur ||RHS||        : ", resTolDG,              "|"
+
+      write(IOS_LOG,'(a,1x,i0,t61,a)') 
+     &   "| Iterations de Picard         : ", maxIterDG,             "|"
      
      
       write(IOS_LOG,'(a)') 

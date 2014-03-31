@@ -538,6 +538,15 @@ class DarylDisplay:
 		
 	def edit_maxNewton_event(self, w, text):
 		self.maxNewton = text
+		
+	def edit_duTolDG_event(self, w, text):
+		self.duTolDG = text
+		
+	def edit_resTolDG_event(self, w, text):
+		self.resTolDG = text
+		
+	def edit_maxIterDG_event(self, w, text):
+		self.maxIterDG = text
                 
         def edit_precdeg_event(self, w, text):
                 self.precdeg = text
@@ -737,6 +746,9 @@ class DarylDisplay:
 		self.LCFType	    = 'MARCHAL-CROCHET'
 		self.LCSlopeLimiter = '.false.'
 		self.LCSLType       = 'SL1'
+		self.duTolDG        = '1.0d-5'
+		self.resTolDG       = '1.0d-6'
+		self.maxIterDG      = '100'
 		self.elType_buttons       = []
 		self.problem_buttons      = []
                 self.pression_buttons     = []
@@ -903,6 +915,9 @@ class DarylDisplay:
 		self.alphaV1        = dataFile.readline().replace ( "\n", "" )
 		self.A21            = dataFile.readline().replace ( "\n", "" )
 		self.A22            = dataFile.readline().replace ( "\n", "" )	
+		self.duTolDG        = dataFile.readline().replace ( "\n", "" )
+		self.resTolDG       = dataFile.readline().replace ( "\n", "" )
+		self.maxIterDG      = dataFile.readline().replace ( "\n", "" )
 		dataFile.close()
 		
 		self.elType_buttons       = []
@@ -1073,6 +1088,9 @@ class DarylDisplay:
 		dataFile.write(self.alphaV1.strip()+'\n')
 		dataFile.write(self.A21.strip()+'\n')
 		dataFile.write(self.A22.strip()+'\n')
+		dataFile.write(self.duTolDG.strip()+'\n')
+		dataFile.write(self.resTolDG.strip()+'\n')
+		dataFile.write(self.maxIterDG.strip()+'\n')
 		dataFile.write('END\n')
 		dataFile.close()
 			
@@ -1716,6 +1734,9 @@ class DarylDisplay:
                 tolerance  = urwid.Text( [('important',"Tolerances")])
                 iteration  = urwid.Text( [('important',"Nombre d'iterations Picards/Newton")])
                 ILUT       = urwid.Text( [('important',"Largeur de bande maximale pour ILUT et MILUP")])
+                DGSOLVEUR  = urwid.Text( [('important',"DG SOLVERS")])
+                tolDG      = urwid.Text( [('important',"Tolerances")])
+                nbIterDG   = urwid.Text( [('important',"Nombre d'iterations")])
                 
                 Parameter     = urwid.Text( [('subtitle',"PARAMETRES DES SOLVERS")])
                 atol          = self.create_edit("atol          : ", self.atol, self.edit_atol_event)
@@ -1726,11 +1747,17 @@ class DarylDisplay:
                 Maxfil        = self.create_edit("Maxfil        : ", self.Maxfil, self.edit_Maxfil_event)
                 maxPicard     = self.create_edit("maxPicard     : ", self.maxPicard, self.edit_maxPicard_event)
                 maxNewton     = self.create_edit("maxNewton     : ", self.maxNewton, self.edit_maxNewton_event)
-                
+                duTolDG       = self.create_edit("duTol         : ", self.duTolDG, self.edit_duTolDG_event)
+                resTolDG      = self.create_edit("resTol        : ", self.resTolDG, self.edit_resTolDG_event)
+                maxIterDG     = self.create_edit("maxPicard     : ", self.maxIterDG, self.edit_maxIterDG_event)
+
                 pile1 = urwid.Pile([Parameter, tolerance, atol, rtol, maxTol, duTol, resTol], focus_item=2)
                 pile2 = urwid.Pile([BlankTitle, iteration, maxPicard, maxNewton], focus_item=2)
                 pile3 = urwid.Pile([BlankTitle, ILUT, Maxfil], focus_item=2)
-                parameterData = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+                pile4 = urwid.Pile([DGSOLVEUR, duTolDG, resTolDG, maxIterDG], focus_item=2)
+                col1  = urwid.Columns([pile1, pile2, pile3],0, focus_column=0)
+                col2  = urwid.Columns([pile4, BlankTitle, BlankTitle], 0, focus_column=0)
+                parameterData = urwid.Pile([col1,BlankTitle, col2],focus_item=0)
                 
                 return parameterData
                 

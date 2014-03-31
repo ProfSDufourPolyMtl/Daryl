@@ -34,11 +34,12 @@
 !======================================================================!
 ! CONSTANTES/VARIABLES                                                 !
 !======================================================================!
-      double precision, parameter, private      :: DIVTOL       = 1.0d20
-      integer, parameter, private               :: CONVERGENCE  = 100
-      integer, parameter, private               :: DIVERGENCE   = 100
-      integer, parameter, private               :: GOON         = 102
-      integer, parameter, private               :: STATIONARY   = 103
+      double precision, parameter, private      :: DIVTOL      = 1.0d20
+      integer, parameter, private               :: CONVERGENCE = 100
+      integer, parameter, private               :: DIVERGENCE  = 101
+      integer, parameter, private               :: GOON        = 102
+      integer, parameter, private               :: STATIONARY  = 100!103
+      integer, parameter, private               :: DGDIM       = 128
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
@@ -95,11 +96,6 @@
       double precision                          :: aTol      = 0.0d0
       double precision                          :: rTol      = 0.0d0
       double precision                          :: maxTol    = 0.0d0
-      logical                                   :: isDG      = .false.
-      logical                                   :: isSL      = .false.
-      double precision                          :: DGResNRMP   = 0.0d0
-      double precision                          :: DGdSNRMP    = 0.0d0
-      double precision                          :: DGdSNRMINF  = 0.0d0
 
 ! NON-LINEAIRE
       integer                                   :: maxPicard = 0
@@ -114,12 +110,33 @@
       type(Matrix)                              :: PMat
       
       integer                                   :: nbDOF       = 0
-      double precision                          :: SOLdt       = 1.0d0
+      double precision                          :: SOLcj       = 1.0d0
       type(DoublePointer),dimension(:),pointer  :: SOL         => NULL()
       double precision, dimension(:),pointer    :: t           => NULL()
       double precision, dimension(:), pointer   :: dSOLdt      => NULL()
       double precision, dimension(:), pointer   :: dSOL        => NULL()
       double precision, dimension(:), pointer   :: RHS         => NULL()
+
+! GALERKIN DISCONTINU
+      logical                                   :: isDG        = .false.
+      logical                                   :: isSL        = .false.
+      double precision                          :: DGResNRMP   = 0.0d0
+      double precision                          :: DGdSNRMP    = 0.0d0
+      double precision                          :: DGdSNRMINF  = 0.0d0
+      integer                                   :: nbElement   = 0
+      integer, dimension(2)                     :: DGindElCheck
+      logical, dimension(:), pointer            :: DGElCheck
+      integer, dimension(:), pointer            :: DGElRenum
+      double precision                          :: SolTolDG    = 0.0d0 
+      double precision                          :: resTolDG    = 0.0d0 
+      integer                                   :: maxIterDG   = 0 
+
+! INITIALISATION DES EQUATIONS RESOLUES PAR DG
+      double precision, dimension(:,:), pointer     :: DGMAT   => NULL()
+      double precision, dimension(:), pointer       :: DGRHS   => NULL()
+      double precision, dimension(:), pointer       :: DGSOL   => NULL()
+      double precision, dimension(:), pointer       :: DGdSOL  => NULL()
+      double precision, dimension(:,:), pointer     :: DGW1    => NULL()
 
 ! REORDONNEMENT DES INDICES
       logical                                   :: reordering   =.false. 
@@ -204,6 +221,9 @@
       character(len=8)                          :: cdum
       integer                                   :: i
       double precision                          :: ti, tf
+      double precision                          :: SolTolDG 
+      double precision                          :: resTolDG 
+      integer                                   :: maxIterDG
 
 ! VARIABLES NAVIER-STOKES   
 #ifdef NAVIER_STOKES_
@@ -323,7 +343,7 @@
      &   precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
      &   dtRtol, dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, 
      &   NSTrSLType, NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, 
-     &   NSVisSLType, err
+     &   NSVisSLType, SolTolDG, resTolDG, maxIterDG, err
      &   )
 ! ALLOCATION ET INITIALISATION DES MODULES
          write(IOS_STDOUT,'(a)') 
@@ -394,40 +414,20 @@
             call WriteErrMessage(err, from, message)
             return
          endif
-         if(NSTrDG .or. NSviscoelastic) NLS%isDG = .true.
+         if(NSTrDG .or. NSviscoelastic)then
+            NLS%isDG = .true.
+         endif
+
          if(isNSTrSL .or. isNSVisSL) NLS%isSL = .true.
 
          call meshInitialize(NLS%MD, NLS%ED, NLS%QD, NLS%isDG, err)
+
+! POUR DG
+         NLS%nbElement = getMeshNbElement(NLS%MD, err)
+         if(err==0) allocate(NLS%DGElCheck(NLS%nbElement), stat=err)
+         if(err==0) allocate(NLS%DGElRenum(NLS%nbElement), stat=err)
          if(err /= 0) stop
 
-! MODULE DE LA DYNAMIQUE DES FLUIDES    
-         write(IOS_STDOUT,'(a)') 
-     &   "|    - Dynamique des fluides                                |" 
-      
-         allocate(NLS%NSE, stat=err)
-         if(err /= 0)then
-            err = MEMORY_ERR()
-            message = 'memoire insuffisante'
-            call WriteErrMessage(err, from, message)
-            return
-         endif
-
-         call NSEInitialize
-     &   (
-     &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%QD, problem, 
-     &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
-     &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
-     &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
-     &   NSlambda, NSetaV, NSepsV, NSlambdaV, NSalphaV, NSCYn, NSLES, 
-     &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
-     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
-     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
-     &   NSPstabType, du, precdeg, unsteady, NSOptVar, ProjDim, NSTrDG,
-     &   isNSTrSL, NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType,
-     &   NSvisModel, NSVisForm, err
-     &   )
-         if(err /= 0) stop
-         
 ! MODULE D'INTEGRATION EN TEMPS
          write(IOS_STDOUT,'(a)') 
      &   "|    - Integration en temps                                 |"
@@ -448,6 +448,55 @@
      &   dtRtol, dtAtol, NLS%nbUnknown, err
      &   )          
          if(err /= 0) stop  
+
+! MODULE DE LA DYNAMIQUE DES FLUIDES    
+         write(IOS_STDOUT,'(a)') 
+     &   "|    - Dynamique des fluides                                |" 
+      
+         allocate(NLS%NSE, stat=err)
+         if(err /= 0)then
+            err = MEMORY_ERR()
+            message = 'memoire insuffisante'
+            call WriteErrMessage(err, from, message)
+            return
+         endif
+
+         call NSEInitialize
+     &   (
+     &   NLS%NSE, NLS%MD, NLS%ED, NLS%NSPD, NLS%QD, NLS%TSD, problem, 
+     &   thermic, NSmultiPhase, NSLEVEL, NSeps, NSFDIFFTOL, NSepsP, 
+     &   NSepsL, NSGravity, NSCentrifugal,NSCoriolis, NSSurfTens, 
+     &   NSViscDiss, NSgamma, NSRecType, NSviscType, NSmu, NSeta,NSCYm, 
+     &   NSlambda, NSetaV, NSepsV, NSlambdaV, NSalphaV, NSCYn, NSLES, 
+     &   NSEddyType, NSCs, NSdelta, NSPrt, NSrho, NSCv, NSCk, 
+     &   NSAdimCoeff, NSUstabilize, NSUstabType, NSTstabilize, 
+     &   NSTstabType, NSFstabilize, NSFstabType, NSPstabilize, 
+     &   NSPstabType, du, precdeg, unsteady, NSOptVar, ProjDim, NSTrDG,
+     &   isNSTrSL, NSTrSLType, NSviscoelastic, isNSVisSL, NSVisSLType,
+     &   NSvisModel, NSVisForm, err
+     &   )
+         if(err /= 0) stop
+         
+! ! MODULE D'INTEGRATION EN TEMPS
+!          write(IOS_STDOUT,'(a)') 
+!      &   "|    - Integration en temps                                 |"
+     
+!          allocate(NLS%TSD, stat=err)
+!          if(err /= 0)then
+!             err = MEMORY_ERR()
+!             message = 'memoire insuffisante'
+!             call WriteErrMessage(err, from, message)
+!             return
+!          endif
+      
+          
+!          NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)
+!          call TimeSchemeInitialize
+!      &   (
+!      &   NLS%TSD, TimeScheme, order, adapt, WithRestart, dt, ratio0,  
+!      &   dtRtol, dtAtol, NLS%nbUnknown, err
+!      &   )          
+!          if(err /= 0) stop  
 #endif  
 #ifdef MAXWELL_
       case('MXE')    
@@ -605,6 +654,9 @@
       NLS%time           = 0.0d0  
       NLS%dtRtol         = dtRtol
       NLS%dtAtol         = dtAtol
+      NLS%SolTolDG       = SolTolDG
+      NLS%resTolDG       = resTolDG 
+      NLS%maxIterDG      = maxIterDG
       
 ! CORRECTIONS 
 !       NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
@@ -627,7 +679,14 @@
       if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)   
       if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
       if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
-      
+
+! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE DE DG
+      if(err==0) allocate(NLS%DGMAT(DGDIM,DGDIM), stat=err)
+      if(err==0) allocate(NLS%DGRHS(DGDIM), stat=err)
+      if(err==0) allocate(NLS%DGSOL(DGDIM), stat=err)
+      if(err==0) allocate(NLS%DGdSOL(DGDIM), stat=err)
+      if(err==0) allocate(NLS%DGW1(4,DGDIM), stat=err)
+
       if(err /= 0)then
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
@@ -675,7 +734,7 @@
      &   precdeg, TimeScheme, order, adapt, WithRestart, dt, ratio0, 
      &   dtRtol, dtAtol, maxTimeStep, NSOptVar, NSTrDG, isNSTrSL, 
      &   NSTrSLType, NSviscoelastic, NSvisModel, NSvisForm, isNSVisSL, 
-     &   NSVisSLType, err
+     &   NSVisSLType, SolTolDG, resTolDG, maxIterDG, err
      &   )
 #endif
 #ifdef MAXWELL_
@@ -768,8 +827,22 @@
       if(associated(NLS%dSOL))      deallocate(NLS%dSOL)
       if(associated(NLS%RHS))       deallocate(NLS%RHS)
       if(associated(NLS%PERM))      deallocate(NLS%PERM)
-      
-      
+      if(associated(NLS%DGElRenum)) deallocate(NLS%DGElRenum)
+      if(associated(NLS%DGElCheck)) deallocate(NLS%DGElCheck)
+      if(associated(NLS%DGMAT))     deallocate(NLS%DGMAT)
+      if(associated(NLS%DGRHS))     deallocate(NLS%DGRHS)
+      if(associated(NLS%DGSOL))     deallocate(NLS%DGSOL)
+      if(associated(NLS%DGdSOL))    deallocate(NLS%DGdSOL)
+      if(associated(NLS%DGW1))      deallocate(NLS%DGW1)
+
+      nullify(NLS%DGElRenum)
+      nullify(NLS%DGElCheck)
+      nullify(NLS%DGMAT)
+      nullify(NLS%DGRHS)
+      nullify(NLS%DGSOL)
+      nullify(NLS%DGdSOL)
+      nullify(NLS%DGW1)
+
       nullify(NLS%QD)
       nullify(NLS%TSD)
 #ifdef NAVIER_STOKES_
@@ -824,7 +897,7 @@
 ! CALCUL DE LA DERIVEE
       if(NLS%unsteady) call TimeSchemeDiff
      &   (
-     &   NLS%TSD, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
+     &   NLS%TSD, NLS%SOL, NLS%dSOLdt, NLS%SOLcj, err
      &   )
       
 ! AIGUILLAGE 
@@ -833,17 +906,16 @@
       case('NSE')
          call NSEAssembly
      &   (
-     &   NLS%NSE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLdt,
+     &   NLS%NSE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLcj,
      &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
-     &   NLS%PMat, NLS%dSOL, NLS%RHS, NLS%DGResNRMP, NLS%DGdSNRMP, 
-     &   NLS%DGdSNRMINF, err
+     &   NLS%PMat, NLS%dSOL, NLS%RHS, err
      &   )      
 #endif    
 #ifdef MAXWELL_
       case('MXE')
          call MXEAssembly
      &   (
-     &   NLS%MXE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLdt,
+     &   NLS%MXE, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLcj,
      &   NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,  
      &   NLS%PMat, NLS%dSOL, NLS%RHS, err
      &   )
@@ -1142,6 +1214,15 @@
          NLS%SOL(3)%DP(a) = 1.0d0/NLS%SOL(3)%DP(a)
       enddo      
 
+! INITIALISATION DE LA RENUMEROTATION DES ELEMENTS 
+      if(NLS%isDG)then
+           call DGElRenumInit
+     &           (
+     &           NLS%MD, NLS%ED, NLS%DGindElCheck, NLS%DGElCheck, 
+     &           NLS%DGElRenum, err
+     &           )
+      endif
+
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES 
       dSNRMP   = 0.0d0
       dSNRMINF = 0.0d0
@@ -1170,31 +1251,31 @@
          write(IOS_STDOUT,1000)
          write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
          
-         SOC = StatusOfConvergence
-     &  (
-     &   NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
-     &   NLS%maxPicard + NLS%maxNewton
-     &  )
+!          SOC = StatusOfConvergence !  A DECOMMENTER DEBUG
+!      &  (
+!      &   NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+!      &   NLS%maxPicard + NLS%maxNewton
+!      &  )
      
       else         
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
          write(IOS_STDOUT,1002)
          write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
          
-         SOC = StatusOfConvergence
-     &  (
-     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
-     &   NLS%maxPicard + NLS%maxNewton
-     &  )
+!          SOC = StatusOfConvergence   !  A DECOMMENTER DEBUG
+!      &  (
+!      &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+!      &   NLS%maxPicard + NLS%maxNewton
+!      &  )
       endif
-
-      if(SOC == CONVERGENCE)then
-         err = STATIONARY
-         return
-      elseif(SOC /= GOON) then
-         err = DIVERGENCE
-         return
-      endif
+        SOC = GOON ! A OTER 
+!       if(SOC == CONVERGENCE)then   !  A DECOMMENTER DEBUG
+!          err = STATIONARY
+!          return
+!       elseif(SOC /= GOON) then
+!          err = DIVERGENCE
+!          return
+!       endif
 !======================================================================!
 !                          BOUCLE DE PICARD                            !
 !======================================================================!
@@ -1221,9 +1302,7 @@
      &      NLS%RPType, NLS%Maxfil, NLS%solver, NLS%pkrylov, 
      &      NLS%krylov, err
      &      )
-               do a = 1, size(NLS%dSOL) ! debug
-               write(1001+iterNb,*) NLS%dSOL(a)
-               enddo
+
             if(err /= OK())then
                err = FAILURE()
                call WriteErrMessage(err, from, 'linsolve')
@@ -1236,6 +1315,23 @@
 
 ! MISE-A-JOUR DE LA SOLUTION
             call NLSSolutionUpdate(NLS,err)
+
+            if(NLS%isDG)then
+
+               call DGSOLVER
+     &           (
+     &           NLS, NLS%SOL(1)%DP, NLS%dSOL, NLS%dSOLdt, NLS%SOLcj, 
+     &           NLS%nbElement, NLS%time, NLS%diff, NLS%DGResNRMP,  
+     &           NLS%DGdSNRMP, NLS%DGdSNRMINF, err
+     &           )
+
+               if(err /= OK())then
+                  err = FAILURE()
+                  call WriteErrMessage(err, from, 'linsolve')
+                  return
+               endif
+
+            endif
 
 ! A LA DERNIERE ITERATION PREPARE LA BOUCLE DE NEWTON SI NECESSAIRE
             if(iterNb == NLS%maxPicard -1 .and. NLS%maxNewton > 0) then 
@@ -1354,6 +1450,23 @@
 ! MISE-A-JOUR DE LA SOLUTION
             call NLSSolutionUpdate(NLS,err)
 
+            if(NLS%isDG)then
+
+               call DGSOLVER
+     &           (
+     &           NLS, NLS%SOL(1)%DP, NLS%dSOL, NLS%dSOLdt, NLS%SOLcj, 
+     &           NLS%nbElement, NLS%time, NLS%diff, NLS%DGResNRMP,  
+     &           NLS%DGdSNRMP, NLS%DGdSNRMINF, err
+     &           )
+
+               if(err /= OK())then
+                  err = FAILURE()
+                  call WriteErrMessage(err, from, 'linsolve')
+                  return
+               endif
+
+            endif
+
 ! ASSEMBLAGE DU SYSTEME GLOBALE POUR UK
             call cpu_time(time=ti)
             call NLSAssembly(NLS, err)
@@ -1366,8 +1479,6 @@
             if(IOS_STATISTICS) call runtime('Assemblage', ti, tf)
             
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-            
-!             dSNRMP   = DNRMP(NLS%nbDOF, NLS%dSOL, P)
             dSNRMP   = DNRMP(NLS%nbUnknown, NLS%dSOL, P)
             dSNRMINF = DNRMINF(NLS%nbUnknown, NLS%dSOL)
             dSNRMWRMS= WRMSNRM(NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP)
@@ -1677,7 +1788,7 @@
       case('NSE')
          call NSETimeStepInitialize
      &   (
-     &   NLS%NSE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
+     &   NLS%NSE, NLS%SOL, NLS%dSOLdt, NLS%SOLcj, err
      &   )
          if(err /= 0) return
 #endif    
@@ -1685,7 +1796,7 @@
       case('MXE')
          call MXETimeStepInitialize
      &   (
-     &   NLS%MXE, NLS%SOL, NLS%dSOLdt, NLS%SOLdt, err
+     &   NLS%MXE, NLS%SOL, NLS%dSOLdt, NLS%SOLcj, err
      &   )
          if(err /= 0) return
 #endif         
@@ -1862,5 +1973,483 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
+      subroutine DGSOLVER
+     &           (
+     &           NLS, SOL, dSOL, dSOLdt, SOLcj, nbElement, time, diff, 
+     &           DGResNRMP, DGdSNRMP, DGdSNRMINF, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      type(NLSData) , intent(inout)                   :: NLS
+      double precision, dimension(:), intent(inout)   :: SOL
+      double precision, dimension(:), intent(inout)   :: dSOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      double precision, intent(inout)                 :: SOLcj 
+      integer, intent(in)                             :: nbElement
+      double precision, intent(in)                    :: time
+      logical, intent(in)                             :: diff
+      double precision, intent(inout)                 :: DGResNRMP
+      double precision, intent(inout)                 :: DGdSNRMP
+      double precision, intent(inout)                 :: DGdSNRMINF
+      integer, intent(out)                            :: err
+
+! VARIABLES
+      integer                                   :: i 
+      integer                                   :: j 
+      integer                                   :: k
+      integer                                   :: e
+      integer                                   :: iterNb
+      double precision                          :: DGUNRM2   
+      double precision                          :: errRel   
+      character(len=5)                          :: var
+      character(len=CST_BUFFLEN)                :: from
+      character(len=CST_BUFFLEN)                :: message = ''     
+      integer                                   :: nbDOF
+      double precision, parameter               :: tol = 1.0d-8
+      integer, parameter                        :: nbIterRef = 10
+      integer                                   :: MATDIM
+      integer                                   :: idum
+      integer, dimension(4)                     :: OUTFLOW
+
+! FORMAT D'AFFICHAGE
+1000  format
+     &  (
+     &  'iter     ||duk||      ||duk||/||uk||  ||RHS||      ||duk||inf'
+     &  )
+1001  format(i0,t8,e12.4,1x,e12.4,4x,e12.4,1x,e12.4)     
+! INITIALISATION
+      from = 'NSEDGSOLVER'      
+
+! RESOLUTION DE DG SUR LES ELEMENTS
+      iterNb     = 0
+      DGdSNRMP   = 1.0d0
+      DGdSNRMINF = 1.0d0
+      DGUNRM2    = 1.0d0
+      DGResNRMP  = 1.0d0
+      errRel     = 1.0d0
+
+      do while
+     &             (
+     &             errRel > NLS%SolTolDG .and. DGResNRMP > NLS%resTolDG
+     &             .and. iterNb < NLS%maxIterDG 
+     &             ) 
+                  DGdSNRMP   = 0.0d0
+                  DGdSNRMINF = 0.0d0
+                  DGUNRM2    = 0.0d0
+                  DGResNRMP  = 0.0d0
+
+
+
+         do k = 1, nbElement
+
+
+
+
+! INITIALISATION DES MATRICES ET VECTEURS 
+            call IZEROS(4, OUTFLOW)
+            do i = 1, DGDIM
+               call DZEROS(DGDIM, NLS%DGMAT(1:DGDIM,i))
+            enddo
+
+
+
+
+! VERIFICATION RENUMEROTATION
+            e = NLS%DGElRenum(k)
+            call DGElRenumCheck
+     &           (
+     &               k, nbElement, NLS%DGindElCheck,  
+     &               NLS%DGElCheck, NLS%DGElRenum, err
+     &            )
+            e = NLS%DGElRenum(k)
+
+
+
+
+! ASSEMBLEMENT DU SYSTEME ELEMENTAIRE
+! INITIALISATION DE LA DIMENSION DE LA MATRICE
+            idum   = 1
+            MATDIM = 0
+! AIGUILLAGE 
+            select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
+               case('NSE')
+                  call NSEDGASSEMBLY
+     &                 (
+     &                  NLS%NSE, e, NLS%SOL(1)%DP, NLS%dSOl, 
+     &                  NLS%dSOLdt, NLS%DGSOL, NLS%DGMAT, NLS%DGRHS,  
+     &                  NLS%SOLcj, NLS%time, NLS%diff, NLS%PERM, idum, 
+     &                  MATDIM, OUTFLOW, err
+     &                 )
+                  if(err /= 0) return
+#endif   
+
+! #ifdef MAXWELL_
+!       case('MXE')
+!          call MXEDGASSEMBLY
+!      &   (
+!      &   NLS%MXE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
+!      &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
+!      &   )
+!          if(err /= 0) return
+! #endif         
+            case default
+               err = INVALID_ARG_ERR()
+               message = 'Equation inexistante'
+               call WriteErrMessage(err, from, message)
+               return         
+            end select
+
+! RESOLUTION
+            call DGSolveMat
+     &           (
+     &            NLS%DGW1(1,1:MATDIM), NLS%DGW1(2,1:MATDIM), 
+     &            NLS%DGMAT(1:MATDIM,1:MATDIM), NLS%DGRHS(1:MATDIM), 
+     &            NLS%DGdSOL(1:MATDIM), NLS%DGW1(3,1:MATDIM), 
+     &            NLS%DGW1(4,1:MATDIM), MATDIM, nbIterRef, tol, err
+     &           )
+
+! APPLICATION DE LA CORRECTION 
+            NLS%DGW1(1,1:MATDIM) = 
+     &                        NLS%DGSOL(1:MATDIM) + NLS%DGdSOL(1:MATDIM)
+
+
+! TRAITEMENT POST-SOLVER
+            idum = 1
+! AIGUILLAGE 
+            select case(trim(NLS%equation))
+#ifdef NAVIER_STOKES_
+               case('NSE')
+                  call NSEDGPOSTSOLVER
+     &                 (
+     &                  NLS%NSE, e, NLS%SOL(1)%DP, NLS%dSOL, NLS%dSOLdt, 
+     &                  NLS%SOLcj, NLS%time, NLS%diff, NLS%PERM, 
+     &                  NLS%DGSOL, NLS%DGW1(1,1:MATDIM), NLS%DGdSOl, 
+     &                  NLS%DGRHS, idum, DGResNRMP, DGdSNRMP, DGUNRM2, 
+     &                  DGdSNRMINF, err
+     &                 )
+                  if(err /= 0) return
+#endif   
+! #ifdef MAXWELL_
+!       case('MXE')
+!          call MXEDGASSEMBLY
+!      &   (
+!      &   NLS%MXE, NLS%TSD, trim(filename), NLS%maxTimeStep, 
+!      &   NLS%timeStep, NLS%time, NLS%SOL(1)%DP, err
+!      &   )
+!          if(err /= 0) return
+! #endif         
+               case default
+                  err = INVALID_ARG_ERR()
+                  message = 'Equation inexistante'
+                  call WriteErrMessage(err, from, message)
+                  return         
+            end select   
+
+
+! REMPLISSAGE DE LA RENUMEROTATION
+            do i = 1, 4
+               if(OUTFLOW(i) /= 0)then
+                  call DGElRenumFill
+     &                 (
+     &                   NLS%MD, OUTFLOW(i), NLS%DGindElCheck, 
+     &                   NLS%DGElCheck, NLS%DGElRenum, err
+     &                  )
+               endif
+            enddo
+         enddo
+
+
+
+! MIS-A-JOUR DE LA DERIVEE EN TEMPS
+         if(NLS%unsteady) call TimeSchemeDiff
+     &                  (
+     &                  NLS%TSD, NLS%SOL, dSOLdt, SOLcj, err
+     &                  )
+
+
+
+! MIS-A-JOUR DES NORMES
+                  iterNb = iterNb + 1
+                  if(DGUNRM2==0.0d0) DGUNRM2 = 1.0d0
+                  errRel = DGdSNRMP/DGUNRM2
+      enddo
+
+      call DGElRenumReSet
+     &     (
+     &      NLS%DGindElCheck, NLS%DGElCheck, NLS%DGElRenum, err
+     &     )
+      
+      write(IOS_STDOUT,*)
+      write(IOS_STDOUT,'(a)') '     DG SOLVER'
+      write(IOS_STDOUT,'(a)') '--------------------'
+      write(IOS_STDOUT,1000)
+      write(IOS_STDOUT,1001) 
+     &              iterNb,DGdSNRMP, errRel, DGResNRMP, DGdSNRMINF
+      write(IOS_STDOUT,*)
+
+      
+      
+      err = OK()
+      return
+      end subroutine DGSOLVER     
+!======================================================================!
+!                                                                      !
+!======================================================================! 
+      subroutine DGElRenumInit
+     &           (
+     &            MD, ED, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(inout)             :: MD
+      type(ElementData), intent(inout)          :: ED
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+      
+! VARIABLES
+      integer, dimension(:),pointer             :: inflowTag
+      integer                                   :: nbInflowTag
+      integer, dimension(:,:),pointer           :: TagFace
+      integer                                   :: e
+      integer                                   :: i
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: nbElement
+      integer                                   :: numEl
+      integer                                   :: nbElFace
+
+! ACQUISITION DES INFORMATIONS NECESSAIRES
+      call getMeshTagFace(MD, TagFace, err)
+      nbElement = getMeshNbElement(MD, err)
+      nbElFace = getElNbFace(ED, err)
+
+! ACQUISITION DES TAGS DE INFLOW
+      nbInflowTag = getnbInflowTag(err)
+
+      allocate(inflowTag(nbInflowTag+1), stat=err)
+      if(err /= 0)then
+         err = MEMORY_ERR()
+         call WriteErrMessage(err, 'DGElRenumInit')
+         return
+      endif
+      call getInflowTag(inflowTag, nbInflowTag, err)
+! INITIALISATION 
+      call IZEROS(nbElement,DGelRenum)
+! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW 
+      k = 1
+      do e = 1, nbElement
+         DGElCheck(e) = .false.
+         do j = 1, nbElFace
+            do i = 1, nbInflowTag
+              if(
+     &          (TagFace(e,j) == inflowTag(i)).and.(.not. DGElCheck(e))
+     &          )then 
+                DGelRenum(k) = e
+                DGElCheck(e) = .true.
+                k = k+1
+              endif
+            enddo  
+         enddo
+      enddo
+
+      DGindElCheck(1) = k -1
+      DGindElCheck(2) = 0
+
+      if(associated(inflowTag)) deallocate(inflowTag)
+      err = OK()
+      return
+      end subroutine DGElRenumInit
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumFill
+     &           (
+     &            MD, Element, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      type(MeshData), intent(in)                :: MD
+      integer, intent(in)                       :: Element
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: k
+      integer                                   :: nbElement
+
+      nbElement = getMeshNbElement(MD, err)
+
+      k         = DGindElCheck(2)
+
+      if(.not. DGElCheck(Element))then
+
+        DGindElCheck(2) = DGindElCheck(2) + 1
+        DGElCheck(Element)    = .true.
+        k             = DGindElCheck(2) + DGindElCheck(1)
+        DGElRenum(k)  = Element
+      endif
+
+
+      if(k>nbElement)then
+         write(IOS_STDOUT,'(i0)') k
+         err = INVALID_ARG_ERR()
+         call WriteErrMessage(err, 'DGElRenumFill')
+         return
+      endif
+
+
+      err = OK()
+      return
+      end subroutine DGElRenumFill
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumCheck
+     &           (
+     &            i, nbElement, DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      integer, intent(in)                       :: i
+      integer, intent(in)                       :: nbElement
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: j
+      integer                                   :: k
+
+
+! VERIFICATION QU'IL Y A BEL ET BIEN UN ELEMENT QUI RECOIT DU INFLOW.
+! SI IL N Y EN A PAS (EX. ZONE DE RECIRCULATION), ON REPERE LES 
+! ELEMENTS NON PARCOURUS ET ON LES AJOUTE A LA LISTE.
+      if(DGElRenum(i)==0)then
+        j = i
+        k = 1
+        do 
+          if(.not. DGElCheck(k))then
+            DGElRenum(j) = k
+            DGElCheck(k) = .true.
+            DGindElCheck(2) = DGindElCheck(2) + 1
+            j = j + 1
+          endif
+
+          k = k + 1
+          if( (DGindElCheck(2)+DGindElCheck(1)) == nbElement)then
+           EXIT
+          endif
+          if(k > nbElement)then
+            err = INVALID_ARG_ERR()
+            call WriteErrMessage(err, 'DGElRenumCheck')
+            return
+          endif
+        enddo
+      endif
+
+      err = OK()
+      return
+      end subroutine DGElRenumCheck
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGElRenumReSet
+     &           (
+     &            DGindElCheck, DGElCheck, DGElRenum, err
+     &           )
+      implicit none 
+! ARGUMENTS
+      integer, dimension(:), intent(inout)      :: DGindElCheck
+      logical, dimension(:), intent(inout)      :: DGElCheck
+      integer, dimension(:), intent(inout)      :: DGElRenum
+      integer, intent(out)                      :: err 
+
+! VARIABLES
+      integer                                   :: j
+      integer                                   :: k
+      integer                                   :: nbElement
+
+
+! ON REINITIALISE LES TABLES SANS TOUCHER AU INFLOW TAG DU DEPART 
+      nbElement = DGindElCheck(1) + DGindElCheck(2)
+      DGindElCheck(2) = 0 
+      do k = 1, nbElement
+        j = DGElRenum(k) 
+        if(k<=DGindElCheck(1))then
+          DGElCheck(j) = .true.
+        else
+          DGElCheck(j) = .false.
+          DGElRenum(k) = 0
+        endif
+      enddo
+
+      err = OK()
+      return
+      end subroutine DGElRenumReSet
+!======================================================================!
+!                                                                      !
+!======================================================================!
+      subroutine DGSolveMat
+     &           (
+     &            W1, W2, MAT, RHS, dSOL, L, R, D, n, tol, err
+     &           )
+      implicit none 
+!     ARGUMENT(S)
+      double precision, dimension(:), intent(inout)     :: W1
+      double precision, dimension(:), intent(inout)     :: W2 
+      double precision, dimension(:,:), intent(inout)   :: MAT 
+      double precision, dimension(:), intent(inout)     :: RHS 
+      double precision, dimension(:), intent(inout)     :: dSOL 
+      double precision, dimension(:), intent(inout)     :: L 
+      double precision, dimension(:), intent(inout)     :: R
+      integer, intent(in)                               :: D
+      integer,intent(in)                                :: n
+      double precision,intent(in)                       :: tol
+      integer,intent(inout)                             :: err
+
+!     VARIABLE(S) 
+      integer                                           :: i 
+      
+! STABILISATION NUMERIQUE DU MEMBRE DE DROITE 
+! EN D'AUTRES TERMES, SI LA COMPOSANTE I DU MEMBRE DE DROITE EST PLUS 
+! PETITE QUE LE EPSILON MACHINE, C'EST 0.0D0.
+      do i = 1, D
+         if(abs(RHS(i)) < epsilon(1.0d0)) RHS(i) = 0.0d0
+      enddo
+      
+! 1) RESCALING DE LA MATRICE
+      call RESCALEMAT(D, Mat(1:D,1:D), L(1:D), R(1:D), err)
+
+! 2) Application sur elRHS => inv(D1_hat)*elRHS
+      do i = 1, D
+        RHS(i) = RHS(i)/L(i)
+      enddo
+
+! 3) Resolution locale
+      call DLUFACTORIZE(D, Mat(1:D,1:D), err)
+
+      call DLUITERREF
+     &     (
+     &     D, W1(1:D), W2(1:D), Mat(1:D,1:D), dSOL(1:D),
+     &     RHS(1:D), n, tol, err
+     &     )
+
+! 4) Recuperation de la solution
+      do i = 1, D
+        dSOL(i) = dSOL(i)/R(i)
+      enddo
+      
+      err = OK()
+      return
+      end subroutine DGSolveMat
+!======================================================================!
+!                                                                      !
+!======================================================================!
       end module NonLinSolverMod   
      

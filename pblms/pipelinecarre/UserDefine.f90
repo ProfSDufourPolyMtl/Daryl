@@ -568,7 +568,7 @@
       implicit none
       integer, intent(out)                            :: err
 
-      getnbInflowTag = 1
+      getnbInflowTag = 2
 
       end function getnbInflowTag
 !======================================================================!
@@ -588,21 +588,55 @@
 !             CONSIDERE. CA EVITE DE FAIRE LA GESTION ENTRE VECTEUR ET 
 !             SCALAIRE
 !             
-      inflowTag(1) = 6
-      inflowTag(2) = -10
+      inflowTag(1) = 1
+      inflowTag(2) = 2
+      inflowTag(3) = -10
  
       end subroutine getInflowTag
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(F, tag, x, noeud, t)
+      subroutine DGBoundaryCdn(var,F, tag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
+      character(len=*), intent(in)                       :: var
       double precision, dimension(:),intent(inout)       :: F
       integer, intent(in)                                :: tag
       double precision, dimension(:),intent(in)          :: x
       integer,intent(in)                                 :: noeud
       double precision,intent(in)                        :: t
+
+! VARIABLE(S)
+      double precision,parameter                  :: tol        =1d-8
+      double precision                            :: ND   
+      double precision                            :: lambda
+      double precision                            :: eta      
+ 
+! INITIALISATION
+      ND = F(noeud)
+
+! POUR L'IMPOSITION DE LA VISCO
+      lambda = 1.0d0
+      eta = 1.0d0
+
+! IMPOSITION CONDITION FRONTIERE
+      select case(var)
+
+      case('F')
+!     ENTREE
+         if(tag==1)then 
+            ND = 0.0d0      
+         endif
+         if(tag==2)then
+            ND = 1.0d0
+         endif
+
+      case default
+         ND = F(noeud)
+
+      end select
+
+      F(noeud) = ND 
 
 
       return
