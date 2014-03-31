@@ -298,7 +298,7 @@
       double precision                          :: t
       double precision, dimension(3)            :: N
       integer                                   :: flag
-
+      
 ! NOTES:
 ! 1) LE DEBIT EST UNE CONSTANTE PAR SURFACE QUI NE PEUT DEPENDRE QUE 
 !    DU TEMPS. (LA DEPENDANCE EN TEMPS N'EST PAS IMPLEMENTEE.)
@@ -319,13 +319,13 @@
       if( (tag == 14) .or. (tag == 16) .or.
      &    (tag == 18) .or. (tag == 20) ) then
          N     = (/1.0d0, 0.0d0, 0.0d0/)
-         Debit = -0.5d0
+         Debit = -0.5d0 
          flag  = 1
       endif
 
       if( (tag == 22) ) then
          N     = (/1.0d0, 0.0d0, 0.0d0/)
-         Debit = -1.0d0
+         Debit = -1.0d0 
          flag  = 1
       endif
 

@@ -269,7 +269,14 @@
       integer, intent(in)                        :: colInd
       double precision, intent(in)               :: Val
       integer, intent(out)                       :: err 
-
+      
+! VERIFICATION
+      if(ISNAN(val))then 
+         err = RANGE_ERR()
+         call WriteErrMessage(err,'addMat','NaN')
+         return
+      endif
+     
 ! ON LANCE LA FONCTION APPROPRIEE
       select case(trim(M%storage))
       case('CRS')
@@ -2528,6 +2535,8 @@
       integer, intent(out)                            :: err
 
 ! GESTION DES ERREURS
+      integer                                   :: i 
+      integer                                   :: j 
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
       
@@ -2579,7 +2588,12 @@
          
       end select      
       
+! VERIFICATION 
       err = OK()
+      if(MINVAL(LS(1:M%rowDim))==0.0d0) err = DIVIDE_BY_ZERO_ERR()
+      if(MINVAL(RS(1:M%colDim))==0.0d0) err = DIVIDE_BY_ZERO_ERR()  
+      if(err /= 0) call WriteErrMessage(err,'ComputeRescale')
+      
       return 
       end subroutine ComputeRescale
 !======================================================================!
@@ -2599,8 +2613,8 @@
       double precision                          :: dtmp
       
 ! REMISE A L'ECHELLE 0 A 1
-      LS = 1.0d0
-      RS = 1.0d0
+      LS = 0.0d0
+      RS = 0.0d0
 
 ! CALCUL DES NORMES INF DE CHAQUE LIGNE ET DE CHAQUE COLONNE
       do i = 1, M%rowDim        
@@ -2631,8 +2645,8 @@
       double precision                          :: dtmp
       
 ! REMISE A L'ECHELLE 0 A 1
-      LS = 1.0d0
-      RS = 1.0d0
+      LS = 0.0d0
+      RS = 0.0d0
 
 ! CALCUL DES NORMES INF DE CHAQUE LIGNE ET DE CHAQUE COLONNE
       do i = 1, M%colDim        

@@ -2619,7 +2619,7 @@
 !======================================================================!
       subroutine NSEAssemblySetup
      &  (
-     &  NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+     &  NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -2628,7 +2628,7 @@
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
       double precision, dimension(:), intent(in)   :: dSOLdt
-      double precision                             :: SOLdt
+      double precision                             :: SOLCj
       integer, dimension(:), intent(in)            :: PERM
       logical, intent(in)                          :: diff
       double precision, dimension(:), intent(inout):: dSOL 
@@ -4102,7 +4102,7 @@
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, buildMat, PERM, 
+     &  NSE, time, SOL, dSOLdt, SOLCj, pkrylov, diff, buildMat, PERM, 
      &  AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
@@ -4110,8 +4110,8 @@
       type(NSEData), intent(inout)                 :: NSE
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(inout):: SOL
-      double precision, dimension(:), intent(in)   :: dSOLdt 
-      double precision, intent(in)                 :: SOLdt 
+      double precision, dimension(:), intent(in)   :: dSOLdt
+      double precision, intent(in)                 :: SOLCj
       logical, intent(in)                          :: pkrylov
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
@@ -4208,7 +4208,7 @@
 ! INITIALISATION DES DONNES LOCALES
          call NSEAssemblySetup
      &   (
-     &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+     &   NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
      &   )
 
 ! CALCUL DE LA MASSE
@@ -4255,11 +4255,11 @@
          case ('STOKES')
             call Stokes
      &      (
-     &      NSE, time, SOLdt, SOL, buildmat, diff, err
+     &      NSE, time, SOLCj, SOL, buildmat, diff, err
      &      )
 
          case ('NAVIER-STOKES')
-            call NavierStokes(NSE, time, SOLdt, buildmat, diff, err)
+            call NavierStokes(NSE, time, SOLCj, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
@@ -5532,13 +5532,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLdt, err)
+      subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLCj, err)
       implicit none 
 ! ARGUMENTS
       type(NSEData) , intent(inout)                   :: NSE
       type(DoublePointer), dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(inout)   :: dSOLdt
-      double precision                                :: SOLdt
+      double precision                                :: SOLCj
       integer, intent(out)                            :: err
 
 ! VARIABLES
