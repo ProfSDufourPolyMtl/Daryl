@@ -477,26 +477,9 @@
      &   )
          if(err /= 0) stop
          
-! ! MODULE D'INTEGRATION EN TEMPS
-!          write(IOS_STDOUT,'(a)') 
-!      &   "|    - Integration en temps                                 |"
-     
-!          allocate(NLS%TSD, stat=err)
-!          if(err /= 0)then
-!             err = MEMORY_ERR()
-!             message = 'memoire insuffisante'
-!             call WriteErrMessage(err, from, message)
-!             return
-!          endif
-      
-          
-!          NLS%nbUnknown = getMeshNbDOF(NLS%MD, err)
-!          call TimeSchemeInitialize
-!      &   (
-!      &   NLS%TSD, TimeScheme, order, adapt, WithRestart, dt, ratio0,  
-!      &   dtRtol, dtAtol, NLS%nbUnknown, err
-!      &   )          
-!          if(err /= 0) stop  
+         NLS%SolTolDG       = SolTolDG
+         NLS%resTolDG       = resTolDG 
+         NLS%maxIterDG      = maxIterDG
 #endif  
 #ifdef MAXWELL_
       case('MXE')    
@@ -654,9 +637,7 @@
       NLS%time           = 0.0d0  
       NLS%dtRtol         = dtRtol
       NLS%dtAtol         = dtAtol
-      NLS%SolTolDG       = SolTolDG
-      NLS%resTolDG       = resTolDG 
-      NLS%maxIterDG      = maxIterDG
+
       
 ! CORRECTIONS 
 !       NLS%WRMS = (trim(NLS%equation)=='MXE') .and. adapt .and. unsteady 
