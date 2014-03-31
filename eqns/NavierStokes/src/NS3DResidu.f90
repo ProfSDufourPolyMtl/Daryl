@@ -605,7 +605,7 @@
 !======================================================================!
       subroutine MassU
      &  (
-     &  RW, ED, dUdt, PhiU, nbPhiU, invdt, rhok, nbGauss, weight, jac, 
+     &  RW, ED, dUdt, PhiU, nbPhiU, Cj, rhok, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
@@ -615,7 +615,7 @@
       double precision, dimension(:), intent(in)      :: dUdt
       double precision, dimension(:,:), intent(in)    :: PhiU
       integer, intent(in)                             :: nbPhiU
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       double precision, dimension(:), intent(in)      :: rhok
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
@@ -654,7 +654,7 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RW%RESIDU(1:nbPhiU)*invdt
+     &         RW%RESIDU(1:nbPhiU)*Cj
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -967,7 +967,7 @@
 !======================================================================!
       subroutine MassF
      &  (
-     &  RW, ED, dFdt, PhiF, nbPhiF, invdt, nbGauss, weight, jac,
+     &  RW, ED, dFdt, PhiF, nbPhiF, Cj, nbGauss, weight, jac,
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
@@ -977,7 +977,7 @@
       double precision, dimension(:), intent(in)      :: dFdt
       double precision, dimension(:,:), intent(in)    :: PhiF
       integer, intent(in)                             :: nbPhiF
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -1019,7 +1019,7 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RW%RESIDU(1:nbPhiF)*invdt
+     &      RW%RESIDU(1:nbPhiF)*Cj
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -1534,7 +1534,7 @@
 !======================================================================!
       subroutine MassT
      &  (
-     &  RW, ED, dTdt, PhiT, nbPhiT, rhoCvk, invdt, nbGauss, weight, jac, 
+     &  RW, ED, dTdt, PhiT, nbPhiT, rhoCvk, Cj, nbGauss, weight, jac, 
      &  buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
@@ -1545,7 +1545,7 @@
       double precision, dimension(:,:), intent(in)    :: PhiT
       integer, intent(in)                             :: nbPhiT
       double precision, dimension(:), intent(in)      :: rhoCvk
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -1586,7 +1586,7 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RW%RESIDU(1:nbPhiT)*invdt
+     &      RW%RESIDU(1:nbPhiT)*Cj
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -3286,7 +3286,7 @@
       subroutine SUPGMassU
      &  (
      &  RW, ED, U, dUdt, PhiU, GradPhiU, nbPhiU, Uk, dUkdt, rhok, nu,   
-     &  nbGauss,weight, jac, elDim, buildMat, diff, invdt, elMat, elRHS, 
+     &  nbGauss,weight, jac, elDim, buildMat, diff, Cj, elMat, elRHS, 
      &  err
      &  )
       implicit none 
@@ -3308,7 +3308,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
       integer, intent(out)                            :: err
@@ -3352,7 +3352,7 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) +
-     &         RW%RESIDU(1:nbPhiU)*invdt
+     &         RW%RESIDU(1:nbPhiU)*Cj
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -3407,7 +3407,7 @@
       subroutine GLSDWMassU
      &  (
      &  RW, ED, dUdt, PhiU, HESETAU, nbPhiU, Uk, rhok, nu, nbGauss, 
-     &  weight, jac, elDim, buildMat, diff, invdt, DWGLS, elMat, elRHS, 
+     &  weight, jac, elDim, buildMat, diff, Cj, DWGLS, elMat, elRHS, 
      &  err
      &  )
       implicit none 
@@ -3427,7 +3427,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       character(len=*), intent(in)                    :: DWGLS
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
@@ -3496,7 +3496,7 @@
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) -
-     &            RW%VRESIDU(FINDEX:LINDEX,i)*invdt
+     &            RW%VRESIDU(FINDEX:LINDEX,i)*Cj
                endif
 
                elRHS(FINDEX:LINDEX) = 
@@ -3506,7 +3506,7 @@
                if(buildMat)then
                   elMat(FINDEX:LINDEX,CINDEX) = 
      &            elMat(FINDEX:LINDEX,CINDEX) +
-     &            RW%VRESIDU(FINDEX:LINDEX,i)*invdt
+     &            RW%VRESIDU(FINDEX:LINDEX,i)*Cj
                endif
 
                elRHS(FINDEX:LINDEX) = 
@@ -3525,7 +3525,7 @@
       subroutine PSPGMassU
      &  (
      &  RW, ED, dUdt, PhiU, nbPhiU, GradPhiP, nbPhiP, Uk, rhok, nu,  
-     &  nbGauss, weight, jac, elDim, buildMat, diff, invdt, elMat,  
+     &  nbGauss, weight, jac, elDim, buildMat, diff, Cj, elMat,  
      &  elRHS, err
      &  )
       implicit none 
@@ -3546,7 +3546,7 @@
       double precision, dimension(:), intent(in)      :: elDim    
       logical, intent(in)                             :: buildMat
       logical, intent(in)                             :: diff
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       double precision, dimension(:,:), intent(inout) :: elMat
       double precision, dimension(:), intent(inout)   :: elRHS
       integer, intent(out)                            :: err
@@ -3591,7 +3591,7 @@
             if(buildMat)then
                elMat(FINDEX:LINDEX,CINDEX) = 
      &         elMat(FINDEX:LINDEX,CINDEX) -
-     &         RW%RESIDU(1:nbPhiP)*invdt
+     &         RW%RESIDU(1:nbPhiP)*Cj
             endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -4292,7 +4292,7 @@
       subroutine SUPGMassT
      &  (
      &  RW, ED, PhiU, nbPhiU, dTdt, PhiT, GradPhiT, nbPhiT, Uk, dTkdt, 
-     &  rhoCvk, alpha, invdt, nbGauss, weight, jac, elDim, buildMat,  
+     &  rhoCvk, alpha, Cj, nbGauss, weight, jac, elDim, buildMat,  
      &  diff, dU, elMat, elRHS, err
      &  )
       implicit none 
@@ -4309,7 +4309,7 @@
       double precision, dimension(:), intent(in)      :: dTkdt
       double precision, dimension(:), intent(in)      :: rhoCvk
       double precision, intent(in)                    :: alpha
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -4363,7 +4363,7 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RW%RESIDU(1:nbPhiT)*invdt
+     &      RW%RESIDU(1:nbPhiT)*Cj
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
@@ -4687,7 +4687,7 @@
       subroutine SUPGMassF
      &  (
      &  RW, ED, PhiU, nbPhiU, dFdt, PhiF, GradPhiF, nbPhiF, Uk, dFkdt, 
-     &  invdt, nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, 
+     &  Cj, nbGauss, weight, jac, elDim, buildMat, diff, dU, elMat, 
      &  elRHS, err
      &  )
       implicit none 
@@ -4702,7 +4702,7 @@
       integer, intent(in)                             :: nbPhiF
       double precision, dimension(:,:), intent(in)    :: Uk
       double precision, dimension(:), intent(in)      :: dFkdt
-      double precision, intent(in)                    :: invdt
+      double precision, intent(in)                    :: Cj
       integer, intent(in)                             :: nbGauss
       double precision, dimension(:), intent(in)      :: weight
       double precision, intent(in)                    :: jac
@@ -4756,7 +4756,7 @@
          if(buildMat)then
             elMat(FINDEX:LINDEX,CINDEX) = 
      &      elMat(FINDEX:LINDEX,CINDEX) +
-     &      RW%RESIDU(1:nbPhiF)*invdt
+     &      RW%RESIDU(1:nbPhiF)*Cj
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE

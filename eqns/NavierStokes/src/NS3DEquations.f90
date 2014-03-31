@@ -2549,7 +2549,7 @@
 !======================================================================!
       subroutine NSEAssemblySetup
      &  (
-     &  NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+     &  NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -2558,7 +2558,7 @@
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(in)   :: SOL
       double precision, dimension(:), intent(in)   :: dSOLdt
-      double precision                             :: SOLdt
+      double precision                             :: SOLCj
       integer, dimension(:), intent(in)            :: PERM
       logical, intent(in)                          :: diff
       double precision, dimension(:), intent(inout):: dSOL 
@@ -3918,7 +3918,7 @@
 !======================================================================!
       subroutine NSEAssembly
      &  (
-     &  NSE, time, SOL, dSOLdt, SOLdt, pkrylov, diff, buildMat, PERM, 
+     &  NSE, time, SOL, dSOLdt, SOLCj, pkrylov, diff, buildMat, PERM, 
      &  AMat, PMat, dSOL, RHS, DGResNRM2, DGdUNRM2, DGdUNRMINF, err
      &  )
       implicit none 
@@ -3927,7 +3927,7 @@
       double precision, intent(in)                 :: time
       double precision, dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(in)   :: dSOLdt
-      double precision, intent(in)                 :: SOLdt
+      double precision, intent(in)                 :: SOLCj
       logical, intent(in)                          :: pkrylov
       logical, intent(in)                          :: diff
       logical, intent(in)                          :: buildMat
@@ -4054,7 +4054,7 @@
 ! INITIALISATION DES DONNES LOCALES
                         call NSEAssemblySetup
      &                       (
-     &                       NSE, e, time, SOL, dSOLdt, SOLdt, PERM,  
+     &                       NSE, e, time, SOL, dSOLdt, SOLCj, PERM,  
      &                       diff, dSOL, err
      &                       )
                         call DGSolverTransport
@@ -4068,7 +4068,7 @@
      &                 NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, 
      &                 NSE%PhiF, NSE%BkGradPhiF, NSE%U, NSE%Uk, 
      &                 NSE%GradUk, NSE%FNI2D, NSE%UNI2D, SOLTemp, SOL, 
-     &                 NSE%unsteady, time, SOLdt,  NSE%dFdt, NSE%isTrSL, 
+     &                 NSE%unsteady, time, SOLCj,  NSE%dFdt, NSE%isTrSL, 
      &                 DGResNRM2, DGdUNRM2, DGdUNRMINF, DGUNRM2,  
      &                 NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, 
      &                 err, NSE%Quad3D
@@ -4107,7 +4107,7 @@
 ! INITIALISATION DES DONNES LOCALES
          call NSEAssemblySetup
      &   (
-     &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+     &   NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
      &   )
   
 ! ! RESOLUTION DES EQUATIONS PAR DG
@@ -4121,7 +4121,7 @@
 !      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
 !      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
 !      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
+!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLCj,  
 !      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
 !      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
 !      &         NSE%Quad3D 
@@ -4172,11 +4172,11 @@
          case ('STOKES')
             call Stokes
      &      (
-     &      NSE, time, SOLdt, SOL, buildmat, diff, err
+     &      NSE, time, SOLCj, SOL, buildmat, diff, err
      &      )
 
          case ('NAVIER-STOKES')
-            call NavierStokes(NSE, time, SOLdt, buildmat, diff, err)
+            call NavierStokes(NSE, time, SOLCj, buildmat, diff, err)
 
          case default 
             err = INVALID_ARG_ERR()
@@ -4275,7 +4275,7 @@
 ! ! INITIALISATION DES DONNES LOCALES
 !          call NSEAssemblySetup
 !      &   (
-!      &   NSE, e, time, SOL, dSOLdt, SOLdt, PERM, diff, dSOL, err
+!      &   NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
 !      &   )
   
 ! ! RESOLUTION DES EQUATIONS PAR DG
@@ -4289,7 +4289,7 @@
 !      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
 !      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
 !      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLdt,  
+!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLCj,  
 !      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
 !      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
 !      &         NSE%Quad3D 
@@ -5510,13 +5510,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================! 
-      subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLdt, err)
+      subroutine NSETimeStepInitialize(NSE, SOL, dSOLdt, SOLCj, err)
       implicit none 
 ! ARGUMENTS
       type(NSEData) , intent(inout)                   :: NSE
       type(DoublePointer), dimension(:), intent(inout):: SOL
       double precision, dimension(:), intent(inout)   :: dSOLdt
-      double precision                                :: SOLdt
+      double precision                                :: SOLCj
       integer, intent(out)                            :: err
 
 ! VARIABLES
