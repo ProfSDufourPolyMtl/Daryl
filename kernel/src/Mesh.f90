@@ -1043,7 +1043,7 @@
       do n = MD%nbVar, 1, -1
          ID =  getVarID(MD%VarName(n),err)
          if(MD%Var(ID)%disc)then
-            elNbDNode = getVarElNbDNode(MD%ED,trim(MD%Var(ID)%name),err)
+            elNbDNode = getVarElNbDNode(MD%ED,'',err)
             offSet = MD%nbNode - MD%nbElement*elNbDNode
          endif
          do i = 1, MD%Var(ID)%nbDOF
