@@ -1251,30 +1251,30 @@
          write(IOS_STDOUT,1000)
          write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
          
-!          SOC = StatusOfConvergence !  A DECOMMENTER DEBUG
-!      &  (
-!      &   NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
-!      &   NLS%maxPicard + NLS%maxNewton
-!      &  )
+         SOC = StatusOfConvergence !  A DECOMMENTER DEBUG
+     &  (
+     &   NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &   NLS%maxPicard + NLS%maxNewton
+     &  )
      
       else         
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
          write(IOS_STDOUT,1002)
          write(IOS_STDOUT,1001) iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
          
-!          SOC = StatusOfConvergence   !  A DECOMMENTER DEBUG
-!      &  (
-!      &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
-!      &   NLS%maxPicard + NLS%maxNewton
-!      &  )
+         SOC = StatusOfConvergence   !  A DECOMMENTER DEBUG
+     &  (
+     &   NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &   NLS%maxPicard + NLS%maxNewton
+     &  )
       endif
-        SOC = GOON ! A OTER 
-!       if(SOC == CONVERGENCE)then   !  A DECOMMENTER DEBUG
-!          err = STATIONARY
-!          return
-!       elseif(SOC /= GOON) then
-!          err = DIVERGENCE
-!          return
+!         SOC = GOON ! A OTER 
+      if(SOC == CONVERGENCE)then   !  A DECOMMENTER DEBUG
+         err = STATIONARY
+         return
+      elseif(SOC /= GOON) then
+         err = DIVERGENCE
+         return
 !       endif
 !======================================================================!
 !                          BOUCLE DE PICARD                            !

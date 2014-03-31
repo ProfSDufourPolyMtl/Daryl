@@ -62,7 +62,7 @@ def CompareProblemSolution(problem, res):
 # Programme principal
 def DarylTestMain():
 
-	os.remove('compare.res')
+	#os.remove('compare.res')
 	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'poisTrVisDG']
 	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      , 'stokes'     ]
 	
