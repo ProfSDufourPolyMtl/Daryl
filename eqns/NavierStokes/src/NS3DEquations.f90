@@ -5384,7 +5384,8 @@
       
       if(.not. RESTART)then      
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call NSEBoundaryCondition(NSE, 0.0d0, SOL(1)%DP, err)
+         t(1)  = 0.0d0
+         call NSEBoundaryCondition(NSE, t(1), SOL(1)%DP, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
@@ -5392,13 +5393,14 @@
             return
          endif
          
-         nbDOF = getMeshNbDOF(NSE%MD,err)
-         t     = -dt
+         t(1) = -dt
          do i = 2, MAXNBSOL
-            call DCOPY(nbDOF, SOL(1)%DP, 1, SOL(i)%DP, 1)
+!             call DCOPY(nbDOF, SOL(1)%DP, 1, SOL(i)%DP, 1)
             t(i) = t(i-1) - dt
+            call NSEBoundaryCondition(NSE, t(i-1), SOL(i)%DP, err)
          enddo
       endif
+      
 ! INITIALISATION DE LA PSEUDO-CONCENTRATION
       if(NSE%multiPhase)then
          call cpu_time(time=ti)
@@ -5572,15 +5574,20 @@
          realloc = NSECtrlPtUpdate(NSE, time, err)
       endif     
       
-! A VENIR
+! RETOUR RAPIDE
+      if(time <= 0.0d0) then 
+         err = OK()
+         return
+      endif
+      
 ! MISE A JOUR  DES CONDITIONS FRONTIERES
-!       call NSEBoundaryCondition(NSE, time, SOL, err)
-!       if(err /= 0) then
-!          err = FAILURE()
-!          message = 'SetInitialSolution'
-!          call WriteErrMessage(err,from, message)
-!          return
-!       endif   
+      call NSEBoundaryCondition(NSE, time, SOL(1)%DP, err)
+      if(err /= 0) then
+         err = FAILURE()
+         message = 'SetInitialSolution'
+         call WriteErrMessage(err,from, message)
+         return
+      endif   
 
       err = OK()
       return

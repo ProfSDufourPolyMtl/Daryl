@@ -340,7 +340,7 @@
       integer                                   :: nbUnknown
       integer                                   :: HnbUnknown
       integer                                   :: LnbUnknown
-      integer                                   :: InbUnknown
+      integer                                   :: QnbUnknown
       integer                                   :: nbDOF
       
       character(len=8)                         :: on_off = ''
@@ -353,7 +353,7 @@
       nbUnknown   = getMeshVarNbUnknown(MD,'',err)
       HnbUnknown  = getMeshVarNbUnknown(MD,'H',err)
       LnbUnknown  = getMeshVarNbUnknown(MD,'L',err)
-      InbUnknown  = getMeshVarNbUnknown(MD,'I',err)
+      QnbUnknown  = getMeshVarNbUnknown(MD,'I',err)
       nbDOF       = getMeshNbDOF(MD,err)
 
 
@@ -511,7 +511,7 @@
      &   "| Nombre d'inconnues L         : ", LnbUnknown,            "|"
 
       write(IOS_LOG,'(a,1x,i0,t61,a)')
-     &   "| Nombre d'inconnues I         : ", InbUnknown,            "|"
+     &   "| Nombre d'inconnues Q         : ", QnbUnknown,            "|"
 
       write(IOS_LOG,'(a)')
      &   '|___________________________________________________________|'

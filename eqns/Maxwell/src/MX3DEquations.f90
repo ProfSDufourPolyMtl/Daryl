@@ -146,6 +146,9 @@
 ! POINTS DE Quad SUR L'ELEMENT COURANT 
       double precision, dimension(3,MAXQUAD)    :: Quad3DK
       
+! ADIMENSIONALISATION
+      double precision, dimension(8)            :: AdimCoeff    = 1.0d0
+      
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
       
@@ -385,7 +388,7 @@
       MXE%rparam        = rparam
       
 ! ADIMENSIONALISATION
-!       MXE%AdimCoeff = 1.0d0
+      MXE%AdimCoeff = 1.0d0
  
 ! DERIVATION DE GATEAUX
       MXE%dU = dU
@@ -430,6 +433,10 @@
          call AddMeshOptional(MXE%MD,'B1',err)
          call AddMeshOptional(MXE%MD,'B2',err)
          call AddMeshOptional(MXE%MD,'B3',err)
+      endif
+      
+      if(MXE%OptVar(3))then 
+         call AddMeshOptional(MXE%MD,'MATERIAL',err)
       endif
      
       MXE%INITIALIZED   = .true.     
@@ -617,7 +624,7 @@
       
       call getMeshSurfElTag(MXE%MD, SurfElTag, err)
       call getMeshCurrentData(MXE%MD, IDataList, err)
-      call getMeshCurrentFlag(MXE%MD, IFlag, err)      
+      call getMeshCurrentFlag(MXE%MD, IFlag, err)
 
 ! ALLOCATION
       HPsiType = getVarInterpType(MXE%ED,'H',err)
@@ -647,7 +654,8 @@
 ! RECCUPERATION DES INFORMATIONS DE L'ELEMENT E
          call getMeshElNumbr(MXE%MD, e, MXE%elNumbr, err)
          call getMeshElVertex(MXE%MD, e, MXE%elVert, err)
-         call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+!          call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+         call getMeshElPeriodicVertInd(MXE%MD,e,MXE%elVertInd,err)
          
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
          call BkMat(MXE%elVert, MXE%Bk, jac, err)
@@ -787,7 +795,8 @@
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
       call getMeshElNumbr(MXE%MD,e,MXE%elNumbr, err)
       call getMeshElVertex(MXE%MD,e,MXE%elVert,err)
-      call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+!       call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)
+      call getMeshElPeriodicVertInd(MXE%MD,e,MXE%elVertInd,err)
       
       NBELDOF  = getVarNBELDOF(MXE%ED,'',err)   
 
@@ -934,19 +943,20 @@
 ! CONSTRUCTION DE LA MATRICE ELEMENTAIRE 
       call VectCurlCurlH
      &  (
-     &  MXE%RW, MXE%ED, MXE%H, MXE%BkCurlPsiH, MXE%CurlHk, MXE%nbPsiH,  
-     &  MXE%rhok, MXE%drhok, MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, 
-     &  buildMat, diff, MXE%elMat, MXE%elRHS, err
+     &  MXE%RW, MXE%ED, MXE%AdimCoeff(2), MXE%H, MXE%BkCurlPsiH, 
+     &  MXE%CurlHk, MXE%nbPsiH, MXE%rhok, MXE%drhok, MXE%nbQuad3D, 
+     &  MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &  MXE%elRHS, err
      &  )
      
 ! STABILISATIONS
       if(MXE%mixed)then
          call VectMixedH
      &   (
-     &   MXE%RW, MXE%ED, MXE%H, MXE%BkPsiH, MXE%Hk, MXE%nbPsiH, MXE%L, 
-     &   MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, MXE%dmuk,  MXE%nbQuad3D,  
-     &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
-     &   MXE%elRHS, err
+     &   MXE%RW, MXE%ED, MXE%AdimCoeff(3), MXE%H, MXE%BkPsiH, MXE%Hk, 
+     &   MXE%nbPsiH, MXE%L, MXE%BkGradPhiL, MXE%nbPhiL, MXE%muk, 
+     &   MXE%dmuk,  MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, buildMat, 
+     &   diff, MXE%elMat, MXE%elRHS, err
      &   )
       endif
       
@@ -963,18 +973,19 @@
       if(MXE%unsteady) then
          call VectMassH
      &   (
-     &   MXE%RW, MXE%ED, MXE%dHdt, MXE%BkPsiH, MXE%dHkdt, MXE%nbPsiH,
-     &   dt, MXE%muk, MXE%dmuk, MXE%nbQuad3D, MXE%Weight3D,  
-     &   MXE%absJac3D, buildMat, diff, MXE%elMat, MXE%elRHS, err
+     &   MXE%RW, MXE%ED, MXE%AdimCoeff(1),  MXE%dHdt, MXE%BkPsiH, 
+     &   MXE%dHkdt, MXE%nbPsiH, dt, MXE%muk, MXE%dmuk, MXE%nbQuad3D, 
+     &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
+     &   MXE%elRHS, err
      &   )   
          
          if(diff)then 
          call VectGradMuMass
      &   (
-     &   MXE%RW, MXE%ED, MXE%H, MXE%dHdt, MXE%BkPsiH, MXE%Hk, MXE%DHkDt, 
-     &   MXE%nbPsiH, dt, MXE%gradmuk, MXE%dgradmuk, MXE%nbQuad3D, 
-     &   MXE%Weight3D, MXE%absJac3D, buildMat, diff, MXE%elMat, 
-     &   MXE%elRHS, err
+     &   MXE%RW, MXE%ED, MXE%AdimCoeff(1), MXE%H, MXE%dHdt, MXE%BkPsiH, 
+     &   MXE%Hk, MXE%DHkDt, MXE%nbPsiH, dt, MXE%gradmuk, MXE%dgradmuk, 
+     &   MXE%nbQuad3D, MXE%Weight3D, MXE%absJac3D, buildMat, diff, 
+     &   MXE%elMat, MXE%elRHS, err
      &   )    
          endif
       endif
@@ -1346,7 +1357,8 @@ CONTRAITES DE COURRANTS
 ! ON VA CHERCHER LA NUMEROTATION LOCALE
             call getMeshElNumbr(MXE%MD,e,MXE%elNumbr, err)
             call getMeshElVertex(MXE%MD,e,MXE%elVert,err)
-            call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)  
+!             call getMeshElVertInd(MXE%MD,e,MXE%elVertInd,err)  
+            call getMeshElPeriodicVertInd(MXE%MD,e,MXE%elVertInd,err)
 
 ! LA MATRICE DE TRANSFORMATION DES DERIVEES
             call BkMat(MXE%elVert, MXE%Bk, jac, err)
@@ -1360,6 +1372,7 @@ CONTRAITES DE COURRANTS
 ! L'ORIENTATION DES ARRETES
                MXE%elEdgeSign(1:MXE%elNbEdge) = 
      &         EdgeVectSign(MXE%ED,MXE%elVertInd)
+     
 ! LES COEFFICIENTS 
                call getElVarCoef(MXE%ED,'H',MXE%elNumbr,SOL,MXE%H,err)
 
@@ -1525,8 +1538,16 @@ CONTRAITES DE COURRANTS
                
                   write(IOS_SOL, '(E23.16)') ProjVar(i)
                enddo                          
-            endif           
-                          
+            endif    
+            
+! MATERIAUX            
+            if(MXE%OptVar(3))then 
+! ECRITURE            
+               write(IOS_SOL, '(E23.16)') 1.0d0*elTag
+               write(IOS_SOL, '(E23.16)') 1.0d0*elTag
+               write(IOS_SOL, '(E23.16)') 1.0d0*elTag
+               write(IOS_SOL, '(E23.16)') 1.0d0*elTag
+            endif                                 
          enddo         
       endif    
 
@@ -1787,7 +1808,8 @@ CONTRAITES DE COURRANTS
       
       if(.not. RESTART)then   
 ! IMPOSITION DES CONDITIONS FRONTIERES
-         call MXEBoundaryCondition(MXE, 0.0d0, SOL(1)%DP, err)
+         t(1)  = 0.0d0
+         call MXEBoundaryCondition(MXE, t(1), SOL(1)%DP, err)
          if(err /= 0) then
             err = FAILURE()
             message = 'SetInitialSolution'
@@ -1795,11 +1817,10 @@ CONTRAITES DE COURRANTS
             return
          endif
          
-         nbDOF = getMeshNbDOF(MXE%MD,err)
-         t(1)  = -dt
+         t(1)  = -dt       
          do i = 2, MAXNBSOL
-            call DCOPY(nbDOF, SOL(1)%DP, 1, SOL(i)%DP, 1)
             t(i) = t(i-1) - dt
+            call MXEBoundaryCondition(MXE, t(i-1), SOL(i)%DP, err)
          enddo
       endif      
            
@@ -1906,17 +1927,21 @@ CONTRAITES DE COURRANTS
 
 ! MISE-A-JOURS 
       realloc = .false.
-   
-      
-! A VENIR
+
+! RETOUR RAPIDE
+      if(time <= 0.0d0) then 
+         err = OK()
+         return
+      endif
+
 ! MISE A JOUR  DES CONDITIONS FRONTIERES
-!       call MXEBoundaryCondition(MXE, time, SOL, err)
-!       if(err /= 0) then
-!          err = FAILURE()
-!          message = 'SetInitialSolution'
-!          call WriteErrMessage(err,from, message)
-!          return
-!       endif   
+      call MXEBoundaryCondition(MXE, time, SOL(1)%DP, err)
+      if(err /= 0) then
+         err = FAILURE()
+         message = 'SetInitialSolution'
+         call WriteErrMessage(err,from, message)
+         return
+      endif   
       
       err = OK()
       return

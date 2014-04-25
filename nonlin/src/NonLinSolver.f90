@@ -1443,7 +1443,7 @@
       double precision                          :: yn
       double precision                          :: time
       logical                                   :: restart
-      logical                                   :: PredictAgain   
+      logical                                   :: NewtonFailure   
 
       from = 'NLSNLSSolveUnsteady'
       message = ''
@@ -1492,17 +1492,17 @@
             endif
                
 ! APPEL DE LA MISE A JOUR 
-            PredictAgain = .false.
-            call NLSTimeStepUpdate(NLS, restart, PredictAgain, err)
+            NewtonFailure = .false.
+            call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)
            
 
 ! COPIE OU REINITIALISATION DE LA SOLUTION
             if(.not. restart)then 
                NLS%timeStep = NLS%timeStep + 1
                time         = getTime(NLS%TSD, err)
-               call DCOPY(NLS%nbUnknown,NLS%SOL(1)%DP,1,NLS%SOL(2)%DP,1)
+               call DCOPY(NLS%nbDOF,NLS%SOL(1)%DP,1,NLS%SOL(2)%DP,1)
             else
-               call DCOPY(NLS%nbUnknown,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
+               call DCOPY(NLS%nbDOF,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
             end if
 
             err = OK()
@@ -1520,11 +1520,11 @@
             
          elseif(NLS%WithRestart)then 
 ! APPEL DE LA MISE A JOUR 
-            PredictAgain = .true.
-            call NLSTimeStepUpdate(NLS, restart, PredictAgain, err)
+            NewtonFailure = .true.
+            call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)
 
 ! REINITIALISATION DE LA SOLUTION 
-            call DCOPY(NLS%nbUnknown,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
+            call DCOPY(NLS%nbDOF,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
          else
 ! ECRITURE DE LA SOLUTION ERRONEE
             call NLSWriteSolution(NLS, './sol/error', err)
@@ -1691,12 +1691,12 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine NLSTimeStepUpdate(NLS,restart,PredictAgain, err)
+      subroutine NLSTimeStepUpdate(NLS,restart,NewtonFailure, err)
       implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
       logical, intent(out)                      :: restart
-      logical, intent(in)                       :: PredictAgain
+      logical, intent(in)                       :: NewtonFailure
       integer, intent(out)                      :: err 
 
 ! VARIABLES
@@ -1714,7 +1714,7 @@
 ! INITIALISATION DE SOL 
       call TimeSchemeUpdate
      &   (
-     &   NLS%TSD, NLS%SOL(1)%DP, NLS%time, restart, PredictAgain, err
+     &   NLS%TSD, NLS%SOL(1)%DP, NLS%time, restart, NewtonFailure, err
      &   )
       if(restart)then 
          err = OK()

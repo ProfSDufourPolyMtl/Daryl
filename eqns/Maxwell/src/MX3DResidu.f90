@@ -89,13 +89,14 @@
 !======================================================================!
       subroutine VectMassH
      &  (
-     &  RW, ED, dHdt, PsiH, DHkDt, nbPsiH, Cj, muk, dmuk, nbQuad, 
+     &  RW, ED, A, dHdt, PsiH, DHkDt, nbPsiH, Cj, muk, dmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: dHdt
       double precision, dimension(:,:,:), intent(in)  :: PsiH
       integer, intent(in)                             :: nbPsiH
@@ -136,7 +137,7 @@
      &        muk(3,2,k)*PsiH(n,2,k) + 
      &        muk(3,3,k)*PsiH(n,3,k))*PsiH(1:nbPsiH,3,k))*weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -151,7 +152,7 @@
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
       call VectDMassH
      &  (
-     &  RW, ED, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
+     &  RW, ED, A, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
      &  )
 
@@ -163,7 +164,7 @@
 !======================================================================!
       subroutine VectGradMuMass
      &  (
-     &  RW, ED, H, dHdt, PsiH, Hk, DHkDt, nbPsiH, Cj, gradmuk,
+     &  RW, ED, A, H, dHdt, PsiH, Hk, DHkDt, nbPsiH, Cj, gradmuk,
      &  dgradmuk, nbQuad, weight, jac, buildMat, diff, elMat, elRHS, 
      &  err
      &  )
@@ -171,6 +172,7 @@
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: H
       double precision, dimension(:), intent(in)      :: dHdt
       double precision, dimension(:,:,:), intent(in)  :: PsiH
@@ -227,7 +229,7 @@
      &        dmukdt(3,2)*PsiH(n,2,k) + 
      &        dmukdt(3,3)*PsiH(n,3,k))*PsiH(1:nbPsiH,3,k))*weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -241,7 +243,7 @@
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
       call VectDGradMuMass
      &  (
-     &  RW, ED, PsiH, Hk, DHkDt, nbPsiH, Cj, dgradmuk, nbQuad, 
+     &  RW, ED, A, PsiH, Hk, DHkDt, nbPsiH, Cj, dgradmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, err
      &  )
 
@@ -253,13 +255,14 @@
 !======================================================================!
       subroutine VectDMassH
      &  (
-     &  RW, ED, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
+     &  RW, ED, A, PsiH, nbPsiH, DHkDt, dmuk, nbQuad, weight, jac, 
      &  buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:,:,:), intent(in)  :: PsiH
       integer, intent(in)                             :: nbPsiH
       double precision, dimension(:,:), intent(in)    :: DHkDt
@@ -315,7 +318,7 @@
      &                           dmuk(n,3,3,k)*DHkDt(3,k))
      &                          *PsiH(1:nbPsiH,3,k))*weight(k)
          enddo
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
@@ -329,13 +332,14 @@
 !======================================================================!
       subroutine VectDGradMuMass
      &  (
-     &  RW, ED, PsiH, Hk, DHkDt, nbPsiH, Cj, dgradmuk, nbQuad, 
+     &  RW, ED, A, PsiH, Hk, DHkDt, nbPsiH, Cj, dgradmuk, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:,:,:), intent(in)  :: PsiH
       integer, intent(in)                             :: nbPsiH
       double precision, dimension(:,:), intent(in)    :: Hk
@@ -390,7 +394,7 @@
      &                           dmukdt(3,3)*Hk(3,k))
      &                          *PsiH(1:nbPsiH,3,k))*weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -464,13 +468,14 @@
 !======================================================================!
       subroutine VectMixedH
      &  (
-     &  RW, ED, H, PsiH, Hk, nbPsiH, L, GradPhiL, nbPhiL, muk, dmuk, 
+     &  RW, ED, A, H, PsiH, Hk, nbPsiH, L, GradPhiL, nbPhiL, muk, dmuk, 
      &  nbQuad, weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: H
       double precision, dimension(:,:,:), intent(in)  :: PsiH
       double precision, dimension(:,:), intent(in)    :: Hk
@@ -531,7 +536,7 @@
 !      &     + GradPhiL(n,2,k)*PsiH(1:nbPsiH,2,k)
 !      &     + GradPhiL(n,3,k)*PsiH(1:nbPsiH,3,k))*weight(k)
 !          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
          
          CINDEX = LOffset + n
@@ -557,8 +562,8 @@
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
       call VectDMixedH
      &  (
-     &  RW, ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
-     &  jac, buildMat, diff, elMat, err
+     &  RW, ED, A, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
+     &  weight, jac, buildMat, diff, elMat, err
      &  )
       
       err = OK()
@@ -569,13 +574,14 @@
 !======================================================================!
       subroutine VectDMixedH
      &  (
-     &  RW, ED, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, weight, 
-     &  jac, buildMat, diff, elMat, err
+     &  RW, ED, A, Hk, nbPsiH, L, GradPhiL, nbPhiL, dmuk, nbQuad, 
+     &  weight, jac, buildMat, diff, elMat, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:,:), intent(in)    :: Hk
       integer, intent(in)                             :: nbPsiH
       double precision, dimension(:), intent(in)      :: L
@@ -637,7 +643,7 @@
      &                        dmuk(1:nbPsiH,3,2,k)*Hk(2,k) + 
      &                        dmuk(1:nbPsiH,3,3,k)*Hk(3,k)))*weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
          
          CINDEX = LOffset + n
@@ -656,13 +662,14 @@
 !======================================================================!
       subroutine VectCurlCurlH
      &  (
-     &  RW, ED, H, CurlPsiH, CurlHk, nbPsiH, rhok, drhok, nbQuad, 
+     &  RW, ED, A, H, CurlPsiH, CurlHk, nbPsiH, rhok, drhok, nbQuad, 
      &  weight, jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:), intent(in)      :: H
       double precision, dimension(:,:,:), intent(in)  :: CurlPsiH
       double precision, dimension(:,:), intent(in)    :: CurlHk 
@@ -703,7 +710,7 @@
      &        rhok(3,3,k)*CurlPsiH(n,3,k))*CurlPsiH(1:nbPsiH,3,k))
      &      *weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          if(buildMat)then
@@ -717,7 +724,7 @@
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
       call VectDCurlCurlH
      &  (
-     &  RW, ED, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
+     &  RW, ED, A, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
      &  )
 
@@ -729,13 +736,14 @@
 !======================================================================!
       subroutine VectDCurlCurlH
      &  (
-     &  RW, ED, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
+     &  RW, ED, A, CurlPsiH, CurlHk, nbPsiH, drhok, nbQuad, weight, 
      &  jac, buildMat, diff, elMat, elRHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
       type(MX3DResiduWorkspace), intent(inout)        :: RW
       type(ElementData), intent(in)                   :: ED
+      double precision, intent(in)                    :: A
       double precision, dimension(:,:,:), intent(in)  :: CurlPsiH
       double precision, dimension(:,:), intent(in)    :: CurlHk  
       integer, intent(in)                             :: nbPsiH
@@ -791,7 +799,7 @@
      &        drhok(n,3,3,k)*CurlHk(3,k))*CurlPsiH(1:nbPsiH,3,k))
      &      *weight(k)
          enddo 
-         RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)
+         RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
          elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
