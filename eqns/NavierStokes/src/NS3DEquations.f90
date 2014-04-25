@@ -44,7 +44,10 @@
 
 ! QUADRATURE
       type(QuadratureData), pointer             :: QD          => NULL()
-      
+
+! TEMPS !(POUR DG)
+      type(TimeSchemeData), pointer             :: TSD         => NULL() 
+
 ! RESIDUS
       type(NS3DResiduWorkspace)                 :: RW
 
@@ -68,7 +71,7 @@
       logical                                   :: isViscDiss   =.false.
       
 ! ADIMENSIONALISATION
-      double precision, dimension(20)           :: AdimCoeff    = 1.0d0
+      double precision, dimension(22)           :: AdimCoeff    = 1.0d0
       
 ! IMPRESSION      
       logical, dimension(12)                    :: OptVar       =.false.      
@@ -110,16 +113,28 @@
 
       double precision, dimension(:,:,:), pointer   :: Tijk     =>NULL()
       double precision,dimension(:,:,:,:),pointer   :: GradTijk =>NULL()
-      double precision,dimension(:,:,:,:),pointer   :: HesTijk  =>NULL() !pour projection...???
+      double precision,dimension(:,:,:,:),pointer   :: HesTijk  =>NULL() 
       double precision, dimension(:,:,:), pointer   :: dTijdt   =>NULL() 
       double precision,dimension(:,:,:),pointer     :: DTijkDt  =>NULL()
 
       double precision,dimension(:),pointer     :: etaVk1       =>NULL()
       double precision,dimension(:),pointer     :: etaVk2       =>NULL()
+      double precision,dimension(:),pointer     :: etaVDDL1     =>NULL()
+      double precision,dimension(:),pointer     :: etaVDDL2     =>NULL()
       double precision,dimension(:),pointer     :: epsVk1       =>NULL()
       double precision,dimension(:),pointer     :: epsVk2       =>NULL()
+      double precision,dimension(:),pointer     :: epsVDDL1     =>NULL()
+      double precision,dimension(:),pointer     :: epsVDDL2     =>NULL()
       double precision,dimension(:),pointer     :: lambdaVk1    =>NULL()
       double precision,dimension(:),pointer     :: lambdaVk2    =>NULL()
+      double precision,dimension(:),pointer     :: lambdaVDDL1  =>NULL()
+      double precision,dimension(:),pointer     :: lambdaVDDL2  =>NULL()
+      double precision,dimension(:),pointer     :: alphaVk1     =>NULL()
+      double precision,dimension(:),pointer     :: alphaVk2     =>NULL()
+      double precision,dimension(:),pointer     :: alphaVDDL1   =>NULL()
+      double precision,dimension(:),pointer     :: alphaVDDL2   =>NULL()
+      double precision,dimension(:,:),pointer   :: lambdaVk1_2D =>NULL() ! debug
+      double precision,dimension(:),pointer     :: lambdaVk2_2D =>NULL() ! debug
 
 
       double precision,dimension(:,:),pointer   :: dmuk1        =>NULL()
@@ -245,6 +260,8 @@
       logical                                   :: viscoelastic
       logical                                   :: isVisSL
       character(len=8)                          :: VisSLType
+      character(len=32)                         :: VisForm
+      character(len=18)                         :: VisModel
 
 ! INTERPOLANT NODAL  
       type(NodalInterp)                           :: TijNI    
@@ -267,18 +284,18 @@
       double precision, dimension(3,3)          :: Bk        = 0.0d0
       
 ! DG
-      integer                                   :: elNbEdge
-      integer                                   :: elNbFace
-      integer                                   :: elNbFaceVert
-      integer                                   :: elNbVert
-      integer, dimension(:,:), pointer		:: elFaceGraph => NULL()
-      integer, dimension(:,:), pointer		:: TagFace     => NULL()
-      integer, dimension(:,:,:), pointer	:: Neighbor    => NULL()
+      integer					                          :: elNbEdge
+      integer 					                        :: elNbFace
+      integer					                          :: elNbFaceVert
+      integer					                          :: elNbVert
+      integer, dimension(:,:), pointer          :: elFaceGraph => NULL()
+      integer, dimension(:,:), pointer	        :: TagFace     => NULL()
+      integer, dimension(:,:,:), pointer	      :: Neighbor    => NULL()
       integer, dimension(:,:), pointer          :: elEdgeGraph => NULL()
       type(NS3DDGWorkspace)                     :: DGW
-      integer, dimension(2)                     :: DGindElCheck
-      logical, dimension(:), pointer            :: DGElCheck
-      integer, dimension(:), pointer            :: DGElRenum
+      logical                                   :: isDG
+      logical                                   :: GODG  
+      double precision, dimension(:,:), pointer :: DBUF       =>NULL()
       
 ! INFORMATIONS
       double precision                          :: mass
@@ -372,14 +389,15 @@
 !======================================================================!
       subroutine NSEInitialize
      &  (
-     &  NSE, MD, ED, PD, QD, problem, thermic, multiPhase, 
+     &  NSE, MD, ED, PD, QD, TSD, problem, thermic, multiPhase, 
      &  LEVEL, eps, FDIFFTOL, epsP, epsL, Gravity, Centrifugal,
      &  Coriolis, SurfTens, ViscDiss, gamma, RecType, viscType, mu, eta,
-     &  CYm, lambda, etaV, epsV, lambdaV, CYn, LES, EddyType, Cs, delta, 
-     &  Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, Tstabilize, 
-     &  TstabType, Fstabilize, FstabType, Pstabilize, PstabType, du,  
-     &  precdeg, unsteady, OptVar, ProjDim, TrDG, isTrSL, TrSLType, 
-     &  viscoelastic, isVisSL, VisSLType, err
+     &  CYm, lambda, etaV, epsV, lambdaV, alphaV, CYn, LES, EddyType,  
+     &  Cs, delta, Prt, rho, Cv, Ck, AdimCoeff, Ustabilize, UstabType, 
+     &  Tstabilize, TstabType, Fstabilize, FstabType, Pstabilize,  
+     &  PstabType, du, precdeg, unsteady, OptVar, ProjDim, TrDG, isTrSL, 
+     &  TrSLType, viscoelastic, isVisSL, VisSLType, VisModel, VisForm, 
+     &  err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -388,6 +406,7 @@
       type(ElementData), pointer, intent(inout)       :: ED
       type(NSPhysicsData), pointer, intent(inout)     :: PD
       type(QuadratureData), pointer, intent(inout)    :: QD
+      type(TimeSchemeData), pointer, intent(inout)    :: TSD
       character(len=16), intent(in)                   :: problem
       logical, intent(in)                             :: thermic
       logical, intent(in)                             :: multiPhase
@@ -410,7 +429,8 @@
       double precision, dimension(2), intent(in)      :: lambda  
       double precision, dimension(2), intent(in)      :: etaV       
       double precision, dimension(2), intent(in)      :: epsV        
-      double precision, dimension(2), intent(in)      :: lambdaV    
+      double precision, dimension(2), intent(in)      :: lambdaV 
+      double precision, dimension(2), intent(in)      :: alphaV   
       double precision, dimension(2), intent(in)      :: CYn        
       logical, intent(in)                             :: LES
       character(len=16), intent(in)                   :: EddyType 
@@ -420,7 +440,7 @@
       double precision, dimension(2), intent(in)      :: rho
       double precision, dimension(2), intent(in)      :: Cv
       double precision, dimension(2), intent(in)      :: Ck
-      double precision, dimension(20), intent(in)     :: AdimCoeff
+      double precision, dimension(22), intent(in)     :: AdimCoeff
       logical, intent(in)                             :: Ustabilize
       character(len=8), intent(in)                    :: UstabType
       logical, intent(in)                             :: Tstabilize
@@ -440,6 +460,8 @@
       logical, intent(in)                             :: viscoelastic
       logical, intent(in)                             :: isVisSL
       character(len=8)                                :: VisSLType
+      character(len=18)                               :: VisModel
+      character(len=32)                               :: VisForm
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -555,7 +577,21 @@
          err = FAILURE()
          call WriteErrMessage(err, from, 'Quadrature => NULL()')
       endif
-      
+
+! CONNECTION AUX SCHEMAS EN TEMPS
+      if(associated(TSD))then
+        if(isTimeSchemeInitialized(TSD))then
+            NSE%TSD => TSD 
+        else
+            err = FAILURE()
+            call WriteErrMessage
+     &           (err, from, 'Schema en temps non initialise')
+         endif
+      else
+         err = FAILURE()
+         call WriteErrMessage(err, from, 'Schema en temps => NULL()')
+      endif
+          
 ! LES RESIDUS
       call NS3DResiduInitialize(NSE%RW,err)
 
@@ -585,18 +621,15 @@
 
             FPhiType = getVarInterpType(NSE%ED,'F',err)
             call newNI(NSE%FNI, NSE%Quad3D,NSE%nbQuad3D,FPhiType,err)
-            if(TrDG)then
-                  call newNI
-     &            (
+            call newNI
+     &           (
      &            NSE%FNI2D,NSE%Quad3D,NSE%nbQuad2D,FPhiType,err
-     &            ) 
+     &           ) 
 
-                  call newNI
-     &            (
+            call newNI
+     &           (
      &            NSE%UNI2D,NSE%Quad3D,NSE%nbQuad2D,UPhiType,err
-     &            )
-
-            endif
+     &           )
       end if
 
       if(getVarDOF(NSE%ED,'P',err)>0)then
@@ -774,6 +807,7 @@
       NSE%PstabType  = PstabType
 
 ! GALERKIN DISCONTINUOUS
+      NSE%GODG       = .false.
       NSE%TrDG       = TrDG
       NSE%isTrSL     = isTrSL
       NSE%TrSLType   = TrSLType
@@ -781,6 +815,9 @@
       NSE%viscoelastic = viscoelastic
       NSE%isVisSL      = isVisSL
       NSE%VisSLType    = VisSLType
+      NSE%VisModel     = VisModel
+      NSE%VisForm  = trim(VisForm)
+      if(NSE%viscoelastic .OR. NSE%TrDG) NSE%isDG = .true.
       
       NSE%elNbEdge     = getElNbEdge(NSE%ED, err)
       NSE%elNbFace     = getElNbFace(NSE%ED, err)
@@ -791,9 +828,8 @@
       call getMeshNeighbor(NSE%MD, NSE%Neighbor, err)
       call getEledgeGraph(NSE%ED, NSE%elEdgeGraph, err)
       call NS3DDGInitialize(NSE%DGW, err)
-      nbElement = getMeshNbElement(NSE%MD, err)
-      if(err==0) allocate(NSE%DGElCheck(nbElement), stat=err)
-      if(err==0) allocate(NSE%DGElRenum(nbElement), stat=err)
+     
+      if(err==0) allocate(NSE%DBUF(3,MAXQUAD), stat=err)
 
 
 ! DERIVATION DE GATEAUX
@@ -821,8 +857,14 @@
       if(err==0) allocate(NSE%muk1(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%dmuk1(MAXNBELDOF,MAXQUAD), stat=err)
       if(err==0) allocate(NSE%etaVk1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%etaVDDL1(MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%epsVk1(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%epsVDDL1(MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%lambdaVk1(MAXQUAD), stat=err) 
+      if(err==0) allocate(NSE%lambdaVDDL1(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%alphaVk1(MAXQUAD), stat=err) 
+      if(err==0) allocate(NSE%alphaVDDL1(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%lambdaVk1_2D(4,MAXQUAD), stat=err) 
       NSE%dmuk1 = 0.0d0
       
 ! LES PROPRIETES PHYSIQUES DU FLUIDE 2
@@ -830,8 +872,14 @@
       if(err==0) allocate(NSE%muk2(MAXQUAD), stat=err)
       if(err==0) allocate(NSE%dmuk2(MAXNBELDOF, MAXQUAD), stat=err)
       if(err==0) allocate(NSE%etaVk2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%etaVDDL2(MAXNBELDOF), stat=err)
       if(err==0) allocate(NSE%epsVk2(MAXQUAD), stat=err)
-      if(err==0) allocate(NSE%lambdaVk2(MAXQUAD), stat=err) 
+      if(err==0) allocate(NSE%epsVDDL2(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%lambdaVk2(MAXQUAD), stat=err)
+      if(err==0) allocate(NSE%lambdaVDDL2(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%alphaVk2(MAXQUAD), stat=err) 
+      if(err==0) allocate(NSE%alphaVDDL2(MAXNBELDOF), stat=err)
+      if(err==0) allocate(NSE%lambdaVk2_2D(MAXQUAD), stat=err)
       NSE%dmuk2 = 0.0d0
       
 ! LES PROPRIETES PHYSIQUES GLOBALES
@@ -1087,19 +1135,30 @@
       if(associated(NSE%ASurfTens))    deallocate(NSE%ASurfTens)
       if(associated(NSE%AViscDiss))    deallocate(NSE%AViscDiss)
       if(associated(NSE%Quad3DK))      deallocate(NSE%Quad3DK)
-      if(associated(NSE%DGElCheck))    deallocate(NSE%DGElCheck)
-      if(associated(NSE%DGElRenum))    deallocate(NSE%DGElRenum)
+      if(associated(NSE%DBUF))         deallocate(NSE%DBUF)
 
       if(associated(NSE%Tijk))         deallocate(NSE%Tijk)
       if(associated(NSE%GradTijk))     deallocate(NSE%GradTijk)
       if(associated(NSE%HesTijk))      deallocate(NSE%HesTijk)
       if(associated(NSE%dTijdt))       deallocate(NSE%dTijdt)
       if(associated(NSE%etaVk1))       deallocate(NSE%etaVk1) 
+      if(associated(NSE%etaVDDL1))     deallocate(NSE%etaVDDL1)
       if(associated(NSE%epsVk1))       deallocate(NSE%epsVk1) 
-      if(associated(NSE%lambdaVk1))    deallocate(NSE%lambdaVk1) 
+      if(associated(NSE%epsVDDL1))     deallocate(NSE%epsVDDL1)
+      if(associated(NSE%lambdaVk1))    deallocate(NSE%lambdaVk1)
+      if(associated(NSE%lambdaVDDL1))  deallocate(NSE%lambdaVDDL1)
+      if(associated(NSE%alphaVk1))     deallocate(NSE%alphaVk1)
+      if(associated(NSE%alphaVDDL1))   deallocate(NSE%alphaVDDL1)
+      if(associated(NSE%lambdaVk1_2D)) deallocate(NSE%lambdaVk1_2D) 
       if(associated(NSE%etaVk2))       deallocate(NSE%etaVk2) 
+      if(associated(NSE%etaVDDL2))     deallocate(NSE%etaVDDL2)
       if(associated(NSE%epsVk2))       deallocate(NSE%epsVk2) 
+      if(associated(NSE%epsVDDL2))     deallocate(NSE%epsVDDL2)
       if(associated(NSE%lambdaVk2))    deallocate(NSE%lambdaVk2) 
+      if(associated(NSE%lambdaVDDL2))  deallocate(NSE%lambdaVDDL2)
+      if(associated(NSE%alphaVk2))     deallocate(NSE%alphaVk2) 
+      if(associated(NSE%alphaVDDL2))   deallocate(NSE%alphaVDDL2)
+      if(associated(NSE%lambdaVk2_2D)) deallocate(NSE%lambdaVk2_2D)  
 
       nullify(NSE%Quad3DK)
       nullify(NSE%Quad2D)
@@ -1123,6 +1182,7 @@
       nullify(NSE%ED)
       nullify(NSE%PD)
       nullify(NSE%QD)
+      nullify(NSE%TSD)
       nullify(NSE%elFaceGraph)
       nullify(NSE%TagFace)
       nullify(NSE%Neighbor)
@@ -1187,8 +1247,7 @@
       nullify(NSE%ACentrifugal)
       nullify(NSE%ASurfTens)
       nullify(NSE%AViscDiss)
-      nullify(NSE%DGElCheck)
-      nullify(NSE%DGElRenum)
+      nullify(NSE%DBUF)
 
       nullify(NSE%Tij)
       nullify(NSE%PhiTij)
@@ -1197,11 +1256,23 @@
       nullify(NSE%HesPhiTij)
       nullify(NSE%BkHesPhiTij)
       nullify(NSE%etaVk1)
+      nullify(NSE%etaVDDL1)
       nullify(NSE%epsVk1)
+      nullify(NSE%epsVDDL1)
       nullify(NSE%lambdaVk1)
-      nullify(NSE%etaVk2)
+      nullify(NSE%lambdaVDDL1)
+      nullify(NSE%alphaVk1)
+      nullify(NSE%alphaVDDL1)
+      nullify(NSE%lambdaVk1_2D) 
+      nullify(NSE%etaVk2) 
+      nullify(NSE%etaVDDL2)
       nullify(NSE%epsVk2)
+      nullify(NSE%epsVDDL2)
       nullify(NSE%lambdaVk2)
+      nullify(NSE%lambdaVDDL2)
+      nullify(NSE%alphaVk2)
+      nullify(NSE%alphaVDDL2)
+      nullify(NSE%lambdaVk2_2D) 
 
       NSE%INITIALIZED = .false.
 
@@ -1263,11 +1334,10 @@
       call getMeshVarNumbr(NSE%MD, 'F', FNumbr, err)
 
       FnbDOF  = getMeshVarNbDOF(NSE%MD, 'F', err)
-
 ! ON VERIFIE SI LA VARIABLE EST DISCONTINUE AU SENS DE DG
       if(isMeshVarDisc(NSE%MD,'F',err))then
             allocate(coord(3,FnbDOF),stat=err)
-            call getMeshDCoord(NSE%MD, coord, err) 
+            call getMeshDCoord(NSE%MD, coord, 'F', err) 
 ! on prend pour acquis qu il y a autant de noeud que de DOF
             nbNode = FnbDOF 
       else
@@ -1278,8 +1348,8 @@
 ! ON FAIT APPEL ANN POUR FAIRE LE TRAVAIL 
       call signed_dist
      &   (
-     &   NSE%nbIsoCoord, NSE%IsoCoord, nbNode, coord, NSE%SignedDist, 
-     &   err
+     &   NSE%nbIsoCoord, NSE%IsoCoord, nbNode, coord, 
+     &   NSE%SignedDist, err
      &   )
       if(err /= 0)then 
          err = FAILURE()
@@ -1364,7 +1434,7 @@
 ! ON VERIFIE SI LA VARIABLE EST DISCONTINUE AU SENS DE DG
       if(isMeshVarDisc(NSE%MD,'F',err))then
             allocate(coord(3,FnbDOF),stat=err)
-            call getMeshDCoord(NSE%MD, coord, err) 
+            call getMeshDCoord(NSE%MD, coord, 'F', err) 
 ! on prend pour acquis qu il y a autant de noeud que de DOF             
             nbNode = FnbDOF 
       else
@@ -1863,11 +1933,11 @@
          HesF  = 0.0d0
          
 ! POINT D'ECHANTILLONNAGE SUR L'ELEMENT DE REFERENCE      
-         call ConvexCombination(4,CC)
-         points(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
-     &                 + (/1.0d0,0.0d0,0.0d0/)*CC(2)
-     &                 + (/0.0d0,1.0d0,0.0d0/)*CC(3)
-     &                 + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
+!          call ConvexCombination(4,CC)
+!          points(1:3,1) = (/0.0d0,0.0d0,0.0d0/)*CC(1)
+!      &                 + (/1.0d0,0.0d0,0.0d0/)*CC(2)
+!      &                 + (/0.0d0,1.0d0,0.0d0/)*CC(3)
+!      &                 + (/0.0d0,0.0d0,1.0d0/)*CC(4)         
 
 ! PREPARATION DE L'INTERPOLANT     
          call evalNI(CurvNI, points, 1, err)
@@ -2569,6 +2639,7 @@
       integer                                   :: j 
       integer                                   :: n
       integer                                   :: k
+      integer                                   :: p
       integer                                   :: idum
       integer                                   :: LBND, UBND
       integer                                   :: UNBELDOF
@@ -2577,6 +2648,10 @@
       double precision                          :: jac
       integer                                   :: elNbVert
       double precision, dimension(3)            :: Omega
+      integer, dimension(6,4)                   :: FaceNod 
+      double precision, dimension(3,3)          :: FaceVertCoord
+      double precision, dimension(:,:), pointer :: elCoord
+
       
 ! COEFFICIENTS D'ADIMENSIONALISATION
       double precision, dimension(16)           :: A
@@ -2588,6 +2663,12 @@
          return
       endif 
 
+!     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
+      FaceNod(1:6,1) = (/1,2,3,5,6,7/)
+      FaceNod(1:6,2) = (/1,2,4,5,8,9/)
+      FaceNod(1:6,3) = (/2,3,4,6,9,10/)
+      FaceNod(1:6,4) = (/1,3,4,8,7,10/)
+
 ! PREPARATION DES DONNEES DE NSE POUR LES CALCULS SUR LE E-IEME ELEMENT
 
 ! LBND = LOWER BOUND (LBOUND EST UN MOT RESERVE PAR LE LANGAGE) 
@@ -2598,7 +2679,7 @@
       call getMeshElNumbr(NSE%MD,e,NSE%elNumbr, err)
       call getMeshElVertex(NSE%MD,e,NSE%elVert,err)
       call getMeshElVertInd(NSE%MD,e,NSE%elVertInd,err)
-
+      call getElCoord(NSE%ED,elCoord,err)
 
       FELDOF = getVarNBELDOF(NSE%ED,'F',err)
       UNBELDOF = getVarNBELDOF(NSE%ED,'U1',err)
@@ -2814,36 +2895,26 @@
      &                     NSE%Tij(1,1,i:j), err
      &                    )
          
-!          i =   NSE%nbPhiTij + 1
-!          j = 2*NSE%nbPhiTij
          call getElVarCoef(
      &                     NSE%ED, 'T12', NSE%elNumbr, SOL,
      &                     NSE%Tij(1,2,i:j),err
      &                    )
          
-!          i = 2*NSE%nbPhiTij + 1
-!          j = 3*NSE%nbPhiTij
          call getElVarCoef(
      &                     NSE%ED, 'T13', NSE%elNumbr, SOL,
      &                     NSE%Tij(1,3,i:j),err
      &                    )
 
-!          i = 3*NSE%nbPhiTij + 1
-!          j = 4*NSE%nbPhiTij
          call getElVarCoef(
      &                     NSE%ED, 'T22', NSE%elNumbr, SOL, 
      &                     NSE%Tij(2,2,i:j),err
      &                    )
-         
-!          i = 4*NSE%nbPhiTij + 1
-!          j = 5*NSE%nbPhiTij
+
          call getElVarCoef(
      &                     NSE%ED, 'T23', NSE%elNumbr, SOL, 
      &                     NSE%Tij(2,3,i:j),err
      &                    )
 
-!          i = 5*NSE%nbPhiTij + 1
-!          j = 6*NSE%nbPhiTij
          call getElVarCoef(
      &                     NSE%ED, 'T33', NSE%elNumbr, SOL,
      &                     NSE%Tij(3,3,i:j),err
@@ -2909,10 +2980,8 @@
 ! INTERPOLATION DE GRAD Tij EN TOUT POINT DE GAUSS
       call TensInterpBkNIGrad(NSE%TijNI,NSE%Tij,NSE%GradTijk,err)
 
-! INTERPOLATION DE Heis EN TOUT POINT DE GAUSS ?????
       endif 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      
+
 !----------------------------------------------------------------------!
 !                       PRORIETES PHYSIQUES 
 
@@ -2939,8 +3008,34 @@
 ! EQUATION VISCOELASTIQUE
       if(NSE%viscoelastic)then
          call NSVicosityElastic(NSE%PD, NSE%nbQuad3D, 1, NSE%etaVk1,err)
+         call NSVicosityElastic
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%etaVDDL1, err
+     &        )
          call NSRelaxationTime(NSE%PD, NSE%nbQuad3D,1,NSE%lambdaVk1,err)
+         call NSRelaxationTime
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%lambdaVDDL1, err
+     &        )
          call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%epsVk1, err)
+         call NSAdimParam
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%epsVDDL1, err
+     &        )
+
+         call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%alphaVk1, err)
+         call NSAdimParamMobility
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%alphaVDDL1, err
+     &        )
+         do i = 1, NSE%elNbFace  
+          call NSRelaxationTime
+     &        (
+     &         NSE%PD, NSE%nbQuad2D, 1, 
+     &         NSE%lambdaVk1_2D(i,1:NSE%nbQuad2D), err
+     &        )
+         enddo
+
       endif
 
 ! FLUIDE 2
@@ -2995,15 +3090,35 @@
      &           (
      &           NSE%PD, NSE%nbQuad3D, 2, NSE%etaVk2, err
      &           )
+            call NSVicosityElastic
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 2, NSE%etaVDDL2, err
+     &        )
             call NSRelaxationTime
      &           (
      &           NSE%PD, NSE%nbQuad3D, 2, NSE%lambdaVk2, err
      &           )
+            call NSRelaxationTime
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 2, NSE%lambdaVDDL2, err
+     &        )
             call NSAdimParam
      &           (
      &           NSE%PD, NSE%nbQuad3D, 2, NSE%epsVk2, err
      &           )
-
+            call NSAdimParam
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 2, NSE%epsVDDL2, err
+     &        )
+            call NSRelaxationTime
+     &             (
+     &              NSE%PD, NSE%nbQuad2D, 2, NSE%lambdaVk2_2D, err
+     &             )
+            call NSAdimParam(NSE%PD, NSE%nbQuad3D, 1, NSE%alphaVk2, err)
+            call NSAdimParamMobility
+     &        (
+     &        NSE%PD, NSE%nbPhiTij, 1, NSE%alphaVDDL2, err
+     &        )
 ! PRISE EN COMPTE DE LA PSEUDO-CONCENTRATION
             call NSPseudoConcMerge
      &           (
@@ -3011,12 +3126,61 @@
      &           )
             call NSPseudoConcMerge
      &           (
+     &           NSE%nbPhiTij, NSE%Fhat, NSE%etaVDDL1, NSE%etaVDDL2
+     &           )
+            call NSPseudoConcMerge
+     &           (
      &           NSE%nbQuad3D, NSE%FHatk, NSE%lambdaVk1, NSE%lambdaVk2
+     &           )
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbPhiTij, NSE%Fhat, NSE%lambdaVDDL1,NSE%lambdaVDDL2
      &           )
             call NSPseudoConcMerge
      &           (
      &           NSE%nbQuad3D, NSE%FHatk, NSE%epsVk1, NSE%epsVk2
      &           ) 
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbPhiTij, NSE%Fhat, NSE%epsVDDL1, NSE%epsVDDL2
+     &           )
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad3D, NSE%FHatk, NSE%alphaVk1, NSE%alphaVk2
+     &           ) 
+            call NSPseudoConcMerge
+     &           (
+     &           NSE%nbPhiTij, NSE%Fhat, NSE%alphaVDDL1, NSE%alphaVDDL2
+     &           )
+
+            do i = 1, NSE%elNbFace  
+              do j = 1, NSE%elNbFaceVert
+!   ON CHERCHE LES COORDONNEES DES SOMMETS DE LA FACE
+                k = FaceNod(j,i)
+                FaceVertCoord(1:3,j) = elCoord(1:3,k)
+              enddo
+              call coord2DCoord3D
+     &            (
+     &            NSE%Quad2D, NSE%nbQuad2D, FaceVertCoord, NSE%elVert, 
+     &            NSE%dbuf(1:3,1:NSE%nbQuad2D), err
+     &            )
+              call evalNI
+     &            (
+     &             NSE%FNI2D, NSE%DBUF(1:3,1:NSE%nbQuad2D), 
+     &             NSE%nbQuad2D, err
+     &            )
+              call InterpNI(NSE%FNI2D,NSE%FHat,NSE%FHatk,err)
+
+              call NSPseudoConcMerge
+     &           (
+     &           NSE%nbQuad2D, NSE%FHatk, 
+     &           NSE%lambdaVk1_2D(i,1:NSE%nbQuad2D), NSE%lambdaVk2_2D
+     &           )
+
+            enddo
+! ON RETABLIT CE QU'IL AVAIT DANS FHatk
+            call InterpNI(NSE%FNI,NSE%FHat,NSE%FHatk,err)
+
          endif
       endif
 
@@ -3153,7 +3317,7 @@
          call DZEROS(ELDOF, NSE%elMat(1:ELDOF,i))
       enddo
       call DZEROS(ELDOF, NSE%elRHS)
-     
+
       err = OK()
       return
       end subroutine NSEAssemblySetup
@@ -3253,6 +3417,26 @@
      &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, buildmat,  
      &  diff, NSE%elMat,NSE%elRHS, err
      &  )
+
+! LE TERME VISQUEUX VISCOELASTIQUE
+      if(NSE%viscoelastic)then
+         call ViscousViscoelasticAlpha
+     &     (
+     &  NSE%RW, NSE%ED, NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU,  
+     &  NSE%Uk, NSE%GradUk, NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,  
+     &  NSE%nbQuad3D, NSE%Weight3D, NSE%absJac3D, NSE%etaVk1, buildmat,  
+     &  diff, NSE%elMat,NSE%elRHS, err
+     &     )
+         call ViscousViscoelastic
+     &     (
+     &  NSE%RW, NSE%ED, NSE%TijNI, NSE%Tij, NSE%nbPhiTij, NSE%PhiTij,  
+     &  NSE%U, NSE%PhiU, NSE%BkGradPhiU, NSE%nbPhiU, NSE%Uk, NSE%GradUk, 
+     &  NSE%GammaUk, NSE%AmuDiffU, NSE%AdmuDiffU,NSE%nbQuad3D, 
+     &  NSE%Weight3D, NSE%absJac3D, NSE%etaVk1, buildmat, diff, 
+     &  NSE%elMat, NSE%elRHS, 
+     &  err
+     &     )
+      endif
 
 ! LE TERME DE FORCE
 ! EVALUATION DES POINTS DE GAUSS SUR L'ELEMENT COURANT
@@ -3919,7 +4103,7 @@
       subroutine NSEAssembly
      &  (
      &  NSE, time, SOL, dSOLdt, SOLCj, pkrylov, diff, buildMat, PERM, 
-     &  AMat, PMat, dSOL, RHS, DGResNRM2, DGdUNRM2, DGdUNRMINF, err
+     &  AMat, PMat, dSOL, RHS, err
      &  )
       implicit none 
 ! ARGUMENT(S)
@@ -3936,9 +4120,6 @@
       type(Matrix), intent(inout)                  :: PMat
       double precision, dimension(:), intent(inout):: dSOL
       double precision, dimension(:), intent(inout):: RHS
-      double precision, intent(inout)              :: DGResNRM2
-      double precision, intent(inout)              :: DGdUNRM2
-      double precision, intent(inout)              :: DGdUNRMINF
       integer, intent(out)                         :: err
 
 ! VARIABLES(S)
@@ -3949,10 +4130,6 @@
       integer                                   :: k            = 0
       integer                                   :: numi         = 0
       integer                                   :: numj         = 0
-      double precision, dimension(:),pointer    :: SOLTemp      =>NULL()
-      integer                                   :: iterNb       = 0
-      double precision                          :: errRel       = 0.0d0
-      double precision                          :: DGUNRM2      = 0.0d0
 
 ! POUR LA CONDENSATION STATIQUE
       integer                                   :: AELDOF
@@ -3986,6 +4163,7 @@
       double precision, dimension(4)            :: RV
       integer                                   :: NN
       double precision                          :: P1
+
 
       call INIT_RANDOM_SEED()
 
@@ -4023,110 +4201,15 @@
 
       ISO = getNSPseudoConcISO()
 
-! ALLOCATION POUR DG
-      allocate(SOLTemp(size(SOL)), stat=err)
-      call dcopy(size(SOL), SOL, 1, SOLTemp, 1)
-
-! RESOLUTION DE DG
-      if(NSE%TrDG)then ! ou viscoelastique
-            iterNb     = 0
-            DGdUNRM2   = 1.0d0
-            DGdUNRMINF = 1.0d0
-            DGUNRM2    = 1.0D0
-            errRel     = 1.0d0
-            do while
-     &             (
-     &             errRel > 1.0d-5 .and.
-     &             iterNb < 50
-     &             ) ! A AJOUTER DANS L'INTERFACE  !! DGdUNRMINF > 1.0d-8 .and. 
-                  DGdUNRM2   = 0.0d0
-                  DGdUNRMINF = 0.0d0
-                  DGUNRM2    = 0.0d0
-                  do k = 1, nbElement
-! VERIFICATION RENUMEROTATION
-                        e = NSE%DGElRenum(k)
-                        call DGElRenumCheck
-     &                       (
-     &                       k, nbElement, NSE%DGindElCheck,  
-     &                       NSE%DGElCheck, NSE%DGElRenum, err
-     &                       )
-                        e = NSE%DGElRenum(k)
-! INITIALISATION DES DONNES LOCALES
-                        call NSEAssemblySetup
-     &                       (
-     &                       NSE, e, time, SOL, dSOLdt, SOLCj, PERM,  
-     &                       diff, dSOL, err
-     &                       )
-                        call DGSolverTransport
-     &                 (
-     &                 NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, 
-     &                 NSE%elNbEdge, NSE%elEdgeGraph, NSE%elNbFace,  
-     &                 NSE%elNbFaceVert, NSE%elNbVert, NSE%elFaceGraph,  
-     &                 NSE%TagFace, NSE%elVert, NSE%elVertInd,  
-     &                 NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU,  
-     &                 NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D,  
-     &                 NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, 
-     &                 NSE%PhiF, NSE%BkGradPhiF, NSE%U, NSE%Uk, 
-     &                 NSE%GradUk, NSE%FNI2D, NSE%UNI2D, SOLTemp, SOL, 
-     &                 NSE%unsteady, time, SOLCj,  NSE%dFdt, NSE%isTrSL, 
-     &                 DGResNRM2, DGdUNRM2, DGdUNRMINF, DGUNRM2,  
-     &                 NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, 
-     &                 err, NSE%Quad3D
-     &                 )
-                  enddo
-                  iterNb = iterNb + 1
-                  if(DGUNRM2==0.0d0) DGUNRM2 = 1.0d0
-                  errRel = DGdUNRM2/DGUNRM2
-                  write(6,*) iterNb, errRel, DGdUNRM2,DGUNRM2,DGdUNRMINF
-
-            enddo
-
-            call DGElRenumFinalize
-     &           (
-     &           NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err
-     &           )
-            write(6,*) iterNb, DGdUNRM2, DGdUNRMINF
-
-      endif
-
 ! ASSEMBLAGE
       do k = 1, nbElement
-!         if(NSE%TrDG)then ! ou viscoelastique
-!             e = NSE%DGElRenum(k)
 
-!             call DGElRenumCheck
-!      &           (
-!      &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
-!      &           NSE%DGElRenum, err
-!      &           )
-!             e = NSE%DGElRenum(k)
-    
-!         else
             e = k
-!         endif
 ! INITIALISATION DES DONNES LOCALES
          call NSEAssemblySetup
      &   (
      &   NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
      &   )
-  
-! ! RESOLUTION DES EQUATIONS PAR DG
-! 	if(NSE%TrDG)then
-! 	  call DGSolverTransport
-!      &         (
-!      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
-!      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
-!      &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
-!      &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
-!      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
-!      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-!      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLCj,  
-!      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
-!      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
-!      &         NSE%Quad3D 
-!      &         )
-! 	endif
 
 ! CALCUL DE LA MASSE
          do i = 1, NSE%nbQuad3D
@@ -4256,50 +4339,6 @@
 
       enddo
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!       do i = 1, 20
-!       do k = 1, nbElement
-!         if(NSE%TrDG)then ! ou viscoelastique
-!             e = NSE%DGElRenum(k)
-
-!             call DGElRenumCheck
-!      &           (
-!      &           k, nbElement, NSE%DGindElCheck, NSE%DGElCheck, 
-!      &           NSE%DGElRenum, err
-!      &           )
-!             e = NSE%DGElRenum(k)
-    
-!         else
-!             e = k
-!         endif
-! ! INITIALISATION DES DONNES LOCALES
-!          call NSEAssemblySetup
-!      &   (
-!      &   NSE, e, time, SOL, dSOLdt, SOLCj, PERM, diff, dSOL, err
-!      &   )
-  
-! ! RESOLUTION DES EQUATIONS PAR DG
-!         if(NSE%TrDG)then
-!           call DGSolverTransport
-!      &         (
-!      &         NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, NSE%elNbEdge, 
-!      &         NSE%elEdgeGraph, NSE%elNbFace, NSE%elNbFaceVert, 
-!      &         NSE%elNbVert, NSE%elFaceGraph, NSE%TagFace, 
-!      &         NSE%elVert, NSE%elVertInd, NSE%Neighbor, NSE%nbPhiF, 
-!      &         NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D, 
-!      &         NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, NSE%PhiF, 
-!      &         NSE%BkGradPhiF, NSE%U, NSE%Uk, NSE%GradUk, NSE%FNI2D, 
-!      &         NSE%UNI2D, SOLTemp, SOL, NSE%unsteady, time, SOLCj,  
-!      &         NSE%dFdt, NSE%isTrSL, DGResNRM2, DGdUNRM2, DGdUNRMINF, 
-!      &         NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err, 
-!      &         NSE%Quad3D 
-!      &         )
-!          endif
-!       enddo
-!       enddo
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
 ! PROJECTION POUR LES METHODES PROJETEES
       if(buildMat)then
          if(pkrylov) then
@@ -4333,13 +4372,7 @@
             enddo
          endif
       endif
-! ! REINITIALISE LA RENUMEROTATION
-!       if(NSE%TrDG)then ! ou viscoelastique
-!             call DGElRenumFinalize
-!      &           (
-!      &           NSE%DGindElCheck, NSE%DGElCheck, NSE%DGElRenum, err
-!      &           )
-!       endif
+
 ! ASSEMBLAGE DES CONTRAINTES 
 ! CAS DES POINTS DE CONTROLES
       if(isCtrlPt(NSE%MD))then
@@ -4368,9 +4401,6 @@
       do i = 1, nbUnknown
          if(ABS(RHS(i)) <= epsilon(1.0d0)) RHS(i)=0.0d0
       enddo
-
-      if(associated(SOLTemp)) deallocate(SOLTemp)
-      nullify(SOLTemp)
 
       err = OK()
       return
@@ -5406,7 +5436,6 @@
          call cpu_time(time=ti)
 ! ON FORCE LA MISE-A-JOUR INITIALE
          call FreeSurfLocalize(NSE, SOL(1)%DP, err)
-
          if(.not. RESTART) then 
             call FreeSurfUpdate(NSE, SOL(1)%DP, 0, err,.true.)
          else
@@ -5419,6 +5448,7 @@
      &      call runtime('Initialisation de F', ti, tf) 
          call cpu_time(time=ti)
          call CapForceLinFitting(NSE, SOL(1)%DP, err)
+
          if(err /= OK()) then 
             err = FAILURE()
             call WriteErrMessage(err, from, 'Force capillaire')
@@ -5428,14 +5458,6 @@
          call cpu_time(time=tf)
          if(IOS_STATISTICS) 
      &      call runtime('Reconstruction des derivees', ti, tf)     
-      endif
-
-      if(NSE%TrDG)then ! DEBUG
-           call DGElRenumInit
-     &           (
-     &           NSE%MD, NSE%ED, NSE%DGindElCheck, NSE%DGElCheck, 
-     &           NSE%DGElRenum, err
-     &           )
       endif
            
       err = OK()
@@ -5592,6 +5614,144 @@
       err = OK()
       return
       end subroutine  NSETimeStepUpdate     
+!======================================================================!
+!                                                                      !
+!======================================================================! 
+      subroutine NSEDGASSEMBLY
+     &   (
+     &   NSE, e, SOL, dSOl, dSOLdt, DGSOL, MAT, RHS, SOLcj, time, diff, 
+     &   Perm, idum, MATDIM, OUTFLOW, err
+     &   )
+      implicit none 
+! ARGUMENTS
+      type(NSEData) , intent(inout)                   :: NSE
+      integer, intent(in)                             :: e
+      double precision, dimension(:), intent(in)      :: SOL
+      double precision, dimension(:), intent(inout)   :: dSOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      double precision, dimension(:), intent(inout)   :: DGSOL
+      double precision, dimension(:,:), intent(inout) :: MAT
+      double precision, dimension(:), intent(inout)   :: RHS
+      double precision, intent(in)                    :: SOLcj 
+      double precision, intent(in)                    :: time
+      logical, intent(in)                             :: diff
+      integer, dimension(:), intent(in)               :: PERM
+      integer, intent(inout)                          :: idum
+      integer, intent(inout)                          :: MATDIM
+      integer, dimension(:), intent(inout)            :: OUTFLOW
+      integer, intent(out)                            :: err
+
+! VARIABLES 
+      integer                                   :: iidum
+
+      call NSEAssemblySetup
+     &     (
+     &      NSE, e, time, SOL, dSOLdt, SOLcj, PERM, diff, dSOL, err
+     &     ) 
+
+      if(NSE%viscoelastic)then  
+            call DGAssemblyViscoelastic
+     &           (
+     &                 NSE%DGW, NSE%ED, NSE%MD, NSE%TijNI, e,  
+     &                 NSE%elNumbr, NSE%elNbEdge, NSE%elEdgeGraph,   
+     &                 NSE%elNbFace, NSE%elNbFaceVert, NSE%elNbVert,  
+     &                 NSE%elFaceGraph,NSE%TagFace, NSE%elVert,   
+     &                 NSE%elVertInd, NSE%Neighbor,NSE%nbPhiTij,  
+     &                 NSE%nbPhiU, NSE%nbQuad3D, NSE%weight3D, 
+     &                 NSE%absjac3D, NSE%nbQuad2D, NSE%weight2D, 
+     &                 NSE%Quad2D, NSE%Tij, NSE%PhiTij, 
+     &                 NSE%BkGradPhiTij, NSE%U, NSE%Uk, NSE%GradUk, 
+     &                 NSE%GammaUk, NSE%TijNI2D, NSE%UNI2D, SOL,  
+     &                 NSE%unsteady, time, SOLcj, NSE%dTijdt,     
+     &                 NSE%etaVk1, NSE%epsVk1, NSE%lambdaVk1,   
+     &                 NSE%alphaVk1, NSE%lambdaVk1_2D, NSE%etaVDDL1, 
+     &                 NSE%epsVDDL1, NSE%lambdaVDDL1, NSE%alphaVDDL1,  
+     &                 NSE%AdimCoeff, NSE%VisForm, NSE%VisModel, idum, 
+     &                 MATDIM, MAT, RHS, DGSOL, OUTFLOW, err       
+     &            )
+      endif
+
+      if(NSE%TrDG)then
+            call DGAssemblyTransport
+     &           (
+     &                 NSE%DGW, NSE%ED, NSE%MD, e, NSE%elNumbr, 
+     &                 NSE%elNbEdge, NSE%elEdgeGraph, NSE%elNbFace,  
+     &                 NSE%elNbFaceVert, NSE%elNbVert, NSE%elFaceGraph,  
+     &                 NSE%TagFace, NSE%elVert, NSE%elVertInd,  
+     &                 NSE%Neighbor, NSE%nbPhiF, NSE%nbPhiU,  
+     &                 NSE%nbQuad3D, NSE%weight3D, NSE%absjac3D,  
+     &                 NSE%nbQuad2D, NSE%weight2D, NSE%Quad2D, NSE%F, 
+     &                 NSE%PhiF, NSE%BkGradPhiF, NSE%U, NSE%Uk, 
+     &                 NSE%GradUk, NSE%FNI2D, NSE%UNI2D, SOL,  
+     &                 NSE%unsteady, time, SOLcj,  NSE%dFdt, idum,   
+     &                 MATDIM, MAT, RHS, DGSOL, OUTFLOW, err
+     &           )
+
+      endif   
+      end subroutine NSEDGASSEMBLY 
+!======================================================================!
+!                                                                      !
+!======================================================================! 
+      subroutine NSEDGPOSTSOLVER
+     &   (
+     &   NSE, e, SOL, dSOL, dSOLdt, SOLcj, time, diff, PERM, DGSOL,  
+     &   DGSOLTEMP, DGdSOl, DGRHS, idum, ResNRM2, dSOLNRM2, SOLNRM2, 
+     &   dSOLNRMINF, err
+     &   )
+      implicit none 
+! ARGUMENTS
+      type(NSEData) , intent(inout)                   :: NSE
+      integer, intent(in)                             :: e
+      double precision, dimension(:), intent(inout)   :: SOL
+      double precision, dimension(:), intent(inout)   :: dSOL
+      double precision, dimension(:), intent(inout)   :: dSOLdt
+      double precision, intent(in)                    :: SOLcj 
+      double precision, intent(in)                    :: time
+      logical, intent(in)                             :: diff
+      integer, dimension(:), intent(in)               :: PERM
+      double precision, dimension(:), intent(inout)   :: DGSOL
+      double precision, dimension(:), intent(inout)   :: DGSOLTEMP
+      double precision, dimension(:), intent(inout)   :: DGdSOL
+      double precision, dimension(:), intent(inout)   :: DGRHS
+      integer, intent(inout)                          :: idum
+      double precision, intent(inout)                 :: ResNRM2
+      double precision, intent(inout)                 :: dSOLNRM2
+      double precision, intent(inout)                 :: SOLNRM2
+      double precision, intent(inout)                 :: dSOLNRMINF
+      integer, intent(out)                            :: err
+
+! VARIABLES 
+      double precision, dimension(:), pointer   :: STemp        =>NULL()
+      double precision, dimension(:), pointer   :: diffSTemp    =>NULL()
+
+      call NSEAssemblySetup
+     &     (
+     &      NSE, e, time, SOL, dSOLdt, SOLcj, PERM, diff, dSOL, err
+     &     )
+
+      if(NSE%viscoelastic)then  
+            call DGPOSTSOLVERViscoelastic
+     &           (
+     &           NSE%ED, NSE%DGW, NSE%nbPhiTij, NSE%Tij, 
+     &           NSE%elEdgeGraph, NSE%elNbEdge, idum, DGdSOL, DGSOL,
+     &           DGSOLTEMP, DGRHS, NSE%elNumbr, SOL, NSE%isVisSL,  
+     &           ResNRM2, dSOLNRM2, SOLNRM2, dSOLNRMINF, err
+     &           )
+      endif
+
+      if(NSE%TrDG)then
+            call DGPOSTSOLVERTransport
+     &           (
+     &           NSE%ED, NSE%DGW, NSE%nbPhiF, NSE%F, NSE%elEdgeGraph, 
+     &           NSE%elNbEdge, idum, DGdSOL, DGSOL, DGSOLTEMP, DGRHS,
+     &           NSE%elNumbr, SOL, NSE%isTrSL, ResNRM2, dSOLNRM2,
+     &           SOLNRM2, dSOLNRMINF, err
+     &           )
+
+      endif    
+                      
+
+      end subroutine NSEDGPOSTSOLVER
 !======================================================================!
 !                                                                      !
 !======================================================================! 

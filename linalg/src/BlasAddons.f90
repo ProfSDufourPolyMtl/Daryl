@@ -1,4 +1,5 @@
       module BlasAddonsMod
+!       USE IFPORT ! POUR ICC !!!!!!!!
 !       use HSL_ZD11_double, Only : ZD11_type
 
       double precision, parameter, private  :: LIMIT = epsilon(1.0d0)

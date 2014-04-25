@@ -27,7 +27,7 @@ def CompareProblemSolution(problem, res):
 		basename = solution[i].split('.')[0]
 		ref = open(refpath+solution[i],'r')
 		sol = open(solpath+basename+'.sol','r')
-		
+
 		idum = ref.readline()
 		nref = int(ref.readline())
 		idum = ref.readline()
@@ -63,8 +63,8 @@ def CompareProblemSolution(problem, res):
 def DarylTestMain():
 
 	#os.remove('compare.res')
-	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat']#, 'pois2fluidsDGP1', 'pois2fluidsDGP2']
-	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      ]#, 'stokes'         , 'stokes'     ]
+	NSProblem  = ['poisplan', 'poisplanflux', 'poisplanheat', 'poisTrVisDG']
+	NSEquation = ['stokes'  , 'stokes'      , 'stokes'      , 'stokes'     ]
 	
 	MXProblem  = ['ampere' , 'ampereflux']
 	MXEquation = ['maxwell', 'maxwell'   ]

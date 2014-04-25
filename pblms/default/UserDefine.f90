@@ -606,12 +606,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine DGBoundaryCdn(var, F, tag, x, noeud, t)
+      subroutine DGBoundaryCdn(var, F, tag, flag, x, noeud, t)
       implicit none 
 ! ARGUMENT(S)
       character(len=*), intent(in)                       :: var
       double precision, dimension(:),intent(inout)       :: F
       integer, intent(in)                                :: tag
+      integer, intent(inout)                             :: flag 
       double precision, dimension(:),intent(in)          :: x
 !       integer,intent(in)                                 :: face
       integer,intent(in)                                 :: noeud
