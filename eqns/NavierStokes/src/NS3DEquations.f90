@@ -2663,7 +2663,7 @@
          return
       endif 
 
-!     ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
+! ON CONSTRUIT LA TABLE DE CORRESPONDANCE ENTRE LES FACES ET NOEUDS
       FaceNod(1:6,1) = (/1,2,3,5,6,7/)
       FaceNod(1:6,2) = (/1,2,4,5,8,9/)
       FaceNod(1:6,3) = (/2,3,4,6,9,10/)
@@ -4183,16 +4183,6 @@
       degP = getNIDeg(NSE%PNI)
 
 ! INITIALISATION
-      RHS   = 0.0d0
-
-      if(buildMat) then
-         call zerosMat(AMat)
-
-         if(pkrylov)then
-            call zerosMat(PMat)
-         endif
-      endif
-
 ! LA MASSE 
       NSE%mass = 0.0d0
 

@@ -21,7 +21,7 @@
       private
 ! DONNEES PHYSIQUES DU PROBLEME
 ! NOMBRE DE MATERIAUX MAX
-      integer                                         :: nbMaterial
+      integer                                         :: nbElTag
       
 ! PERMEABILITE
       type(PhysicalQuantity), dimension(:), pointer   :: mu    => NULL()
@@ -50,35 +50,35 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXPhysicsInitialize(PD, nbMaterial, err)
+      subroutine MXPhysicsInitialize(PD, nbElTag, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)        :: PD
-      integer, intent(in)                       :: nbMaterial
+      integer, intent(in)                       :: nbElTag
       integer, intent(out)                      :: err
       
 ! VARIABLES
-      integer                                   :: material 
+      integer                                   :: ElTag 
       
 ! ALLOCATION 
-      allocate(PD%mu(nbMaterial+1), stat=err)
-      if(err==0) allocate(PD%rho(nbMaterial+1), stat=err)
-      if(err==0) allocate(PD%eps(nbMaterial+1), stat=err)
+      allocate(PD%mu(nbElTag+1), stat=err)
+      if(err==0) allocate(PD%rho(nbElTag+1), stat=err)
+      if(err==0) allocate(PD%eps(nbElTag+1), stat=err)
       if(err /=0)then 
          err = MEMORY_ERR()
          call WriteErrMessage(err, 'MXPhysicsInitialize')
          return
       endif
-      PD%nbMaterial = nbMaterial
+      PD%nbElTag = nbElTag
       
 ! INITIALISATION
-      do material = 1, PD%nbMaterial
-         PD%mu(material)%PQType               = 'CONSTANT'
-         PD%mu(material)%PQParam(1:MAXPARAM)  = 1.0d0
-         PD%rho(material)%PQType              = 'CONSTANT'
-         PD%rho(material)%PQParam(1:MAXPARAM) = 1.0d0
-         PD%eps(material)%PQType              = 'CONSTANT'
-         PD%eps(material)%PQParam(1:MAXPARAM) = 1.0d0 
+      do ElTag = 1, PD%nbElTag
+         PD%mu(ElTag)%PQType               = 'CONSTANT'
+         PD%mu(ElTag)%PQParam(1:MAXPARAM)  = 1.0d0
+         PD%rho(ElTag)%PQType              = 'CONSTANT'
+         PD%rho(ElTag)%PQParam(1:MAXPARAM) = 1.0d0
+         PD%eps(ElTag)%PQType              = 'CONSTANT'
+         PD%eps(ElTag)%PQParam(1:MAXPARAM) = 1.0d0 
       enddo 
       PD%INITIALIZED = .true.
 
@@ -88,18 +88,18 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!      
-      subroutine MXPhysicsSet(PD, name, material, PQType , PQParam, err)
+      subroutine MXPhysicsSet(PD, name, ElTag, PQType , PQParam, err)
       implicit none 
 ! ARGUMENT
       type(MXPhysicsData), intent(inout)        :: PD
       character(len=*), intent(in)              :: name
-      integer, intent(in)                       :: material
+      integer, intent(in)                       :: ElTag
       character(len=*), intent(in)              :: PQType
       double precision, dimension(:), intent(in):: PQParam
       integer, intent(out)                      :: err                     
       
 ! VERIFICATION
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
@@ -108,16 +108,16 @@
 ! CORPS DE LA FONCTION      
       select case(trim(name))
       case('MU')         
-         PD%mu(material)%PQType               = trim(PQType)
-         PD%mu(material)%PQParam(1:MAXPARAM)  = PQParam(1:MAXPARAM)
+         PD%mu(ElTag)%PQType               = trim(PQType)
+         PD%mu(ElTag)%PQParam(1:MAXPARAM)  = PQParam(1:MAXPARAM)
    
       case('RHO')
-         PD%rho(material)%PQType              = trim(PQType)
-         PD%rho(material)%PQParam(1:MAXPARAM) = PQParam(1:MAXPARAM)
+         PD%rho(ElTag)%PQType              = trim(PQType)
+         PD%rho(ElTag)%PQParam(1:MAXPARAM) = PQParam(1:MAXPARAM)
       
       case('EPS')
-         PD%eps(material)%PQType              = trim(PQType)
-         PD%eps(material)%PQParam(1:MAXPARAM) = PQParam(1:MAXPARAM)
+         PD%eps(ElTag)%PQType              = trim(PQType)
+         PD%eps(ElTag)%PQParam(1:MAXPARAM) = PQParam(1:MAXPARAM)
          
       case default
          err = INVALID_ARG_ERR()
@@ -156,7 +156,7 @@
       nullify(PD%rho)
       nullify(PD%eps)
       
-      PD%nbMaterial = 0
+      PD%nbElTag = 0
       
       PD%INITIALIZED = .false.     
 
@@ -166,14 +166,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXPermeability(PD, material, n, Hk, muk, err)
+      subroutine MXPermeability(PD, ElTag, n, Hk, muk, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
-      integer, intent(in)                             :: material
+      integer, intent(in)                             :: ElTag
       integer, intent(in)                             :: n
       double precision, dimension(:,:), intent(in)    :: Hk
-      double precision, dimension(:,:,:), intent(out) :: muk
+      double precision, dimension(:), intent(out)     :: muk
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -190,40 +190,30 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
       
 ! EVALUATION DE LA VISCOSITE 
-      select case(trim(PD%mu(material)%PQType))
+      select case(trim(PD%mu(ElTag)%PQType))
       case('CONSTANT')
          do k = 1, n
-            muk(1,1,k) = PD%mu(material)%PQParam(1)
-            muk(2,1,k) = 0.0d0
-            muk(3,1,k) = 0.0d0
-            
-            muk(1,2,k) = 0.0d0
-            muk(2,2,k) = PD%mu(material)%PQParam(1)
-            muk(3,2,k) = 0.0d0            
-            
-            muk(1,3,k) = 0.0d0
-            muk(2,3,k) = 0.0d0
-            muk(3,3,k) = PD%mu(material)%PQParam(1)          
+            muk(k) = PD%mu(ElTag)%PQParam(1)         
          enddo
          err = OK()
          
       case('NORMAL')
-         mu0    = PD%mu(material)%PQParam(1)
-         muMax  = PD%mu(material)%PQParam(2)
-         mean   = PD%mu(material)%PQParam(3)
-         stddev = PD%mu(material)%PQParam(4)
+         mu0    = PD%mu(ElTag)%PQParam(1)
+         muMax  = PD%mu(ElTag)%PQParam(2)
+         mean   = PD%mu(ElTag)%PQParam(3)
+         stddev = PD%mu(ElTag)%PQParam(4)
          
          call NormalMu(PD, n, mu0, muMax, mean, stddev, Hk, muk, err)
          
       case default
-         muk(1:3,1:3,1:n) = 0.0d0
+         muk(1:n) = 0.0d0
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'Permeability')
         return
@@ -234,14 +224,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXGradPermeability(PD, material, n, Hk, Gradmuk, err)
+      subroutine MXGradPermeability(PD, ElTag, n, Hk, Gradmuk, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
-      integer, intent(in)                             :: material
+      integer, intent(in)                             :: ElTag
       integer, intent(in)                             :: n
       double precision, dimension(:,:), intent(in)    :: Hk
-      double precision, dimension(:,:,:,:), intent(out) :: Gradmuk
+      double precision, dimension(:,:), intent(out)   :: Gradmuk
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -258,28 +248,28 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
       
 ! EVALUATION DE LA VISCOSITE 
-      select case(trim(PD%mu(material)%PQType))
+      select case(trim(PD%mu(ElTag)%PQType))
       case('CONSTANT')
-         Gradmuk(1:3,1:3,1:3,1:n) = 0.0d0
+         Gradmuk(1:3,1:n) = 0.0d0
          err = OK()
          
       case('NORMAL')
-         mu0    = PD%mu(material)%PQParam(1)
-         muMax  = PD%mu(material)%PQParam(2)
-         mean   = PD%mu(material)%PQParam(3)
-         stddev = PD%mu(material)%PQParam(4)
+         mu0    = PD%mu(ElTag)%PQParam(1)
+         muMax  = PD%mu(ElTag)%PQParam(2)
+         mean   = PD%mu(ElTag)%PQParam(3)
+         stddev = PD%mu(ElTag)%PQParam(4)
          
          call GradNormalMu(PD,n,mu0,muMax,mean,stddev,Hk,Gradmuk,err)
          
       case default
-         Gradmuk(1:3,1:3,1:3,1:n) = 0.0d0
+         Gradmuk(1:3,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'Permeability')
         return
@@ -290,16 +280,16 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXDPermeability(PD,material,m,n,HVI,Hk,dmuk,dU,err)
+      subroutine MXDPermeability(PD,ElTag,m,n,HVI,Hk,dmuk,dU,err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
-      integer, intent(in)                                :: material
+      integer, intent(in)                                :: ElTag
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: Hk
-      double precision, dimension(:,:,:,:), intent(out)  :: dmuk
+      double precision, dimension(:,:), intent(out)      :: dmuk
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
       
@@ -316,28 +306,28 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
 
 ! EVALUATION DE LA VISCOSITE
-      select case(trim(PD%mu(material)%PQType))
+      select case(trim(PD%mu(ElTag)%PQType))
       case('CONSTANT')
-         dmuk(1:m,1:3,1:3,1:n) = 0.0d0
+         dmuk(1:m,1:n) = 0.0d0
          err = OK()
          
       case('NORMAL')
-         mu0    = PD%mu(material)%PQParam(1)
-         muMax  = PD%mu(material)%PQParam(2)
-         mean   = PD%mu(material)%PQParam(3)
-         stddev = PD%mu(material)%PQParam(4)
+         mu0    = PD%mu(ElTag)%PQParam(1)
+         muMax  = PD%mu(ElTag)%PQParam(2)
+         mean   = PD%mu(ElTag)%PQParam(3)
+         stddev = PD%mu(ElTag)%PQParam(4)
          
          call DNormalMu(PD,n,mu0,muMax,mean,stddev,HVI,Hk,dmuk,err)
 
       case default 
-         dmuk(1:m,1:3,1:3,1:n) = 0.0d0
+         dmuk(1:m,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'DPermeability')
          return
@@ -350,17 +340,17 @@
 !======================================================================!
       subroutine MXDGradPermeability
      &   (
-     &   PD, material, m, n, HVI, Hk, dGradmuk, dU, err
+     &   PD, ElTag, m, n, HVI, Hk, dGradmuk, dU, err
      &   )
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
-      integer, intent(in)                                :: material
+      integer, intent(in)                                :: ElTag
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: Hk
-      double precision, dimension(:,:,:,:,:), intent(out):: dGradmuk
+      double precision, dimension(:,:,:), intent(out)    :: dGradmuk
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
 
@@ -378,23 +368,23 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
       
 ! EVALUATION DE LA VISCOSITE 
-      select case(trim(PD%mu(material)%PQType))
+      select case(trim(PD%mu(ElTag)%PQType))
       case('CONSTANT')
-         DGradmuk(1:3,1:m,1:3,1:3,1:n) = 0.0d0
+         DGradmuk(1:3,1:m,1:n) = 0.0d0
          err = OK()
          
       case('NORMAL')
-         mu0    = PD%mu(material)%PQParam(1)
-         muMax  = PD%mu(material)%PQParam(2)
-         mean   = PD%mu(material)%PQParam(3)
-         stddev = PD%mu(material)%PQParam(4)
+         mu0    = PD%mu(ElTag)%PQParam(1)
+         muMax  = PD%mu(ElTag)%PQParam(2)
+         mean   = PD%mu(ElTag)%PQParam(3)
+         stddev = PD%mu(ElTag)%PQParam(4)
          
          call DGradNormalMu
      &   (
@@ -402,7 +392,7 @@
      &   )
          
       case default
-         DGradmuk(1:3,1:m,1:3,1:3,1:n) = 0.0d0
+         DGradmuk(1:3,1:m,1:n) = 0.0d0
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'Permeability')
         return
@@ -413,14 +403,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXResistivity(PD, material, n, CurlHk, rhok, err)
+      subroutine MXResistivity(PD, ElTag, n, CurlHk, rhok, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
-      integer, intent(in)                             :: material
+      integer, intent(in)                             :: ElTag
       integer, intent(in)                             :: n
       double precision, dimension(:,:), intent(in)    :: CurlHk
-      double precision, dimension(:,:,:), intent(out) :: rhok
+      double precision, dimension(:), intent(out)     :: rhok
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -438,36 +428,26 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
 
 ! EVALUATION DE LA VISCOSITE 
-      select case(trim(PD%rho(material)%PQType))
+      select case(trim(PD%rho(ElTag)%PQType))
       case('CONSTANT')
          do k = 1, n
-            rhok(1,1,k) = PD%rho(material)%PQParam(1)
-            rhok(2,1,k) = 0.0d0
-            rhok(3,1,k) = 0.0d0
-            
-            rhok(1,2,k) = 0.0d0
-            rhok(2,2,k) = PD%rho(material)%PQParam(1)
-            rhok(3,2,k) = 0.0d0            
-            
-            rhok(1,3,k) = 0.0d0
-            rhok(2,3,k) = 0.0d0
-            rhok(3,3,k) = PD%rho(material)%PQParam(1)           
+            rhok(k) = PD%rho(ElTag)%PQParam(1)           
          enddo
          err = OK()
          
       case('POWERLAW')
-         E0     = PD%rho(material)%PQParam(1)
-         Jc     = PD%rho(material)%PQParam(2)
-         r      = PD%rho(material)%PQParam(3)
-         rhoMin = PD%rho(material)%PQParam(4)
-         rhoMax = PD%rho(material)%PQParam(5)
+         E0     = PD%rho(ElTag)%PQParam(1)
+         Jc     = PD%rho(ElTag)%PQParam(2)
+         r      = PD%rho(ElTag)%PQParam(3)
+         rhoMin = PD%rho(ElTag)%PQParam(4)
+         rhoMax = PD%rho(ElTag)%PQParam(5)
          
          call PowerLawRho
      &   (
@@ -475,7 +455,7 @@
      &   )
 
       case default
-         rhok(1:3,1:3,1:n) = 0.0d0
+         rhok(1:n) = 0.0d0
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'Resistivity')
         return
@@ -488,17 +468,17 @@
 !======================================================================!
       subroutine MXDResistivity
      &   (
-     &   PD, material, m, n, HVI, CurlHk, drhok, dU, err
+     &   PD, ElTag, m, n, HVI, CurlHk, drhok, dU, err
      &   )
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
-      integer, intent(in)                                :: material
+      integer, intent(in)                                :: ElTag
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: CurlHk
-      double precision, dimension(:,:,:,:), intent(out)  :: drhok
+      double precision, dimension(:,:), intent(out)      :: drhok
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
       
@@ -516,24 +496,24 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
 
 ! EVALUATION DE LA VISCOSITE
-      select case(trim(PD%rho(material)%PQType))
+      select case(trim(PD%rho(ElTag)%PQType))
       case('CONSTANT')
-         drhok(1:m,1:3,1:3,1:n) = 0.0d0
+         drhok(1:m,1:n) = 0.0d0
          err = OK()
          
       case('POWERLAW')
-         E0     = PD%rho(material)%PQParam(1)
-         Jc     = PD%rho(material)%PQParam(2)
-         r      = PD%rho(material)%PQParam(3)
-         rhoMin = PD%rho(material)%PQParam(4)
-         rhoMax = PD%rho(material)%PQParam(5)
+         E0     = PD%rho(ElTag)%PQParam(1)
+         Jc     = PD%rho(ElTag)%PQParam(2)
+         r      = PD%rho(ElTag)%PQParam(3)
+         rhoMin = PD%rho(ElTag)%PQParam(4)
+         rhoMax = PD%rho(ElTag)%PQParam(5)
          
          call DPowerLawRho
      &   (
@@ -541,7 +521,7 @@
      &   )
 
       case default 
-         drhok(1:m,1:3,1:3,1:n) = 0.0d0
+         drhok(1:m,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'DResistivity')
          return
@@ -552,13 +532,13 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXPermitivity(PD, material, n, epsk, err)
+      subroutine MXPermitivity(PD, ElTag, n, epsk, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)              :: PD
-      integer, intent(in)                             :: material
+      integer, intent(in)                             :: ElTag
       integer, intent(in)                             :: n
-      double precision, dimension(:,:,:), intent(out) :: epsk
+      double precision, dimension(:), intent(out)     :: epsk
       integer, intent(out)                            :: err
 
 ! VARIABLE(S)
@@ -571,32 +551,22 @@
          return
       endif
       
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
 
 ! EVALUATION DE LA VISCOSITE 
-      select case(trim(PD%eps(material)%PQType))
+      select case(trim(PD%eps(ElTag)%PQType))
       case('CONSTANT')
          do k = 1, n
-            epsk(1,1,k) = PD%eps(material)%PQParam(1)
-            epsk(2,1,k) = 0.0d0
-            epsk(3,1,k) = 0.0d0
-            
-            epsk(1,2,k) = 0.0d0
-            epsk(2,2,k) = PD%eps(material)%PQParam(1)
-            epsk(3,2,k) = 0.0d0            
-            
-            epsk(1,3,k) = 0.0d0
-            epsk(2,3,k) = 0.0d0
-            epsk(3,3,k) = PD%eps(material)%PQParam(1)           
+            epsk(k) = PD%eps(ElTag)%PQParam(1)       
          enddo
          err = OK()
 
       case default
-         epsk(1:3,1:3,1:n) = 0.0d0
+         epsk(1:n) = 0.0d0
          err = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'Permitivity')
         return
@@ -607,14 +577,14 @@
 !======================================================================!
 !                                                                      !
 !======================================================================!
-      subroutine MXDPermitivity(PD, material, m, n, depsk, dU, err)
+      subroutine MXDPermitivity(PD, ElTag, m, n, depsk, dU, err)
       implicit none 
 ! ARGUMENTS
       type(MXPhysicsData), intent(inout)                 :: PD
-      integer, intent(in)                                :: material
+      integer, intent(in)                                :: ElTag
       integer, intent(in)                                :: m
       integer, intent(in)                                :: n
-      double precision, dimension(:,:,:,:), intent(out)  :: depsk
+      double precision, dimension(:,:), intent(out)      :: depsk
       double precision, intent(in)                       :: dU
       integer, intent(out)                               :: err
 
@@ -625,20 +595,20 @@
          return
       endif
 
-      if(material > PD%nbMaterial)then 
+      if(ElTag > PD%nbElTag)then 
          err = DOMAIN_ERR()
          call WriteErrMessage(err, 'MXPhysicsSet')
          return
       endif
 
 ! EVALUATION DE LA VISCOSITE
-      select case(trim(PD%eps(material)%PQType))
+      select case(trim(PD%eps(ElTag)%PQType))
       case('CONSTANT')
-         depsk(1:m,1:3,1:3,1:n) = 0.0d0
+         depsk(1:m,1:n) = 0.0d0
          err = OK()
 
       case default 
-         depsk(1:m,1:3,1:3,1:n) = 0.0d0
+         depsk(1:m,1:n) = 0.0d0
          err  = INVALID_ARG_ERR()
          call WriteErrMessage(err, 'DPermitivity')
          return
@@ -663,7 +633,7 @@
       double precision, intent(in)                    :: rhoMin
       double precision, intent(in)                    :: rhoMax
       double precision, dimension(:,:), intent(in)    :: CurlHk
-      double precision, dimension(:,:,:), intent(out) :: rhok
+      double precision, dimension(:), intent(out)     :: rhok
       integer, intent(out)                            :: err
       
 
@@ -680,17 +650,7 @@
          if(rho < rhoMin) rho = rhoMin
          if(rho > rhoMax) rho = rhoMax
               
-         rhok(1,1,k) = rho
-         rhok(2,1,k) = 0.0d0
-         rhok(3,1,k) = 0.0d0
-         
-         rhok(1,2,k) = 0.0d0
-         rhok(2,2,k) = rho
-         rhok(3,2,k) = 0.0d0            
-         
-         rhok(1,3,k) = 0.0d0
-         rhok(2,3,k) = 0.0d0
-         rhok(3,3,k) = rho  
+         rhok(k) = rho
       enddo 
       
 
@@ -711,11 +671,11 @@
       double precision, intent(in)                       :: E0
       double precision, intent(in)                       :: Jc
       double precision, intent(in)                       :: r
-      double precision, intent(in)                    :: rhoMin
-      double precision, intent(in)                    :: rhoMax
+      double precision, intent(in)                       :: rhoMin
+      double precision, intent(in)                       :: rhoMax
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: CurlHk
-      double precision, dimension(:,:,:,:), intent(out)  :: drhok
+      double precision, dimension(:,:), intent(out)      :: drhok
       integer, intent(out)                               :: err
 
 ! VARIABLE(S)
@@ -764,17 +724,7 @@
             if(rhoP > rhoMax) rhoP = rhoMax
             
             drho = (rhoP - rhoM)*invDu          
-            drhok(i,1,1,k) = drho
-            drhok(i,2,1,k) = 0.0d0
-            drhok(i,3,1,k) = 0.0d0
-            
-            drhok(i,1,2,k) = 0.0d0
-            drhok(i,2,2,k) = drho
-            drhok(i,3,2,k) = 0.0d0            
-            
-            drhok(i,1,3,k) = 0.0d0
-            drhok(i,2,3,k) = 0.0d0
-            drhok(i,3,3,k) = drho  
+            drhok(i,k) = drho 
          enddo 
       enddo 
 
@@ -794,7 +744,7 @@
       double precision, intent(in)                    :: mean
       double precision, intent(in)                    :: stddev      
       double precision, dimension(:,:), intent(in)    :: Hk
-      double precision, dimension(:,:,:), intent(out) :: muk
+      double precision, dimension(:), intent(out)     :: muk
       integer, intent(out)                            :: err
       
 
@@ -806,19 +756,8 @@
 
 ! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
       do k = 1, n
-         mu = mu0*(muMax*NORMAL(Hk(1:3,k), mean, stddev) + 1.0d0)
-         
-         muk(1,1,k) = mu
-         muk(2,1,k) = 0.0d0
-         muk(3,1,k) = 0.0d0
-         
-         muk(1,2,k) = 0.0d0
-         muk(2,2,k) = mu
-         muk(3,2,k) = 0.0d0            
-         
-         muk(1,3,k) = 0.0d0
-         muk(2,3,k) = 0.0d0
-         muk(3,3,k) = mu  
+         mu = mu0*(muMax*NORMAL(Hk(1:3,k), mean, stddev) + 1.0d0)         
+         muk(k) = mu
       enddo 
 
       err = OK()
@@ -838,7 +777,7 @@
       double precision, intent(in)                       :: stddev 
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: Hk
-      double precision, dimension(:,:,:,:), intent(out)  :: dmuk
+      double precision, dimension(:,:), intent(out)      :: dmuk
       integer, intent(out)                               :: err
 
 ! VARIABLE(S)
@@ -875,17 +814,7 @@
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE           
             dmu = (muP - muM)*invDu          
-            dmuk(i,1,1,k) = dmu
-            dmuk(i,2,1,k) = 0.0d0
-            dmuk(i,3,1,k) = 0.0d0
-            
-            dmuk(i,1,2,k) = 0.0d0
-            dmuk(i,2,2,k) = dmu
-            dmuk(i,3,2,k) = 0.0d0            
-            
-            dmuk(i,1,3,k) = 0.0d0
-            dmuk(i,2,3,k) = 0.0d0
-            dmuk(i,3,3,k) = dmu  
+            dmuk(i,k) = dmu
          enddo 
       enddo 
 
@@ -905,7 +834,7 @@
       double precision, intent(in)                       :: mean
       double precision, intent(in)                       :: stddev      
       double precision, dimension(:,:), intent(in)       :: Hk
-      double precision, dimension(:,:,:,:), intent(out)  :: Gradmuk
+      double precision, dimension(:,:), intent(out)      :: Gradmuk
       integer, intent(out)                               :: err
       
 ! VARIABLE(S)
@@ -915,19 +844,8 @@
 ! CALCUL DE LA VISCOSITE SELON LA LOI DE PUISSANCE
       do k = 1, n
          
-         Gradmu = mu0*muMax*GRADNORMAL(Hk(1:3,k), mean, stddev)
-         
-         GradMuk(1:3,1,1,k) = GradMu    
-         GradMuk(1:3,2,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-         GradMuk(1:3,3,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)           
-     
-         GradMuk(1:3,1,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-         GradMuk(1:3,2,2,k) = GradMu
-         GradMuk(1:3,3,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)                                 
-         
-         GradMuk(1:3,1,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-         GradMuk(1:3,2,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-         GradMuk(1:3,3,3,k) = GradMu
+         Gradmu = mu0*muMax*GRADNORMAL(Hk(1:3,k), mean, stddev)         
+         GradMuk(1:3,k) = GradMu    
       enddo 
 
       err = OK()
@@ -950,7 +868,7 @@
       double precision, intent(in)                       :: stddev  
       type(VectInterp), intent(in)                       :: HVI
       double precision, dimension(:,:), intent(in)       :: Hk
-      double precision, dimension(:,:,:,:,:), intent(out):: DGradmuk
+      double precision, dimension(:,:,:), intent(out)    :: DGradmuk
       integer, intent(out)                               :: err
       
 
@@ -989,17 +907,7 @@
      &              -  GRADNORMAL(HkMdUn(1:3), mean, stddev))
 
 ! ON CALCULE LA DERIVEE DANS LA DIRECTION DESIREE      
-            DGradMuk(1:3,i,1,1,k) = DGradmu
-            DGradMuk(1:3,i,2,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-            DGradMuk(1:3,i,3,1,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-            
-            DGradMuk(1:3,i,1,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-            DGradMuk(1:3,i,2,2,k) = DGradmu
-            DGradMuk(1:3,i,3,2,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)            
-            
-            DGradMuk(1:3,i,1,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-            DGradMuk(1:3,i,2,3,k) = (/0.0d0  , 0.0d0  , 0.0d0  /)
-            DGradMuk(1:3,i,3,3,k) = DGradmu  
+            DGradMuk(1:3,i,k) = DGradmu
          enddo 
       enddo 
 

@@ -37,9 +37,10 @@
 
 ! VARIABLE(S)
       double precision                          :: dpdx
+      double precision                          :: dist
 
       dpdx = -12.0d0*(2.0d0*Q -vTop/2.0d0)
-
+      dist = sqrt((x(1)-5.0d0)**2.0d0+x(2)**2.0d0+(x(3)-0.25d0)**2.0d0)
 
 ! INITIALISATION DES FLAGS
       flag = 0
@@ -86,13 +87,10 @@
           case('T')
              ND = 0.0d0
              flag = 0
+             
           case('P')
-             if(
-     &           abs(sqrt(
-     &            (x(1)-5.0d0)**2.0d0+x(2)**2.0d0+x(3)**2.0d0)
-     &           )<1.0d-8)
-     &                         then
-               write(6,*) 'Pression imposee en 1 DDL'
+             if(dist < 1.0d-13)then
+!                write(6,*) 'Pression imposee en 1 DDL'
                ND = 0.0D0
                flag = 1 
             endif
@@ -117,6 +115,7 @@
            case('T')
             ND = 1.0d0
             flag = 1
+           
          end select
       endif 
 
@@ -137,6 +136,7 @@
            case('T')
             ND = 0.0d0
             flag = 1
+          
          end select
       endif 
 

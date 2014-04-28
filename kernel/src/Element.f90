@@ -17,7 +17,7 @@
 ! CONSTANTE CONTENANT LE NOMBRE MAXIMAL DE DEGRE DE LIBERTE LOCAL.
       integer, parameter                        :: MAXNBELDOF     = 128
       integer, parameter                        :: MAXVARDOF      = 45
-      integer, parameter                        :: MAXELVAR       = 16
+      integer, parameter                        :: MAXELVAR       = 17
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
@@ -149,35 +149,38 @@
       case('F')
          getVarID = 6
          
+      case('G')
+         getVarID = 7
+         
       case('P')
-         getVarID = 7   
+         getVarID = 8   
                   
       case('H')
-         getVarID = 8
-         
-      case('E')
          getVarID = 9
          
-      case('L')
+      case('E')
          getVarID = 10
-
-      case('T11')
+         
+      case('L')
          getVarID = 11
 
-      case('T12') 
+      case('T11')
          getVarID = 12
 
-      case('T13')
+      case('T12') 
          getVarID = 13
 
-      case('T22')
+      case('T13')
          getVarID = 14
 
-      case('T23')
+      case('T22')
          getVarID = 15
 
+      case('T23')
+         getVarID = 16
+
       case('T33')
-         getVarID = 16      
+         getVarID = 17      
          
       case default
          getVarID = -1

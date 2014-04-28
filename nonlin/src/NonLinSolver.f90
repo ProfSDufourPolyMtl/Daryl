@@ -880,6 +880,17 @@
      &   (
      &   NLS%TSD, NLS%SOL, NLS%dSOLdt, NLS%SOLCj, err
      &   )
+     
+! REMISE A ZERO DE LA MATRICE GLOBALE
+      call DZEROS(NLS%nbUnknown,NLS%RHS)
+
+      if(NLS%buildMat) then
+         call zerosMat(NLS%AMat)
+         
+         if(NLS%pkrylov)then
+            call zerosMat(NLS%PMat)
+         endif
+      endif    
       
 ! AIGUILLAGE 
       select case(trim(NLS%equation))

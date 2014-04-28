@@ -63,14 +63,14 @@
 
 ! ! APPROCHE WORKSPACE (IL FAUT EVITER DE FAIE (:) ET FAIRE (N:M))
 ! ! PHYSIQUE   
-      double precision,dimension(:,:,:), pointer   :: muk       =>NULL()     
-      double precision,dimension(:,:,:), pointer   :: rhok      =>NULL()       
-      double precision,dimension(:,:,:), pointer   :: epsk      =>NULL()
-      double precision,dimension(:,:,:,:), pointer :: dmuk      =>NULL() 
-      double precision,dimension(:,:,:,:), pointer :: drhok     =>NULL()
-      double precision,dimension(:,:,:,:), pointer :: depsk     =>NULL()   
-      double precision,dimension(:,:,:,:), pointer :: gradmuk   =>NULL()
-      double precision,dimension(:,:,:,:,:),pointer:: dgradmuk  =>NULL()
+      double precision,dimension(:), pointer   :: muk       =>NULL()     
+      double precision,dimension(:), pointer   :: rhok      =>NULL()       
+      double precision,dimension(:), pointer   :: epsk      =>NULL()
+      double precision,dimension(:,:), pointer :: dmuk      =>NULL() 
+      double precision,dimension(:,:), pointer :: drhok     =>NULL()
+      double precision,dimension(:,:), pointer :: depsk     =>NULL()   
+      double precision,dimension(:,:), pointer :: gradmuk   =>NULL()
+      double precision,dimension(:,:,:),pointer:: dgradmuk  =>NULL()
 ! 
 ! ! INTERPOLATION
 ! ! LE CHAMP MAGNETIQUE
@@ -325,15 +325,14 @@
       call MX3DResiduInitialize(MXE%RW,err)
       
 ! ALLOCATION 
-      allocate(MXE%muk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%rhok(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%epsk(3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%dmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%drhok(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%depsk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) allocate(MXE%gradmuk(MAXNBELDOF,3,3,MAXQUAD),stat=err)
-      if(err==0) 
-     &      allocate(MXE%dgradmuk(3,MAXNBELDOF,3,3,MAXQUAD),stat=err)
+      allocate(MXE%muk(MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%rhok(MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%epsk(MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%dmuk(MAXNBELDOF,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%drhok(MAXNBELDOF,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%depsk(MAXNBELDOF,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%gradmuk(3,MAXQUAD),stat=err)
+      if(err==0) allocate(MXE%dgradmuk(3,MAXNBELDOF,MAXQUAD),stat=err)
       
       if(err==0) allocate(MXE%H(MAXNBELDOF),stat=err)
       if(err==0) allocate(MXE%Hk(3,MAXQUAD),stat=err)
@@ -1050,11 +1049,6 @@
       ANBELDOF = NBELDOF - LNBELDOF 
 
 ! INITIALISATION
-      call DZEROS(nbUnknown,RHS)
-
-      if(buildMat) then
-         call zerosMat(AMat)
-      endif
       MXE%ACLOSS = 0.0d0
 
 ! ASSEMBLAGE
@@ -1077,13 +1071,11 @@
          
 ! CALCUL DU AC-LOSS (PAS SUPER OPTIMAL, MAIS CA FAIT LA JOB)
          do k = 1, MXE%nbQuad3D
-            do j = 1, 3
-               do i = 1, 3
-                  MXE%ACLOSS = MXE%ACLOSS
-     &                       + MXE%rhok(i,j,k)*MXE%CurlHk(j,k)
-     &                       * MXE%CurlHk(i,k)*MXE%weight3D(k)
-     &                       * MXE%absJac3D
-               enddo
+            do i = 1, 3
+               MXE%ACLOSS = MXE%ACLOSS
+     &                    + MXE%rhok(k)*MXE%CurlHk(i,k)
+     &                    * MXE%CurlHk(i,k)*MXE%weight3D(k)
+     &                    * MXE%absJac3D
             enddo
          enddo
 
@@ -1472,10 +1464,7 @@ CONTRAITES DE COURRANTS
                RHS = 0.0d0
                do k = 1,MXE%nbQuad3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (MXE%Muk(1,1,k)*MXE%Hk(1,k)
-     &          +  MXE%Muk(1,2,k)*MXE%Hk(2,k)
-     &          +  MXE%Muk(1,3,k)*MXE%Hk(3,k))
-     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+     &          + MXE%Muk(k)*MXE%Hk(1,k)*Psi(1:4,k)*MXE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -1496,10 +1485,7 @@ CONTRAITES DE COURRANTS
                RHS = 0.0d0
                do k = 1,MXE%nbQuad3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (MXE%Muk(2,1,k)*MXE%Hk(1,k)
-     &          +  MXE%Muk(2,2,k)*MXE%Hk(2,k)
-     &          +  MXE%Muk(2,3,k)*MXE%Hk(3,k))
-     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+     &          + MXE%Muk(k)*MXE%Hk(2,k)*Psi(1:4,k)*MXE%Weight3D(k)
                enddo
             
 ! PROJECTION            
@@ -1520,10 +1506,7 @@ CONTRAITES DE COURRANTS
                RHS = 0.0d0
               do k = 1,MXE%nbQuad3D
                   RHS(1:4) = RHS(1:4) 
-     &          + (MXE%Muk(3,1,k)*MXE%Hk(1,k)
-     &          +  MXE%Muk(3,2,k)*MXE%Hk(2,k)
-     &          +  MXE%Muk(3,3,k)*MXE%Hk(3,k))
-     &          *  Psi(1:4,k)*MXE%Weight3D(k)
+     &          + MXE%Muk(k)*MXE%Hk(3,k)*Psi(1:4,k)*MXE%Weight3D(k)
                enddo
             
 ! PROJECTION            
