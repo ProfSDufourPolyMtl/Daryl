@@ -116,6 +116,13 @@
 ! VARIABLE(S)
       integer                                   :: k            = 0
       integer                                   :: n            = 0
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! CONSTRUCTION DU TERME DE MASSE
       do n = 1, nbPsiH
@@ -131,13 +138,17 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         CINDEX = HOffset + n
          if(buildMat)then
-            elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n)
-     &                        + RW%RESIDU(1:nbPsiH)*Cj
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
+     &                                  + RW%RESIDU(1:nbPsiH)*Cj
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
-         elRHS(1:nbPsiH) = elRHS(1:nbPsiH) - RW%RESIDU(1:nbPsiH)*dHdt(n)
+         elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+     &                        - RW%RESIDU(1:nbPsiH)*dHdt(n)
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
@@ -187,6 +198,13 @@
       integer                                   :: n            = 0
       double precision                          :: dmukdt 
       double precision                          :: norm 
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
       
 ! VERIFICATION DE DMUK
       norm = MAXVAL(ABS(gradmuk(1:3,1:nbQuad)))
@@ -214,12 +232,18 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         CINDEX = HOffset + n
+         
          if(buildMat)then
-            elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                                  + RW%RESIDU(1:nbPsiH)
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
-         elRHS(1:nbPsiH) = elRHS(1:nbPsiH) - RW%RESIDU(1:nbPsiH)*H(n)
+         elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+     &                        - RW%RESIDU(1:nbPsiH)*H(n)
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
@@ -263,6 +287,13 @@
       integer                                   :: n            = 0
 
       double precision                          :: norm
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! VERIFICATION
       if((.not. buildMat) .or. (.not. diff))then
@@ -293,7 +324,11 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
-         elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         CINDEX = HOffset + n
+         elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                               + RW%RESIDU(1:nbPsiH)
       enddo
 
       err = OK()
@@ -332,6 +367,19 @@
       integer                                   :: n            = 0
       double precision                          :: dmukdt 
       double precision                          :: norm 
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
+      
+! VERIFICATION
+      if((.not. buildMat) .or. (.not. diff))then
+         err = OK()
+         return
+      endif
       
 ! VERIFICATION DE DMUK
       norm = MAXVAL(ABS(dgradmuk(1:3,1:nbPsiH,1:nbQuad)))
@@ -359,9 +407,11 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
-         if(buildMat)then
-            elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
-         endif
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         CINDEX = HOffset + n
+         elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                               + RW%RESIDU(1:nbPsiH)
 
       enddo 
       
@@ -397,6 +447,13 @@
       integer                                   :: i            = 0
       integer                                   :: k            = 0
       integer                                   :: n            = 0
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! INITIALISATION
 ! CONSTRUCTION DU TERME DE STABILILISATION
@@ -414,12 +471,18 @@
          RW%RESIDU(1:nbPsiH) = RW%RESIDU(1:nbPsiH)*ABS(jac)*eps
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         CINDEX = HOffset + n
+         
          if(buildMat)then
-            elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                                  + RW%RESIDU(1:nbPsiH)
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
-!          elRHS(1:nbPsiH) = elRHS(1:nbPsiH) - RW%RESIDU(1:nbPsiH)*H(n)
+!          elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+!      &                          - RW%RESIDU(1:nbPsiH)*H(n)
       enddo 
       
       err = OK()
@@ -464,11 +527,14 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
       integer                                   :: LOffset      = 0
+      integer                                   :: HOffset      = 0 
       double precision                          :: norm
+      
 
 
 ! INITIALISATION
       LOffset = getElVarOffset(ED,'L',err)    
+      HOffset = getElVarOffset(ED,'H',err)
       
 ! ASSERTION : MU EST UN OPERATEUR DE KER(DIV) DANS  KER(DIV)
 
@@ -483,19 +549,12 @@
      &     + GradPhiL(n,2,k)*PsiH(1:nbPsiH,2,k)
      &     + GradPhiL(n,3,k)*PsiH(1:nbPsiH,3,k))*weight(k)*muk(k)
          enddo 
-!          do k = 1, nbQuad
-!             RW%RESIDU(1:nbPsiH) =
-!      &      RW%RESIDU(1:nbPsiH) +
-!      &      (GradPhiL(n,1,k)*PsiH(1:nbPsiH,1,k)
-!      &     + GradPhiL(n,2,k)*PsiH(1:nbPsiH,2,k)
-!      &     + GradPhiL(n,3,k)*PsiH(1:nbPsiH,3,k))*weight(k)
-!          enddo 
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
          
          CINDEX = LOffset + n
-         FINDEX = 1
-         LINDEX = nbPsiH
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
 
          if(buildMat) then
             elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX)
@@ -558,6 +617,7 @@
       integer                                   :: LINDEX       = 0
       integer                                   :: CINDEX       = 0
       integer                                   :: LOffset      = 0
+      integer                                   :: HOffset      = 0
       double precision                          :: norm
 
 ! VERIFICATION
@@ -576,6 +636,7 @@
       
 ! INITIALISATION
       LOffset = getElVarOffset(ED,'L',err)      
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! INITIALISATION
 ! CONSTRUCTION DU TERME DE STABILILISATION
@@ -593,8 +654,8 @@
 
          
          CINDEX = LOffset + n
-         FINDEX = 1
-         LINDEX = nbPsiH
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
 
          elMat(CINDEX,FINDEX:LINDEX) = elMat(CINDEX,FINDEX:LINDEX) 
      &                               + RW%RESIDU(1:nbPsiH)
@@ -635,6 +696,13 @@
       integer                                   :: i            = 0
       integer                                   :: k            = 0
       integer                                   :: n            = 0
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! CONSTRUCTION DU TERME DE MASSE
       do n = 1, nbPsiH
@@ -651,12 +719,18 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
+         CINDEX = HOffset + n
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         
          if(buildMat)then
-            elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
+            elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                                  + RW%RESIDU(1:nbPsiH)
          endif
 
 ! AJOUT AU MEMBRE DE DROITE ELEMENTAIRE
-         elRHS(1:nbPsiH) = elRHS(1:nbPsiH) - RW%RESIDU(1:nbPsiH)*H(n)
+         elRHS(FINDEX:LINDEX) = elRHS(FINDEX:LINDEX) 
+     &                        - RW%RESIDU(1:nbPsiH)*H(n)
       enddo 
       
 ! TERME SUPPLEMENTAIRE POUR LA DERIVEE DE GATEAU
@@ -701,6 +775,13 @@
       integer                                   :: n            = 0
 
       double precision                          :: norm
+      integer                                   :: HOffset      = 0
+      integer                                   :: LINDEX       = 0 
+      integer                                   :: FINDEX       = 0
+      integer                                   :: CINDEX       = 0 
+      
+! INITIALISATION
+      HOffset = getElVarOffset(ED,'H',err)
 
 ! VERIFICATION
       if((.not. buildMat) .or. (.not. diff))then
@@ -732,7 +813,12 @@
          RW%RESIDU(1:nbPsiH) = A*RW%RESIDU(1:nbPsiH)*ABS(jac)
 
 ! AJOUT A LA MATRICE ELEMENTAIRE
-         elMat(1:nbPsiH,n) = elMat(1:nbPsiH,n) + RW%RESIDU(1:nbPsiH)
+         CINDEX = HOffset + n
+         FINDEX = HOffset + 1
+         LINDEX = HOffset + nbPsiH
+         
+         elMat(FINDEX:LINDEX,CINDEX) = elMat(FINDEX:LINDEX,CINDEX) 
+     &                               + RW%RESIDU(1:nbPsiH)
       enddo
 
       err = OK()
