@@ -1544,15 +1544,6 @@ CONTRAITES DE COURRANTS
       write(IOS_SOL, '(E23.16)')  MXE%current
       
       close(IOS_SOL)
-
-! ECRITURE DE LA PERTE AC
-!       open
-!      &   (
-!      &   unit=IOS_ACL,file=trim(IOS_ACLFILE),action='write',
-!      &   position='append'
-!      &   )
-!       write(IOS_ACL, '(E23.16,1x,E23.16)') time, MXE%ACLOSS
-!       close(IOS_ACL)
       
       call delNI(P1DNI,err)
 
